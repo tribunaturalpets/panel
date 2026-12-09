@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de pesos de pedidos</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root { --azul:#1f4e79; --azul2:#2e6da4; --fondo:#f3f6f9; --borde:#d5dde5; --texto:#1c2733; --gris:#5f6f7f;
+          --ok:#1b7a3d; --okf:#e3f4e8; --mal:#b3261e; --malf:#fde8e6; --neu:#55616d; --neuf:#e9edf1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial, Helvetica, sans-serif; color:var(--texto); background:var(--fondo); font-size:16px; }
+  [hidden] { display:none !important; }
+  button, input, select { font:inherit; }
+  button { cursor:pointer; border:1px solid var(--borde); background:#fff; border-radius:6px; padding:8px 14px; color:var(--texto); }
+  button:hover { border-color:var(--azul2); }
+  button.pri { background:var(--azul); border-color:var(--azul); color:#fff; font-weight:bold; }
+  button.pri:hover { background:var(--azul2); }
+  button.pel { color:var(--mal); }
+  button.mini { padding:4px 9px; font-size:14px; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  input, select { border:1px solid var(--borde); border-radius:6px; padding:8px 10px; background:#fff; color:var(--texto); }
+  input:focus, select:focus, button:focus-visible { outline:2px solid var(--azul2); outline-offset:1px; }
+
+  #login { max-width:380px; margin:10vh auto; background:#fff; border:1px solid var(--borde); border-radius:10px; padding:28px; }
+  #login h1 { font-size:22px; color:var(--azul); margin:0 0 4px; }
+  #login p { color:var(--gris); margin:0 0 18px; font-size:14px; }
+  #login label, dialog label { display:block; margin-bottom:12px; font-size:14px; color:var(--gris); }
+  #login input, dialog input:not([type=checkbox]), dialog select { display:block; width:100%; margin-top:4px; }
+  #login button { width:100%; margin-top:6px; }
+  .error { color:var(--mal); font-size:14px; min-height:18px; margin-top:10px; }
+
+  header { background:var(--azul); color:#fff; padding:12px 20px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+  header h1 { font-size:19px; margin:0; }
+  header .usr { font-size:14px; display:flex; gap:12px; align-items:center; }
+  header button { background:transparent; color:#fff; border-color:rgba(255,255,255,.5); padding:5px 12px; }
+  nav { background:#fff; border-bottom:1px solid var(--borde); padding:0 12px; display:flex; flex-wrap:wrap; }
+  nav button { border:0; border-bottom:3px solid transparent; border-radius:0; padding:13px 14px; background:none; color:var(--gris); }
+  nav button.act { color:var(--azul); border-bottom-color:var(--azul); font-weight:bold; }
+  main { max-width:1100px; margin:0 auto; padding:18px 16px 60px; }
+  h2 { font-size:18px; color:var(--azul); margin:4px 0 14px; }
+  h3 { font-size:15px; margin:16px 0 8px; color:var(--azul); }
+  .barra { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
+  .barra label { font-size:14px; color:var(--gris); }
+  .nota { color:var(--gris); font-size:14px; margin:6px 0 14px; }
+  .caja { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:16px; margin-bottom:14px; }
+
+  .chip { display:inline-block; border-radius:99px; padding:3px 11px; font-size:13px; font-weight:bold; white-space:nowrap; }
+  .chip.dentro { background:var(--okf); color:var(--ok); }
+  .chip.fuera { background:var(--malf); color:var(--mal); }
+  .chip.sin_pesar { background:var(--neuf); color:var(--neu); }
+  .resumen { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; font-size:14px; }
+
+  .pedido { background:#fff; border:1px solid var(--borde); border-left:5px solid var(--neu); border-radius:8px; margin-bottom:10px; }
+  .pedido.dentro { border-left-color:var(--ok); } .pedido.fuera { border-left-color:var(--mal); }
+  .pedido .cab { width:100%; border:0; background:none; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; padding:13px 16px; text-align:left; }
+  .pedido .num { font-weight:bold; font-size:17px; min-width:150px; }
+  .pedido .inf { color:var(--gris); font-size:14px; flex:1; }
+  .det { border-top:1px solid var(--borde); padding:4px 16px 16px; }
+  .alerta { background:var(--malf); color:var(--mal); border-radius:6px; padding:10px 12px; margin-top:12px; font-weight:bold; }
+  .calc { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  .calc div { background:var(--fondo); border-radius:6px; padding:8px 12px; font-size:13px; color:var(--gris); }
+  .calc b { display:block; font-size:17px; color:var(--texto); margin-top:2px; }
+  .fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+  .fila input[type=number] { width:190px; }
+
+  table { border-collapse:collapse; width:100%; font-size:14px; background:#fff; }
+  th, td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--borde); vertical-align:top; }
+  th { color:var(--gris); font-weight:bold; font-size:13px; background:var(--fondo); }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.err td { background:var(--malf); }
+  .scroll { overflow-x:auto; }
+
+  dialog { border:1px solid var(--borde); border-radius:10px; padding:22px; width:min(420px, 92vw); }
+  dialog::backdrop { background:rgba(20,30,40,.45); }
+  dialog h3 { margin-top:0; font-size:17px; }
+  dialog label.chk { display:flex; gap:8px; align-items:center; color:var(--texto); }
+  dialog .acc { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+
+  #avisos { position:fixed; right:16px; bottom:16px; display:flex; flex-direction:column; gap:8px; z-index:50; max-width:min(420px, 92vw); }
+  .aviso { background:#22303c; color:#fff; padding:12px 16px; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,.25); font-size:15px; }
+  .aviso.ok { background:var(--ok); } .aviso.mal { background:var(--mal); font-weight:bold; }
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <h1>Control de pesos de pedidos</h1>
+  <p>Ingresa con tu usuario de la empresa.</p>
+  <form id="fLogin">
+    <label>Correo <input type="email" id="lEmail" required autocomplete="username"></label>
+    <label>Contraseña <input type="password" id="lPass" required autocomplete="current-password"></label>
+    <button class="pri">Ingresar</button>
+    <div class="error" id="lError"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1>Control de pesos de pedidos</h1>
+    <div class="usr"><span id="uNombre"></span><button id="bSalir">Salir</button></div>
+  </header>
+  <nav id="nav"></nav>
+  <main id="vista"></main>
+</div>
+
+<dialog id="dlg"></dialog>
+<div id="avisos"></div>
+
+<script>
+// ====================== CONFIGURACIÓN ======================
+// Estos dos valores son públicos por diseño: la seguridad está en las reglas de la base de datos.
+const SUPABASE_URL = 'https://qmtbjeexervjkmjflfnl.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const TABS = { coordinador:['pedidos','importar','historial','productos','insumos','usuarios'],
+               logistica:['pedidos','historial'], despachos:['pedidos','importar'] };
+const NOMBRE_TAB = { pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial',
+                     productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios' };
+const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos' };
+const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Sin pesar' };
+
+const S = { perfil:null, tab:'pedidos', fecha:null, hoy:null, pedidos:[], abierto:null, insumos:[], buscar:'',
+            imp:null, fechaHist:null };
+
+// ====================== UTILIDADES ======================
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const g = n => n == null ? '—' : Number(n).toLocaleString('es-CO', { maximumFractionDigits:2 }) + ' g';
+const fh = t => t ? new Date(t).toLocaleString('es-CO', { timeZone:'America/Bogota', dateStyle:'short', timeStyle:'short' }) : '';
+const hora = t => t ? new Date(t).toLocaleTimeString('es-CO', { timeZone:'America/Bogota', hour:'2-digit', minute:'2-digit' }) : '';
+const fechaLarga = f => f ? new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long', year:'numeric' }) : '';
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+function aviso(texto, tipo = '', ms = 4000) {
+  const d = document.createElement('div');
+  d.className = 'aviso ' + tipo; d.textContent = texto; d.setAttribute('role', 'status');
+  $('#avisos').appendChild(d); setTimeout(() => d.remove(), ms);
+}
+function traducir(e) {
+  const m = (e && e.message) || String(e);
+  if (e && e.code === '23505') return 'Ya existe un registro con ese código.';
+  if (e && e.code === '23514') return 'Revisa los valores: los pesos deben ser números válidos (peso mayor que cero).';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'Sin conexión con el servidor. Revisa el internet e intenta de nuevo.';
+  if (/permission denied|row-level security/i.test(m)) return 'No tienes permiso para esta acción.';
+  return m;
+}
+async function rpc(fn, args) {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
+async function intentar(f) { try { return await f(); } catch (e) { aviso(traducir(e), 'mal', 6000); return undefined; } }
+
+// Ventana para pedir datos (motivo, cantidades, fichas de catálogo). Devuelve null si se cancela.
+function pedir(titulo, campos, textoOk = 'Guardar') {
+  return new Promise(res => {
+    const d = $('#dlg');
+    d.innerHTML = `<form method="dialog"><h3>${esc(titulo)}</h3>` + campos.map(c => {
+      if (c.type === 'checkbox') return `<label class="chk"><input type="checkbox" name="${c.id}" ${c.value ? 'checked' : ''}> ${esc(c.label)}</label>`;
+      const num = c.type === 'number' ? `step="${c.step || 'any'}" min="0" inputmode="decimal"` : '';
+      return `<label>${esc(c.label)}<input name="${c.id}" type="${c.type || 'text'}" value="${esc(c.value ?? '')}" ${c.required ? 'required' : ''} ${num}></label>`;
+    }).join('') + `<div class="acc"><button type="button" id="dlgNo">Cancelar</button><button class="pri" value="ok">${esc(textoOk)}</button></div></form>`;
+    d.returnValue = '';
+    $('#dlgNo').onclick = () => d.close('');
+    d.onclose = () => {
+      if (d.returnValue !== 'ok') return res(null);
+      const out = {};
+      campos.forEach(c => { const el = d.querySelector(`[name="${c.id}"]`); out[c.id] = c.type === 'checkbox' ? el.checked : el.value.trim(); });
+      res(out);
+    };
+    d.showModal();
+  });
+}
+
+// ====================== SESIÓN ======================
+async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { $('#app').hidden = true; $('#login').hidden = false; return; }
+  const { data: perfil, error } = await sb.from('perfiles').select('*').eq('id', session.user.id).maybeSingle();
+  $('#login').hidden = true; $('#app').hidden = false;
+  if (error || !perfil || !perfil.rol || !perfil.activo) {
+    S.perfil = null; $('#nav').innerHTML = ''; $('#uNombre').textContent = session.user.email;
+    $('#vista').innerHTML = `<div class="caja"><h2>Sin acceso</h2><p>${error ? esc(traducir(error)) : 'Tu usuario todavía no tiene un rol asignado o está inactivo. Pídele a Coordinación que te lo asigne.'}</p></div>`;
+    return;
+  }
+  S.perfil = perfil; S.tab = 'pedidos'; S.fecha = null; S.abierto = null;
+  $('#uNombre').textContent = `${perfil.nombre || perfil.email} · ${NOMBRE_ROL[perfil.rol]}`;
+  ir('pedidos');
+}
+$('#fLogin').addEventListener('submit', async ev => {
+  ev.preventDefault(); $('#lError').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+  if (error) { $('#lError').textContent = /Invalid login/i.test(error.message) ? 'Correo o contraseña incorrectos.' : traducir(error); return; }
+  $('#lPass').value = ''; iniciar();
+});
+$('#bSalir').addEventListener('click', async () => { await sb.auth.signOut(); S.perfil = null; iniciar(); });
+
+function ir(tab) {
+  S.tab = tab;
+  $('#nav').innerHTML = TABS[S.perfil.rol].map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${NOMBRE_TAB[t]}</button>`).join('');
+  ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
+     productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'), usuarios: verUsuarios })[tab]();
+}
+$('#nav').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (b) ir(b.dataset.tab); });
+
+// ====================== PEDIDOS ======================
+const puedeEditar = () => S.perfil.rol === 'coordinador' || S.perfil.rol === 'despachos';
+const veTodo = () => S.perfil.rol !== 'despachos';
+
+async function verPedidos() {
+  $('#vista').innerHTML = '<p class="nota">Cargando pedidos…</p>';
+  await intentar(async () => {
+    if (puedeEditar() && !S.insumos.length) S.insumos = await rpc('lista_insumos');
+    await cargarPedidos();
+  });
+}
+async function cargarPedidos() {
+  const d = await rpc('obtener_pedidos', { p_fecha: S.fecha });
+  S.fecha = d.fecha; S.hoy = d.hoy; S.pedidos = d.pedidos;
+  if (S.tab === 'pedidos') pintarPedidos();
+}
+function pintarPedidos() {
+  const c = { dentro:0, fuera:0, sin_pesar:0 };
+  S.pedidos.forEach(p => c[p.calculo.estado]++);
+  const html = [`<div class="barra">`,
+    veTodo() ? `<label>Fecha <input type="date" id="fFecha" value="${esc(S.fecha)}" max="${esc(S.hoy)}"></label>`
+             : `<strong>Hoy: ${esc(fechaLarga(S.hoy))}</strong>`,
+    `<input id="fBuscar" type="search" placeholder="Buscar pedido…" value="${esc(S.buscar)}" aria-label="Buscar pedido">`,
+    `<button data-a="recargar">Actualizar</button></div>`,
+    `<div class="resumen"><span><b>${S.pedidos.length}</b> pedidos</span>
+       <span class="chip dentro">${c.dentro} dentro</span><span class="chip fuera">${c.fuera} fuera</span>
+       <span class="chip sin_pesar">${c.sin_pesar} sin pesar</span></div>`];
+  if (!S.pedidos.length) html.push(`<div class="caja">No hay pedidos importados para esta fecha.</div>`);
+  S.pedidos.forEach(p => html.push(tarjeta(p)));
+  $('#vista').innerHTML = html.join('');
+  filtrar();
+}
+function filtrar() {
+  const q = norm(S.buscar);
+  document.querySelectorAll('.pedido').forEach(el => { el.hidden = !!q && !norm(el.dataset.num).includes(q); });
+}
+function tarjeta(p) {
+  const k = p.calculo, und = p.productos.reduce((a, x) => a + x.cantidad, 0);
+  return `<section class="pedido ${k.estado}" data-num="${esc(p.numero)}">
+    <button class="cab" data-a="abrir" data-id="${p.id}" aria-expanded="${S.abierto === p.id}">
+      <span class="num">Pedido ${esc(p.numero)}</span>
+      <span class="inf">${und} unidades · ${k.n_pesajes} pesaje${k.n_pesajes === 1 ? '' : 's'} · Peso final ${g(k.peso_final_g)}</span>
+      <span class="chip ${k.estado}">${NOMBRE_ESTADO[k.estado]}</span>
+    </button>${S.abierto === p.id ? detalle(p) : ''}</section>`;
+}
+function detalle(p) {
+  const k = p.calculo, ed = puedeEditar(), full = veTodo();
+  let h = `<div class="det">`;
+  if (k.estado === 'fuera') h += `<div class="alerta" role="alert">⚠ Este pedido está FUERA de tolerancia. Revisa los pesajes y los insumos registrados.</div>`;
+  h += `<div class="calc"><div>Peso final (suma de pesajes)<b>${g(k.peso_final_g)}</b></div>`;
+  if (full) h += `<div>Peso esperado<b>${g(k.esperado_g)}</b></div><div>Productos<b>${g(k.peso_productos_g)}</b></div>
+    <div>Insumos<b>${g(k.peso_insumos_g)}</b></div><div>Tolerancia<b>± ${g(k.tolerancia_g)}</b></div>
+    <div>Diferencia<b>${k.n_pesajes ? g(k.diferencia_g) : '—'}</b></div>`;
+  h += `</div>`;
+
+  // Pesajes
+  h += `<h3>Pesajes</h3>`;
+  if (p.pesajes.length) {
+    h += `<div class="scroll"><table><tr><th>#</th><th class="n">Peso</th><th>Hora</th><th>Registró</th>${ed ? '<th></th>' : ''}</tr>`;
+    p.pesajes.forEach(w => h += `<tr><td>${w.numero}</td><td class="n">${g(w.peso_g)}</td><td>${esc(full ? fh(w.creado_en) : hora(w.creado_en))}</td><td>${esc(w.usuario)}</td>
+      ${ed ? `<td><button class="mini" data-a="editar-pesaje" data-id="${w.id}" data-n="${w.numero}" data-v="${w.peso_g}">Editar</button>
+      <button class="mini pel" data-a="borrar-pesaje" data-id="${w.id}" data-n="${w.numero}">Eliminar</button></td>` : ''}</tr>`);
+    h += `</table></div>`;
+  } else h += `<p class="nota">Aún no hay pesajes.</p>`;
+  if (ed) h += `<div class="fila"><input type="number" id="nPeso" step="any" min="0" inputmode="decimal" placeholder="Peso en gramos" aria-label="Peso del pesaje en gramos">
+    <button class="pri" data-a="pesar">Registrar pesaje</button></div>`;
+
+  // Insumos
+  h += `<h3>Cajas y bolsas usadas</h3>`;
+  if (p.insumos.length) {
+    h += `<div class="scroll"><table><tr><th>Código</th><th>Descripción</th><th class="n">Cantidad</th>${full ? '<th class="n">Peso unit.</th><th class="n">Subtotal</th>' : ''}${ed ? '<th></th>' : ''}</tr>`;
+    p.insumos.forEach(i => h += `<tr><td>${esc(i.codigo)}</td><td>${esc(i.descripcion)}</td><td class="n">${i.cantidad}</td>
+      ${full ? `<td class="n">${g(i.peso_unit_g)}</td><td class="n">${g(i.cantidad * i.peso_unit_g)}</td>` : ''}
+      ${ed ? `<td><button class="mini" data-a="cambiar-insumo" data-id="${i.insumo_id}" data-c="${esc(i.codigo)}" data-v="${i.cantidad}">Cambiar</button>
+      <button class="mini pel" data-a="quitar-insumo" data-id="${i.insumo_id}" data-c="${esc(i.codigo)}">Quitar</button></td>` : ''}</tr>`);
+    h += `</table></div>`;
+  } else h += `<p class="nota">Aún no se han registrado cajas ni bolsas.</p>`;
+  if (ed) h += `<div class="fila"><select id="sInsumo" aria-label="Insumo"><option value="">Selecciona caja o bolsa…</option>
+    ${S.insumos.map(i => `<option value="${i.id}">${esc(i.codigo)} — ${esc(i.descripcion)}</option>`).join('')}</select>
+    <input type="number" id="nInsumo" min="1" step="1" value="1" style="width:90px" aria-label="Cantidad">
+    <button data-a="agregar-insumo">Agregar</button></div>`;
+
+  // Productos
+  h += `<h3>Productos del pedido</h3><div class="scroll"><table><tr><th>Código</th><th>Nombre</th><th class="n">Cantidad</th>
+    ${full ? '<th class="n">Peso unit.</th><th class="n">Tolerancia unit.</th><th class="n">Peso</th>' : ''}</tr>`;
+  p.productos.forEach(x => h += `<tr><td>${esc(x.codigo)}</td><td>${esc(x.nombre)}</td><td class="n">${x.cantidad}</td>
+    ${full ? `<td class="n">${g(x.peso_unit_g)}</td><td class="n">${g(x.tolerancia_unit_g)}</td><td class="n">${g(x.cantidad * x.peso_unit_g)}</td>` : ''}</tr>`);
+  h += `</table></div><p class="nota">Importado ${esc(fh(p.importado_en))}${p.importado_por ? ' por ' + esc(p.importado_por) : ''}.</p>`;
+  if (S.perfil.rol === 'coordinador') h += `<button class="pel mini" data-a="eliminar-pedido">Eliminar pedido</button>`;
+  return h + `</div>`;
+}
+
+// Después de cada cambio: avisar el estado (sin bloquear) y refrescar
+async function trasCambio(k, mensaje) {
+  const p = S.pedidos.find(x => x.id === S.abierto);
+  if (k && k.estado === 'fuera') aviso(`⚠ Pedido ${p ? p.numero : ''}: FUERA de tolerancia. Puedes seguir con otros pedidos.`, 'mal', 8000);
+  else aviso(mensaje + (k && k.estado === 'dentro' ? ' Pedido dentro de tolerancia.' : ''), 'ok');
+  await cargarPedidos();
+  const n = $('#nPeso'); if (n) n.focus();
+}
+async function pesar() {
+  const v = parseFloat($('#nPeso').value);
+  if (!(v > 0)) return aviso('Escribe un peso válido en gramos.', 'mal');
+  await intentar(async () => trasCambio(await rpc('guardar_pesaje', { p_pedido: S.abierto, p_peso_g: v }), 'Pesaje registrado.'));
+}
+
+$('#vista').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'nPeso') { ev.preventDefault(); pesar(); } });
+$('#vista').addEventListener('input', ev => { if (ev.target.id === 'fBuscar') { S.buscar = ev.target.value; filtrar(); } });
+$('#vista').addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.id === 'fFecha' && t.value) { S.fecha = t.value; S.abierto = null; intentar(cargarPedidos); }
+  if (t.id === 'fHist' && t.value) { S.fechaHist = t.value; verHistorial(); }
+  if (t.id === 'fArchivo') leerArchivo();
+  if (t.dataset.u) cambiarUsuario(t);
+});
+$('#vista').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, id = b.dataset.id;
+  if (a === 'abrir') { S.abierto = S.abierto === id ? null : id; pintarPedidos(); const n = $('#nPeso'); if (n) n.focus(); }
+  else if (a === 'recargar') intentar(cargarPedidos);
+  else if (a === 'pesar') pesar();
+  else if (a === 'editar-pesaje') {
+    const r = await pedir(`Editar pesaje #${b.dataset.n}`, [{ id:'peso', label:'Peso (g)', type:'number', value:b.dataset.v, required:true },
+      { id:'motivo', label:'Motivo del cambio', required:true }]);
+    if (r) intentar(async () => trasCambio(await rpc('guardar_pesaje', { p_pedido:S.abierto, p_peso_g:parseFloat(r.peso), p_pesaje:id, p_motivo:r.motivo }), 'Pesaje corregido.'));
+  }
+  else if (a === 'borrar-pesaje') {
+    const r = await pedir(`Eliminar pesaje #${b.dataset.n}`, [{ id:'motivo', label:'Motivo de la eliminación', required:true }], 'Eliminar');
+    if (r) intentar(async () => trasCambio(await rpc('eliminar_pesaje', { p_pesaje:id, p_motivo:r.motivo }), 'Pesaje eliminado.'));
+  }
+  else if (a === 'agregar-insumo') {
+    const ins = $('#sInsumo').value, cant = parseInt($('#nInsumo').value, 10);
+    if (!ins) return aviso('Selecciona la caja o bolsa.', 'mal');
+    if (!(cant > 0)) return aviso('Escribe una cantidad válida.', 'mal');
+    const p = S.pedidos.find(x => x.id === S.abierto), ya = p.insumos.find(i => i.insumo_id === ins);
+    if (ya) return aviso(`${ya.codigo} ya está en el pedido. Usa "Cambiar" para corregir la cantidad.`, 'mal', 6000);
+    intentar(async () => trasCambio(await rpc('guardar_insumo', { p_pedido:S.abierto, p_insumo:ins, p_cantidad:cant }), 'Insumo registrado.'));
+  }
+  else if (a === 'cambiar-insumo') {
+    const r = await pedir(`Cambiar cantidad de ${b.dataset.c}`, [{ id:'cant', label:'Cantidad', type:'number', step:'1', value:b.dataset.v, required:true },
+      { id:'motivo', label:'Motivo del cambio', required:true }]);
+    if (r) intentar(async () => trasCambio(await rpc('guardar_insumo', { p_pedido:S.abierto, p_insumo:id, p_cantidad:parseInt(r.cant, 10), p_motivo:r.motivo }), 'Insumo actualizado.'));
+  }
+  else if (a === 'quitar-insumo') {
+    const r = await pedir(`Quitar ${b.dataset.c} del pedido`, [{ id:'motivo', label:'Motivo', required:true }], 'Quitar');
+    if (r) intentar(async () => trasCambio(await rpc('guardar_insumo', { p_pedido:S.abierto, p_insumo:id, p_cantidad:0, p_motivo:r.motivo }), 'Insumo quitado.'));
+  }
+  else if (a === 'eliminar-pedido') {
+    const p = S.pedidos.find(x => x.id === S.abierto);
+    const r = await pedir(`Eliminar pedido ${p.numero}`, [{ id:'motivo', label:'Motivo (se borran sus pesajes e insumos; queda en el historial)', required:true }], 'Eliminar pedido');
+    if (r) intentar(async () => { await rpc('eliminar_pedido', { p_pedido:p.id, p_motivo:r.motivo }); S.abierto = null; aviso('Pedido eliminado.', 'ok'); await cargarPedidos(); });
+  }
+  else if (a === 'formato') descargarFormato();
+  else if (a === 'confirmar-imp') confirmarImportacion();
+  else if (a === 'nuevo-cat') fichaCatalogo(b.dataset.t, null);
+  else if (a === 'editar-cat') fichaCatalogo(b.dataset.t, id);
+});
+
+// ====================== IMPORTAR EXCEL ======================
+const COLS = { pedido:['pedido','numero de pedido','numero pedido','n pedido','no pedido','nro pedido','orden','codigo de pedido','codigo pedido'],
+               codigo:['codigo','codigo producto','codigo de producto','codigo del producto','sku','referencia'],
+               cantidad:['cantidad','cant','unidades'] };
+
+function verImportar() {
+  S.imp = null;
+  $('#vista').innerHTML = `<h2>Importar pedidos desde Excel</h2>
+    <div class="caja">
+      <p class="nota">El archivo debe tener las columnas <b>Pedido</b>, <b>Código</b> y <b>Cantidad</b> en la primera hoja.
+        Los pedidos quedan con fecha de hoy. <button class="mini" data-a="formato">Descargar formato</button></p>
+      <div class="fila"><label>Archivo <input type="file" id="fArchivo" accept=".xlsx,.xls,.csv"></label></div>
+      <div class="fila"><label>Número de pedido <input id="tPedido" placeholder="Solo si el archivo no trae la columna Pedido"
+        style="width:330px"></label></div>
+    </div><div id="previa"></div>`;
+}
+function descargarFormato() {
+  const ws = XLSX.utils.aoa_to_sheet([['Pedido', 'Código', 'Cantidad']]);
+  ws['!cols'] = [{ wch:18 }, { wch:18 }, { wch:12 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Pedidos');
+  XLSX.writeFile(wb, 'Formato importacion pedidos.xlsx');
+}
+// Convierte la hoja (matriz de celdas) en filas {fila, pedido, codigo, cantidad}
+function extraerFilas(m, pedidoManual) {
+  let hi = -1, ix = null;
+  for (let r = 0; r < Math.min(m.length, 15); r++) {
+    const cab = (m[r] || []).map(norm), f = k => cab.findIndex(c => COLS[k].includes(c));
+    if (f('codigo') >= 0 && f('cantidad') >= 0) { hi = r; ix = { pedido:f('pedido'), codigo:f('codigo'), cantidad:f('cantidad') }; break; }
+  }
+  if (hi < 0) throw new Error('No se encontraron las columnas "Código" y "Cantidad". Usa el formato de importación.');
+  if (ix.pedido < 0 && !pedidoManual) throw new Error('El archivo no trae la columna "Pedido". Escribe el número de pedido en la casilla y vuelve a seleccionar el archivo.');
+  const txt = v => typeof v === 'number' && Number.isInteger(v) ? String(v) : String(v ?? '').trim();
+  const filas = [];
+  for (let r = hi + 1; r < m.length; r++) {
+    const row = m[r] || [], ped = ix.pedido >= 0 ? txt(row[ix.pedido]) : pedidoManual, cod = txt(row[ix.codigo]), can = txt(row[ix.cantidad]);
+    if (!cod && !can && (ix.pedido < 0 || !ped)) continue;            // fila vacía
+    filas.push({ fila: r + 1, pedido: ped, codigo: cod, cantidad: can });
+  }
+  if (!filas.length) throw new Error('El archivo no tiene filas con datos.');
+  return filas;
+}
+async function leerArchivo() {
+  const f = $('#fArchivo').files[0]; if (!f) return;
+  $('#previa').innerHTML = '<p class="nota">Revisando archivo…</p>';
+  try {
+    const wb = XLSX.read(await f.arrayBuffer());
+    const m = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, raw:true, defval:'' });
+    const filas = extraerFilas(m, $('#tPedido').value.trim());
+    const res = await rpc('validar_importacion', { p_filas: filas.map(({ pedido, codigo, cantidad }) => ({ pedido, codigo, cantidad })) });
+    S.imp = { filas, res, archivo: f.name };
+    pintarPrevia();
+  } catch (e) { S.imp = null; $('#previa').innerHTML = `<div class="caja"><div class="alerta">${esc(traducir(e))}</div></div>`; }
+  $('#fArchivo').value = '';
+}
+function pintarPrevia() {
+  const { filas, res, archivo } = S.imp, existe = new Set(res.existentes), grupos = new Map();
+  filas.forEach((f, i) => {
+    const err = res.filas[i].error, k = f.pedido || '(sin pedido)';
+    const gq = grupos.get(k) || { lineas:0, und:0, err:0 }; gq.lineas++; gq.und += err ? 0 : Number(f.cantidad); if (err) gq.err++;
+    grupos.set(k, gq); f.error = err;
+  });
+  const lista = [...grupos], ok = lista.filter(([, v]) => !v.err), mal = lista.filter(([, v]) => v.err);
+  const rep = ok.filter(([k]) => existe.has(k)), errores = filas.filter(f => f.error);
+  let h = `<div class="caja"><h3 style="margin-top:0">Resumen de ${esc(archivo)}</h3>
+    <div class="resumen"><span><b>${filas.length}</b> filas</span><span><b>${lista.length}</b> pedidos</span>
+      <span class="chip dentro">${ok.length - rep.length} nuevos</span>
+      <span class="chip sin_pesar">${rep.length} ya importados hoy (se reemplazan)</span>
+      <span class="chip fuera">${mal.length} con errores (no se importan)</span></div>`;
+  if (rep.length) h += `<p class="nota"><b>Atención:</b> estos pedidos ya fueron importados hoy: ${esc(rep.map(([k]) => k).join(', '))}.
+    Al confirmar se reemplazan sus productos; los pesajes e insumos ya registrados se conservan y el cambio queda en el historial.</p>`;
+  if (errores.length) {
+    h += `<h3>Filas con errores</h3><p class="nota">Un pedido con alguna fila en error no se importa completo. Corrige el archivo o pide a Coordinación que cree el producto, y vuelve a importarlo.</p>
+      <div class="scroll"><table><tr><th>Fila Excel</th><th>Pedido</th><th>Código</th><th>Cantidad</th><th>Error</th></tr>`;
+    errores.forEach(f => h += `<tr class="err"><td>${f.fila}</td><td>${esc(f.pedido)}</td><td>${esc(f.codigo)}</td><td>${esc(f.cantidad)}</td><td>${esc(f.error)}</td></tr>`);
+    h += `</table></div>`;
+  }
+  h += `<h3>Pedidos del archivo</h3><div class="scroll"><table><tr><th>Pedido</th><th class="n">Líneas</th><th class="n">Unidades</th><th>Acción</th></tr>`;
+  lista.forEach(([k, v]) => h += `<tr class="${v.err ? 'err' : ''}"><td>${esc(k)}</td><td class="n">${v.lineas}</td><td class="n">${v.err ? '—' : v.und}</td>
+    <td>${v.err ? 'No se importa (tiene errores)' : existe.has(k) ? 'Reemplaza el importado hoy' : 'Nuevo'}</td></tr>`);
+  h += `</table></div><div class="fila"><button class="pri" data-a="confirmar-imp" ${ok.length ? '' : 'disabled'}>Confirmar importación de ${ok.length} pedido${ok.length === 1 ? '' : 's'}</button></div></div>`;
+  $('#previa').innerHTML = h;
+}
+async function confirmarImportacion() {
+  if (!S.imp) return;
+  await intentar(async () => {
+    const r = await rpc('importar_pedidos', { p_filas: S.imp.filas.map(({ pedido, codigo, cantidad }) => ({ pedido, codigo, cantidad })) });
+    aviso(`Importación lista: ${r.importados} nuevos, ${r.reemplazados} reemplazados, ${r.omitidos} omitidos por errores.`, 'ok', 7000);
+    S.imp = null; S.fecha = null; ir('pedidos');
+  });
+}
+
+// ====================== HISTORIAL ======================
+async function verHistorial() {
+  await intentar(async () => {
+    if (!S.hoy) S.hoy = await rpc('hoy');
+    S.fechaHist = S.fechaHist || S.hoy;
+    const { data, error } = await sb.from('historial').select('*').eq('fecha_pedido', S.fechaHist).order('creado_en', { ascending:false });
+    if (error) throw error;
+    const ACC = { crear:'Registró', editar:'Editó', eliminar:'Eliminó', reemplazar:'Reemplazó' };
+    let h = `<h2>Historial de cambios</h2><div class="barra"><label>Fecha del pedido <input type="date" id="fHist" value="${esc(S.fechaHist)}" max="${esc(S.hoy)}"></label>
+      <span class="nota" style="margin:0">${data.length} movimientos</span></div>`;
+    if (!data.length) h += `<div class="caja">No hay cambios registrados para esta fecha.</div>`;
+    else {
+      h += `<div class="scroll"><table><tr><th>Fecha y hora</th><th>Pedido</th><th>Dato</th><th>Acción</th><th>Valor anterior</th><th>Valor nuevo</th><th>Usuario</th><th>Motivo</th></tr>`;
+      data.forEach(x => h += `<tr><td>${esc(fh(x.creado_en))}</td><td>${esc(x.pedido_numero)}</td><td>${esc(x.dato)}</td><td>${esc(ACC[x.accion] || x.accion)}</td>
+        <td>${esc(x.valor_anterior ?? '—')}</td><td>${esc(x.valor_nuevo ?? '—')}</td><td>${esc(x.usuario_nombre)}</td><td>${esc(x.motivo ?? '')}</td></tr>`);
+      h += `</table></div>`;
+    }
+    $('#vista').innerHTML = h;
+  });
+}
+
+// ====================== CATÁLOGOS (solo Coordinación) ======================
+const CAT = {
+  productos: { titulo:'Productos', uno:'producto', nota:'El peso bruto ya incluye el empaque propio del producto. Los cambios aplican a los pedidos que se importen desde ahora; los ya importados conservan sus valores.',
+    cols:[['codigo','Código','text',true], ['nombre','Nombre','text',false], ['peso_bruto_g','Peso bruto unitario (g)','number',true], ['tolerancia_g','Tolerancia por unidad (g)','number',true]] },
+  insumos: { titulo:'Insumos de empaque', uno:'insumo', nota:'Cajas y bolsas de despacho. Su peso se suma aparte del peso de los productos.',
+    cols:[['codigo','Código','text',true], ['descripcion','Descripción','text',false], ['peso_g','Peso unitario (g)','number',true]] } };
+let catDatos = [];
+
+async function verCatalogo(t) {
+  await intentar(async () => {
+    const { data, error } = await sb.from(t).select('*').order('codigo');
+    if (error) throw error;
+    catDatos = data; const c = CAT[t];
+    let h = `<h2>${c.titulo}</h2><p class="nota">${c.nota}</p><div class="barra"><button class="pri" data-a="nuevo-cat" data-t="${t}">Nuevo ${c.uno}</button>
+      <span class="nota" style="margin:0">${data.length} registros</span></div><div class="scroll"><table><tr>
+      ${c.cols.map(([, l, ty]) => `<th class="${ty === 'number' ? 'n' : ''}">${l}</th>`).join('')}<th>Estado</th><th></th></tr>`;
+    data.forEach(x => h += `<tr>${c.cols.map(([k, , ty]) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : `<td>${esc(x[k])}</td>`).join('')}
+      <td>${x.activo ? 'Activo' : 'Inactivo'}</td><td><button class="mini" data-a="editar-cat" data-t="${t}" data-id="${x.id}">Editar</button></td></tr>`);
+    $('#vista').innerHTML = h + `</table></div>`;
+  });
+}
+async function fichaCatalogo(t, id) {
+  const c = CAT[t], x = id ? catDatos.find(d => d.id === id) : { activo:true };
+  const r = await pedir((id ? 'Editar ' : 'Nuevo ') + c.uno, [
+    ...c.cols.map(([k, l, ty, req]) => ({ id:k, label:l, type:ty, value:x[k], required:req })),
+    { id:'activo', label:'Activo', type:'checkbox', value:x.activo }]);
+  if (!r) return;
+  const fila = { activo: r.activo };
+  c.cols.forEach(([k, , ty]) => fila[k] = ty === 'number' ? Number(r[k]) : (r[k] || null));
+  await intentar(async () => {
+    const q = id ? sb.from(t).update(fila).eq('id', id) : sb.from(t).insert(fila);
+    const { error } = await q; if (error) throw error;
+    if (t === 'insumos') S.insumos = [];
+    aviso('Guardado.', 'ok'); verCatalogo(t);
+  });
+}
+
+// ====================== USUARIOS (solo Coordinación) ======================
+async function verUsuarios() {
+  await intentar(async () => {
+    const { data, error } = await sb.from('perfiles').select('*').order('email');
+    if (error) throw error;
+    let h = `<h2>Usuarios</h2><p class="nota">Los usuarios se crean en Supabase (Authentication → Users → Add user). Aquí se les asigna el rol.
+      Un usuario sin rol no puede ver nada.</p><div class="scroll"><table><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Activo</th></tr>`;
+    data.forEach(u => { const yo = u.id === S.perfil.id;
+      h += `<tr><td>${esc(u.email)}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre)}" aria-label="Nombre"></td>
+        <td><select data-u="${u.id}" data-c="rol" ${yo ? 'disabled' : ''} aria-label="Rol"><option value="">Sin acceso</option>
+          ${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+        <td><input type="checkbox" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${yo ? 'disabled' : ''} aria-label="Activo"></td></tr>`; });
+    $('#vista').innerHTML = h + `</table></div>`;
+  });
+}
+async function cambiarUsuario(el) {
+  const c = el.dataset.c, v = c === 'activo' ? el.checked : c === 'rol' ? (el.value || null) : el.value.trim();
+  await intentar(async () => {
+    const { error } = await sb.from('perfiles').update({ [c]: v }).eq('id', el.dataset.u);
+    if (error) throw error;
+    aviso('Usuario actualizado.', 'ok');
+    if (el.dataset.u === S.perfil.id && c === 'nombre') { S.perfil.nombre = v; $('#uNombre').textContent = `${v || S.perfil.email} · ${NOMBRE_ROL[S.perfil.rol]}`; }
+  });
+}
+
+iniciar();
+</script>
+</body>
+</html>
