@@ -7,87 +7,168 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-  :root { --azul:#1f4e79; --azul2:#2e6da4; --fondo:#f3f6f9; --borde:#d5dde5; --texto:#1c2733; --gris:#5f6f7f;
-          --ok:#1b7a3d; --okf:#e3f4e8; --mal:#b3261e; --malf:#fde8e6; --neu:#55616d; --neuf:#e9edf1; }
+  :root { --azul:#1f4e79; --azul2:#2e6da4; --azulf:#e8f0f8; --fondo:#f2f5f9; --borde:#dde4ec; --texto:#1c2733; --gris:#64748b;
+          --ok:#15803d; --okf:#e6f6ec; --mal:#b91c1c; --malf:#fdeaea; --neu:#64748b; --neuf:#eef1f5;
+          --sombra:0 1px 2px rgba(16,24,40,.06), 0 2px 8px rgba(16,24,40,.05); }
   * { box-sizing:border-box; }
   body { margin:0; font-family:Arial, Helvetica, sans-serif; color:var(--texto); background:var(--fondo); font-size:16px; }
   [hidden] { display:none !important; }
+  .ico { width:1.2em; height:1.2em; vertical-align:-.22em; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
   button, input, select { font:inherit; }
-  button { cursor:pointer; border:1px solid var(--borde); background:#fff; border-radius:6px; padding:8px 14px; color:var(--texto); }
+  button { cursor:pointer; border:1px solid var(--borde); background:#fff; border-radius:8px; padding:8px 14px; color:var(--texto); display:inline-flex; align-items:center; gap:7px; }
   button:hover { border-color:var(--azul2); }
   button.pri { background:var(--azul); border-color:var(--azul); color:#fff; font-weight:bold; }
   button.pri:hover { background:var(--azul2); }
   button.pel { color:var(--mal); }
-  button.mini { padding:4px 9px; font-size:14px; }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  input, select { border:1px solid var(--borde); border-radius:6px; padding:8px 10px; background:#fff; color:var(--texto); }
-  input:focus, select:focus, button:focus-visible { outline:2px solid var(--azul2); outline-offset:1px; }
+  button.mini { padding:5px 10px; font-size:14px; }
+  button.icb { padding:7px; border-radius:8px; border-color:transparent; background:transparent; color:var(--gris); }
+  button.icb:hover { background:var(--neuf); color:var(--texto); } button.icb.pel:hover { background:var(--malf); color:var(--mal); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  input, select { border:1px solid var(--borde); border-radius:8px; padding:9px 11px; background:#fff; color:var(--texto); }
+  input:focus, select:focus, button:focus-visible, summary:focus-visible { outline:2px solid var(--azul2); outline-offset:1px; }
 
-  #login { max-width:380px; margin:10vh auto; background:#fff; border:1px solid var(--borde); border-radius:10px; padding:28px; }
-  #login h1 { font-size:22px; color:var(--azul); margin:0 0 4px; }
-  #login p { color:var(--gris); margin:0 0 18px; font-size:14px; }
+  #login { max-width:360px; margin:9vh auto; background:#fff; border-radius:16px; padding:30px; box-shadow:var(--sombra); text-align:center; }
+  .logo { width:64px; height:64px; border-radius:18px; background:var(--azul); color:#fff; display:inline-grid; place-items:center; font-size:30px; margin-bottom:10px; }
+  #login h1 { font-size:20px; color:var(--azul); margin:0 0 18px; }
+  #login form { text-align:left; }
   #login label, dialog label { display:block; margin-bottom:12px; font-size:14px; color:var(--gris); }
   #login input, dialog input:not([type=checkbox]), dialog select { display:block; width:100%; margin-top:4px; }
-  #login button { width:100%; margin-top:6px; }
+  #login button { width:100%; margin-top:6px; justify-content:center; padding:11px; }
   .error { color:var(--mal); font-size:14px; min-height:18px; margin-top:10px; }
 
-  header { background:var(--azul); color:#fff; padding:12px 20px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
-  header h1 { font-size:19px; margin:0; }
+  header { background:var(--azul); color:#fff; padding:10px 20px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+  header h1 { font-size:18px; margin:0; display:flex; align-items:center; gap:10px; }
   header .usr { font-size:14px; display:flex; gap:12px; align-items:center; }
-  header button { background:transparent; color:#fff; border-color:rgba(255,255,255,.5); padding:5px 12px; }
+  header .rolp { background:rgba(255,255,255,.18); border-radius:99px; padding:3px 10px; font-size:12px; font-weight:bold; }
+  header button { background:transparent; color:#fff; border-color:rgba(255,255,255,.45); padding:6px 10px; }
   nav { background:#fff; border-bottom:1px solid var(--borde); padding:0 12px; display:flex; flex-wrap:wrap; }
   nav button { border:0; border-bottom:3px solid transparent; border-radius:0; padding:13px 14px; background:none; color:var(--gris); }
   nav button.act { color:var(--azul); border-bottom-color:var(--azul); font-weight:bold; }
-  main { max-width:1100px; margin:0 auto; padding:18px 16px 60px; }
-  h2 { font-size:18px; color:var(--azul); margin:4px 0 14px; }
+  main { max-width:1120px; margin:0 auto; padding:18px 16px 70px; }
+  h2 { font-size:18px; color:var(--azul); margin:0; display:flex; align-items:center; gap:8px; }
   h3 { font-size:15px; margin:16px 0 8px; color:var(--azul); }
-  .barra { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
+  .cabv { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .acc2 { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .barra { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
   .barra label { font-size:14px; color:var(--gris); }
-  .nota { color:var(--gris); font-size:14px; margin:6px 0 14px; }
-  .caja { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:16px; margin-bottom:14px; }
+  .hoyp { background:var(--azulf); color:var(--azul); border-radius:99px; padding:8px 14px; font-weight:bold; font-size:14px; display:inline-flex; gap:7px; align-items:center; }
+  .busca { position:relative; flex:1; min-width:180px; max-width:320px; }
+  .busca .ico { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--gris); }
+  .busca input { width:100%; padding-left:36px; }
+  .nota { color:var(--gris); font-size:13px; margin:6px 0 12px; }
+  .caja { background:#fff; border-radius:14px; padding:18px; margin-bottom:14px; box-shadow:var(--sombra); }
+  .caja.sin { padding:0; overflow:hidden; }
 
-  .chip { display:inline-block; border-radius:99px; padding:3px 11px; font-size:13px; font-weight:bold; white-space:nowrap; }
-  .chip.dentro { background:var(--okf); color:var(--ok); }
+  .chip { display:inline-flex; align-items:center; gap:5px; border-radius:99px; padding:4px 11px; font-size:13px; font-weight:bold; white-space:nowrap; }
+  .chip.dentro, .chip.activo { background:var(--okf); color:var(--ok); }
   .chip.fuera { background:var(--malf); color:var(--mal); }
-  .chip.sin_pesar { background:var(--neuf); color:var(--neu); }
-  .resumen { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; font-size:14px; }
+  .chip.sin_pesar, .chip.inactivo { background:var(--neuf); color:var(--neu); }
+  .resumen { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; font-size:14px; align-items:center; }
 
-  .pedido { background:#fff; border:1px solid var(--borde); border-left:5px solid var(--neu); border-radius:8px; margin-bottom:10px; }
-  .pedido.dentro { border-left-color:var(--ok); } .pedido.fuera { border-left-color:var(--mal); }
-  .pedido .cab { width:100%; border:0; background:none; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; padding:13px 16px; text-align:left; }
-  .pedido .num { font-weight:bold; font-size:17px; min-width:150px; }
-  .pedido .inf { color:var(--gris); font-size:14px; flex:1; }
-  .det { border-top:1px solid var(--borde); padding:4px 16px 16px; }
-  .alerta { background:var(--malf); color:var(--mal); border-radius:6px; padding:10px 12px; margin-top:12px; font-weight:bold; }
-  .calc { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
-  .calc div { background:var(--fondo); border-radius:6px; padding:8px 12px; font-size:13px; color:var(--gris); }
+  /* Indicadores del día */
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-bottom:16px; }
+  .tile { background:#fff; border:2px solid transparent; border-radius:14px; padding:14px; box-shadow:var(--sombra); gap:12px; text-align:left; }
+  .tile.act { border-color:var(--azul); }
+  .tile .tico { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; font-size:22px; background:var(--azulf); color:var(--azul); flex:none; }
+  .tile.dentro .tico { background:var(--okf); color:var(--ok); } .tile.fuera .tico { background:var(--malf); color:var(--mal); }
+  .tile.sin_pesar .tico { background:var(--neuf); color:var(--neu); }
+  .tile b { display:block; font-size:26px; line-height:1; } .tile small { color:var(--gris); font-size:13px; }
+
+  /* Tarjetas de pedido */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
+  .pedido { background:#fff; border-radius:14px; box-shadow:var(--sombra); border-top:4px solid var(--neu); overflow:hidden; }
+  .pedido.dentro { border-top-color:var(--ok); } .pedido.fuera { border-top-color:var(--mal); }
+  .pedido.abierto { grid-column:1 / -1; }
+  .pedido .cab { width:100%; border:0; border-radius:0; background:none; display:grid; grid-template-columns:auto 1fr auto; gap:10px 12px; align-items:center; padding:14px; text-align:left; }
+  .pedido .cab:hover { background:#fafcfe; }
+  .estico { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; font-size:21px; background:var(--neuf); color:var(--neu); }
+  .dentro .estico { background:var(--okf); color:var(--ok); } .fuera .estico { background:var(--malf); color:var(--mal); }
+  .pedido .num { display:block; font-weight:bold; font-size:18px; overflow-wrap:anywhere; }
+  .pedido .inf { display:block; color:var(--gris); font-size:13px; margin-top:2px; }
+  .pasos { display:flex; gap:5px; }
+  .paso { width:30px; height:30px; border-radius:8px; display:grid; place-items:center; background:var(--neuf); color:#a3aebb; font-size:15px; }
+  .paso.hecho { background:var(--azulf); color:var(--azul); }
+  .pedido .cab .chip { grid-column:1 / -1; justify-self:start; }
+  .pedido.abierto .cab .chip { grid-column:auto; } .pedido.abierto .cab { grid-template-columns:auto 1fr auto auto; border-bottom:1px solid var(--borde); }
+
+  .det { padding:16px; background:#fafbfd; }
+  .res { display:flex; flex-wrap:wrap; gap:14px 18px; align-items:center; border-radius:12px; padding:14px 16px; background:var(--neuf); color:var(--neu); }
+  .res.dentro { background:var(--okf); color:var(--ok); } .res.fuera { background:var(--malf); color:var(--mal); }
+  .res .rico { font-size:34px; display:grid; } .res .rtx b { display:block; font-size:18px; } .res .rtx span { font-size:13px; color:var(--texto); }
+  .med { flex:1; min-width:220px; margin-left:auto; max-width:420px; padding-bottom:20px; position:relative; }
+  .med .pista { position:relative; height:12px; border-radius:99px; background:rgba(255,255,255,.75); box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); }
+  .med .zona { position:absolute; top:0; bottom:0; background:#86d3a0; border-radius:99px; }
+  .med .marca { position:absolute; top:-6px; width:4px; height:24px; border-radius:2px; background:var(--texto); transform:translateX(-50%); }
+  .med .ml { position:absolute; top:20px; font-size:11px; color:var(--texto); transform:translateX(-50%); white-space:nowrap; }
+  .calc { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:10px; margin-top:12px; }
+  .calc div { background:#fff; border:1px solid var(--borde); border-radius:10px; padding:9px 12px; font-size:12px; color:var(--gris); }
   .calc b { display:block; font-size:17px; color:var(--texto); margin-top:2px; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:12px; margin-top:12px; }
+  .panel { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:14px; margin-top:12px; }
+  .cols .panel { margin-top:0; }
+  .ptit { display:flex; align-items:center; gap:9px; font-weight:bold; color:var(--azul); margin-bottom:10px; }
+  .nump { width:26px; height:26px; border-radius:50%; background:var(--azul); color:#fff; display:grid; place-items:center; font-size:14px; }
+  .nump.hecho { background:var(--ok); }
+  .items { list-style:none; margin:0 0 10px; padding:0; }
+  .items li { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--borde); }
+  .iico { width:34px; height:34px; border-radius:9px; background:var(--azulf); color:var(--azul); display:grid; place-items:center; flex:none; }
+  .itx { flex:1; min-width:0; } .itx b { display:block; } .itx small { color:var(--gris); font-size:12px; }
+  .cant { font-weight:bold; font-size:18px; white-space:nowrap; }
+  .vacio { display:flex; flex-direction:column; align-items:center; gap:6px; color:#9aa7b5; padding:14px 0; font-size:13px; } .vacio .ico { font-size:28px; }
+  .pesoG { font-size:36px; font-weight:bold; line-height:1.1; }
+  .meta { color:var(--gris); font-size:13px; margin:4px 0 10px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .candado { display:flex; align-items:center; gap:7px; margin-top:10px; color:var(--gris); font-size:13px; background:var(--neuf); border-radius:8px; padding:8px 10px; }
   .fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
-  .fila input[type=number] { width:190px; }
+  .fila input[type=number] { width:170px; } .fila select { flex:1; min-width:150px; }
+  .pesoIn { font-size:20px; font-weight:bold; }
+  details.panel summary { cursor:pointer; font-weight:bold; color:var(--azul); display:flex; align-items:center; gap:8px; list-style:none; }
+  details.panel summary::-webkit-details-marker { display:none; }
+  details.panel summary::after { content:''; margin-left:auto; width:8px; height:8px; border-right:2px solid var(--gris); border-bottom:2px solid var(--gris); transform:rotate(45deg); }
+  details[open].panel summary::after { transform:rotate(-135deg); } details[open].panel summary { margin-bottom:10px; }
+  .cont { font-weight:normal; color:var(--gris); font-size:13px; }
+  .pie { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-top:12px; color:var(--gris); font-size:12px; }
+
+  /* Línea de tiempo del historial del pedido */
+  .tl { list-style:none; margin:0; padding:0 0 0 8px; }
+  .tl li { position:relative; padding:0 0 14px 20px; border-left:2px solid var(--borde); font-size:14px; }
+  .tl li:last-child { border-left-color:transparent; padding-bottom:0; }
+  .tl li::before { content:''; position:absolute; left:-7px; top:2px; width:12px; height:12px; border-radius:50%; background:var(--azul); border:2px solid #fff; }
+  .tl li.eliminar::before { background:var(--mal); } .tl li.editar::before, .tl li.reemplazar::before { background:#b7791f; }
+  .tl small { color:var(--gris); display:block; margin-top:2px; } .tl s { color:var(--gris); }
+
+  /* Importar */
+  .oculto { position:absolute; opacity:0; width:1px; height:1px; }
+  .drop { display:flex; flex-direction:column; align-items:center; gap:10px; border:2px dashed #b9c6d4; border-radius:14px; padding:30px 16px; cursor:pointer; color:var(--azul); background:#fafcfe; text-align:center; }
+  .drop:hover, .oculto:focus-visible + .drop { border-color:var(--azul2); background:var(--azulf); }
+  .drop .ico { font-size:40px; } .drop b { font-size:17px; }
+  .cols3 { display:flex; gap:6px; } .cols3 i { font-style:normal; font-size:12px; font-weight:bold; background:#fff; border:1px solid var(--borde); color:var(--gris); border-radius:6px; padding:3px 9px; }
+  .centro { justify-content:center; }
 
   table { border-collapse:collapse; width:100%; font-size:14px; background:#fff; }
-  th, td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--borde); vertical-align:top; }
-  th { color:var(--gris); font-weight:bold; font-size:13px; background:var(--fondo); }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--borde); vertical-align:middle; }
+  tr:last-child td { border-bottom:0; }
+  th { color:var(--gris); font-weight:bold; font-size:12px; background:#f7f9fb; text-transform:uppercase; letter-spacing:.03em; }
   td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
   tr.err td { background:var(--malf); }
   .scroll { overflow-x:auto; }
+  .alerta { background:var(--malf); color:var(--mal); border-radius:10px; padding:12px 14px; font-weight:bold; display:flex; gap:8px; align-items:center; }
 
-  dialog { border:1px solid var(--borde); border-radius:10px; padding:22px; width:min(420px, 92vw); }
+  dialog { border:0; border-radius:16px; padding:24px; width:min(420px, 92vw); box-shadow:0 20px 50px rgba(16,24,40,.3); }
   dialog::backdrop { background:rgba(20,30,40,.45); }
   dialog h3 { margin-top:0; font-size:17px; }
   dialog label.chk { display:flex; gap:8px; align-items:center; color:var(--texto); }
   dialog .acc { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
 
   #avisos { position:fixed; right:16px; bottom:16px; display:flex; flex-direction:column; gap:8px; z-index:50; max-width:min(420px, 92vw); }
-  .aviso { background:#22303c; color:#fff; padding:12px 16px; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,.25); font-size:15px; }
+  .aviso { background:#22303c; color:#fff; padding:12px 16px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,.25); font-size:15px; }
   .aviso.ok { background:var(--ok); } .aviso.mal { background:var(--mal); font-weight:bold; }
 </style>
 </head>
 <body>
 
 <div id="login" hidden>
+  <div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M6 20h12M5 8h14"/><path d="M5 8l-3 6a3 3 0 006 0zM19 8l-3 6a3 3 0 006 0z"/></svg></div>
   <h1>Control de pesos de pedidos</h1>
-  <p>Ingresa con tu usuario de la empresa.</p>
   <form id="fLogin">
     <label>Correo <input type="email" id="lEmail" required autocomplete="username"></label>
     <label>Contraseña <input type="password" id="lPass" required autocomplete="current-password"></label>
@@ -98,8 +179,8 @@
 
 <div id="app" hidden>
   <header>
-    <h1>Control de pesos de pedidos</h1>
-    <div class="usr"><span id="uNombre"></span><button id="bSalir">Salir</button></div>
+    <h1><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M6 20h12M5 8h14"/><path d="M5 8l-3 6a3 3 0 006 0zM19 8l-3 6a3 3 0 006 0z"/></svg> Control de pesos</h1>
+    <div class="usr"><span id="uNombre"></span><span class="rolp" id="uRol"></span><button id="bSalir" title="Salir" aria-label="Salir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg></button></div>
   </header>
   <nav id="nav"></nav>
   <main id="vista"></main>
@@ -123,7 +204,7 @@ const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despacho
 const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Sin pesar' };
 
 const S = { perfil:null, tab:'pedidos', fecha:null, hoy:null, pedidos:[], abierto:null, insumos:[], buscar:'',
-            imp:null, impProd:null, fechaHist:null, histNum:'' };
+            imp:null, impProd:null, fechaHist:null, histNum:'', filtro:'' };
 
 // ====================== UTILIDADES ======================
 const $ = s => document.querySelector(s);
@@ -144,6 +225,23 @@ const num = v => {
   else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');                               // 1.250 = mil doscientos cincuenta
   return Number(s);
 };
+
+// Íconos (SVG en línea, sin dependencias)
+const ICO = {
+  caja:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  balanza:'<path d="M12 4v16M6 20h12M5 8h14"/><path d="M5 8l-3 6a3 3 0 006 0zM19 8l-3 6a3 3 0 006 0z"/>',
+  ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>', check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  alerta:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>', reloj:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  subir:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', descargar:'<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
+  lista:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  usuarios:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/>',
+  etiqueta:'<path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 8h.01"/>', buscar:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/>',
+  mas:'<path d="M12 5v14M5 12h14"/>', lapiz:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>', basura:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  salir:'<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>', candado:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
+const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
+const ICO_TAB = { pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios' };
+const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
   const d = document.createElement('div');
@@ -194,12 +292,12 @@ async function iniciar() {
   const { data: perfil, error } = await sb.from('perfiles').select('*').eq('id', session.user.id).maybeSingle();
   $('#login').hidden = true; $('#app').hidden = false;
   if (error || !perfil || !perfil.rol || !perfil.activo) {
-    S.perfil = null; $('#nav').innerHTML = ''; $('#uNombre').textContent = session.user.email;
-    $('#vista').innerHTML = `<div class="caja"><h2>Sin acceso</h2><p>${error ? esc(traducir(error)) : 'Tu usuario todavía no tiene un rol asignado o está inactivo. Pídele a Coordinación que te lo asigne.'}</p></div>`;
+    S.perfil = null; $('#nav').innerHTML = ''; $('#uNombre').textContent = session.user.email; $('#uRol').textContent = 'Sin acceso';
+    $('#vista').innerHTML = `<div class="caja"><div class="vacio">${ico('candado')}</div><h2 class="centro">Sin acceso</h2><p style="text-align:center">${error ? esc(traducir(error)) : 'Tu usuario todavía no tiene un rol asignado o está inactivo. Pídele a Coordinación que te lo asigne.'}</p></div>`;
     return;
   }
   S.perfil = perfil; S.tab = 'pedidos'; S.fecha = null; S.abierto = null;
-  $('#uNombre').textContent = `${perfil.nombre || perfil.email} · ${NOMBRE_ROL[perfil.rol]}`;
+  $('#uNombre').textContent = perfil.nombre || perfil.email; $('#uRol').textContent = NOMBRE_ROL[perfil.rol];
   ir('pedidos');
 }
 $('#fLogin').addEventListener('submit', async ev => {
@@ -212,7 +310,7 @@ $('#bSalir').addEventListener('click', async () => { await sb.auth.signOut(); S.
 
 function ir(tab) {
   S.tab = tab;
-  $('#nav').innerHTML = TABS[S.perfil.rol].map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${NOMBRE_TAB[t]}</button>`).join('');
+  $('#nav').innerHTML = TABS[S.perfil.rol].map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'), usuarios: verUsuarios })[tab]();
 }
@@ -223,7 +321,7 @@ const puedeEditar = () => S.perfil.rol === 'coordinador' || S.perfil.rol === 'de
 const veTodo = () => S.perfil.rol !== 'despachos';
 
 async function verPedidos() {
-  $('#vista').innerHTML = '<p class="nota">Cargando pedidos…</p>';
+  $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
   await intentar(async () => {
     if (puedeEditar() && !S.insumos.length) S.insumos = await rpc('lista_insumos');
     await cargarPedidos();
@@ -237,94 +335,110 @@ async function cargarPedidos() {
 function pintarPedidos() {
   const c = { dentro:0, fuera:0, sin_pesar:0 };
   S.pedidos.forEach(p => c[p.calculo.estado]++);
+  const tile = (n, label, icono, est) => `<button class="tile ${est} ${S.filtro === est ? 'act' : ''}" data-a="filtro" data-e="${est}" aria-pressed="${S.filtro === est}">
+    <span class="tico">${ico(icono)}</span><span><b>${n}</b><small>${label}</small></span></button>`;
   const html = [`<div class="barra">`,
-    veTodo() ? `<label>Fecha <input type="date" id="fFecha" value="${esc(S.fecha)}" max="${esc(S.hoy)}"></label>`
-             : `<strong>Hoy: ${esc(fechaLarga(S.hoy))}</strong>`,
-    `<input id="fBuscar" type="search" placeholder="Buscar pedido…" value="${esc(S.buscar)}" aria-label="Buscar pedido">`,
-    `<button data-a="recargar">Actualizar</button></div>`,
-    `<div class="resumen"><span><b>${S.pedidos.length}</b> pedidos</span>
-       <span class="chip dentro">${c.dentro} dentro</span><span class="chip fuera">${c.fuera} fuera</span>
-       <span class="chip sin_pesar">${c.sin_pesar} sin pesar</span></div>`];
-  if (!S.pedidos.length) html.push(`<div class="caja">No hay pedidos importados para esta fecha.</div>`);
-  S.pedidos.forEach(p => html.push(tarjeta(p)));
+    veTodo() ? `<label>${ico('calendario')} <input type="date" id="fFecha" value="${esc(S.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"></label>`
+             : `<span class="hoyp">${ico('calendario')} ${esc(fechaLarga(S.hoy))}</span>`,
+    `<span class="busca">${ico('buscar')}<input id="fBuscar" type="search" placeholder="Buscar pedido" value="${esc(S.buscar)}" aria-label="Buscar pedido"></span>`,
+    `<button data-a="recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>`,
+    `<div class="tiles">${tile(S.pedidos.length, 'Pedidos', 'lista', '')}${tile(c.sin_pesar, 'Sin pesar', 'reloj', 'sin_pesar')}
+       ${tile(c.dentro, 'Dentro', 'ok', 'dentro')}${tile(c.fuera, 'Fuera', 'alerta', 'fuera')}</div>`];
+  if (!S.pedidos.length) html.push(`<div class="caja"><div class="vacio">${ico('lista')}<span>No hay pedidos para esta fecha</span>
+    ${TABS[S.perfil.rol].includes('importar') ? `<button class="pri" data-a="ir-importar">${ico('subir')} Importar Excel</button>` : ''}</div></div>`);
+  html.push(`<div class="grid">${S.pedidos.map(tarjeta).join('')}</div>`);
   $('#vista').innerHTML = html.join('');
   filtrar();
   if (S.abierto && veTodo()) cargarHistPedido(S.abierto);
 }
+function filtrar() {
+  const q = norm(S.buscar);
+  document.querySelectorAll('.pedido').forEach(el => {
+    el.hidden = (!!q && !norm(el.dataset.num).includes(q)) || (!!S.filtro && el.dataset.est !== S.filtro && el.dataset.id !== S.abierto); });
+}
 async function cargarHistPedido(id) {
   const { data, error } = await sb.from('historial').select('*').eq('pedido_id', id).order('creado_en', { ascending:false });
   const el = $('#histPedido'); if (!el || S.abierto !== id) return;
+  const n = $('#histN'); if (n && !error) n.textContent = data.length + (data.length === 1 ? ' cambio' : ' cambios');
   el.innerHTML = error ? `<p class="nota">${esc(traducir(error))}</p>`
-    : data.length ? tablaHistorial(data, false) : `<p class="nota">Este pedido no tiene cambios registrados.</p>`;
+    : data.length ? lineaHistorial(data) : `<div class="vacio">${ico('reloj')}<span>Sin cambios registrados</span></div>`;
 }
 const ACC = { crear:'Registró', editar:'Corrigió', eliminar:'Eliminó', reemplazar:'Reemplazó' };
-function tablaHistorial(data, conPedido) {
-  let h = `<div class="scroll"><table><tr><th>Fecha y hora</th>${conPedido ? '<th>Pedido</th><th>Fecha del pedido</th>' : ''}<th>Dato</th><th>Acción</th><th>Valor anterior</th><th>Valor nuevo</th><th>Usuario</th><th>Motivo</th></tr>`;
-  data.forEach(x => h += `<tr><td>${esc(fh(x.creado_en))}</td>${conPedido ? `<td>${esc(x.pedido_numero)}</td><td>${esc(x.fecha_pedido)}</td>` : ''}<td>${esc(x.dato)}</td><td>${esc(ACC[x.accion] || x.accion)}</td>
+function lineaHistorial(data) {
+  return `<ul class="tl">` + data.map(x => `<li class="${esc(x.accion)}"><div><b>${esc(ACC[x.accion] || x.accion)}</b> ${esc(x.dato)}
+    ${x.valor_anterior != null ? ` · <s>${esc(x.valor_anterior)}</s>` : ''}${x.valor_nuevo != null ? ` → <b>${esc(x.valor_nuevo)}</b>` : ''}</div>
+    <small>${esc(fh(x.creado_en))} · ${esc(x.usuario_nombre)}${x.motivo ? ' · “' + esc(x.motivo) + '”' : ''}</small></li>`).join('') + `</ul>`;
+}
+function tablaHistorial(data) {
+  let h = `<div class="scroll"><table><tr><th>Cuándo</th><th>Pedido</th><th>Fecha pedido</th><th>Dato</th><th>Acción</th><th>Antes</th><th>Después</th><th>Usuario</th><th>Motivo</th></tr>`;
+  data.forEach(x => h += `<tr><td>${esc(fh(x.creado_en))}</td><td><b>${esc(x.pedido_numero)}</b></td><td>${esc(x.fecha_pedido)}</td><td>${esc(x.dato)}</td><td>${esc(ACC[x.accion] || x.accion)}</td>
     <td>${esc(x.valor_anterior ?? '—')}</td><td>${esc(x.valor_nuevo ?? '—')}</td><td>${esc(x.usuario_nombre)}</td><td>${esc(x.motivo ?? '')}</td></tr>`);
   return h + `</table></div>`;
 }
-function filtrar() {
-  const q = norm(S.buscar);
-  document.querySelectorAll('.pedido').forEach(el => { el.hidden = !!q && !norm(el.dataset.num).includes(q); });
-}
 function tarjeta(p) {
-  const k = p.calculo, und = p.productos.reduce((a, x) => a + x.cantidad, 0);
-  return `<section class="pedido ${k.estado}" data-num="${esc(p.numero)}">
-    <button class="cab" data-a="abrir" data-id="${p.id}" aria-expanded="${S.abierto === p.id}">
-      <span class="num">Pedido ${esc(p.numero)}</span>
-      <span class="inf">${und} unidades · ${k.n_pesajes ? 'Peso registrado ' + g(k.peso_final_g) : 'Sin peso registrado'}</span>
+  const k = p.calculo, und = p.productos.reduce((a, x) => a + x.cantidad, 0), ab = S.abierto === p.id;
+  return `<section class="pedido ${k.estado} ${ab ? 'abierto' : ''}" data-num="${esc(p.numero)}" data-est="${k.estado}" data-id="${p.id}">
+    <button class="cab" data-a="abrir" data-id="${p.id}" aria-expanded="${ab}">
+      <span class="estico">${ico(ICO_EST[k.estado])}</span>
+      <span><span class="num">${esc(p.numero)}</span><span class="inf">${und} und · ${k.n_pesajes ? g(k.peso_final_g) : 'sin peso'}</span></span>
+      <span class="pasos"><span class="paso ${p.insumos.length ? 'hecho' : ''}" title="Cajas y bolsas ${p.insumos.length ? 'registradas' : 'pendientes'}">${ico('caja')}</span>
+        <span class="paso ${k.n_pesajes ? 'hecho' : ''}" title="Peso ${k.n_pesajes ? 'registrado' : 'pendiente'}">${ico('balanza')}</span></span>
       <span class="chip ${k.estado}">${NOMBRE_ESTADO[k.estado]}</span>
-    </button>${S.abierto === p.id ? detalle(p) : ''}</section>`;
+    </button>${ab ? detalle(p) : ''}</section>`;
+}
+// Barra visual: zona verde = rango permitido, marca = peso registrado
+function medidor(k) {
+  const e = +k.esperado_g, t = +k.tolerancia_g, f = +k.peso_final_g, span = Math.max(t * 3, Math.abs(f - e) * 1.25, 1);
+  const pct = v => Math.min(97, Math.max(3, 50 + (v - e) / span * 50)), a = pct(e - t), b = pct(e + t);
+  return `<div class="med" role="img" aria-label="Peso registrado ${g(f)}. Rango permitido de ${g(e - t)} a ${g(e + t)}.">
+    <div class="pista"><span class="zona" style="left:${a}%;width:${b - a}%"></span><span class="marca" style="left:${pct(f)}%"></span></div>
+    <span class="ml" style="left:${a}%">${g(e - t)}</span><span class="ml" style="left:${b}%">${g(e + t)}</span></div>`;
 }
 function detalle(p) {
-  const k = p.calculo, ed = puedeEditar(), full = veTodo();
-  let h = `<div class="det">`;
-  if (k.estado === 'fuera') h += `<div class="alerta" role="alert">⚠ Este pedido está FUERA de tolerancia. Revisa el peso y las cajas y bolsas registradas.</div>`;
-  h += `<div class="calc"><div>Peso registrado<b>${k.n_pesajes ? g(k.peso_final_g) : '—'}</b></div>`;
-  if (full) h += `<div>Peso esperado<b>${g(k.esperado_g)}</b></div><div>Productos<b>${g(k.peso_productos_g)}</b></div>
-    <div>Insumos<b>${g(k.peso_insumos_g)}</b></div><div>Tolerancia<b>± ${g(k.tolerancia_g)}</b></div>
-    <div>Diferencia<b>${k.n_pesajes ? g(k.diferencia_g) : '—'}</b></div>`;
+  const k = p.calculo, ed = puedeEditar(), full = veTodo(), w = p.pesajes[0], listo = p.insumos.length > 0;
+  const und = p.productos.reduce((a, x) => a + x.cantidad, 0), dato = (l, v) => `<div>${l}<b>${v}</b></div>`;
+  const sub = { dentro:'El peso coincide con lo esperado', fuera:'Revisa el peso y las cajas y bolsas',
+                sin_pesar: listo ? 'Falta registrar el peso' : 'Falta registrar cajas y bolsas' }[k.estado];
+  let h = `<div class="det"><div class="res ${k.estado}" ${k.estado === 'fuera' ? 'role="alert"' : ''}><span class="rico">${ico(ICO_EST[k.estado])}</span>
+    <div class="rtx"><b>${NOMBRE_ESTADO[k.estado]}</b><span>${sub}</span></div>${full && k.n_pesajes ? medidor(k) : ''}</div>`;
+  if (full) h += `<div class="calc">${dato('Esperado', g(k.esperado_g))}${dato('Productos', g(k.peso_productos_g))}${dato('Cajas y bolsas', g(k.peso_insumos_g))}
+    ${dato('Tolerancia', '± ' + g(k.tolerancia_g))}${dato('Diferencia', k.n_pesajes ? g(k.diferencia_g) : '—')}</div>`;
+
+  // Paso 1: cajas y bolsas
+  h += `<div class="cols"><div class="panel"><div class="ptit"><span class="nump ${listo ? 'hecho' : ''}">${listo ? ico('check') : '1'}</span>Cajas y bolsas</div>`;
+  if (listo) h += `<ul class="items">` + p.insumos.map(i => `<li><span class="iico">${ico('caja')}</span>
+      <span class="itx"><b>${esc(i.codigo)}</b><small>${esc(i.descripcion)}${full ? ' · ' + g(i.peso_unit_g) + ' c/u' : ''}</small></span><span class="cant">× ${i.cantidad}</span>
+      ${ed ? `<button class="icb" data-a="cambiar-insumo" data-id="${i.insumo_id}" data-c="${esc(i.codigo)}" data-v="${i.cantidad}" title="Cambiar cantidad" aria-label="Cambiar cantidad de ${esc(i.codigo)}">${ico('lapiz')}</button>
+      <button class="icb pel" data-a="quitar-insumo" data-id="${i.insumo_id}" data-c="${esc(i.codigo)}" title="Quitar" aria-label="Quitar ${esc(i.codigo)}">${ico('basura')}</button>` : ''}</li>`).join('') + `</ul>`;
+  else h += `<div class="vacio">${ico('caja')}<span>Sin cajas ni bolsas</span></div>`;
+  if (ed) h += `<div class="fila"><select id="sInsumo" aria-label="Caja o bolsa"><option value="">Caja o bolsa…</option>
+    ${S.insumos.map(i => `<option value="${i.id}">${esc(i.codigo)} — ${esc(i.descripcion)}</option>`).join('')}</select>
+    <input type="number" id="nInsumo" min="1" step="1" value="1" style="width:76px" aria-label="Cantidad">
+    <button data-a="agregar-insumo">${ico('mas')} Agregar</button></div>`;
   h += `</div>`;
 
-  // Insumos
-  h += `<h3>1. Cajas y bolsas usadas</h3>`;
-  if (p.insumos.length) {
-    h += `<div class="scroll"><table><tr><th>Código</th><th>Descripción</th><th class="n">Cantidad</th>${full ? '<th class="n">Peso unit.</th><th class="n">Subtotal</th>' : ''}${ed ? '<th></th>' : ''}</tr>`;
-    p.insumos.forEach(i => h += `<tr><td>${esc(i.codigo)}</td><td>${esc(i.descripcion)}</td><td class="n">${i.cantidad}</td>
-      ${full ? `<td class="n">${g(i.peso_unit_g)}</td><td class="n">${g(i.cantidad * i.peso_unit_g)}</td>` : ''}
-      ${ed ? `<td><button class="mini" data-a="cambiar-insumo" data-id="${i.insumo_id}" data-c="${esc(i.codigo)}" data-v="${i.cantidad}">Cambiar</button>
-      <button class="mini pel" data-a="quitar-insumo" data-id="${i.insumo_id}" data-c="${esc(i.codigo)}">Quitar</button></td>` : ''}</tr>`);
-    h += `</table></div>`;
-  } else h += `<p class="nota">Aún no se han registrado cajas ni bolsas.</p>`;
-  if (ed) h += `<div class="fila"><select id="sInsumo" aria-label="Insumo"><option value="">Selecciona caja o bolsa…</option>
-    ${S.insumos.map(i => `<option value="${i.id}">${esc(i.codigo)} — ${esc(i.descripcion)}</option>`).join('')}</select>
-    <input type="number" id="nInsumo" min="1" step="1" value="1" style="width:90px" aria-label="Cantidad">
-    <button data-a="agregar-insumo">Agregar</button></div>`;
-
-  // Peso del pedido (uno solo; las correcciones quedan en el historial)
-  const w = p.pesajes[0];
-  h += `<h3>2. Peso del pedido</h3>`;
+  // Paso 2: peso (uno solo; las correcciones quedan en el historial)
+  h += `<div class="panel"><div class="ptit"><span class="nump ${w ? 'hecho' : ''}">${w ? ico('check') : '2'}</span>Peso del pedido</div>`;
   if (w) {
-    h += `<p style="margin:6px 0">Peso registrado: <b>${g(w.peso_g)}</b> <span class="nota">· ${esc(full ? fh(w.creado_en) : hora(w.creado_en))} · ${esc(w.usuario)}</span></p>`;
-    if (ed) h += `<div class="fila"><button data-a="editar-peso" data-v="${w.peso_g}">Corregir peso</button>
-      <button class="pel" data-a="borrar-pesaje" data-id="${w.id}">Eliminar peso</button></div>
-      <p class="nota">Un pedido solo tiene un peso. Si lo corriges, el anterior queda en el historial de cambios.</p>`;
+    h += `<div class="pesoG">${g(w.peso_g)}</div><div class="meta">${ico('reloj')} ${esc(full ? fh(w.creado_en) : hora(w.creado_en))} · ${esc(w.usuario)}</div>`;
+    if (ed) h += `<div class="fila"><button data-a="editar-peso" data-v="${w.peso_g}">${ico('lapiz')} Corregir</button>
+      <button class="pel" data-a="borrar-pesaje" data-id="${w.id}">${ico('basura')} Eliminar</button></div>`;
   } else if (ed) {
-    const listo = p.insumos.length > 0;
-    h += `<div class="fila"><input type="number" id="nPeso" step="any" min="0" inputmode="decimal" placeholder="Peso total en gramos" aria-label="Peso total del pedido en gramos" ${listo ? '' : 'disabled'}>
-      <button class="pri" data-a="pesar" ${listo ? '' : 'disabled'}>Registrar peso</button></div>`;
-    if (!listo) h += `<p class="nota"><b>Primero registra las cajas y bolsas usadas</b> (paso 1). Después podrás registrar el peso.</p>`;
-  } else h += `<p class="nota">Aún no se ha registrado el peso.</p>`;
+    h += `<div class="fila"><input class="pesoIn" type="number" id="nPeso" step="any" min="0" inputmode="decimal" placeholder="Gramos" aria-label="Peso total del pedido en gramos" ${listo ? '' : 'disabled'}>
+      <button class="pri" data-a="pesar" ${listo ? '' : 'disabled'}>${ico('balanza')} Registrar</button></div>`;
+    if (!listo) h += `<div class="candado">${ico('candado')} Primero registra las cajas y bolsas</div>`;
+  } else h += `<div class="vacio">${ico('balanza')}<span>Sin peso registrado</span></div>`;
+  h += `</div></div>`;
 
   // Productos
-  h += `<h3>Productos del pedido</h3><div class="scroll"><table><tr><th>Código</th><th>Nombre</th><th class="n">Cantidad</th>
-    ${full ? '<th class="n">Peso unit.</th><th class="n">Tolerancia unit.</th><th class="n">Peso</th>' : ''}</tr>`;
-  p.productos.forEach(x => h += `<tr><td>${esc(x.codigo)}</td><td>${esc(x.nombre)}</td><td class="n">${x.cantidad}</td>
+  h += `<details class="panel" open><summary>${ico('etiqueta')} Productos <span class="cont">${p.productos.length} ref. · ${und} und</span></summary>
+    <div class="scroll"><table><tr><th>Código</th><th>Nombre</th><th class="n">Cant.</th>${full ? '<th class="n">Peso unit.</th><th class="n">Tol. unit.</th><th class="n">Peso</th>' : ''}</tr>`;
+  p.productos.forEach(x => h += `<tr><td><b>${esc(x.codigo)}</b></td><td>${esc(x.nombre)}</td><td class="n"><b>${x.cantidad}</b></td>
     ${full ? `<td class="n">${g(x.peso_unit_g)}</td><td class="n">${g(x.tolerancia_unit_g)}</td><td class="n">${g(x.cantidad * x.peso_unit_g)}</td>` : ''}</tr>`);
-  h += `</table></div><p class="nota">Importado ${esc(fh(p.importado_en))}${p.importado_por ? ' por ' + esc(p.importado_por) : ''}.</p>`;
-  if (full) h += `<h3>Historial de cambios de este pedido</h3><div id="histPedido"><p class="nota">Cargando…</p></div>`;
-  if (S.perfil.rol === 'coordinador') h += `<div class="fila"><button class="pel mini" data-a="eliminar-pedido">Eliminar pedido</button></div>`;
+  h += `</table></div></details>`;
+  if (full) h += `<details class="panel"><summary>${ico('reloj')} Historial de cambios <span class="cont" id="histN"></span></summary><div id="histPedido"><p class="nota">Cargando…</p></div></details>`;
+  h += `<div class="pie"><span>${ico('subir')} Importado ${esc(fh(p.importado_en))}${p.importado_por ? ' · ' + esc(p.importado_por) : ''}</span>
+    ${S.perfil.rol === 'coordinador' ? `<button class="pel mini" data-a="eliminar-pedido">${ico('basura')} Eliminar pedido</button>` : ''}</div>`;
   return h + `</div>`;
 }
 
@@ -360,6 +474,8 @@ $('#vista').addEventListener('click', async ev => {
   const a = b.dataset.a, id = b.dataset.id;
   if (a === 'abrir') { S.abierto = S.abierto === id ? null : id; pintarPedidos(); const n = $('#nPeso'); if (n && !n.disabled) n.focus(); }
   else if (a === 'recargar') intentar(cargarPedidos);
+  else if (a === 'filtro') { S.filtro = S.filtro === b.dataset.e ? '' : b.dataset.e; pintarPedidos(); }
+  else if (a === 'ir-importar') ir('importar');
   else if (a === 'pesar') pesar();
   else if (a === 'editar-peso') {
     const r = await pedir('Corregir peso del pedido', [{ id:'peso', label:'Peso correcto (g)', type:'number', value:b.dataset.v, required:true },
@@ -411,13 +527,13 @@ const COLS = { pedido:['pedido','numero de pedido','numero pedido','n pedido','n
 
 function verImportar() {
   S.imp = null;
-  $('#vista').innerHTML = `<h2>Importar pedidos desde Excel</h2>
-    <div class="caja">
-      <p class="nota">El archivo debe tener las columnas <b>Pedido</b>, <b>Código</b> y <b>Cantidad</b> en la primera hoja.
-        Los pedidos quedan con fecha de hoy. <button class="mini" data-a="formato">Descargar formato</button></p>
-      <div class="fila"><label>Archivo <input type="file" id="fArchivo" accept=".xlsx,.xls,.csv"></label></div>
-      <div class="fila"><label>Número de pedido <input id="tPedido" placeholder="Solo si el archivo no trae la columna Pedido"
-        style="width:330px"></label></div>
+  $('#vista').innerHTML = `<div class="caja">
+      <input type="file" id="fArchivo" accept=".xlsx,.xls,.csv" class="oculto">
+      <label class="drop" for="fArchivo">${ico('subir')}<b>Seleccionar archivo Excel</b>
+        <span class="cols3"><i>Pedido</i><i>Código</i><i>Cantidad</i></span></label>
+      <div class="fila centro"><button data-a="formato">${ico('descargar')} Formato</button>
+        <input id="tPedido" placeholder="N.º de pedido (si el archivo no lo trae)" style="width:310px"
+          aria-label="Número de pedido, solo si el archivo no trae la columna Pedido"></div>
     </div><div id="previa"></div>`;
 }
 function descargarFormato() {
@@ -471,10 +587,9 @@ function pintarPrevia() {
       <span class="chip dentro">${ok.length - rep.length} nuevos</span>
       <span class="chip sin_pesar">${rep.length} ya importados hoy (se reemplazan)</span>
       <span class="chip fuera">${mal.length} con errores (no se importan)</span></div>`;
-  if (rep.length) h += `<p class="nota"><b>Atención:</b> estos pedidos ya fueron importados hoy: ${esc(rep.map(([k]) => k).join(', '))}.
-    Al confirmar se reemplazan sus productos; los pesajes e insumos ya registrados se conservan y el cambio queda en el historial.</p>`;
+  if (rep.length) h += `<p class="nota"><b>Ya importados hoy:</b> ${esc(rep.map(([k]) => k).join(', '))}. Se reemplazan sus productos; el peso y las cajas se conservan.</p>`;
   if (errores.length) {
-    h += `<h3>Filas con errores</h3><p class="nota">Un pedido con alguna fila en error no se importa completo. Corrige el archivo o pide a Coordinación que cree el producto, y vuelve a importarlo.</p>
+    h += `<h3>Filas con errores</h3><p class="nota">El pedido completo no se importa hasta corregirlas.</p>
       <div class="scroll"><table><tr><th>Fila Excel</th><th>Pedido</th><th>Código</th><th>Cantidad</th><th>Error</th></tr>`;
     errores.forEach(f => h += `<tr class="err"><td>${f.fila}</td><td>${esc(f.pedido)}</td><td>${esc(f.codigo)}</td><td>${esc(f.cantidad)}</td><td>${esc(f.error)}</td></tr>`);
     h += `</table></div>`;
@@ -482,7 +597,7 @@ function pintarPrevia() {
   h += `<h3>Pedidos del archivo</h3><div class="scroll"><table><tr><th>Pedido</th><th class="n">Líneas</th><th class="n">Unidades</th><th>Acción</th></tr>`;
   lista.forEach(([k, v]) => h += `<tr class="${v.err ? 'err' : ''}"><td>${esc(k)}</td><td class="n">${v.lineas}</td><td class="n">${v.err ? '—' : v.und}</td>
     <td>${v.err ? 'No se importa (tiene errores)' : existe.has(k) ? 'Reemplaza el importado hoy' : 'Nuevo'}</td></tr>`);
-  h += `</table></div><div class="fila"><button class="pri" data-a="confirmar-imp" ${ok.length ? '' : 'disabled'}>Confirmar importación de ${ok.length} pedido${ok.length === 1 ? '' : 's'}</button></div></div>`;
+  h += `</table></div><div class="fila"><button class="pri" data-a="confirmar-imp" ${ok.length ? '' : 'disabled'}>${ico('check')} Confirmar importación de ${ok.length} pedido${ok.length === 1 ? '' : 's'}</button></div></div>`;
   $('#previa').innerHTML = h;
 }
 async function confirmarImportacion() {
@@ -504,21 +619,20 @@ async function verHistorial() {
     q = num ? q.ilike('pedido_numero', '%' + num.replace(/[%_\\]/g, '\\$&') + '%') : q.eq('fecha_pedido', S.fechaHist);
     const { data, error } = await q;
     if (error) throw error;
-    let h = `<h2>Historial de cambios</h2><div class="barra">
-      <label>Número de pedido <input id="fHistNum" type="search" value="${esc(num)}" placeholder="Ej. 10231" style="width:160px"></label>
+    let h = `<div class="cabv"><h2>${ico('reloj')} Historial de cambios</h2><span class="chip sin_pesar">${data.length}${data.length === 1000 ? '+' : ''} cambios</span></div>
+      <div class="barra"><span class="busca">${ico('buscar')}<input id="fHistNum" type="search" value="${esc(num)}" placeholder="N.º de pedido (todas las fechas)" aria-label="Buscar por número de pedido"></span>
       <button class="pri" data-a="hist-buscar">Buscar</button>${num ? '<button data-a="hist-limpiar">Quitar filtro</button>' : ''}
-      <label>Fecha del pedido <input type="date" id="fHist" value="${esc(S.fechaHist)}" max="${esc(S.hoy)}" ${num ? 'disabled' : ''}></label></div>
-      <p class="nota">${num ? `Cambios de los pedidos cuyo número contiene "${esc(num)}", en todas las fechas` : `Cambios de los pedidos del ${esc(fechaLarga(S.fechaHist))}`}: ${data.length} movimientos${data.length === 1000 ? ' (se muestran los 1000 más recientes)' : ''}.</p>`;
-    h += data.length ? tablaHistorial(data, true) : `<div class="caja">No hay cambios registrados para esta búsqueda.</div>`;
+      <label>${ico('calendario')} <input type="date" id="fHist" value="${esc(S.fechaHist)}" max="${esc(S.hoy)}" ${num ? 'disabled' : ''} aria-label="Fecha del pedido"></label></div>`;
+    h += data.length ? `<div class="caja sin">${tablaHistorial(data)}</div>` : `<div class="caja"><div class="vacio">${ico('reloj')}<span>Sin cambios para esta búsqueda</span></div></div>`;
     $('#vista').innerHTML = h;
   });
 }
 
 // ====================== CATÁLOGOS (solo Coordinación) ======================
 const CAT = {
-  productos: { titulo:'Productos', uno:'producto', nota:'El peso bruto ya incluye el empaque propio del producto. Los cambios aplican a los pedidos que se importen desde ahora; los ya importados conservan sus valores.',
+  productos: { titulo:'Productos', uno:'producto', nota:'El peso bruto incluye el empaque propio. Los pedidos ya importados no cambian.',
     cols:[['codigo','Código','text',true], ['nombre','Nombre','text',false], ['peso_bruto_g','Peso bruto unitario (g)','number',true], ['tolerancia_g','Tolerancia por unidad (g)','number',true]] },
-  insumos: { titulo:'Insumos de empaque', uno:'insumo', nota:'Cajas y bolsas de despacho. Su peso se suma aparte del peso de los productos.',
+  insumos: { titulo:'Insumos de empaque', uno:'insumo', nota:'Su peso se suma aparte del peso de los productos.',
     cols:[['codigo','Código','text',true], ['descripcion','Descripción','text',false], ['peso_g','Peso unitario (g)','number',true]] } };
 let catDatos = [];
 
@@ -527,14 +641,20 @@ async function verCatalogo(t) {
     const { data, error } = await sb.from(t).select('*').order('codigo');
     if (error) throw error;
     catDatos = data; const c = CAT[t];
-    let h = `<h2>${c.titulo}</h2><p class="nota">${c.nota}</p><div class="barra"><button class="pri" data-a="nuevo-cat" data-t="${t}">Nuevo ${c.uno}</button>
-      ${t === 'productos' ? `<button data-a="imp-prod">Importar desde Excel</button><button data-a="formato-prod">Descargar formato</button>
+    let h = `<div class="cabv"><h2>${ico(ICO_TAB[t])} ${c.titulo} <span class="chip sin_pesar">${data.length}</span></h2><div class="acc2">
+      ${t === 'productos' ? `<button data-a="formato-prod">${ico('descargar')} Formato</button><button data-a="imp-prod">${ico('subir')} Importar Excel</button>
         <input type="file" id="fProd" accept=".xlsx,.xls,.csv" hidden>` : ''}
-      <span class="nota" style="margin:0">${data.length} registros</span></div><div id="previaProd"></div><div class="scroll"><table><tr>
-      ${c.cols.map(([, l, ty]) => `<th class="${ty === 'number' ? 'n' : ''}">${l}</th>`).join('')}<th>Estado</th><th></th></tr>`;
-    data.forEach(x => h += `<tr>${c.cols.map(([k, , ty]) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : `<td>${esc(x[k])}</td>`).join('')}
-      <td>${x.activo ? 'Activo' : 'Inactivo'}</td><td><button class="mini" data-a="editar-cat" data-t="${t}" data-id="${x.id}">Editar</button></td></tr>`);
-    $('#vista').innerHTML = h + `</table></div>`;
+      <button class="pri" data-a="nuevo-cat" data-t="${t}">${ico('mas')} Nuevo</button></div></div>
+      <p class="nota">${c.nota}</p><div id="previaProd"></div>`;
+    if (!data.length) h += `<div class="caja"><div class="vacio">${ico(ICO_TAB[t])}<span>Aún no hay registros</span></div></div>`;
+    else {
+      h += `<div class="caja sin"><div class="scroll"><table><tr>${c.cols.map(([, l, ty]) => `<th class="${ty === 'number' ? 'n' : ''}">${l}</th>`).join('')}<th>Estado</th><th></th></tr>`;
+      data.forEach(x => h += `<tr>${c.cols.map(([k, , ty], i) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : `<td>${i ? esc(x[k]) : '<b>' + esc(x[k]) + '</b>'}</td>`).join('')}
+        <td><span class="chip ${x.activo ? 'activo' : 'inactivo'}">${x.activo ? 'Activo' : 'Inactivo'}</span></td>
+        <td class="n"><button class="icb" data-a="editar-cat" data-t="${t}" data-id="${x.id}" title="Editar" aria-label="Editar ${esc(x.codigo)}">${ico('lapiz')}</button></td></tr>`);
+      h += `</table></div></div>`;
+    }
+    $('#vista').innerHTML = h;
   });
 }
 async function fichaCatalogo(t, id) {
@@ -608,7 +728,7 @@ function pintarPreviaProd(archivo) {
       <td>${ya.has(f.codigo.toUpperCase()) ? 'Actualiza' : 'Nuevo'}</td></tr>`);
     h += `</table></div>`;
   }
-  $('#previaProd').innerHTML = h + `<div class="fila"><button class="pri" data-a="confirmar-prod" ${ok.length ? '' : 'disabled'}>Confirmar carga de ${ok.length} producto${ok.length === 1 ? '' : 's'}</button></div></div>`;
+  $('#previaProd').innerHTML = h + `<div class="fila"><button class="pri" data-a="confirmar-prod" ${ok.length ? '' : 'disabled'}>${ico('check')} Confirmar carga de ${ok.length} producto${ok.length === 1 ? '' : 's'}</button></div></div>`;
 }
 async function confirmarProductos() {
   if (!S.impProd) return;
@@ -625,15 +745,14 @@ async function verUsuarios() {
   await intentar(async () => {
     const { data, error } = await sb.from('perfiles').select('*').order('email');
     if (error) throw error;
-    let h = `<h2>Usuarios</h2><p class="nota">Crea aquí los usuarios y asígnales el rol. Un usuario sin rol o inactivo no puede ver nada.
-      Entrégale a cada persona su correo y contraseña.</p>
-      <div class="barra"><button class="pri" data-a="nuevo-usuario">Nuevo usuario</button><span class="nota" style="margin:0">${data.length} usuarios</span></div><div class="scroll"><table><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Activo</th></tr>`;
+    let h = `<div class="cabv"><h2>${ico('usuarios')} Usuarios <span class="chip sin_pesar">${data.length}</span></h2>
+      <button class="pri" data-a="nuevo-usuario">${ico('mas')} Nuevo usuario</button></div><div class="caja sin"><div class="scroll"><table><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Activo</th></tr>`;
     data.forEach(u => { const yo = u.id === S.perfil.id;
       h += `<tr><td>${esc(u.email)}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre)}" aria-label="Nombre"></td>
         <td><select data-u="${u.id}" data-c="rol" ${yo ? 'disabled' : ''} aria-label="Rol"><option value="">Sin acceso</option>
           ${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
         <td><input type="checkbox" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${yo ? 'disabled' : ''} aria-label="Activo"></td></tr>`; });
-    $('#vista').innerHTML = h + `</table></div>`;
+    $('#vista').innerHTML = h + `</table></div></div>`;
   });
 }
 async function nuevoUsuario() {
@@ -654,7 +773,7 @@ async function cambiarUsuario(el) {
     const { error } = await sb.from('perfiles').update({ [c]: v }).eq('id', el.dataset.u);
     if (error) throw error;
     aviso('Usuario actualizado.', 'ok');
-    if (el.dataset.u === S.perfil.id && c === 'nombre') { S.perfil.nombre = v; $('#uNombre').textContent = `${v || S.perfil.email} · ${NOMBRE_ROL[S.perfil.rol]}`; }
+    if (el.dataset.u === S.perfil.id && c === 'nombre') { S.perfil.nombre = v; $('#uNombre').textContent = v || S.perfil.email; }
   });
 }
 
