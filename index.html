@@ -123,7 +123,7 @@ const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despacho
 const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Sin pesar' };
 
 const S = { perfil:null, tab:'pedidos', fecha:null, hoy:null, pedidos:[], abierto:null, insumos:[], buscar:'',
-            imp:null, impProd:null, fechaHist:null };
+            imp:null, impProd:null, fechaHist:null, histNum:'' };
 
 // ====================== UTILIDADES ======================
 const $ = s => document.querySelector(s);
@@ -249,6 +249,20 @@ function pintarPedidos() {
   S.pedidos.forEach(p => html.push(tarjeta(p)));
   $('#vista').innerHTML = html.join('');
   filtrar();
+  if (S.abierto && veTodo()) cargarHistPedido(S.abierto);
+}
+async function cargarHistPedido(id) {
+  const { data, error } = await sb.from('historial').select('*').eq('pedido_id', id).order('creado_en', { ascending:false });
+  const el = $('#histPedido'); if (!el || S.abierto !== id) return;
+  el.innerHTML = error ? `<p class="nota">${esc(traducir(error))}</p>`
+    : data.length ? tablaHistorial(data, false) : `<p class="nota">Este pedido no tiene cambios registrados.</p>`;
+}
+const ACC = { crear:'Registró', editar:'Corrigió', eliminar:'Eliminó', reemplazar:'Reemplazó' };
+function tablaHistorial(data, conPedido) {
+  let h = `<div class="scroll"><table><tr><th>Fecha y hora</th>${conPedido ? '<th>Pedido</th><th>Fecha del pedido</th>' : ''}<th>Dato</th><th>Acción</th><th>Valor anterior</th><th>Valor nuevo</th><th>Usuario</th><th>Motivo</th></tr>`;
+  data.forEach(x => h += `<tr><td>${esc(fh(x.creado_en))}</td>${conPedido ? `<td>${esc(x.pedido_numero)}</td><td>${esc(x.fecha_pedido)}</td>` : ''}<td>${esc(x.dato)}</td><td>${esc(ACC[x.accion] || x.accion)}</td>
+    <td>${esc(x.valor_anterior ?? '—')}</td><td>${esc(x.valor_nuevo ?? '—')}</td><td>${esc(x.usuario_nombre)}</td><td>${esc(x.motivo ?? '')}</td></tr>`);
+  return h + `</table></div>`;
 }
 function filtrar() {
   const q = norm(S.buscar);
@@ -259,34 +273,22 @@ function tarjeta(p) {
   return `<section class="pedido ${k.estado}" data-num="${esc(p.numero)}">
     <button class="cab" data-a="abrir" data-id="${p.id}" aria-expanded="${S.abierto === p.id}">
       <span class="num">Pedido ${esc(p.numero)}</span>
-      <span class="inf">${und} unidades · ${k.n_pesajes} pesaje${k.n_pesajes === 1 ? '' : 's'} · Peso final ${g(k.peso_final_g)}</span>
+      <span class="inf">${und} unidades · ${k.n_pesajes ? 'Peso registrado ' + g(k.peso_final_g) : 'Sin peso registrado'}</span>
       <span class="chip ${k.estado}">${NOMBRE_ESTADO[k.estado]}</span>
     </button>${S.abierto === p.id ? detalle(p) : ''}</section>`;
 }
 function detalle(p) {
   const k = p.calculo, ed = puedeEditar(), full = veTodo();
   let h = `<div class="det">`;
-  if (k.estado === 'fuera') h += `<div class="alerta" role="alert">⚠ Este pedido está FUERA de tolerancia. Revisa los pesajes y los insumos registrados.</div>`;
-  h += `<div class="calc"><div>Peso final (suma de pesajes)<b>${g(k.peso_final_g)}</b></div>`;
+  if (k.estado === 'fuera') h += `<div class="alerta" role="alert">⚠ Este pedido está FUERA de tolerancia. Revisa el peso y las cajas y bolsas registradas.</div>`;
+  h += `<div class="calc"><div>Peso registrado<b>${k.n_pesajes ? g(k.peso_final_g) : '—'}</b></div>`;
   if (full) h += `<div>Peso esperado<b>${g(k.esperado_g)}</b></div><div>Productos<b>${g(k.peso_productos_g)}</b></div>
     <div>Insumos<b>${g(k.peso_insumos_g)}</b></div><div>Tolerancia<b>± ${g(k.tolerancia_g)}</b></div>
     <div>Diferencia<b>${k.n_pesajes ? g(k.diferencia_g) : '—'}</b></div>`;
   h += `</div>`;
 
-  // Pesajes
-  h += `<h3>Pesajes</h3>`;
-  if (p.pesajes.length) {
-    h += `<div class="scroll"><table><tr><th>#</th><th class="n">Peso</th><th>Hora</th><th>Registró</th>${ed ? '<th></th>' : ''}</tr>`;
-    p.pesajes.forEach(w => h += `<tr><td>${w.numero}</td><td class="n">${g(w.peso_g)}</td><td>${esc(full ? fh(w.creado_en) : hora(w.creado_en))}</td><td>${esc(w.usuario)}</td>
-      ${ed ? `<td><button class="mini" data-a="editar-pesaje" data-id="${w.id}" data-n="${w.numero}" data-v="${w.peso_g}">Editar</button>
-      <button class="mini pel" data-a="borrar-pesaje" data-id="${w.id}" data-n="${w.numero}">Eliminar</button></td>` : ''}</tr>`);
-    h += `</table></div>`;
-  } else h += `<p class="nota">Aún no hay pesajes.</p>`;
-  if (ed) h += `<div class="fila"><input type="number" id="nPeso" step="any" min="0" inputmode="decimal" placeholder="Peso en gramos" aria-label="Peso del pesaje en gramos">
-    <button class="pri" data-a="pesar">Registrar pesaje</button></div>`;
-
   // Insumos
-  h += `<h3>Cajas y bolsas usadas</h3>`;
+  h += `<h3>1. Cajas y bolsas usadas</h3>`;
   if (p.insumos.length) {
     h += `<div class="scroll"><table><tr><th>Código</th><th>Descripción</th><th class="n">Cantidad</th>${full ? '<th class="n">Peso unit.</th><th class="n">Subtotal</th>' : ''}${ed ? '<th></th>' : ''}</tr>`;
     p.insumos.forEach(i => h += `<tr><td>${esc(i.codigo)}</td><td>${esc(i.descripcion)}</td><td class="n">${i.cantidad}</td>
@@ -300,13 +302,29 @@ function detalle(p) {
     <input type="number" id="nInsumo" min="1" step="1" value="1" style="width:90px" aria-label="Cantidad">
     <button data-a="agregar-insumo">Agregar</button></div>`;
 
+  // Peso del pedido (uno solo; las correcciones quedan en el historial)
+  const w = p.pesajes[0];
+  h += `<h3>2. Peso del pedido</h3>`;
+  if (w) {
+    h += `<p style="margin:6px 0">Peso registrado: <b>${g(w.peso_g)}</b> <span class="nota">· ${esc(full ? fh(w.creado_en) : hora(w.creado_en))} · ${esc(w.usuario)}</span></p>`;
+    if (ed) h += `<div class="fila"><button data-a="editar-peso" data-v="${w.peso_g}">Corregir peso</button>
+      <button class="pel" data-a="borrar-pesaje" data-id="${w.id}">Eliminar peso</button></div>
+      <p class="nota">Un pedido solo tiene un peso. Si lo corriges, el anterior queda en el historial de cambios.</p>`;
+  } else if (ed) {
+    const listo = p.insumos.length > 0;
+    h += `<div class="fila"><input type="number" id="nPeso" step="any" min="0" inputmode="decimal" placeholder="Peso total en gramos" aria-label="Peso total del pedido en gramos" ${listo ? '' : 'disabled'}>
+      <button class="pri" data-a="pesar" ${listo ? '' : 'disabled'}>Registrar peso</button></div>`;
+    if (!listo) h += `<p class="nota"><b>Primero registra las cajas y bolsas usadas</b> (paso 1). Después podrás registrar el peso.</p>`;
+  } else h += `<p class="nota">Aún no se ha registrado el peso.</p>`;
+
   // Productos
   h += `<h3>Productos del pedido</h3><div class="scroll"><table><tr><th>Código</th><th>Nombre</th><th class="n">Cantidad</th>
     ${full ? '<th class="n">Peso unit.</th><th class="n">Tolerancia unit.</th><th class="n">Peso</th>' : ''}</tr>`;
   p.productos.forEach(x => h += `<tr><td>${esc(x.codigo)}</td><td>${esc(x.nombre)}</td><td class="n">${x.cantidad}</td>
     ${full ? `<td class="n">${g(x.peso_unit_g)}</td><td class="n">${g(x.tolerancia_unit_g)}</td><td class="n">${g(x.cantidad * x.peso_unit_g)}</td>` : ''}</tr>`);
   h += `</table></div><p class="nota">Importado ${esc(fh(p.importado_en))}${p.importado_por ? ' por ' + esc(p.importado_por) : ''}.</p>`;
-  if (S.perfil.rol === 'coordinador') h += `<button class="pel mini" data-a="eliminar-pedido">Eliminar pedido</button>`;
+  if (full) h += `<h3>Historial de cambios de este pedido</h3><div id="histPedido"><p class="nota">Cargando…</p></div>`;
+  if (S.perfil.rol === 'coordinador') h += `<div class="fila"><button class="pel mini" data-a="eliminar-pedido">Eliminar pedido</button></div>`;
   return h + `</div>`;
 }
 
@@ -316,20 +334,23 @@ async function trasCambio(k, mensaje) {
   if (k && k.estado === 'fuera') aviso(`⚠ Pedido ${p ? p.numero : ''}: FUERA de tolerancia. Puedes seguir con otros pedidos.`, 'mal', 8000);
   else aviso(mensaje + (k && k.estado === 'dentro' ? ' Pedido dentro de tolerancia.' : ''), 'ok');
   await cargarPedidos();
-  const n = $('#nPeso'); if (n) n.focus();
 }
 async function pesar() {
   const v = parseFloat($('#nPeso').value);
   if (!(v > 0)) return aviso('Escribe un peso válido en gramos.', 'mal');
-  await intentar(async () => trasCambio(await rpc('guardar_pesaje', { p_pedido: S.abierto, p_peso_g: v }), 'Pesaje registrado.'));
+  await intentar(async () => trasCambio(await rpc('guardar_pesaje', { p_pedido: S.abierto, p_peso_g: v }), 'Peso registrado.'));
 }
 
-$('#vista').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'nPeso') { ev.preventDefault(); pesar(); } });
+$('#vista').addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter') return;
+  if (ev.target.id === 'nPeso') { ev.preventDefault(); pesar(); }
+  if (ev.target.id === 'fHistNum') { ev.preventDefault(); S.histNum = ev.target.value.trim(); verHistorial(); }
+});
 $('#vista').addEventListener('input', ev => { if (ev.target.id === 'fBuscar') { S.buscar = ev.target.value; filtrar(); } });
 $('#vista').addEventListener('change', ev => {
   const t = ev.target;
   if (t.id === 'fFecha' && t.value) { S.fecha = t.value; S.abierto = null; intentar(cargarPedidos); }
-  if (t.id === 'fHist' && t.value) { S.fechaHist = t.value; verHistorial(); }
+  if (t.id === 'fHist' && t.value) { S.fechaHist = t.value; S.histNum = ''; verHistorial(); }
   if (t.id === 'fArchivo') leerArchivo();
   if (t.id === 'fProd') leerProductos();
   if (t.dataset.u) cambiarUsuario(t);
@@ -337,18 +358,20 @@ $('#vista').addEventListener('change', ev => {
 $('#vista').addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, id = b.dataset.id;
-  if (a === 'abrir') { S.abierto = S.abierto === id ? null : id; pintarPedidos(); const n = $('#nPeso'); if (n) n.focus(); }
+  if (a === 'abrir') { S.abierto = S.abierto === id ? null : id; pintarPedidos(); const n = $('#nPeso'); if (n && !n.disabled) n.focus(); }
   else if (a === 'recargar') intentar(cargarPedidos);
   else if (a === 'pesar') pesar();
-  else if (a === 'editar-pesaje') {
-    const r = await pedir(`Editar pesaje #${b.dataset.n}`, [{ id:'peso', label:'Peso (g)', type:'number', value:b.dataset.v, required:true },
+  else if (a === 'editar-peso') {
+    const r = await pedir('Corregir peso del pedido', [{ id:'peso', label:'Peso correcto (g)', type:'number', value:b.dataset.v, required:true },
       { id:'motivo', label:'Motivo del cambio', required:true }]);
-    if (r) intentar(async () => trasCambio(await rpc('guardar_pesaje', { p_pedido:S.abierto, p_peso_g:parseFloat(r.peso), p_pesaje:id, p_motivo:r.motivo }), 'Pesaje corregido.'));
+    if (r) intentar(async () => trasCambio(await rpc('guardar_pesaje', { p_pedido:S.abierto, p_peso_g:parseFloat(r.peso), p_motivo:r.motivo }), 'Peso corregido.'));
   }
   else if (a === 'borrar-pesaje') {
-    const r = await pedir(`Eliminar pesaje #${b.dataset.n}`, [{ id:'motivo', label:'Motivo de la eliminación', required:true }], 'Eliminar');
-    if (r) intentar(async () => trasCambio(await rpc('eliminar_pesaje', { p_pesaje:id, p_motivo:r.motivo }), 'Pesaje eliminado.'));
+    const r = await pedir('Eliminar el peso del pedido', [{ id:'motivo', label:'Motivo de la eliminación', required:true }], 'Eliminar');
+    if (r) intentar(async () => trasCambio(await rpc('eliminar_pesaje', { p_pesaje:id, p_motivo:r.motivo }), 'Peso eliminado.'));
   }
+  else if (a === 'hist-buscar') { S.histNum = $('#fHistNum').value.trim(); verHistorial(); }
+  else if (a === 'hist-limpiar') { S.histNum = ''; verHistorial(); }
   else if (a === 'agregar-insumo') {
     const ins = $('#sInsumo').value, cant = parseInt($('#nInsumo').value, 10);
     if (!ins) return aviso('Selecciona la caja o bolsa.', 'mal');
@@ -476,18 +499,17 @@ async function verHistorial() {
   await intentar(async () => {
     if (!S.hoy) S.hoy = await rpc('hoy');
     S.fechaHist = S.fechaHist || S.hoy;
-    const { data, error } = await sb.from('historial').select('*').eq('fecha_pedido', S.fechaHist).order('creado_en', { ascending:false });
+    const num = S.histNum || '';
+    let q = sb.from('historial').select('*').order('creado_en', { ascending:false }).limit(1000);
+    q = num ? q.ilike('pedido_numero', '%' + num.replace(/[%_\\]/g, '\\$&') + '%') : q.eq('fecha_pedido', S.fechaHist);
+    const { data, error } = await q;
     if (error) throw error;
-    const ACC = { crear:'Registró', editar:'Editó', eliminar:'Eliminó', reemplazar:'Reemplazó' };
-    let h = `<h2>Historial de cambios</h2><div class="barra"><label>Fecha del pedido <input type="date" id="fHist" value="${esc(S.fechaHist)}" max="${esc(S.hoy)}"></label>
-      <span class="nota" style="margin:0">${data.length} movimientos</span></div>`;
-    if (!data.length) h += `<div class="caja">No hay cambios registrados para esta fecha.</div>`;
-    else {
-      h += `<div class="scroll"><table><tr><th>Fecha y hora</th><th>Pedido</th><th>Dato</th><th>Acción</th><th>Valor anterior</th><th>Valor nuevo</th><th>Usuario</th><th>Motivo</th></tr>`;
-      data.forEach(x => h += `<tr><td>${esc(fh(x.creado_en))}</td><td>${esc(x.pedido_numero)}</td><td>${esc(x.dato)}</td><td>${esc(ACC[x.accion] || x.accion)}</td>
-        <td>${esc(x.valor_anterior ?? '—')}</td><td>${esc(x.valor_nuevo ?? '—')}</td><td>${esc(x.usuario_nombre)}</td><td>${esc(x.motivo ?? '')}</td></tr>`);
-      h += `</table></div>`;
-    }
+    let h = `<h2>Historial de cambios</h2><div class="barra">
+      <label>Número de pedido <input id="fHistNum" type="search" value="${esc(num)}" placeholder="Ej. 10231" style="width:160px"></label>
+      <button class="pri" data-a="hist-buscar">Buscar</button>${num ? '<button data-a="hist-limpiar">Quitar filtro</button>' : ''}
+      <label>Fecha del pedido <input type="date" id="fHist" value="${esc(S.fechaHist)}" max="${esc(S.hoy)}" ${num ? 'disabled' : ''}></label></div>
+      <p class="nota">${num ? `Cambios de los pedidos cuyo número contiene "${esc(num)}", en todas las fechas` : `Cambios de los pedidos del ${esc(fechaLarga(S.fechaHist))}`}: ${data.length} movimientos${data.length === 1000 ? ' (se muestran los 1000 más recientes)' : ''}.</p>`;
+    h += data.length ? tablaHistorial(data, true) : `<div class="caja">No hay cambios registrados para esta búsqueda.</div>`;
     $('#vista').innerHTML = h;
   });
 }
