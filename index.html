@@ -123,7 +123,7 @@ const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despacho
 const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Sin pesar' };
 
 const S = { perfil:null, tab:'pedidos', fecha:null, hoy:null, pedidos:[], abierto:null, insumos:[], buscar:'',
-            imp:null, fechaHist:null };
+            imp:null, impProd:null, fechaHist:null };
 
 // ====================== UTILIDADES ======================
 const $ = s => document.querySelector(s);
@@ -133,6 +133,17 @@ const fh = t => t ? new Date(t).toLocaleString('es-CO', { timeZone:'America/Bogo
 const hora = t => t ? new Date(t).toLocaleTimeString('es-CO', { timeZone:'America/Bogota', hour:'2-digit', minute:'2-digit' }) : '';
 const fechaLarga = f => f ? new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long', year:'numeric' }) : '';
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+const txt = v => typeof v === 'number' && Number.isInteger(v) ? String(v) : String(v ?? '').trim();
+const num = v => {
+  if (typeof v === 'number') return v;
+  let s = String(v ?? '').replace(/\s/g, ''); if (!s) return NaN;
+  const c = s.lastIndexOf(','), d = s.lastIndexOf('.');
+  if (c >= 0 && d >= 0) s = c > d ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');   // 1.250,5 o 1,250.5
+  else if (c >= 0) s = s.replace(',', '.');                                                        // 1250,5
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');                               // 1.250 = mil doscientos cincuenta
+  return Number(s);
+};
 
 function aviso(texto, tipo = '', ms = 4000) {
   const d = document.createElement('div');
@@ -160,15 +171,16 @@ function pedir(titulo, campos, textoOk = 'Guardar') {
     const d = $('#dlg');
     d.innerHTML = `<form method="dialog"><h3>${esc(titulo)}</h3>` + campos.map(c => {
       if (c.type === 'checkbox') return `<label class="chk"><input type="checkbox" name="${c.id}" ${c.value ? 'checked' : ''}> ${esc(c.label)}</label>`;
+      if (c.type === 'select') return `<label>${esc(c.label)}<select name="${c.id}">${c.options.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select></label>`;
       const num = c.type === 'number' ? `step="${c.step || 'any'}" min="0" inputmode="decimal"` : '';
-      return `<label>${esc(c.label)}<input name="${c.id}" type="${c.type || 'text'}" value="${esc(c.value ?? '')}" ${c.required ? 'required' : ''} ${num}></label>`;
+      return `<label>${esc(c.label)}<input name="${c.id}" type="${c.type || 'text'}" value="${esc(c.value ?? '')}" ${c.required ? 'required' : ''} ${num} ${c.attrs || ''}></label>`;
     }).join('') + `<div class="acc"><button type="button" id="dlgNo">Cancelar</button><button class="pri" value="ok">${esc(textoOk)}</button></div></form>`;
     d.returnValue = '';
     $('#dlgNo').onclick = () => d.close('');
     d.onclose = () => {
       if (d.returnValue !== 'ok') return res(null);
       const out = {};
-      campos.forEach(c => { const el = d.querySelector(`[name="${c.id}"]`); out[c.id] = c.type === 'checkbox' ? el.checked : el.value.trim(); });
+      campos.forEach(c => { const el = d.querySelector(`[name="${c.id}"]`); out[c.id] = c.type === 'checkbox' ? el.checked : c.type === 'password' ? el.value : el.value.trim(); });
       res(out);
     };
     d.showModal();
@@ -319,6 +331,7 @@ $('#vista').addEventListener('change', ev => {
   if (t.id === 'fFecha' && t.value) { S.fecha = t.value; S.abierto = null; intentar(cargarPedidos); }
   if (t.id === 'fHist' && t.value) { S.fechaHist = t.value; verHistorial(); }
   if (t.id === 'fArchivo') leerArchivo();
+  if (t.id === 'fProd') leerProductos();
   if (t.dataset.u) cambiarUsuario(t);
 });
 $('#vista').addEventListener('click', async ev => {
@@ -360,6 +373,10 @@ $('#vista').addEventListener('click', async ev => {
   }
   else if (a === 'formato') descargarFormato();
   else if (a === 'confirmar-imp') confirmarImportacion();
+  else if (a === 'imp-prod') $('#fProd').click();
+  else if (a === 'formato-prod') descargarFormatoProd();
+  else if (a === 'confirmar-prod') confirmarProductos();
+  else if (a === 'nuevo-usuario') nuevoUsuario();
   else if (a === 'nuevo-cat') fichaCatalogo(b.dataset.t, null);
   else if (a === 'editar-cat') fichaCatalogo(b.dataset.t, id);
 });
@@ -395,7 +412,6 @@ function extraerFilas(m, pedidoManual) {
   }
   if (hi < 0) throw new Error('No se encontraron las columnas "Código" y "Cantidad". Usa el formato de importación.');
   if (ix.pedido < 0 && !pedidoManual) throw new Error('El archivo no trae la columna "Pedido". Escribe el número de pedido en la casilla y vuelve a seleccionar el archivo.');
-  const txt = v => typeof v === 'number' && Number.isInteger(v) ? String(v) : String(v ?? '').trim();
   const filas = [];
   for (let r = hi + 1; r < m.length; r++) {
     const row = m[r] || [], ped = ix.pedido >= 0 ? txt(row[ix.pedido]) : pedidoManual, cod = txt(row[ix.codigo]), can = txt(row[ix.cantidad]);
@@ -490,7 +506,9 @@ async function verCatalogo(t) {
     if (error) throw error;
     catDatos = data; const c = CAT[t];
     let h = `<h2>${c.titulo}</h2><p class="nota">${c.nota}</p><div class="barra"><button class="pri" data-a="nuevo-cat" data-t="${t}">Nuevo ${c.uno}</button>
-      <span class="nota" style="margin:0">${data.length} registros</span></div><div class="scroll"><table><tr>
+      ${t === 'productos' ? `<button data-a="imp-prod">Importar desde Excel</button><button data-a="formato-prod">Descargar formato</button>
+        <input type="file" id="fProd" accept=".xlsx,.xls,.csv" hidden>` : ''}
+      <span class="nota" style="margin:0">${data.length} registros</span></div><div id="previaProd"></div><div class="scroll"><table><tr>
       ${c.cols.map(([, l, ty]) => `<th class="${ty === 'number' ? 'n' : ''}">${l}</th>`).join('')}<th>Estado</th><th></th></tr>`;
     data.forEach(x => h += `<tr>${c.cols.map(([k, , ty]) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : `<td>${esc(x[k])}</td>`).join('')}
       <td>${x.activo ? 'Activo' : 'Inactivo'}</td><td><button class="mini" data-a="editar-cat" data-t="${t}" data-id="${x.id}">Editar</button></td></tr>`);
@@ -513,19 +531,99 @@ async function fichaCatalogo(t, id) {
   });
 }
 
+// ---------- Carga masiva de productos desde Excel ----------
+function descargarFormatoProd() {
+  const ws = XLSX.utils.aoa_to_sheet([['Código', 'Nombre', 'Peso bruto (g)', 'Tolerancia (g)']]);
+  ws['!cols'] = [{ wch:18 }, { wch:36 }, { wch:16 }, { wch:16 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Productos');
+  XLSX.writeFile(wb, 'Formato productos.xlsx');
+}
+function extraerProductos(m) {
+  let hi = -1, ix = null;
+  for (let r = 0; r < Math.min(m.length, 15); r++) {
+    const cab = (m[r] || []).map(norm), f = pred => cab.findIndex(pred);
+    const c = f(x => COLS.codigo.includes(x)), p = f(x => x.startsWith('peso')), t = f(x => x.startsWith('tolerancia'));
+    if (c >= 0 && p >= 0 && t >= 0) { hi = r; ix = { c, p, t, n: f(x => x.startsWith('nombre') || x.startsWith('descripcion') || x === 'producto') }; break; }
+  }
+  if (hi < 0) throw new Error('No se encontraron las columnas "Código", "Peso bruto (g)" y "Tolerancia (g)". Usa el formato de productos.');
+  const vistos = new Set(), filas = [];
+  for (let r = hi + 1; r < m.length; r++) {
+    const row = m[r] || [], cod = txt(row[ix.c]), nombre = ix.n >= 0 ? String(row[ix.n] ?? '').trim() : '';
+    if (!cod && !nombre && txt(row[ix.p]) === '' && txt(row[ix.t]) === '') continue;      // fila vacía
+    const peso = num(row[ix.p]), tol = num(row[ix.t]), e = [];
+    if (!cod) e.push('Falta el código'); else if (vistos.has(cod.toUpperCase())) e.push('Código repetido en el archivo');
+    vistos.add(cod.toUpperCase());
+    if (!(peso > 0)) e.push('Peso inválido (debe ser mayor que cero)');
+    if (!(tol >= 0)) e.push('Tolerancia inválida');
+    filas.push({ fila: r + 1, codigo: cod, nombre, peso_bruto_g: peso, tolerancia_g: tol, error: e.join('; ') || null });
+  }
+  if (!filas.length) throw new Error('El archivo no tiene filas con datos.');
+  return filas;
+}
+async function leerProductos() {
+  const f = $('#fProd').files[0]; if (!f) return;
+  try {
+    const wb = XLSX.read(await f.arrayBuffer());
+    S.impProd = extraerProductos(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, raw:true, defval:'' }));
+    pintarPreviaProd(f.name);
+  } catch (e) { S.impProd = null; $('#previaProd').innerHTML = `<div class="caja"><div class="alerta">${esc(traducir(e))}</div></div>`; }
+  $('#fProd').value = '';
+}
+function pintarPreviaProd(archivo) {
+  const ya = new Set(catDatos.map(d => d.codigo.toUpperCase())), ok = S.impProd.filter(f => !f.error), mal = S.impProd.filter(f => f.error);
+  const act = ok.filter(f => ya.has(f.codigo.toUpperCase())).length;
+  let h = `<div class="caja"><h3 style="margin-top:0">Resumen de ${esc(archivo)}</h3>
+    <div class="resumen"><span><b>${S.impProd.length}</b> filas</span><span class="chip dentro">${ok.length - act} productos nuevos</span>
+      <span class="chip sin_pesar">${act} se actualizan (peso, tolerancia y nombre)</span><span class="chip fuera">${mal.length} con errores (no se cargan)</span></div>`;
+  if (mal.length) {
+    h += `<h3>Filas con errores</h3><div class="scroll"><table><tr><th>Fila Excel</th><th>Código</th><th>Nombre</th><th>Error</th></tr>`;
+    mal.forEach(f => h += `<tr class="err"><td>${f.fila}</td><td>${esc(f.codigo)}</td><td>${esc(f.nombre)}</td><td>${esc(f.error)}</td></tr>`);
+    h += `</table></div>`;
+  }
+  if (ok.length) {
+    h += `<h3>Productos a cargar${ok.length > 15 ? ' (primeros 15)' : ''}</h3><div class="scroll"><table><tr><th>Código</th><th>Nombre</th><th class="n">Peso bruto</th><th class="n">Tolerancia</th><th>Acción</th></tr>`;
+    ok.slice(0, 15).forEach(f => h += `<tr><td>${esc(f.codigo)}</td><td>${esc(f.nombre)}</td><td class="n">${g(f.peso_bruto_g)}</td><td class="n">${g(f.tolerancia_g)}</td>
+      <td>${ya.has(f.codigo.toUpperCase()) ? 'Actualiza' : 'Nuevo'}</td></tr>`);
+    h += `</table></div>`;
+  }
+  $('#previaProd').innerHTML = h + `<div class="fila"><button class="pri" data-a="confirmar-prod" ${ok.length ? '' : 'disabled'}>Confirmar carga de ${ok.length} producto${ok.length === 1 ? '' : 's'}</button></div></div>`;
+}
+async function confirmarProductos() {
+  if (!S.impProd) return;
+  await intentar(async () => {
+    const r = await rpc('importar_productos', { p_filas: S.impProd.filter(f => !f.error)
+      .map(({ codigo, nombre, peso_bruto_g, tolerancia_g }) => ({ codigo, nombre, peso_bruto_g, tolerancia_g })) });
+    aviso(`Catálogo cargado: ${r.creados} nuevos, ${r.actualizados} actualizados.`, 'ok', 7000);
+    S.impProd = null; verCatalogo('productos');
+  });
+}
+
 // ====================== USUARIOS (solo Coordinación) ======================
 async function verUsuarios() {
   await intentar(async () => {
     const { data, error } = await sb.from('perfiles').select('*').order('email');
     if (error) throw error;
-    let h = `<h2>Usuarios</h2><p class="nota">Los usuarios se crean en Supabase (Authentication → Users → Add user). Aquí se les asigna el rol.
-      Un usuario sin rol no puede ver nada.</p><div class="scroll"><table><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Activo</th></tr>`;
+    let h = `<h2>Usuarios</h2><p class="nota">Crea aquí los usuarios y asígnales el rol. Un usuario sin rol o inactivo no puede ver nada.
+      Entrégale a cada persona su correo y contraseña.</p>
+      <div class="barra"><button class="pri" data-a="nuevo-usuario">Nuevo usuario</button><span class="nota" style="margin:0">${data.length} usuarios</span></div><div class="scroll"><table><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Activo</th></tr>`;
     data.forEach(u => { const yo = u.id === S.perfil.id;
       h += `<tr><td>${esc(u.email)}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre)}" aria-label="Nombre"></td>
         <td><select data-u="${u.id}" data-c="rol" ${yo ? 'disabled' : ''} aria-label="Rol"><option value="">Sin acceso</option>
           ${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
         <td><input type="checkbox" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${yo ? 'disabled' : ''} aria-label="Activo"></td></tr>`; });
     $('#vista').innerHTML = h + `</table></div>`;
+  });
+}
+async function nuevoUsuario() {
+  const r = await pedir('Nuevo usuario', [{ id:'email', label:'Correo', type:'email', required:true }, { id:'nombre', label:'Nombre' },
+    { id:'password', label:'Contraseña (mínimo 8 caracteres)', type:'password', required:true, attrs:'minlength="8" autocomplete="new-password"' },
+    { id:'rol', label:'Rol', type:'select', options:[['despachos', 'Despachos'], ['logistica', 'Logística'], ['coordinador', 'Coordinador']] }], 'Crear usuario');
+  if (!r) return;
+  await intentar(async () => {
+    const { data, error } = await sb.functions.invoke('crear-usuario', { body: r });
+    if (error) { let m; try { m = (await error.context.json()).error; } catch (_) {} throw new Error(m || error.message); }
+    if (data && data.error) throw new Error(data.error);
+    aviso(`Usuario ${r.email} creado.`, 'ok', 6000); verUsuarios();
   });
 }
 async function cambiarUsuario(el) {
