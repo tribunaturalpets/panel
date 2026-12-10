@@ -5,51 +5,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tribu · Comisiones</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef1ee;--paper:#fff;--ink:#17231d;--muted:#5d6b63;--line:#d5dcd6;--accent:#3f7d14;--accent-ink:#fff;--soft:#e9f3df;--zebra:#f6faf2;--warn:#a4560a;--warn-bg:#fff1dc;--bad:#a3271f;
-  --display:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--body:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1512;--paper:#18211c;--ink:#e8efe9;--muted:#9aaba0;--line:#2c3a32;--accent:#86bc25;--accent-ink:#0b1305;--soft:#22301a;--zebra:#1c2620;--warn:#f0b05c;--warn-bg:#3a2a12;--bad:#f08a80}}
+:root{color-scheme:light;--bg:#F6F8F2;--paper:#fff;--ink:#313030;--muted:#676565;--line:#E3E6DD;--accent:#3F6212;--accent-ink:#fff;--soft:#EAF6D5;--zebra:#FAFCF6;--warn:#a4560a;--warn-bg:#fff1dc;--bad:#B00C19;
+  --display:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+/* Visual de la app Logística (Tribu) */
+:root{--azul:#3F6212;--azul2:#4A7313;--azulf:#EAF6D5;--fondo:#F6F8F2;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--verde:#94D32C;--verde2:#A9DB57;--verde3:#C9E996;--mal:#B00C19;--malf:#FCCFD3;--neuf:#EEEDED;
+  --sombra:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.05)}
+.lh{background:#fff;color:var(--texto);border-bottom:4px solid var(--verde);padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.lh h1{font-size:17px;font-weight:600;margin:0;display:flex;align-items:center;gap:14px;color:var(--azul)}
+.lh h1 img{height:30px;width:auto;display:block}.lh h1 span{border-left:2px solid var(--verde3);padding-left:14px}
+.lh .usr{font-size:14px;display:flex;gap:12px;align-items:center}
+.lh .rolp{background:var(--azulf);color:var(--azul);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:bold;text-transform:capitalize}
+.lh button{background:#fff;color:var(--gris);border-color:var(--borde);padding:6px 10px;font-weight:400}
+.ln{background:#fff;border-bottom:1px solid var(--borde);padding:0 12px;display:flex;flex-wrap:wrap;align-items:center}
+.ln button,.ln a{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 14px;background:none;color:var(--gris);font-weight:400;text-decoration:none;display:inline-flex;gap:7px;align-items:center;font-size:15px}
+.ln button[aria-selected="true"],.ln .act{color:var(--azul);border-bottom-color:var(--verde);font-weight:500}
+.ln .state{margin-left:auto;font-size:13px;color:var(--gris);padding:0 8px}
+.ico{width:1.2em;height:1.2em;vertical-align:-.22em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#login{max-width:360px;margin:9vh auto;background:#fff;border-radius:16px;padding:30px;box-shadow:var(--sombra);text-align:center}
+#login .logo{height:54px;width:auto;margin:4px 0 14px}
+#login h1{font-size:20px;color:var(--azul);margin:0 0 18px}
+#login form{text-align:left;display:block;background:none;border:0;padding:0;width:auto}
+#login label{display:block;margin-bottom:12px;font-size:14px;color:var(--gris)}
+#login input{display:block;width:100%;margin-top:4px}
+#login button{width:100%;margin-top:6px;justify-content:center;padding:11px}
+#login .error{color:var(--mal);font-size:14px;min-height:18px;margin-top:10px}
+
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased}
 input,select,button{font:inherit;color:inherit}
-input,select{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
-input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:7px 12px;font-weight:600}
-button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+input,select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--azul2);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 14px;font-weight:500}
+button:hover{border-color:var(--azul2)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}button.primary:hover{background:var(--azul2)}
 [hidden]{display:none!important}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
-.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
-.top img{height:30px}.top .app{font:800 18px var(--display)}.top a.back{color:var(--muted);text-decoration:none;font-weight:600}
-.top .who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
-.login{min-height:100vh;display:grid;place-items:center;padding:16px}
-.login form{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:28px;width:min(360px,100%);display:grid;gap:12px}
-.login img{height:44px;justify-self:start}.login h1{font:800 22px var(--display);margin:4px 0 0}
-.login p{margin:0;color:var(--muted);font-size:13px}.login input{width:100%;padding:9px 10px}
-.login .err{color:var(--bad);font-size:13px;min-height:1.2em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="login" id="login" hidden>
+<div id="login" hidden>
+  <img class="logo" src="../logo.png" alt="Tribu">
+  <h1>Ventas</h1>
   <form id="lForm">
-    <img src="../logo.png" alt="Tribu">
-    <h1>Comisiones</h1>
-    <p>Ingrese con su usuario de Control de despachos.</p>
-    <div class="field"><label for="lEmail">Correo</label><input id="lEmail" type="email" autocomplete="username" required></div>
-    <div class="field"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+    <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" required></label>
+    <label for="lPass">Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
     <button class="primary" id="lBtn" type="submit">Ingresar</button>
-    <div class="err" id="lErr" role="alert"></div>
   </form>
+  <div class="error" id="lErr" role="alert"></div>
 </div>
-<div class="wrap" id="app" hidden>
+<div id="app" hidden>
+<header class="lh"><h1><img src="../logo.png" alt="Tribu"><span>Comisiones</span></h1>
+  <div class="usr"><span id="uNombre"></span><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
+
 <style>
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
-.panel h2{font:800 20px var(--display);margin:0 0 4px}
+.panel{background:var(--paper);border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:var(--sombra)}
+.panel h2{font-size:19px;font-weight:500;color:var(--azul);margin:0 0 4px}.panel h3{font-size:15px;font-weight:500;color:var(--azul);margin:4px 0 8px}
 .panel p{color:var(--muted);margin:0 0 12px;max-width:75ch;font-size:14px}
 .formula{background:var(--soft);border-radius:8px;padding:10px 14px;font-weight:600;font-size:14px;margin-bottom:12px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;align-items:start}
@@ -62,14 +77,15 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.bar .msg{font-size:13px;color:var(--muted)}
 .sim{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}.sim select,.sim input{width:100%}
 .res{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline}
-.res b{font:800 26px var(--display);color:var(--accent)}.res span{color:var(--muted);font-size:14px}
+.res b{font-size:26px;font-weight:700;color:var(--accent)}.res span{color:var(--muted);font-size:14px}
 .pend{border:1px dashed var(--line);border-radius:10px;padding:16px;color:var(--muted);font-size:14px}
 </style>
-<div class="top"><a class="back" href="../">← Ventas</a><span class="app">Comisiones</span><span class="who"><span id="uNombre"></span><button id="bSalir" type="button">Salir</button></span></div>
-<nav class="tabs" role="tablist">
+<nav class="tabs ln" role="tablist">
+  <a href="../"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg> Inicio</a>
   <button role="tab" data-tab="cal" aria-selected="true">Comisiones</button>
   <button role="tab" data-tab="por" aria-selected="false">Porcentajes</button>
 </nav>
+<main class="wrap">
 
 <section id="v-cal">
   <div class="panel">
@@ -107,6 +123,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
     <div class="bar" id="porBar"><button class="primary" id="porSave">Guardar porcentajes</button><span class="msg" id="m-por"></span></div>
   </div>
 </section>
+</main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -123,7 +140,7 @@ async function entrar(ses){
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   const e=await sb.rpc('cot_edita');
   USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,edita:!e.error&&!!e.data};
-  $('uNombre').textContent=USER.nombre;show('app');iniciar();
+  $('uNombre').textContent=USER.nombre;$('uRol').textContent=USER.rol==='servicio'?'servicio al cliente':(USER.rol||'');$('uRol').hidden=!USER.rol;show('app');iniciar();
 }
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
   const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
