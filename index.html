@@ -235,6 +235,10 @@
   dialog label.pfila { display:grid; grid-template-columns:1fr 170px; gap:10px; align-items:center; color:var(--texto); margin-bottom:8px; font-size:14px; }
   dialog label.pfila select { margin:0; } select.permitir { background:var(--okf); border-color:var(--ok); } select.negar { background:var(--malf); border-color:var(--mal); }
   @media print { header, nav, #avisos, .noprint { display:none !important; } body { background:#fff; } main { padding:0; max-width:none; } .caja { box-shadow:none; } }
+
+  /* ---------- Recepción ---------- */
+  .rpanel { border:2px solid var(--verde); } .rpanel #rRef { width:220px; text-transform:uppercase; font-weight:600; } .rpanel input.pesoIn { width:260px; }
+  .rpanel .nump { font-size:15px; } div.tile { display:flex; align-items:center; }
 </style>
 </head>
 <body>
@@ -270,10 +274,11 @@ const SUPABASE_KEY = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const MODS = { pesos:{ titulo:'Control de pesos', desc:'Pesaje de pedidos y tolerancias', ico:'balanza' },
+               recepcion:{ titulo:'Recepción de producto', desc:'Canastas que llegan de planta', ico:'caja' },
                entregas:{ titulo:'Control de entregas', desc:'Rutas, domiciliarios y evidencias', ico:'camion' },
                admin:{ titulo:'Usuarios', desc:'Accesos y roles', ico:'usuarios' } };
 const NOMBRE_TAB = { pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Entregas', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol' };
+                     'e-pedidos':'Entregas', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones' };
 const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial' };
 // Permisos del usuario (los entrega la base de datos, que además los hace cumplir). Definen qué módulos y pestañas ve.
 const puede = p => S.perm.has(p);
@@ -283,10 +288,12 @@ function tabsDe(m = S.modulo) {
     puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
   if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', gest && 'e-importar', gest && 'e-rutas', gest && 'e-doms',
     puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte
+  if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
+    .filter((t, i, l) => t !== 'productos' || l.includes('r-docs'));     // el catálogo solo acompaña a quien entra al módulo
   if (m === 'admin') return puede('usuarios.administrar') ? ['usuarios', 'permisos'] : [];
   return [];
 }
-const modulosDe = () => ['pesos', 'entregas', 'admin'].filter(m => tabsDe(m).length);
+const modulosDe = () => ['pesos', 'recepcion', 'entregas', 'admin'].filter(m => tabsDe(m).length);
 const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Sin pesar' };
 
 const S = { perfil:null, perm:new Set(), modulo:'inicio', tab:'pedidos', fecha:null, hoy:null, pedidos:[], abierto:null, insumos:[], buscar:'',
@@ -332,7 +339,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado' };
+                  'e-pedidos':'camion', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -418,7 +425,7 @@ function ir(tab) {
     + tabsDe().map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'), usuarios: verUsuarios, permisos: verPermisos,
-     'e-pedidos': verEntregas, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias })[tab]();
+     'e-pedidos': verEntregas, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'r-docs': verRecepciones })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -568,10 +575,13 @@ $('#vista').addEventListener('keydown', ev => {
   if (ev.key !== 'Enter') return;
   if (ev.target.id === 'nPeso') { ev.preventDefault(); pesar(); }
   if (ev.target.id === 'fHistNum') { ev.preventDefault(); S.histNum = ev.target.value.trim(); verHistorial(); }
+  if (ev.target.id === 'rPeso') { ev.preventDefault(); pesarCanasta(); }
+  if (ev.target.id === 'rRef') { ev.preventDefault(); elegirRef(); if (R.prod) $('#rPeso').focus(); }
 });
 $('#vista').addEventListener('input', ev => {
   if (ev.target.id === 'fBuscar') { S.buscar = ev.target.value; filtrar(); }
   if (ev.target.id === 'eBuscar') { E.buscar = ev.target.value; filtrarEntregas(); }
+  if (ev.target.id === 'rRef') elegirRef();
 });
 $('#vista').addEventListener('change', ev => {
   const t = ev.target;
@@ -602,6 +612,8 @@ $('#vista').addEventListener('click', async ev => {
   if (a === 'modulo') return entrar(b.dataset.m);
   if (a === 'ir-tab') return ir(b.dataset.t);
   if (a.startsWith('m-')) return accionMias(a, b);
+  if (a.startsWith('r-')) return accionRecepcion(a, b);
+  if (a === 'tara') return cambiarTara();
   if (a === 'permisos-usuario') return permisosUsuario(id);
   if (a === 'e-formato') return descargarFormatoEnt();
   if (a === 'e-confirmar-imp') return confirmarEntregas();
@@ -768,8 +780,9 @@ async function verHistorial() {
 
 // ====================== CATÁLOGOS (solo Coordinación) ======================
 const CAT = {
-  productos: { titulo:'Productos', uno:'producto', nota:'El peso bruto incluye el empaque propio. Los pedidos ya importados no cambian.',
-    cols:[['codigo','Código','text',true], ['nombre','Nombre','text',false], ['peso_bruto_g','Peso bruto unitario (g)','number',true], ['tolerancia_g','Tolerancia por unidad (g)','number',true]] },
+  productos: { titulo:'Productos', uno:'producto', nota:'Catálogo único para control de pesos y recepción. El peso bruto incluye el empaque propio. Lo ya registrado no cambia.',
+    cols:[['codigo','Código','text',true], ['nombre','Nombre','text',false], ['peso_bruto_g','Peso bruto unitario (g)','number',true], ['tolerancia_g','Tolerancia por unidad (g)','number',true],
+          ['unidades_canasta','Unidades por canasta','entero',false]] },
   insumos: { titulo:'Insumos de empaque', uno:'insumo', nota:'Su peso se suma aparte del peso de los productos.',
     cols:[['codigo','Código','text',true], ['descripcion','Descripción','text',false], ['peso_g','Peso unitario (g)','number',true]] } };
 let catDatos = [];
@@ -779,15 +792,19 @@ async function verCatalogo(t) {
     const { data, error } = await sb.from(t).select('*').order('codigo');
     if (error) throw error;
     catDatos = data; const c = CAT[t];
+    let tara = null;
+    if (t === 'productos') { const aj = await sb.from('ajustes').select('*').eq('clave', 'tara_canasta_g').maybeSingle(); if (!aj.error && aj.data) tara = Number(aj.data.valor); }
     let h = `<div class="cabv"><h2>${ico(ICO_TAB[t])} ${c.titulo} <span class="chip sin_pesar">${data.length}</span></h2><div class="acc2">
       ${t === 'productos' ? `<button data-a="formato-prod">${ico('descargar')} Formato</button><button data-a="imp-prod">${ico('subir')} Importar Excel</button>
         <input type="file" id="fProd" accept=".xlsx,.xls,.csv" hidden>` : ''}
       <button class="pri" data-a="nuevo-cat" data-t="${t}">${ico('mas')} Nuevo</button></div></div>
-      <p class="nota">${c.nota}</p><div id="previaProd"></div>`;
+      <p class="nota">${c.nota}</p>
+      ${tara != null ? `<div class="barra"><span class="hoyp">${ico('caja')} Canasta vacía: ${g(tara)}</span><button class="mini" data-a="tara" data-v="${tara}">${ico('lapiz')} Cambiar</button></div>` : ''}
+      <div id="previaProd"></div>`;
     if (!data.length) h += `<div class="caja"><div class="vacio">${ico(ICO_TAB[t])}<span>Aún no hay registros</span></div></div>`;
     else {
-      h += `<div class="caja sin"><div class="scroll"><table><tr>${c.cols.map(([, l, ty]) => `<th class="${ty === 'number' ? 'n' : ''}">${l}</th>`).join('')}<th>Estado</th><th></th></tr>`;
-      data.forEach(x => h += `<tr>${c.cols.map(([k, , ty], i) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : `<td>${i ? esc(x[k]) : '<b>' + esc(x[k]) + '</b>'}</td>`).join('')}
+      h += `<div class="caja sin"><div class="scroll"><table><tr>${c.cols.map(([, l, ty]) => `<th class="${ty === 'text' ? '' : 'n'}">${l}</th>`).join('')}<th>Estado</th><th></th></tr>`;
+      data.forEach(x => h += `<tr>${c.cols.map(([k, , ty], i) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : ty === 'entero' ? `<td class="n">${x[k] ?? '—'}</td>` : `<td>${i ? esc(x[k]) : '<b>' + esc(x[k]) + '</b>'}</td>`).join('')}
         <td><span class="chip ${x.activo ? 'activo' : 'inactivo'}">${x.activo ? 'Activo' : 'Inactivo'}</span></td>
         <td class="n"><button class="icb" data-a="editar-cat" data-t="${t}" data-id="${x.id}" title="Editar" aria-label="Editar ${esc(x.codigo)}">${ico('lapiz')}</button></td></tr>`);
       h += `</table></div></div>`;
@@ -795,14 +812,18 @@ async function verCatalogo(t) {
     $('#vista').innerHTML = h;
   });
 }
+async function cambiarTara() {
+  const r = await pedir('Peso de la canasta vacía', [{ id:'v', label:'Peso en gramos', type:'number', value:$('[data-a=tara]').dataset.v, required:true }]);
+  if (r) intentar(async () => { await rpc('fijar_ajuste', { p_clave:'tara_canasta_g', p_valor:Number(r.v) }); aviso('Peso de la canasta actualizado. Aplica a las canastas que se registren desde ahora.', 'ok', 6000); verCatalogo('productos'); });
+}
 async function fichaCatalogo(t, id) {
   const c = CAT[t], x = id ? catDatos.find(d => d.id === id) : { activo:true };
   const r = await pedir((id ? 'Editar ' : 'Nuevo ') + c.uno, [
-    ...c.cols.map(([k, l, ty, req]) => ({ id:k, label:l, type:ty, value:x[k], required:req })),
+    ...c.cols.map(([k, l, ty, req]) => ({ id:k, label:l, type:ty === 'entero' ? 'number' : ty, step:ty === 'entero' ? '1' : undefined, value:x[k], required:req })),
     { id:'activo', label:'Activo', type:'checkbox', value:x.activo }]);
   if (!r) return;
   const fila = { activo: r.activo };
-  c.cols.forEach(([k, , ty]) => fila[k] = ty === 'number' ? Number(r[k]) : (r[k] || null));
+  c.cols.forEach(([k, , ty]) => fila[k] = ty === 'number' ? Number(r[k]) : ty === 'entero' ? (r[k] === '' ? null : parseInt(r[k], 10)) : (r[k] || null));
   await intentar(async () => {
     const q = id ? sb.from(t).update(fila).eq('id', id) : sb.from(t).insert(fila);
     const { error } = await q; if (error) throw error;
@@ -813,8 +834,8 @@ async function fichaCatalogo(t, id) {
 
 // ---------- Carga masiva de productos desde Excel ----------
 function descargarFormatoProd() {
-  const ws = XLSX.utils.aoa_to_sheet([['Código', 'Nombre', 'Peso bruto (g)', 'Tolerancia (g)']]);
-  ws['!cols'] = [{ wch:18 }, { wch:36 }, { wch:16 }, { wch:16 }];
+  const ws = XLSX.utils.aoa_to_sheet([['Código', 'Nombre', 'Peso bruto (g)', 'Tolerancia (g)', 'Unidades por canasta']]);
+  ws['!cols'] = [{ wch:18 }, { wch:36 }, { wch:16 }, { wch:16 }, { wch:20 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Productos');
   XLSX.writeFile(wb, 'Formato productos.xlsx');
 }
@@ -823,19 +844,21 @@ function extraerProductos(m) {
   for (let r = 0; r < Math.min(m.length, 15); r++) {
     const cab = (m[r] || []).map(norm), f = pred => cab.findIndex(pred);
     const c = f(x => COLS.codigo.includes(x)), p = f(x => x.startsWith('peso')), t = f(x => x.startsWith('tolerancia'));
-    if (c >= 0 && p >= 0 && t >= 0) { hi = r; ix = { c, p, t, n: f(x => x.startsWith('nombre') || x.startsWith('descripcion') || x === 'producto') }; break; }
+    if (c >= 0 && p >= 0 && t >= 0) { hi = r; ix = { c, p, t, n: f(x => x.startsWith('nombre') || x.startsWith('descripcion') || x === 'producto'), u: f(x => x.startsWith('unidades') || x.includes('canasta')) }; break; }
   }
   if (hi < 0) throw new Error('No se encontraron las columnas "Código", "Peso bruto (g)" y "Tolerancia (g)". Usa el formato de productos.');
   const vistos = new Set(), filas = [];
   for (let r = hi + 1; r < m.length; r++) {
     const row = m[r] || [], cod = txt(row[ix.c]), nombre = ix.n >= 0 ? String(row[ix.n] ?? '').trim() : '';
     if (!cod && !nombre && txt(row[ix.p]) === '' && txt(row[ix.t]) === '') continue;      // fila vacía
-    const peso = num(row[ix.p]), tol = num(row[ix.t]), e = [];
+    const peso = num(row[ix.p]), tol = num(row[ix.t]), e = [], uraw = ix.u >= 0 ? txt(row[ix.u]) : '';
+    let upc = null;
+    if (uraw !== '') { upc = num(uraw); if (!(Number.isInteger(upc) && upc > 0)) e.push('Unidades por canasta inválidas'); }
     if (!cod) e.push('Falta el código'); else if (vistos.has(cod.toUpperCase())) e.push('Código repetido en el archivo');
     vistos.add(cod.toUpperCase());
     if (!(peso > 0)) e.push('Peso inválido (debe ser mayor que cero)');
     if (!(tol >= 0)) e.push('Tolerancia inválida');
-    filas.push({ fila: r + 1, codigo: cod, nombre, peso_bruto_g: peso, tolerancia_g: tol, error: e.join('; ') || null });
+    filas.push({ fila: r + 1, codigo: cod, nombre, peso_bruto_g: peso, tolerancia_g: tol, unidades_canasta: upc, error: e.join('; ') || null });
   }
   if (!filas.length) throw new Error('El archivo no tiene filas con datos.');
   return filas;
@@ -861,8 +884,8 @@ function pintarPreviaProd(archivo) {
     h += `</table></div>`;
   }
   if (ok.length) {
-    h += `<h3>Productos a cargar${ok.length > 15 ? ' (primeros 15)' : ''}</h3><div class="scroll"><table><tr><th>Código</th><th>Nombre</th><th class="n">Peso bruto</th><th class="n">Tolerancia</th><th>Acción</th></tr>`;
-    ok.slice(0, 15).forEach(f => h += `<tr><td>${esc(f.codigo)}</td><td>${esc(f.nombre)}</td><td class="n">${g(f.peso_bruto_g)}</td><td class="n">${g(f.tolerancia_g)}</td>
+    h += `<h3>Productos a cargar${ok.length > 15 ? ' (primeros 15)' : ''}</h3><div class="scroll"><table><tr><th>Código</th><th>Nombre</th><th class="n">Peso bruto</th><th class="n">Tolerancia</th><th class="n">Und. por canasta</th><th>Acción</th></tr>`;
+    ok.slice(0, 15).forEach(f => h += `<tr><td>${esc(f.codigo)}</td><td>${esc(f.nombre)}</td><td class="n">${g(f.peso_bruto_g)}</td><td class="n">${g(f.tolerancia_g)}</td><td class="n">${f.unidades_canasta ?? '—'}</td>
       <td>${ya.has(f.codigo.toUpperCase()) ? 'Actualiza' : 'Nuevo'}</td></tr>`);
     h += `</table></div>`;
   }
@@ -872,7 +895,7 @@ async function confirmarProductos() {
   if (!S.impProd) return;
   await intentar(async () => {
     const r = await rpc('importar_productos', { p_filas: S.impProd.filter(f => !f.error)
-      .map(({ codigo, nombre, peso_bruto_g, tolerancia_g }) => ({ codigo, nombre, peso_bruto_g, tolerancia_g })) });
+      .map(({ codigo, nombre, peso_bruto_g, tolerancia_g, unidades_canasta }) => ({ codigo, nombre, peso_bruto_g, tolerancia_g, unidades_canasta })) });
     aviso(`Catálogo cargado: ${r.creados} nuevos, ${r.actualizados} actualizados.`, 'ok', 7000);
     S.impProd = null; verCatalogo('productos');
   });
@@ -908,7 +931,7 @@ async function nuevoUsuario() {
 }
 // ---------- Permisos por rol y por usuario ----------
 const ROLES_CONF = ['logistica', 'despachos', 'domiciliario', 'asesor'];
-const NOMBRE_MOD = { pesos:'Control de pesos', entregas:'Control de entregas', usuarios:'Usuarios' };
+const NOMBRE_MOD = { pesos:'Control de pesos', recepcion:'Recepción de producto', entregas:'Control de entregas', usuarios:'Usuarios' };
 async function verPermisos() {
   await intentar(async () => {
     const [p, r] = await Promise.all([sb.from('permisos').select('*').order('orden'), sb.from('permisos_rol').select('*')]);
@@ -1489,6 +1512,141 @@ async function fichaDomiciliario(id) {
     if (data && data.error) throw new Error(data.error);
     aviso(`Domiciliario ${r.nombre} creado.`, 'ok', 6000); verDomiciliarios();
   });
+}
+
+// ====================== MÓDULO: RECEPCIÓN DE PRODUCTO ======================
+// Planta envía a bodega: se pesa canasta por canasta y la base calcula las unidades de cada una.
+const R = { docs:[], doc:null, canastas:[], productos:[], prod:null, ultimo:null, tara:2000 };
+const numRec = n => 'REC-' + String(n).padStart(4, '0');
+const estadoCanasta = c => { const dif = c.unidades - c.unidades_estandar;
+  return c.dentro ? ['dentro', 'Completa'] : dif < 0 ? ['fuera', `Faltan ${-dif}`] : dif > 0 ? ['fuera', `Sobran ${dif}`] : ['fuera', 'Peso fuera de tolerancia']; };
+
+async function verRecepciones() {
+  R.doc = null; R.ultimo = null;
+  $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  await intentar(async () => { R.docs = await rpc('rec_lista'); if (S.tab === 'r-docs') pintarRecepciones(); });
+}
+function pintarRecepciones() {
+  let h = `<div class="cabv"><h2>${ico('caja')} Recepciones <span class="chip sin_pesar">${R.docs.length}</span></h2>
+    ${puede('recepcion.registrar') ? `<button class="pri" data-a="r-nueva">${ico('mas')} Nueva recepción</button>` : ''}</div>`;
+  if (!R.docs.length) h += `<div class="caja"><div class="vacio">${ico('caja')}<span>Aún no hay recepciones</span></div></div>`;
+  h += `<div class="grid">` + R.docs.map(d => { const ab = d.estado === 'abierto';
+    return `<section class="pedido ${ab ? '' : 'dentro'}"><button class="cab" data-a="r-abrir" data-id="${d.id}">
+      <span class="estico">${ico(ab ? 'reloj' : 'ok')}</span>
+      <span><span class="num">${numRec(d.numero)}</span><span class="inf">${esc(fechaLarga(d.fecha))}${d.remision ? ' · Remisión ' + esc(d.remision) : ''}</span>
+        <span class="inf"><b>${Number(d.unidades).toLocaleString('es-CO')}</b> und · ${d.canastas} canasta${d.canastas === 1 ? '' : 's'} · ${d.referencias} ref.</span></span>
+      <span></span><span class="chip ${ab ? 'ruta' : 'dentro'}">${ab ? 'En curso' : 'Finalizada'}</span>${d.fuera ? `<span class="chip fuera" style="grid-column:1 / -1">${ico('alerta')} ${d.fuera} fuera de tolerancia</span>` : ''}
+    </button></section>`; }).join('') + `</div>`;
+  $('#vista').innerHTML = h;
+}
+async function abrirRecepcion(id) {
+  await intentar(async () => {
+    const [d, c, pr, aj] = await Promise.all([sb.from('rec_documentos').select('*').eq('id', id).maybeSingle(),
+      sb.from('rec_canastas').select('*').eq('documento_id', id).order('numero', { ascending:false }), sb.rpc('rec_productos'), sb.from('ajustes').select('*')]);
+    for (const x of [d, c, pr, aj]) if (x.error) throw x.error;
+    if (!d.data) throw new Error('Documento no encontrado.');
+    R.doc = d.data; R.canastas = c.data; R.productos = pr.data;
+    R.tara = Number((aj.data.find(x => x.clave === 'tara_canasta_g') || { valor:2000 }).valor);
+    if (R.prod) R.prod = R.productos.find(p => p.id === R.prod.id) || null;
+    if (S.tab === 'r-docs') pintarRecepcion();
+  });
+}
+function resumenRecepcion() {
+  const m = new Map();
+  R.canastas.forEach(c => { const x = m.get(c.codigo) || { codigo:c.codigo, nombre:c.nombre, canastas:0, unidades:0, fuera:0, neto:0 };
+    x.canastas++; x.unidades += c.unidades; x.neto += Number(c.peso_g) - Number(c.tara_g); if (!c.dentro) x.fuera++; m.set(c.codigo, x); });
+  return [...m.values()].sort((a, b) => a.codigo.localeCompare(b.codigo));
+}
+function infoRef() {
+  const p = R.prod; if (!p) return `<span class="nota" style="margin:0">Escribe o elige la referencia que vas a recibir</span>`;
+  return p.unidades_canasta ? `<span class="chip dentro">${ico('check')} ${esc(p.nombre || p.codigo)} · ${p.unidades_canasta} und por canasta</span>`
+    : `<span class="chip fuera">${ico('alerta')} ${esc(p.codigo)} no tiene unidades por canasta. Pídele a Coordinación que las configure.</span>`;
+}
+function pintarRecepcion() {
+  const d = R.doc, ab = d.estado === 'abierto', reg = ab && puede('recepcion.registrar'), res = resumenRecepcion();
+  const und = R.canastas.reduce((a, c) => a + c.unidades, 0), fuera = R.canastas.filter(c => !c.dentro).length, u = R.ultimo;
+  const tile = (n, label, icono, cls) => `<div class="tile ${cls}"><span class="tico">${ico(icono)}</span><span><b>${n}</b><small>${label}</small></span></div>`;
+  let h = `<div class="barra noprint"><button data-a="r-volver">${ico('x')} Recepciones</button><button data-a="r-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
+    <div class="cabv"><h2>${ico('caja')} ${numRec(d.numero)} <span class="chip ${ab ? 'ruta' : 'dentro'}">${ab ? 'En curso' : 'Finalizada'}</span></h2>
+      <span class="nota" style="margin:0">${esc(fechaLarga(d.fecha))}${d.remision ? ' · Remisión ' + esc(d.remision) : ''}${d.observacion ? ' · ' + esc(d.observacion) : ''}</span></div>
+    <div class="tiles">${tile(und.toLocaleString('es-CO'), 'Unidades recibidas', 'etiqueta', 'dentro')}${tile(R.canastas.length, 'Canastas', 'caja', '')}
+      ${tile(res.length, 'Referencias', 'lista', '')}${tile(fuera, 'Fuera de tolerancia', 'alerta', fuera ? 'fuera' : 'sin_pesar')}</div>`;
+  if (reg) h += `<div class="panel rpanel noprint"><div class="ptit"><span class="nump">${ico('balanza')}</span>Registrar canasta</div>
+      <div class="fila"><input id="rRef" list="rRefs" placeholder="Referencia, ej. NC300" value="${esc(R.prod ? R.prod.codigo : '')}" autocomplete="off" autocapitalize="characters" aria-label="Referencia">
+        <datalist id="rRefs">${R.productos.map(p => `<option value="${esc(p.codigo)}">${esc(p.nombre || '')}</option>`).join('')}</datalist><span id="rInfo">${infoRef()}</span></div>
+      <div class="fila"><input class="pesoIn" type="number" id="rPeso" step="any" min="0" inputmode="decimal" placeholder="Peso en gramos" aria-label="Peso de la canasta con producto, en gramos">
+        <button class="pri" data-a="r-pesar">${ico('mas')} Registrar canasta</button>
+        <span class="nota" style="margin:0">La canasta vacía (${g(R.tara)}) se descuenta sola</span></div>
+      ${u ? `<div class="res ${u.dentro ? 'dentro' : 'fuera'}" style="margin-top:12px" ${u.dentro ? '' : 'role="alert"'}><span class="rico">${ico(u.dentro ? 'ok' : 'alerta')}</span>
+        <div class="rtx"><b>Canasta #${u.numero} · ${esc(u.codigo)} · ${u.unidades} unidades</b>
+        <span>${u.dentro ? 'Canasta completa, dentro de tolerancia' : `Fuera de tolerancia: se esperaban ${u.estandar} unidades (${g(u.esperado_g)} ± ${g(u.tolerancia_g)})${u.diferencia < 0 ? `. Faltan ${-u.diferencia}` : u.diferencia > 0 ? `. Sobran ${u.diferencia}` : ''}`}</span></div></div>` : ''}</div>`;
+  h += `<div class="panel"><div class="ptit">${ico('lista')} ${ab ? 'Resumen por referencia' : 'Resumen de la recepción'}</div>`;
+  if (!res.length) h += `<div class="vacio">${ico('caja')}<span>Aún no hay canastas registradas</span></div>`;
+  else { h += `<div class="scroll"><table><tr><th>Referencia</th><th>Nombre</th><th class="n">Canastas</th><th class="n">Unidades</th><th class="n">Peso neto</th><th class="n">Fuera de tolerancia</th></tr>`;
+    res.forEach(x => h += `<tr><td><b>${esc(x.codigo)}</b></td><td>${esc(x.nombre)}</td><td class="n">${x.canastas}</td><td class="n"><b>${x.unidades.toLocaleString('es-CO')}</b></td>
+      <td class="n">${(x.neto / 1000).toLocaleString('es-CO', { maximumFractionDigits:1 })} kg</td><td class="n">${x.fuera ? `<span class="chip fuera">${x.fuera}</span>` : '—'}</td></tr>`);
+    h += `<tr><td colspan="2"><b>Total</b></td><td class="n"><b>${R.canastas.length}</b></td><td class="n"><b>${und.toLocaleString('es-CO')}</b></td>
+      <td class="n"><b>${(res.reduce((a, x) => a + x.neto, 0) / 1000).toLocaleString('es-CO', { maximumFractionDigits:1 })} kg</b></td><td class="n">${fuera || '—'}</td></tr></table></div>`; }
+  h += `</div>`;
+  if (R.canastas.length) {
+    h += `<details class="panel" ${ab ? 'open' : ''}><summary>${ico('caja')} Canastas <span class="cont">${R.canastas.length}</span></summary><div class="scroll"><table>
+      <tr><th>#</th><th>Referencia</th><th class="n">Peso</th><th class="n">Unidades</th><th>Estado</th><th>Hora</th>${reg ? '<th></th>' : ''}</tr>`;
+    R.canastas.forEach(c => { const [cls, txt] = estadoCanasta(c);
+      h += `<tr><td>${c.numero}</td><td><b>${esc(c.codigo)}</b></td><td class="n">${g(c.peso_g)}</td><td class="n"><b>${c.unidades}</b> <small>de ${c.unidades_estandar}</small></td>
+        <td><span class="chip ${cls}">${txt}</span></td><td>${esc(hora(c.registrado_en))}</td>
+        ${reg ? `<td class="n"><button class="icb pel" data-a="r-borrar" data-id="${c.id}" data-n="${c.numero}" title="Eliminar canasta" aria-label="Eliminar canasta ${c.numero}">${ico('basura')}</button></td>` : ''}</tr>`; });
+    h += `</table></div></details>`;
+  }
+  h += `<div class="fila noprint" style="margin-top:14px">`;
+  if (reg && R.canastas.length) h += `<button class="pri" data-a="r-finalizar">${ico('check')} Finalizar recepción</button>`;
+  if (reg && !R.canastas.length) h += `<button class="pel" data-a="r-eliminar">${ico('basura')} Eliminar recepción</button>`;
+  if (!ab) h += `<button data-a="r-imprimir">${ico('descargar')} Imprimir o guardar PDF</button>`;
+  if (!ab && puede('recepcion.reabrir')) h += `<button data-a="r-reabrir">${ico('refrescar')} Reabrir</button>`;
+  $('#vista').innerHTML = h + `</div>`;
+  const foco = $('#rRef') && (R.prod ? $('#rPeso') : $('#rRef')); if (foco) foco.focus();
+}
+function elegirRef() {
+  const v = $('#rRef').value.trim().toUpperCase();
+  R.prod = R.productos.find(p => p.codigo.toUpperCase() === v) || null;
+  $('#rInfo').innerHTML = !v || R.prod ? infoRef() : `<span class="chip sin_pesar">Referencia no encontrada</span>`;
+}
+async function pesarCanasta() {
+  elegirRef();
+  if (!R.prod) return aviso('Elige una referencia del catálogo.', 'mal');
+  if (!R.prod.unidades_canasta) return aviso(`${R.prod.codigo} no tiene unidades por canasta configuradas.`, 'mal', 6000);
+  const v = parseFloat($('#rPeso').value);
+  if (!(v > 0)) return aviso('Escribe el peso de la canasta en gramos.', 'mal');
+  await intentar(async () => {
+    R.ultimo = await rpc('rec_registrar_canasta', { p_documento:R.doc.id, p_producto:R.prod.id, p_peso_g:v });
+    if (!R.ultimo.dentro) aviso(`⚠ Canasta #${R.ultimo.numero} fuera de tolerancia: ${R.ultimo.unidades} unidades. Puedes seguir.`, 'mal', 6000);
+    await abrirRecepcion(R.doc.id);
+  });
+}
+async function accionRecepcion(a, b) {
+  const id = b.dataset.id;
+  if (a === 'r-abrir') { R.ultimo = null; R.prod = null; abrirRecepcion(id); }
+  else if (a === 'r-volver') verRecepciones();
+  else if (a === 'r-recargar') abrirRecepcion(R.doc.id);
+  else if (a === 'r-pesar') pesarCanasta();
+  else if (a === 'r-imprimir') window.print();
+  else if (a === 'r-nueva') {
+    const r = await pedir('Nueva recepción', [{ id:'remision', label:'Remisión de planta (opcional)' }, { id:'observacion', label:'Observación (opcional)' }], 'Iniciar');
+    if (r) intentar(async () => { const nid = await rpc('rec_crear', { p_remision:r.remision, p_observacion:r.observacion }); R.ultimo = null; R.prod = null; await abrirRecepcion(nid); });
+  }
+  else if (a === 'r-borrar') {
+    const r = await pedir(`Eliminar canasta #${b.dataset.n}`, [{ id:'motivo', label:'Motivo', required:true }], 'Eliminar');
+    if (r) intentar(async () => { await rpc('rec_eliminar_canasta', { p_canasta:id, p_motivo:r.motivo }); R.ultimo = null; aviso('Canasta eliminada.', 'ok'); await abrirRecepcion(R.doc.id); });
+  }
+  else if (a === 'r-finalizar') {
+    const und = R.canastas.reduce((x, c) => x + c.unidades, 0);
+    const r = await pedir(`Finalizar ${numRec(R.doc.numero)}: ${und.toLocaleString('es-CO')} unidades en ${R.canastas.length} canastas`, [], 'Finalizar');
+    if (r) intentar(async () => { await rpc('rec_finalizar', { p_documento:R.doc.id }); R.ultimo = null; aviso('Recepción finalizada.', 'ok'); await abrirRecepcion(R.doc.id); });
+  }
+  else if (a === 'r-reabrir') {
+    const r = await pedir(`Reabrir ${numRec(R.doc.numero)}`, [{ id:'motivo', label:'Motivo', required:true }], 'Reabrir');
+    if (r) intentar(async () => { await rpc('rec_reabrir', { p_documento:R.doc.id, p_motivo:r.motivo }); aviso('Recepción reabierta.', 'ok'); await abrirRecepcion(R.doc.id); });
+  }
+  else if (a === 'r-eliminar') intentar(async () => { await rpc('rec_eliminar', { p_documento:R.doc.id }); aviso('Recepción eliminada.', 'ok'); verRecepciones(); });
 }
 
 iniciar();
