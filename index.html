@@ -2487,19 +2487,19 @@ function pintarNacionales() {
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
   else h += `${gest ? `<div class="selbar nsel" id="nBar" ${NAC.sel.size ? '' : 'hidden'}><b id="nCnt">${NAC.sel.size} seleccionados</b>
       <select id="nServ" aria-label="Transporte para los seleccionados">${opcTransporte('')}</select><button class="pri" data-a="e-nac-bloque">${ico('check')} Asignar</button><button data-a="e-nac-limpiar">Quitar selección</button></div>` : ''}
-    <div class="caja sin"><div class="scroll"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso', 'n')}${th('valor', 'Valor', 'n')}<th>Forma de pago</th><th class="ctr">Transporte</th><th>Estado del pedido</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado', [ciu, dep] = String(p.ciudad || '').split(',').map(x => x.trim());
+    <div class="caja sin"><div class="scroll"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso teórico', 'n')}${th('valor', 'Valor', 'n')}<th>Forma de pago</th><th class="ctr">Transporte</th><th>Estado del pedido</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado', [ciu, dep] = String(p.ciudad || '').split(',').map(x => x.trim());
       return `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora, p.plataforma, p.forma_pago].join(' ')))}">
       ${gest ? `<td class="c">${ed ? `<input type="checkbox" data-nk="${p.id}" ${NAC.sel.has(p.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(p.numero)}">` : ''}</td>` : ''}
       <td><b>${esc(p.numero)}</b>${p.adicional ? ' <span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small></td>
       <td>${esc(ciu || '')}${dep ? `<small class="sub">${esc(DEPTOS[dep.toUpperCase()] || dep)}</small>` : ''}</td>
-      <td class="n nw">${kgR ? `<b>${kgR} kg</b>${p.peso_real === false ? '<small class="sub">estimado</small>' : ''}${p.kg_guia && p.kg_guia !== kgR ? `<small class="sub">guía ${p.kg_guia} kg</small>` : ''}` : '—'}</td>
+      <td class="n nw">${kgR ? `<b>${kgR} kg</b>${p.kg_guia && p.kg_guia !== kgR ? `<small class="sub">guía ${p.kg_guia} kg</small>` : ''}` : '—'}</td>
       <td class="n nw"><b>${p.valor != null ? cop(p.valor) : '—'}</b></td>
       <td class="nw">${pago(p)}</td>
       <td class="ctr">${ed && p.plataforma ? `<b class="ntr">${esc(nomTransp(p))}</b>${mismaTransp(p) ? '' : `<small class="sub">${esc(p.plataforma)}</small>`}` : ''}${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" data-sin="${!p.plataforma && !/^Contraentrega/.test(p.asign_nota || '') ? 1 : 0}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
           : p.plataforma ? `<b>${esc(nomTransp(p))}</b>${mismaTransp(p) ? '' : `<small class="sub"><span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span></small>`}` : '<span class="chip fuera">Sin asignar</span>'}
         ${p.asign_manual ? '<small class="sub">Fijado a mano</small>' : p.asign_nota ? `<small class="sub nnota">${esc(p.asign_nota)}</small>` : ''}</td>
       <td class="nw">${p.estado_pedido === 'adicional' ? '<span class="chip adic">Adicional</span>' : chipPed(p.estado_pedido)}</td></tr>`; }).join('')}</table></div></div>`;
-  h += `<p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (peso real al empacar). Para la guía los kilos se redondean al kilo más cercano. Coordinadora (convenio directo) solo lleva pedidos pagados: los contraentrega van por Envia.com.</p>`;
+  h += `<p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido. Para la guía se usa el peso teórico de los productos, sin insumos ni empaques, redondeado al kilo más cercano. Coordinadora (convenio directo) solo lleva pedidos pagados: los contraentrega van por Envia.com.</p>`;
   $('#vista').innerHTML = h;
 }
 // ---------- Archivos para generar las guías en cada plataforma ----------
@@ -2527,8 +2527,8 @@ function libroGuias(hoja, cab, filas, nombre, anchos) {
   XLSX.utils.book_append_sheet(wb, ws, hoja); XLSX.writeFile(wb, `${nombre} ${E.fecha}.xlsx`);
 }
 function avisoGuias(l, n, extra = []) {
-  const sinEmp = l.filter(p => p.empacado === false || p.peso_real === false).length, sinDoc = l.filter(p => !p.documento).length, sinCel = l.filter(p => !p.celular).length;
-  const ob = [...extra, sinEmp && `${sinEmp} con peso estimado (aún sin empacar)`, sinDoc && `${sinDoc} sin documento`, sinCel && `${sinCel} sin celular`].filter(Boolean);
+  const sinEmp = l.filter(p => p.empacado === false).length, sinDoc = l.filter(p => !p.documento).length, sinCel = l.filter(p => !p.celular).length;
+  const ob = [...extra, sinEmp && `${sinEmp} aún sin empacar`, sinDoc && `${sinDoc} sin documento`, sinCel && `${sinCel} sin celular`].filter(Boolean);
   aviso(`Archivo con ${n} pedido${n === 1 ? '' : 's'}.${ob.length ? ' Revisa: ' + ob.join(', ') + '.' : ''}`, ob.length ? 'mal' : 'ok', ob.length ? 9000 : 4000);
 }
 function archivoGuias(k) {
