@@ -272,12 +272,20 @@
   .empp table td { padding:4px 6px; font-size:13px; } .empp small { color:var(--gris); }
 
   /* ---------- Entregas: lista en columnas ---------- */
-  .ecab, .ecols { display:grid; grid-template-columns:86px 178px minmax(110px, 1.1fr) minmax(150px, 1.9fr) 128px 104px; gap:4px 12px; align-items:center; }
+  .ecab, .ecols { display:grid; grid-template-columns:80px 148px 84px minmax(110px, 1.1fr) minmax(150px, 1.9fr) 126px 104px; gap:4px 12px; align-items:center; }
   .ecols { padding:8px 14px; font-size:12px; font-weight:bold; color:var(--gris); text-transform:uppercase; letter-spacing:.03em; } .ecols .n, .c-val { text-align:right; }
   .erow.ehead { background:#F4F7EE; } .ehsp { width:18px; } .erow.ehead.solo .ehsp { width:0; }
   .c-est { display:flex; flex-wrap:wrap; gap:2px 6px; align-items:center; } .c-est small { color:var(--gris); font-size:12px; white-space:nowrap; } .c-num b { font-size:16px; } .c-num small { display:block; color:var(--gris); font-size:12px; } .c-dir { color:var(--gris); font-size:14px; } .c-val { white-space:nowrap; }
   .c-cli, .c-dir { overflow-wrap:anywhere; }
   @media (max-width:860px) { .erow.ehead { display:none; } .ecab { grid-template-columns:1fr auto; } .c-cli, .c-dir { grid-column:1 / -1; } .c-val { text-align:right; } }
+
+  .ecols button { all:unset; cursor:pointer; font:inherit; color:inherit; white-space:nowrap; } .ecols button:hover, .ecols button.act { color:var(--azul); } .ecols button.n { text-align:right; }
+  .ecols button:focus-visible { outline:2px solid var(--azul2); outline-offset:2px; border-radius:4px; }
+  .c-hora { font-variant-numeric:tabular-nums; white-space:nowrap; font-size:14px; }
+  .seg { display:inline-flex; border:1px solid var(--borde); border-radius:8px; overflow:hidden; background:#fff; }
+  .seg button { border:0; border-radius:0; padding:8px 12px; background:none; } .seg button + button { border-left:1px solid var(--borde); }
+  .seg button.act { background:var(--azul); color:#fff; font-weight:500; }
+  @media (max-width:860px) { .c-hora { text-align:right; } }
 </style>
 </head>
 <body>
@@ -1056,7 +1064,7 @@ async function cambiarUsuario(el) {
 }
 
 // ====================== MÓDULO: CONTROL DE ENTREGAS ======================
-const E = { fecha:null, pedidos:[], rutas:[], rutaDia:{}, doms:[], sel:new Set(), selRuta:'', selDom:'', filtro:'', buscar:'', abierto:null, atrasados:0, verAtrasados:false, imp:null, jornadas:{}, fRuta:'', fDom:'' };
+const E = { fecha:null, pedidos:[], rutas:[], rutaDia:{}, doms:[], sel:new Set(), selRuta:'', selDom:'', filtro:'', buscar:'', abierto:null, atrasados:0, verAtrasados:false, imp:null, jornadas:{}, fRuta:'', fDom:'', vista:'', orden:{ c:'numero', d:1 } };
 let MIAS = [];
 const EST_ENT = { pendiente:'Sin ruta', asignado:'En ruta', entregado:'Entregado', no_entregado:'No entregado' };
 const CHIP_ENT = { pendiente:'sin_pesar', asignado:'ruta', entregado:'dentro', no_entregado:'fuera' };
@@ -1100,6 +1108,7 @@ function pintarEntregas() {
       : `<label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
          <select id="eFRuta" aria-label="Filtrar por ruta"><option value="">Todas las rutas</option>${E.rutas.filter(r => E.pedidos.some(p => p.ruta_id === r.id)).map(r => `<option value="${r.id}" ${E.fRuta === r.id ? 'selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>
          <select id="eFDom" aria-label="Filtrar por domiciliario"><option value="">Todos los domiciliarios</option>${domsDia.map(d => `<option value="${d}" ${E.fDom === d ? 'selected' : ''}>${esc(nomDom(d))}</option>`).join('')}</select>`}
+    <span class="seg" role="group" aria-label="Ver pedidos">${[['', 'Todos'], ['pend', 'Sin entregar'], ['ent', 'Entregados']].map(([k, l]) => `<button class="${E.vista === k ? 'act' : ''}" data-a="e-vista" data-e="${k}" aria-pressed="${E.vista === k}">${l}</button>`).join('')}</span>
     <span class="busca">${ico('buscar')}<input id="eBuscar" type="search" placeholder="Buscar pedido, cliente o dirección" value="${esc(E.buscar)}" aria-label="Buscar"></span>
     <button data-a="e-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button>
     ${gest && !E.verAtrasados && E.atrasados ? `<button class="pel" data-a="e-atrasados">${ico('alerta')} ${E.atrasados} de días anteriores</button>` : ''}</div>
@@ -1125,13 +1134,26 @@ function pintarEntregas() {
             ${j.entrada_km != null && j.salida_km != null ? `<span class="chip ruta">${(j.salida_km - j.entrada_km).toLocaleString('es-CO')} km recorridos</span>` : ''}`
             : '<span class="chip sin_pesar">Sin salida</span>'}</div>` : r && dom && !E.verAtrasados ? `<div class="jor">${ico('reloj')} El domiciliario aún no marca entrada</div>` : ''}
       ${r ? `<div class="prog" role="img" aria-label="${ent} de ${lista.length} entregados"><span style="width:${lista.length ? ent / lista.length * 100 : 0}%"></span></div>` : ''}
-      <div class="elista"><div class="erow ehead ${gest ? '' : 'solo'}" aria-hidden="true"><span class="ehsp"></span>
-        <div class="ecols"><span>Pedido</span><span>Estado</span><span>Cliente</span><span>Dirección</span><span>Forma de pago</span><span class="n">Valor</span></div></div>
-        ${lista.map(p => filaEntrega(p, gest)).join('')}</div></section>`;
+      <div class="elista"><div class="erow ehead ${gest ? '' : 'solo'}"><span class="ehsp"></span>
+        <div class="ecols">${COLS_ENT.map(([c, l]) => `<button class="${c === 'valor' ? 'n' : ''} ${E.orden.c === c ? 'act' : ''}" data-a="e-orden" data-c="${c}" title="Ordenar por ${l.toLowerCase()}"
+          aria-label="Ordenar por ${l.toLowerCase()}${E.orden.c === c ? (E.orden.d > 0 ? ', ascendente' : ', descendente') : ''}">${l}${E.orden.c === c ? (E.orden.d > 0 ? ' ▲' : ' ▼') : ''}</button>`).join('')}</div></div>
+        ${[...lista].sort(ordenEntregas).map(p => filaEntrega(p, gest)).join('')}</div></section>`;
   });
   $('#vista').innerHTML = h;
   pintarSeleccion(); filtrarEntregas();
   if (E.abierto) cargarDetalleEntrega(E.abierto);
+}
+const COLS_ENT = [['numero', 'Pedido'], ['estado', 'Estado'], ['hora', 'Hora'], ['cliente', 'Cliente'], ['direccion', 'Dirección'], ['forma_pago', 'Forma de pago'], ['valor', 'Valor']];
+const ORD_EST = { pendiente:0, asignado:1, no_entregado:2, entregado:3 };
+function ordenEntregas(a, b) {
+  const c = E.orden.c, d = E.orden.d, t = (x, y) => String(x || '').localeCompare(String(y || ''), 'es', { numeric:true, sensitivity:'base' });
+  let r;
+  if (c === 'valor') r = (a.valor ?? -1) - (b.valor ?? -1);
+  else if (c === 'estado') r = ORD_EST[a.estado] - ORD_EST[b.estado];
+  else if (c === 'hora') r = !a.gestionado_en && !b.gestionado_en ? 0 : !a.gestionado_en ? 1 : !b.gestionado_en ? -1 : d * t(a.gestionado_en, b.gestionado_en);   // sin hora siempre al final
+  else if (c === 'direccion') r = t([a.ciudad, a.direccion].join(' '), [b.ciudad, b.direccion].join(' '));
+  else r = t(a[c], b[c]);
+  return (c === 'hora' ? r : d * r) || t(a.numero, b.numero);
 }
 function filaEntrega(p, gest) {
   const ab = E.abierto === p.id, cerr = p.estado === 'entregado';
@@ -1139,7 +1161,8 @@ function filaEntrega(p, gest) {
     ${gest ? `<input type="checkbox" data-sel="${p.id}" ${E.sel.has(p.id) ? 'checked' : ''} ${cerr ? 'disabled' : ''} aria-label="Seleccionar pedido ${esc(p.numero)}">` : '<span></span>'}
     <button class="ecab" data-a="e-abrir" data-id="${p.id}" aria-expanded="${ab}">
       <span class="c-num"><b>${esc(p.numero)}</b>${E.verAtrasados ? `<small>${esc(p.fecha)}</small>` : ''}</span>
-      <span class="c-est"><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${EST_ENT[p.estado]}</span>${p.gestionado_en ? `<small>${esc(hora(p.gestionado_en))}</small>` : ''}</span>
+      <span class="c-est"><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${EST_ENT[p.estado]}</span></span>
+      <span class="c-hora">${p.gestionado_en ? esc(hora(p.gestionado_en)) : '—'}</span>
       <span class="c-cli">${esc(p.cliente || '—')}</span>
       <span class="c-dir">${ico('pin')} ${esc([p.direccion, p.ciudad].filter(Boolean).join(' · ') || 'Sin dirección')}${p.transportadora ? ` <span class="chip ruta">${ico('camion')} ${esc(p.transportadora)}</span>` : ''}</span>
       <span class="c-pago">${p.forma_pago ? `<span class="chip pago">${esc(p.forma_pago)}</span>` : '—'}</span>
@@ -1200,7 +1223,8 @@ function filtrarEntregas() {
   const q = norm(E.buscar);
   document.querySelectorAll('.erow:not(.ehead)').forEach(el => {
     const ruta = el.dataset.ruta, visible = (!q || el.dataset.txt.includes(q)) && (!E.fRuta || ruta === E.fRuta) && (!E.fDom || (ruta && E.rutaDia[ruta] === E.fDom))
-      && (!E.filtro || el.dataset.est === E.filtro || el.dataset.id === E.abierto);
+      && (!E.filtro || el.dataset.est === E.filtro || el.dataset.id === E.abierto)
+      && (!E.vista || (el.dataset.est === 'entregado') === (E.vista === 'ent') || el.dataset.id === E.abierto);
     el.hidden = !visible; });
   document.querySelectorAll('.grupo').forEach(gr => { gr.hidden = !gr.querySelector('.erow:not(.ehead):not([hidden])'); });
 }
@@ -1208,7 +1232,9 @@ async function accionEntregas(a, b) {
   const id = b.dataset.id, p = E.pedidos.find(x => x.id === id);
   if (a === 'e-abrir') { E.abierto = E.abierto === id ? null : id; pintarEntregas(); }
   else if (a === 'e-recargar') intentar(cargarEntregas);
-  else if (a === 'e-filtro') { E.filtro = E.filtro === b.dataset.e ? '' : b.dataset.e; pintarEntregas(); }
+  else if (a === 'e-filtro') { E.filtro = E.filtro === b.dataset.e ? '' : b.dataset.e; E.vista = ''; pintarEntregas(); }
+  else if (a === 'e-vista') { E.vista = b.dataset.e; E.filtro = ''; pintarEntregas(); }
+  else if (a === 'e-orden') { E.orden = { c:b.dataset.c, d:E.orden.c === b.dataset.c ? -E.orden.d : 1 }; pintarEntregas(); }
   else if (a === 'e-atrasados') { E.verAtrasados = !E.verAtrasados; E.sel.clear(); E.abierto = null; E.filtro = ''; verEntregas(); }
   else if (a === 'e-limpiar') { E.sel.clear(); E.selRuta = E.selDom = ''; pintarEntregas(); }
   else if (a === 'e-todos') {
