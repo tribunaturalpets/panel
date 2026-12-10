@@ -794,6 +794,12 @@ function pintarPedidos() {
   if (S.abierto && veTodo()) cargarHistPedido(S.abierto);
 }
 // Pestañas de la lista de pedidos: un grupo de despacho por pestaña y el histórico de todos los pedidos
+// Pestañas por tipo de validación (mismo diseño en todos los módulos). items: [clave, etiqueta, icono, conteo]
+function pestanasGrupo(acc, act, items) {
+  return `<div class="ptabs noprint" role="tablist">${items.map(([k, l, i, n]) => `<button role="tab" class="${act === k ? 'act' : ''}" data-a="${acc}" data-e="${k}" aria-selected="${act === k}">
+      ${ico(i)} ${l}${n == null ? '' : ` <b>${n}</b>`}</button>`).join('')}</div>`;
+}
+const itemsGrupos = (cuenta, claves = Object.keys(GRUPOS)) => claves.map(k => [k, GRUPOS[k], k === 'nacional' ? 'camion' : 'pin', (cuenta || {})[k] || 0]);
 function pestanasPrep(nG) {
   return `<div class="ptabs noprint" role="tablist">${Object.entries(GRUPOS).map(([k, l]) => `<button role="tab" class="${S.vistaP !== 'hist' && S.grupoP === k ? 'act' : ''}" data-a="prep-grupo" data-e="${k}" aria-selected="${S.vistaP !== 'hist' && S.grupoP === k}">
       ${ico(k === 'nacional' ? 'camion' : 'pin')} ${l} <b>${(nG || {})[k] || 0}</b></button>`).join('')}
@@ -1546,7 +1552,7 @@ function pintarMapa() {
   const ciu = c => { const x = l.filter(p => ciuCorta(p.ciudad) === c); return { n:x.length, kg:Math.round(x.reduce((a, p) => a + (Number(p.peso_guia_g) || 0), 0) / 1000) }; };
   const pe = ciu('Pereira'), dq = ciu('Dosquebradas'), max = Math.max(1, ...zs.map(x => MAPA.met === 'kg' ? x.kg : x.n));
   const seg = (k, opts) => `<span class="seg" role="group">${opts.map(([v, t]) => `<button class="${MAPA[k] === v ? 'act' : ''}" data-a="mp-${k}" data-e="${v}" aria-pressed="${MAPA[k] === v}">${t}</button>`).join('')}</span>`;
-  $('#vista').innerHTML = `<div class="barra"><label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
+  $('#vista').innerHTML = pestanasEnt() + `<div class="barra"><label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
       <select id="mpRuta" aria-label="Filtrar por ruta"><option value="">Todas las rutas</option><option value="-" ${MAPA.ruta === '-' ? 'selected' : ''}>Sin ruta (${E.pedidos.filter(p => !p.ruta_id).length})</option>
         ${E.rutas.filter(r => E.pedidos.some(p => p.ruta_id === r.id)).map(r => `<option value="${r.id}" ${MAPA.ruta === r.id ? 'selected' : ''}>${esc(r.nombre)}${E.rutaDia[r.id] ? ' · ' + esc(nomDom(E.rutaDia[r.id])) : ''} (${E.pedidos.filter(p => p.ruta_id === r.id).length})</option>`).join('')}</select>
       ${seg('vista', [['', 'Todos'], ['pend', 'Sin entregar']])}<span class="nota" style="margin:0">Tamaño del círculo por</span>${seg('met', [['kg', 'Kg'], ['n', 'Pedidos']])}
@@ -1633,7 +1639,7 @@ async function verEntregas() {
 async function cargarEntregas() {
   if (!S.hoy) S.hoy = await rpc('hoy');
   E.fecha = E.fecha || S.hoy;
-  let qp = sb.from('ent_pedidos').select('*,estado_pedido').order('numero').limit(2000);
+  let qp = sb.from('ent_pedidos').select('*,estado_pedido,grupo_val').order('numero').limit(2000);
   qp = E.verAtrasados ? qp.lt('fecha', S.hoy).neq('estado', 'entregado') : qp.eq('fecha', E.fecha);
   const [p, r, rd, d, at, jo] = await Promise.all([qp, sb.from('ent_rutas').select('*').order('nombre'),
     sb.from('ent_ruta_dia').select('*').eq('fecha', E.fecha), sb.rpc('lista_domiciliarios'),
@@ -1642,19 +1648,28 @@ async function cargarEntregas() {
   for (const x of [p, r, rd, d, at, jo]) if (x.error) throw x.error;
   if (!E.zonas.length) { const z = await sb.from('ent_zonas').select('*').order('nombre'); E.zonas = z.error ? [] : z.data; }
   E.jornadas = {}; jo.data.forEach(x => E.jornadas[x.domiciliario_id] = x);
-  E.nac = p.data.filter(x => !esLocal(x.ciudad)); E.pedidos = p.data.filter(x => esLocal(x.ciudad)); E.rutas = r.data; E.doms = d.data; E.atrasados = at.count || 0;
+  E.nac = p.data.filter(x => !esLocal(x.ciudad)); E.loc = p.data.filter(x => esLocal(x.ciudad)); filtrarGrupoEnt(); E.rutas = r.data; E.doms = d.data; E.atrasados = at.count || 0;
   E.rutaDia = {}; rd.data.forEach(x => E.rutaDia[x.ruta_id] = x.domiciliario_id);
   const vivos = new Set(E.pedidos.filter(x => x.estado !== 'entregado').map(x => x.id));
   E.sel = new Set([...E.sel].filter(id => vivos.has(id)));
   if (S.tab === 'e-pedidos') pintarEntregas(); else if (S.tab === 'e-nac') pintarNacionales(); else if (S.tab === 'e-mapa') pintarMapa();
 }
+// Domicilios por pestaña (mañana / tarde / todos). Los adicionales y los que no vienen de validación se ven en todas.
+function filtrarGrupoEnt() {
+  const loc = E.loc || [], de = k => loc.filter(p => p.grupo_val === k || !['manana', 'tarde'].includes(p.grupo_val));
+  const propios = k => loc.some(p => p.grupo_val === k);
+  E.nGrupo = { manana:de('manana').length, tarde:de('tarde').length };
+  if (E.grupo == null || (!E.grupoElegido && E.grupo && !propios(E.grupo))) E.grupo = ['manana', 'tarde'].find(propios) || '';
+  E.pedidos = E.grupo ? de(E.grupo) : loc.slice();
+}
+const pestanasEnt = () => E.verAtrasados ? '' : pestanasGrupo('e-grupo', E.grupo, [...itemsGrupos(E.nGrupo, ['manana', 'tarde']), ['', 'Todos los domicilios', 'camion', (E.loc || []).length]]);
 function pintarEntregas() {
   const gest = puede('entregas.gestionar'), c = { pendiente:0, asignado:0, entregado:0, no_entregado:0 };
   E.pedidos.forEach(p => c[p.estado]++);
   const tile = (n, label, icono, est, cls) => `<button class="tile ${cls} ${E.filtro === est ? 'act' : ''}" data-a="e-filtro" data-e="${est}" aria-pressed="${E.filtro === est}">
     <span class="tico">${ico(icono)}</span><span><b>${n}</b><small>${label}</small></span></button>`;
   const domsDia = [...new Set(Object.values(E.rutaDia))];
-  let h = `<div class="barra">${E.verAtrasados ? `<span class="hoyp">${ico('alerta')} Pendientes de días anteriores</span><button data-a="e-atrasados">Volver al día</button>`
+  let h = pestanasEnt() + `<div class="barra">${E.verAtrasados ? `<span class="hoyp">${ico('alerta')} Pendientes de días anteriores</span><button data-a="e-atrasados">Volver al día</button>`
       : `<label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
          <select id="eFRuta" aria-label="Filtrar por ruta"><option value="">Todas las rutas</option>${E.rutas.filter(r => E.pedidos.some(p => p.ruta_id === r.id)).map(r => `<option value="${r.id}" ${E.fRuta === r.id ? 'selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>
          <select id="eFDom" aria-label="Filtrar por domiciliario"><option value="">Todos los domiciliarios</option>${domsDia.map(d => `<option value="${d}" ${E.fDom === d ? 'selected' : ''}>${esc(nomDom(d))}</option>`).join('')}</select>`}
@@ -1804,6 +1819,7 @@ async function accionEntregas(a, b) {
   const id = b.dataset.id, p = E.pedidos.find(x => x.id === id);
   if (a === 'e-abrir') { E.abierto = E.abierto === id ? null : id; pintarEntregas(); }
   else if (a === 'e-recargar') intentar(cargarEntregas);
+  else if (a === 'e-grupo') { E.grupo = b.dataset.e; E.grupoElegido = true; E.sel.clear(); E.abierto = null; MAPA.ruta = ''; filtrarGrupoEnt(); if (S.tab === 'e-mapa') pintarMapa(); else pintarEntregas(); }
   else if (a === 'e-filtro') { E.filtro = E.filtro === b.dataset.e ? '' : b.dataset.e; E.vista = ''; pintarEntregas(); }
   else if (a === 'e-vista') { E.vista = b.dataset.e; E.filtro = ''; pintarEntregas(); }
   else if (a === 'e-orden') { E.orden = { c:b.dataset.c, d:E.orden.c === b.dataset.c ? -E.orden.d : 1 }; pintarEntregas(); }
@@ -3058,8 +3074,7 @@ function filtrarGrupoVal() {
   V.filas = data.filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
   V.nFalt = (V.faltCods || []).filter(x => x.grupo === V.grupo).length;
 }
-const selGrupoVal = () => `<div class="tiles vt noprint egrp">${Object.entries(GRUPOS).map(([k, l]) => `<button class="tile ${V.grupo === k ? 'act' : ''}" data-a="v-grupo" data-e="${k}" aria-pressed="${V.grupo === k}">
-  <span class="tico">${ico(k === 'nacional' ? 'camion' : 'pin')}</span><span><b>${V.nGrupo && V.nGrupo[k] || 0}</b><small>${l}</small></span></button>`).join('')}</div>`;
+const selGrupoVal = () => pestanasGrupo('v-grupo', V.grupo, itemsGrupos(V.nGrupo));
 function pintarValidacion() {
   const hoy = V.fecha === S.hoy, gest = hoy && puede('validacion.gestionar'), f = V.filas;
   const n = { ok:f.filter(v => v.estado === 'ok').length, mal:f.filter(v => v.estado !== 'ok' && !v.aprobado).length, apr:f.filter(v => v.estado !== 'ok' && v.aprobado).length,
@@ -3233,10 +3248,8 @@ async function cargarEmpaque() {
 }
 function pintarEmpaque() {
   const e = V.emp, ls = e.lineas || [], req = ls.filter(x => x.unidades > 0), hechos = req.filter(x => x.marcado).length, cortos = ls.filter(x => x.faltan > 0);
-  let h = `<div class="barra noprint">${veVal() ? `<label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(e.fecha)}" max="${esc(e.hoy)}" aria-label="Fecha"></label>` : ''}
-    <button data-a="v-emp-recargar">${ico('refrescar')} Actualizar</button>${e.empaque ? `<button class="pri" data-a="v-imprimir">${ico('descargar')} Imprimir o guardar PDF</button>` : ''}</div>
-    <div class="tiles vt noprint egrp">${Object.entries(GRUPOS).map(([k, l]) => `<button class="tile ${V.empGrupo === k ? 'act' : ''}" data-a="v-emp-grupo" data-e="${k}" aria-pressed="${V.empGrupo === k}">
-      <span class="tico">${ico(k === 'nacional' ? 'camion' : 'pin')}</span><span><b>${(e.grupos || {})[k] || 0}</b><small>${l}</small></span></button>`).join('')}</div>`;
+  let h = pestanasGrupo('v-emp-grupo', V.empGrupo, itemsGrupos(e.grupos)) + `<div class="barra noprint">${veVal() ? `<label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(e.fecha)}" max="${esc(e.hoy)}" aria-label="Fecha"></label>` : ''}
+    <button data-a="v-emp-recargar">${ico('refrescar')} Actualizar</button>${e.empaque ? `<button class="pri" data-a="v-imprimir">${ico('descargar')} Imprimir o guardar PDF</button>` : ''}</div>`;
   if (!e.empaque) {
     const falta = faltaVal({ mal:e.inconsistentes, dir:0 });
     h += `<div class="caja"><div class="vacio">${ico('candado')}<span><b>La lista de ${esc(GRUPOS[V.empGrupo].toLowerCase())} aún no está disponible</b><br>${e.activos || falta ? `Se habilita cuando no queden inconsistencias en este grupo. Falta: ${falta}.` : 'Todavía no hay pedidos validados de este grupo para esta fecha.'}</span></div></div>`;
