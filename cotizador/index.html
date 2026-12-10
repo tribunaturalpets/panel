@@ -27,28 +27,6 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 table{border-collapse:collapse;width:100%}
 [hidden]{display:none!important}
 .cap{color-scheme:light;--bg:#ffffff;--paper:#ffffff;--ink:#17231d;--muted:#5d6b63;--line:#d5dcd6;--accent:#3f7d14;--accent-ink:#ffffff;--soft:#e9f3df;--zebra:#f6faf2;color:var(--ink)}
-.tk{width:540px;padding:32px 30px 28px;background:#fff;color:var(--ink);font:15px/1.4 var(--body)}
-.tk-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.tk-h img{height:46px;display:block}
-.tk-d{text-align:right;font-size:13px;line-height:1.3}.tk-d span{display:block;color:var(--muted)}.tk-d b{font-weight:700}
-.tk h1{font:800 26px/1.15 var(--display);margin:18px 0 2px;letter-spacing:-.01em}
-.tk-l{font-size:12px;color:var(--muted);padding-bottom:14px;border-bottom:3px solid var(--accent)}
-.tk-items{margin-top:4px}
-.tk-i{padding:12px 0;border-bottom:1px solid var(--line)}
-.tk-n{display:flex;justify-content:space-between;gap:14px;font-size:16px}.tk-n b{font-weight:700}
-.tk-s{white-space:nowrap;font-variant-numeric:tabular-nums}
-.tk-m{display:flex;gap:10px;align-items:center;margin-top:4px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
-.tk-m .pill{background:var(--soft);color:var(--accent);border-radius:99px;padding:1px 9px;font-weight:700;font-size:13px}
-.tk-c{margin-left:auto;font-size:12px;letter-spacing:.03em}
-.tk-t{margin-top:14px}
-.tk-r{display:flex;justify-content:space-between;padding:7px 0;font-variant-numeric:tabular-nums}
-.tk-r.free span:last-child{color:var(--accent);font-weight:700}
-.tk-r.total{border-top:2px solid var(--ink);margin-top:6px;padding-top:10px;font:800 22px var(--display)}
-.tk-f{margin-top:18px;display:grid;gap:8px;font-size:13px;color:var(--muted)}
-.tk-f p{margin:0}.tk-f p b{color:var(--ink)}
-.tk-w{display:flex;justify-content:space-between;align-items:baseline;background:var(--soft);border-radius:8px;padding:10px 14px;color:var(--ink);font-size:14px}
-.tk-w b{font:800 18px var(--display)}
-.tk .valida{color:var(--accent);font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -607,46 +585,20 @@ function bindQuote(){
 }
 let sayT=0;function say(t){$('copiado').textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>$('copiado').textContent='',5000);}
 /* imagen de la cotización: copia limpia de la hoja, siempre en tema claro */
-/* imagen vertical para WhatsApp: se arma a partir de los datos, no copia la pantalla */
-function buildTicket(){
-  const c=calc(),T=(t,p,k)=>el(t,p,k);
-  const items=S.q.rows.map((r,i)=>({r,x:c.rows[i]})).filter(o=>o.x&&o.x.name&&num(o.r.q)>0);
-  const tk=T('div',{className:'tk cap'});
-  tk.appendChild(T('div',{className:'tk-h'},[
-    T('img',{src:$('logoBox').querySelector('img').src,alt:'Tribu'}),
-    T('div',{className:'tk-d'},[T('span',{text:'Fecha'}),T('b',{text:$('fecha').textContent})])]));
-  tk.appendChild(T('h1',{text:'Plan de alimentación'}));
-  tk.appendChild(T('div',{className:'tk-l',text:'Alimentos Saludables Para Mascotas SAS · NIT 901583954'}));
-  const list=T('div',{className:'tk-items'});
-  items.forEach(({r,x})=>{
-    const meta=T('div',{className:'tk-m'},[T('span',{text:num(r.q)+' × '+money(x.price)})]);
-    if(x.pct>0)meta.appendChild(T('span',{className:'pill',text:pctTxt(x.pct)}));
-    meta.appendChild(T('span',{className:'tk-c',text:r.c}));
-    list.appendChild(T('div',{className:'tk-i'},[T('div',{className:'tk-n'},[T('b',{text:x.name}),T('b',{className:'tk-s',text:money(x.sub)})]),meta]));
-  });
-  tk.appendChild(list);
-  const tot=T('div',{className:'tk-t'});
-  const row=(k,v,cls)=>tot.appendChild(T('div',{className:'tk-r'+(cls?' '+cls:'')},[T('span',{text:k}),T('span',{text:v})]));
-  row('Subtotal',money(c.sub));
-  if(c.cup>0)row('Cupón'+(S.q.cupNombre?' '+S.q.cupNombre:''),'− '+money(c.cup));
-  row('Envío ('+kgTxt(c.peso)+')',c.free?'Gratis':c.env===null?'Por confirmar':money(c.env),c.free?'free':'');
-  row('Total',money(c.total),'total');
-  tk.appendChild(tot);
-  const ft=T('div',{className:'tk-f'});
-  ft.appendChild(T('div',{className:'tk-w'},[T('span',{text:'Peso del paquete'}),T('b',{text:kgTxt(c.peso)})]));
-  if(c.ahorro>0)ft.appendChild(T('p',null,[document.createTextNode('Usted ahorra '),T('b',{text:money(c.ahorro)}),document.createTextNode(' con los descuentos aplicados (ya incluido en el total).')]));
-  if(c.sus)ft.appendChild(T('p',{text:'Incluye '+pctTxt(c.sus)+' de descuento adicional por suscripción.'}));
-  ft.appendChild(T('p',{className:'valida',text:$('valida').textContent}));
-  tk.appendChild(ft);
-  return tk;
-}
 async function snapshot(){
   if(typeof html2canvas!=='function')throw new Error('html2canvas no cargó');
   try{if(document.fonts)await document.fonts.ready;}catch(e){}
-  const tk=buildTicket();
-  const host=el('div');host.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';
-  host.appendChild(tk);document.body.appendChild(host);
-  try{const cv=await html2canvas(tk,{scale:2,backgroundColor:'#ffffff',logging:false});
+  const src=$('sheet'),cl=src.cloneNode(true);
+  const a=src.querySelectorAll('input'),b=cl.querySelectorAll('input');
+  b.forEach((x,k)=>{const src=a[k];
+    if(src.classList.contains('dsc')){x.replaceWith(num(src.value)>0?el('span',{className:'pill',text:src.value}):el('span'));}
+    else x.replaceWith(el('span',{text:src.value}));});
+  cl.querySelectorAll('tr.blank,.xcol').forEach(e=>e.remove());
+  cl.removeAttribute('id');
+  cl.style.border='0';cl.style.borderRadius='0';cl.style.width='900px';
+  const host=el('div',{className:'cap'});host.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';
+  host.appendChild(cl);document.body.appendChild(host);
+  try{const cv=await html2canvas(cl,{scale:2,backgroundColor:'#ffffff',logging:false});
     return await new Promise((ok,ko)=>cv.toBlob(x=>x?ok(x):ko(new Error('png')),'image/png'));}
   finally{host.remove();}
 }
