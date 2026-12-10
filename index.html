@@ -416,7 +416,7 @@
   .nfils.nfh { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .nfils.nfh button.nfil { width:auto; gap:12px; padding:7px 14px; border-radius:999px; } .nfils.nfh button.nfil b { font-size:16px; }
   .caja.guias { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px 28px; padding:12px 16px; margin-bottom:14px; } .guias .gtt { display:flex; align-items:center; gap:8px; color:var(--azul); align-self:center; }
   .guias .ggrp small { display:block; color:var(--gris); font-size:12px; margin-bottom:5px; } .guias .gbtn { display:flex; flex-wrap:wrap; gap:6px; } .guias .gbtn button { padding:7px 12px; }
-  table.ntab { min-width:960px; } table.ntab td, table.ntab th { vertical-align:top; } table.ntab th.ctr, table.ntab td.ctr { width:260px; min-width:220px; } .chip.contra { background:#fff4d6; color:#8a5a00; } .selbar.nsel select { min-width:240px; }
+  table.ntab { min-width:1080px; } table.ntab th.thc { vertical-align:top; } table.ntab td.nciu { min-width:120px; } select.thf { display:block; margin-top:4px; width:100%; min-width:120px; font-size:12px; padding:4px 6px; font-weight:500; text-transform:none; letter-spacing:0; } .chip.nplat { white-space:normal; line-height:1.25; } table.ntab td, table.ntab th { vertical-align:top; } table.ntab th.ctr, table.ntab td.ctr { width:230px; min-width:200px; } .chip.contra { background:#fff4d6; color:#8a5a00; } .selbar.nsel select { min-width:240px; }
   .palert { background:#FFF6F6; border:2px solid var(--mal); border-radius:14px; padding:14px 16px; margin-bottom:14px; display:grid; gap:10px; }
   .patit { color:var(--mal); font-size:17px; display:flex; align-items:center; gap:8px; } .patot { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; font-weight:500; }
   .pacard { background:#fff; border-radius:10px; padding:10px 12px; border-left:5px solid var(--mal); } .pacard.restaurado { border-left-color:var(--amarillo); } .pacard.modificado { border-left-color:var(--azul); }
@@ -1092,6 +1092,7 @@ $('#vista').addEventListener('input', ev => {
   if (ev.target.id === 'catQ') { CATV.q = ev.target.value; pintarTablaCat(CATV.t); }
 });
 $('#vista').addEventListener('change', ev => {
+  if (ev.target.id === 'nFPlat' || ev.target.id === 'nFTr') { NAC[ev.target.id === 'nFPlat' ? 'fPlat' : 'fTr'] = ev.target.value; return pintarNacionales(); }
   if (['catLin', 'catEst', 'catNeto'].includes(ev.target.id)) { CATV[{ catLin:'linea', catEst:'estado', catNeto:'neto' }[ev.target.id]] = ev.target.value; return pintarTablaCat(CATV.t); }
   const t = ev.target;
   if (t.dataset.ins) { const n = parseInt(t.value, 10); if (n >= 0) ponerInsumo(t.dataset.ins, n); else { aviso('Escribe una cantidad válida.', 'mal'); pintarPedidos(); } }
@@ -2515,7 +2516,7 @@ async function accionRecepcion(a, b) {
 
 // ====================== DESPACHOS NACIONALES: plataforma y transportadora según la matriz ======================
 const esLocal = c => ['pereira', 'dosquebradas'].includes(norm(String(c || '').split(',')[0]).replace(/[^a-z0-9ñ]/g, ''));
-const NAC = { fPlat:'', buscar:'', matriz:[], servicios:[], mBuscar:'', sel:new Set(), orden:{ k:'numero', d:1 } };
+const NAC = { fPlat:'', fTr:'', buscar:'', matriz:[], servicios:[], mBuscar:'', sel:new Set(), orden:{ k:'numero', d:1 } };
 // Nombre del transporte: si la plataforma ya nombra a la transportadora (Coordinadora (convenio directo)) no se repite
 const mismaTransp = s => !!s.plataforma && !!s.transportadora && norm(s.plataforma).startsWith(norm(s.transportadora));
 const nomTransp = s => mismaTransp(s) ? s.plataforma + (s.servicio ? ' ' + s.servicio : '') : `${s.transportadora}${s.servicio ? ' ' + s.servicio : ''}`;
@@ -2541,9 +2542,16 @@ async function verNacionales() {
 }
 function pintarNacionales() {
   const gest = puede('entregas.gestionar') && E.fecha === S.hoy, l = E.nac, plats = [...new Set(l.map(p => p.plataforma).filter(Boolean))].sort(), sin = l.filter(p => !p.plataforma).length;
-  const o = NAC.orden, ver = l.filter(p => NAC.fPlat === '-' ? !p.plataforma : !NAC.fPlat || p.plataforma === NAC.fPlat)
-    .sort((a, b) => (o.k === 'peso' ? (Number(a.peso_guia_g) || 0) - (Number(b.peso_guia_g) || 0) : o.k === 'valor' ? (Number(a.valor) || 0) - (Number(b.valor) || 0) : o.k === 'ciudad' ? String(a.ciudad || '').localeCompare(String(b.ciudad || ''), 'es') : o.k === 'pago' ? String(a.forma_pago || '').localeCompare(String(b.forma_pago || ''), 'es') : 0) * o.d || String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
+  const trTxt = p => p.transportadora ? p.transportadora + (p.servicio ? ' ' + p.servicio : '') : '';
+  const vacioAl = (a, b) => (!a) - (!b);     // sin dato siempre al final
+  const o = NAC.orden, ver = l.filter(p => (NAC.fPlat === '-' ? !p.plataforma : !NAC.fPlat || p.plataforma === NAC.fPlat) && (NAC.fTr === '-' ? !p.transportadora : !NAC.fTr || p.transportadora === NAC.fTr))
+    .sort((a, b) => (o.k === 'plat' ? vacioAl(a.plataforma, b.plataforma) || String(a.plataforma || '').localeCompare(String(b.plataforma || ''), 'es') * o.d : 0)
+      || (o.k === 'transp' ? vacioAl(trTxt(a), trTxt(b)) || trTxt(a).localeCompare(trTxt(b), 'es') * o.d : 0)
+      || (o.k === 'peso' ? (Number(a.peso_guia_g) || 0) - (Number(b.peso_guia_g) || 0) : o.k === 'valor' ? (Number(a.valor) || 0) - (Number(b.valor) || 0) : o.k === 'ciudad' ? String(a.ciudad || '').localeCompare(String(b.ciudad || ''), 'es') : o.k === 'pago' ? String(a.forma_pago || '').localeCompare(String(b.forma_pago || ''), 'es') : 0) * o.d || String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
   const th = (k, l, cls = '') => `<th class="${cls}"><button class="ord" data-a="e-nac-orden" data-k="${k}">${l}${o.k === k ? (o.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
+  const trs = [...new Set(l.map(p => p.transportadora).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')), sinTr = l.filter(p => !p.transportadora).length;
+  const fsel = (id, val, ops, lab) => `<select class="thf" id="${id}" aria-label="${lab}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${val === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const thf = (k, lab, sel) => `<th class="thc"><button class="ord" data-a="e-nac-orden" data-k="${k}">${lab}${o.k === k ? (o.d > 0 ? ' ▲' : ' ▼') : ''}</button>${sel}</th>`;
   const fil = (n, label, k, cls = '') => `<button class="nfil ${cls} ${NAC.fPlat === k ? 'act' : ''}" data-a="e-nac-plat" data-e="${esc(k)}" aria-pressed="${NAC.fPlat === k}"><span>${esc(label)}</span><b>${n}</b></button>`;
   const arriba = `<div class="barra noprint"><label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
       <span class="busca">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Pedido, cliente o ciudad" aria-label="Buscar"></span>
@@ -2556,16 +2564,17 @@ function pintarNacionales() {
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
   else h += `${gest ? `<div class="selbar nsel" id="nBar" ${NAC.sel.size ? '' : 'hidden'}><b id="nCnt">${NAC.sel.size} seleccionados</b>
       <select id="nServ" aria-label="Transporte para los seleccionados">${opcTransporte('')}</select><button class="pri" data-a="e-nac-bloque">${ico('check')} Asignar</button><button data-a="e-nac-limpiar">Quitar selección</button></div>` : ''}
-    <div class="caja sin"><div class="scroll"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso teórico', 'n')}${th('valor', 'Valor', 'n')}${th('pago', 'Forma de pago')}<th class="ctr">Transporte</th><th>Estado del pedido</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado', [ciu, dep] = String(p.ciudad || '').split(',').map(x => x.trim());
+    <div class="caja sin"><div class="scroll"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso teórico', 'n')}${th('valor', 'Valor', 'n')}${th('pago', 'Forma de pago')}${thf('plat', 'Plataforma', fsel('nFPlat', NAC.fPlat || '', [['', `Todas (${l.length})`], ...plats.map(x => [x, `${x} (${l.filter(p => p.plataforma === x).length})`]), ...(sin ? [['-', `Sin asignar (${sin})`]] : [])], 'Filtrar por plataforma'))}${thf('transp', 'Transportadora', fsel('nFTr', NAC.fTr || '', [['', `Todas (${l.length})`], ...trs.map(x => [x, `${x} (${l.filter(p => p.transportadora === x).length})`]), ...(sinTr ? [['-', `Sin asignar (${sinTr})`]] : [])], 'Filtrar por transportadora'))}<th>Estado del pedido</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado', [ciu, dep] = String(p.ciudad || '').split(',').map(x => x.trim());
       return `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora, p.plataforma, p.forma_pago].join(' ')))}">
       ${gest ? `<td class="c">${ed ? `<input type="checkbox" data-nk="${p.id}" ${NAC.sel.has(p.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(p.numero)}">` : ''}</td>` : ''}
       <td><b>${esc(p.numero)}</b>${p.adicional ? ' <span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small></td>
-      <td>${esc(ciu || '')}${dep ? `<small class="sub">${esc(DEPTOS[dep.toUpperCase()] || dep)}</small>` : ''}</td>
+      <td class="nciu">${esc(ciu || '')}${dep ? `<small class="sub">${esc(DEPTOS[dep.toUpperCase()] || dep)}</small>` : ''}</td>
       <td class="n nw">${kgR ? `<b>${kgR} kg</b>${p.kg_guia && p.kg_guia !== kgR ? `<small class="sub">guía ${p.kg_guia} kg</small>` : ''}` : '—'}</td>
       <td class="n nw"><b>${p.valor != null ? cop(p.valor) : '—'}</b></td>
       <td class="nw">${pago(p)}</td>
-      <td class="ctr">${ed && p.plataforma ? `<b class="ntr">${esc(nomTransp(p))}</b>${mismaTransp(p) ? '' : `<small class="sub">${esc(p.plataforma)}</small>`}` : ''}${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" data-sin="${!p.plataforma && !/^Contraentrega/.test(p.asign_nota || '') ? 1 : 0}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
-          : p.plataforma ? `<b>${esc(nomTransp(p))}</b>${mismaTransp(p) ? '' : `<small class="sub"><span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span></small>`}` : '<span class="chip fuera">Sin asignar</span>'}
+      <td>${p.plataforma ? `<span class="chip ${platCls(p.plataforma)} nplat">${esc(p.plataforma)}</span>` : '<span class="chip fuera">Sin asignar</span>'}</td>
+      <td class="ctr">${ed && p.plataforma ? `<b class="ntr">${esc(trTxt(p))}</b>` : ''}${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" data-sin="${!p.plataforma && !/^Contraentrega/.test(p.asign_nota || '') ? 1 : 0}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
+          : p.plataforma ? `<b>${esc(trTxt(p))}</b>` : '—'}
         ${p.asign_manual ? '<small class="sub">Fijado a mano</small>' : p.asign_nota ? `<small class="sub nnota">${esc(p.asign_nota)}</small>` : ''}</td>
       <td class="nw">${p.estado_pedido === 'adicional' ? '<span class="chip adic">Adicional</span>' : chipPed(p.estado_pedido)}</td></tr>`; }).join('')}</table></div></div>`;
   h += `<p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido. Para la guía se usa el peso teórico de los productos, sin insumos ni empaques, redondeado al kilo más cercano. Coordinadora (convenio directo) solo lleva pedidos pagados: los contraentrega van por Envia.com.</p>`;
