@@ -593,7 +593,7 @@ function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Num
 /* ---------- 5. Programación ---------- */
 function vProg(){const w0=ui.week,dl=delivered(),all=rows(),ps=prods(),td=today(),i=inv();
   const ok=ps.filter(p=>p.line&&p.upb).map(p=>{const cv=i?cover(p.id,invQty(p.id),i.date):null;return{p,cv}}).sort((a,b)=>(a.cv==null?1e9:a.cv)-(b.cv==null?1e9:b.cv));
-  const plist=`<datalist id="plist">${ok.map(o=>`<option value="${esc(pLabel(o.p))}" label="${esc((LN[o.p.line]||'')+(o.cv==null?'':' · '+fDays(o.cv)+' días de inventario'))}"></option>`).join('')}</datalist>`;
+  const plist=`<datalist id="plist">${ok.map(o=>`<option value="${esc(pLabel(o.p))}"></option>`).join('')}</datalist>`;
   const days=[...Array(7)].map((_,k)=>addD(w0,k)),ord=Object.fromEntries(LINES.map((L,i)=>[L[0],i]));
   let h=`<div class="cabv"><h2>Semana del ${fd(w0)} al ${fd(days[6])}</h2><div class="acc2"><button class="btn" data-act="week" data-v="-7" id="wk-prev" aria-label="Semana anterior">‹</button><button class="btn" data-act="week" data-v="0" id="wk-now">Hoy</button><button class="btn" data-act="week" data-v="7" id="wk-next" aria-label="Semana siguiente">›</button></div></div><div class="tiles">`;
   LINES.forEach(L=>{let b=0,cap=0,capOk=true;days.forEach(d=>CH.forEach(x=>{const m=dayInfo(d).max(L[0],x[0]);if(m==null)capOk=false;else cap+=m}));
