@@ -392,6 +392,10 @@
   .ptabs button b { background:var(--neuf); color:var(--texto); border-radius:99px; padding:1px 8px; font-size:13px; } .ptabs button.act { color:var(--azul); border-bottom-color:var(--azul2); background:#fff; } .ptabs button.act b { background:var(--azul2); color:#fff; }
   .hbus { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; } .hbig { flex:1 1 360px; max-width:none; } .hbig input { font-size:17px; padding:12px 12px 12px 40px; } .htab .hfila { cursor:pointer; } .htab .hfila:hover td { background:#F6F9FD; } .htab small { color:var(--gris); } .rmain > .panel:first-child { margin-top:0; }
   .raside { position:sticky; top:12px; display:grid; gap:12px; } .raside .panel { margin:0; }
+  .elay { grid-template-columns:minmax(0, 1fr) 250px; } .efil { display:flex; flex-direction:column; gap:8px; } .efil select { width:100%; } .efil .seg { display:flex; } .efil .seg button { flex:1; padding:7px 4px; font-size:13.5px; }
+  .elay .racc { display:flex; flex-direction:column; gap:8px; } .elay .racc button { justify-content:flex-start; } .barra .ebus { flex:1 1 420px; max-width:680px; display:flex; } .barra .ebus input { width:100%; flex:1; } .elay .racc button { text-align:left; } .efil .seg button { white-space:nowrap; font-size:13px; }
+  .tiles.et { grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:12px; } .tiles.et .tile { padding:8px 12px; gap:10px; border-radius:12px; }
+  .tiles.et .tile .tico { width:32px; height:32px; font-size:16px; border-radius:9px; } .tiles.et .tile b { font-size:20px; } .tiles.et .tile small { font-size:12.5px; }
   .rsum .rbig b { display:block; font-size:34px; line-height:1.1; } .rsum .rbig small { color:var(--gris); } .rsum .rbig + .rbig { margin-top:8px; }
   .rdat { list-style:none; padding:0; margin:14px 0 6px; } .rdat li { display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid var(--borde); } .rdat li.mal b { color:var(--mal); }
   .racc { display:grid; gap:8px; } .rform { display:grid; gap:8px; margin-bottom:10px; } .rform input { width:100%; }
@@ -616,7 +620,7 @@ const ICO = {
   pin:'<path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>', camara:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   telefono:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',
   casa:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', persona:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
-  dinero:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', ojo:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  dinero:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', filtro:'<path d="M3 5h18l-7 8v6l-4-2v-4z"/>', ojo:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
@@ -1677,24 +1681,28 @@ function pintarEntregas() {
   const tile = (n, label, icono, est, cls) => `<button class="tile ${cls} ${E.filtro === est ? 'act' : ''}" data-a="e-filtro" data-e="${est}" aria-pressed="${E.filtro === est}">
     <span class="tico">${ico(icono)}</span><span><b>${n}</b><small>${label}</small></span></button>`;
   const domsDia = [...new Set(Object.values(E.rutaDia))];
+  // Arriba: fecha y búsqueda. A la derecha: filtros y acciones.
   let h = pestanasEnt() + `<div class="barra">${E.verAtrasados ? `<span class="hoyp">${ico('alerta')} Pendientes de días anteriores</span><button data-a="e-atrasados">Volver al día</button>`
-      : `<label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
-         <select id="eFRuta" aria-label="Filtrar por ruta"><option value="">Todas las rutas</option>${E.rutas.filter(r => E.pedidos.some(p => p.ruta_id === r.id)).map(r => `<option value="${r.id}" ${E.fRuta === r.id ? 'selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>
-         <select id="eFDom" aria-label="Filtrar por domiciliario"><option value="">Todos los domiciliarios</option>${domsDia.map(d => `<option value="${d}" ${E.fDom === d ? 'selected' : ''}>${esc(nomDom(d))}</option>`).join('')}</select>`}
-    ${(() => { const cius = [...new Set(E.pedidos.map(p => ciuCorta(p.ciudad)).filter(Boolean))].sort(), zs = E.zonas.filter(z => E.pedidos.some(p => p.zona_id === z.id) && (!E.fCiu || z.ciudad === E.fCiu));
-      return `<select id="eFCiu" aria-label="Filtrar por ciudad"><option value="">Todas las ciudades</option>${cius.map(c => `<option ${E.fCiu === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
-        <select id="eFZona" aria-label="Filtrar por zona"><option value="">Todas las zonas</option><option value="-" ${E.fZona === '-' ? 'selected' : ''}>Sin zona</option>${zs.map(z => `<option value="${z.id}" ${String(E.fZona) === String(z.id) ? 'selected' : ''}>${esc(z.nombre)}</option>`).join('')}</select>`; })()}
-    <span class="seg" role="group" aria-label="Ver pedidos">${[['', 'Todos'], ['pend', 'Sin entregar'], ['ent', 'Entregados']].map(([k, l]) => `<button class="${E.vista === k ? 'act' : ''}" data-a="e-vista" data-e="${k}" aria-pressed="${E.vista === k}">${l}</button>`).join('')}</span>
-    <span class="busca">${ico('buscar')}<input id="eBuscar" type="search" placeholder="Buscar pedido, cliente o dirección" value="${esc(E.buscar)}" aria-label="Buscar"></span>
-    <button data-a="e-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button>
-    ${(() => { const n = puede('entregas.zona') ? E.pedidos.filter(p => !p.zona_id && p.estado !== 'entregado' && zonaSugerida(p)).length : 0;
-      return n ? `<button data-a="e-zona-ok" title="Asigna a cada pedido la zona sugerida según su dirección">${ico('check')} Aceptar zonas sugeridas (${n})</button>` : ''; })()}
-    ${gest && !E.verAtrasados && E.fecha >= S.hoy ? `<button data-a="e-adicional">${ico('mas')} Domicilio o envío adicional</button>` : ''}
-    ${!E.verAtrasados && E.pedidos.some(p => p.ruta_id) ? `<button data-a="e-recaudo" data-g="">${ico('lista')} Reporte de recaudo</button>` : ''}
-    ${gest && !E.verAtrasados && E.atrasados ? `<button class="pel" data-a="e-atrasados">${ico('alerta')} ${E.atrasados} de días anteriores</button>` : ''}</div>
-    <div class="tiles">${tile(E.pedidos.length, 'Pedidos', 'lista', '', '')}${tile(c.pendiente, 'Sin ruta', 'reloj', 'pendiente', 'sin_pesar')}
-      ${tile(c.asignado, 'En ruta', 'camion', 'asignado', '')}${tile(c.entregado, 'Entregados', 'ok', 'entregado', 'dentro')}${tile(c.no_entregado, 'No entregados', 'alerta', 'no_entregado', 'fuera')}</div>
-    <div id="eSel"></div>`;
+      : `<label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>`}
+    <span class="busca ebus">${ico('buscar')}<input id="eBuscar" type="search" placeholder="Buscar pedido, cliente, dirección o celular" value="${esc(E.buscar)}" aria-label="Buscar"></span>
+    <button data-a="e-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
+    <div class="tiles et">${tile(E.pedidos.length, 'Pedidos', 'lista', '', '')}${tile(c.pendiente, 'Sin ruta', 'reloj', 'pendiente', 'sin_pesar')}
+      ${tile(c.asignado, 'En ruta', 'camion', 'asignado', '')}${tile(c.entregado, 'Entregados', 'ok', 'entregado', 'dentro')}${tile(c.no_entregado, 'No entregados', 'alerta', 'no_entregado', 'fuera')}</div>`;
+  const lado = (() => {
+    const cius = [...new Set(E.pedidos.map(p => ciuCorta(p.ciudad)).filter(Boolean))].sort(), zs = E.zonas.filter(z => E.pedidos.some(p => p.zona_id === z.id) && (!E.fCiu || z.ciudad === E.fCiu));
+    const nZ = puede('entregas.zona') ? E.pedidos.filter(p => !p.zona_id && p.estado !== 'entregado' && zonaSugerida(p)).length : 0;
+    const acc = [nZ ? `<button data-a="e-zona-ok" title="Asigna a cada pedido la zona sugerida según su dirección">${ico('check')} Aceptar zonas sugeridas (${nZ})</button>` : '',
+      gest && !E.verAtrasados && E.fecha >= S.hoy ? `<button data-a="e-adicional">${ico('mas')} Domicilio adicional</button>` : '',
+      !E.verAtrasados && E.pedidos.some(p => p.ruta_id) ? `<button data-a="e-recaudo" data-g="">${ico('lista')} Reporte de recaudo</button>` : '',
+      gest && !E.verAtrasados && E.atrasados ? `<button class="pel" data-a="e-atrasados">${ico('alerta')} ${E.atrasados} de días anteriores</button>` : ''].filter(Boolean);
+    return `<aside class="raside noprint"><div class="panel efil"><div class="ptit">${ico('filtro')} Filtros</div>
+      <span class="seg" role="group" aria-label="Ver pedidos">${[['', 'Todos'], ['pend', 'Sin entregar'], ['ent', 'Entregados']].map(([k, l]) => `<button class="${E.vista === k ? 'act' : ''}" data-a="e-vista" data-e="${k}" aria-pressed="${E.vista === k}">${l}</button>`).join('')}</span>
+      ${E.verAtrasados ? '' : `<select id="eFRuta" aria-label="Filtrar por ruta"><option value="">Todas las rutas</option>${E.rutas.filter(r => E.pedidos.some(p => p.ruta_id === r.id)).map(r => `<option value="${r.id}" ${E.fRuta === r.id ? 'selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>
+      <select id="eFDom" aria-label="Filtrar por domiciliario"><option value="">Todos los domiciliarios</option>${domsDia.map(d => `<option value="${d}" ${E.fDom === d ? 'selected' : ''}>${esc(nomDom(d))}</option>`).join('')}</select>`}
+      <select id="eFCiu" aria-label="Filtrar por ciudad"><option value="">Todas las ciudades</option>${cius.map(c => `<option ${E.fCiu === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select id="eFZona" aria-label="Filtrar por zona"><option value="">Todas las zonas</option><option value="-" ${E.fZona === '-' ? 'selected' : ''}>Sin zona</option>${zs.map(z => `<option value="${z.id}" ${String(E.fZona) === String(z.id) ? 'selected' : ''}>${esc(z.nombre)}</option>`).join('')}</select></div>
+      ${acc.length ? `<div class="panel"><div class="ptit">${ico('lista')} Acciones</div><div class="racc">${acc.join('')}</div></div>` : ''}</aside>`; })();
+  h += `<div class="rlay elay"><div class="rmain"><div id="eSel"></div>`;
   if (!E.pedidos.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>${E.verAtrasados ? 'No hay pedidos pendientes de días anteriores' : 'No hay pedidos para esta fecha'}</span>
     ${E.verAtrasados ? '' : '<small>Los pedidos de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small>'}</div></div>`;
   // Grupos: sin ruta primero, luego cada ruta
@@ -1720,7 +1728,7 @@ function pintarEntregas() {
           aria-label="Ordenar por ${l.toLowerCase()}${E.orden.c === c ? (E.orden.d > 0 ? ', ascendente' : ', descendente') : ''}">${l}${E.orden.c === c ? (E.orden.d > 0 ? ' ▲' : ' ▼') : ''}</button>`).join('<i>·</i>')}</span>`).join('')}</div></div>
         ${[...lista].sort(ordenEntregas).map(p => filaEntrega(p, gest)).join('')}</div></section>`;
   });
-  $('#vista').innerHTML = h;
+  $('#vista').innerHTML = h + `</div>${lado}</div>`;
   pintarSeleccion(); filtrarEntregas();
   if (E.abierto) cargarDetalleEntrega(E.abierto);
 }
@@ -1855,20 +1863,25 @@ async function accionEntregas(a, b) {
     const ids = E.pedidos.filter(x => (x.ruta_id || '') === b.dataset.g && x.estado !== 'entregado').map(x => x.id), todos = ids.every(i => E.sel.has(i));
     ids.forEach(i => todos ? E.sel.delete(i) : E.sel.add(i)); pintarEntregas();
   }
-  else if (a === 'e-adicional') {
-    if (!$('#munList')) document.body.insertAdjacentHTML('beforeend', `<datalist id="munList">${municipios().map(m => `<option value="${esc(m)}">`).join('')}</datalist>`);
-    const r = await pedir('Domicilio o envío adicional', [
+  else if (a === 'e-adicional') {   // en Domicilios solo domicilios (Pereira y Dosquebradas); en Envíos solo envíos nacionales
+    const nac = S.tab === 'e-nac';
+    if (nac && !$('#munList')) document.body.insertAdjacentHTML('beforeend', `<datalist id="munList">${municipios().filter(m => !esLocal(m)).map(m => `<option value="${esc(m)}">`).join('')}</datalist>`);
+    const r = await pedir(nac ? 'Envío nacional adicional' : 'Domicilio adicional', [
       { id:'cliente', label:'Nombre del cliente', required:true }, { id:'documento', label:'Documento o NIT (opcional)' }, { id:'celular', label:'Celular', attrs:'inputmode="tel"' },
       { id:'direccion', label:'Dirección', required:true },
-      { id:'ciudad', label:'Ciudad (Pereira y Dosquebradas son domicilio; otra ciudad es envío nacional)', required:true, attrs:'list="munList" autocomplete="off" placeholder="Escribe y elige, por ejemplo: Pereira, RIS"' },
-      { id:'forma_pago', label:'Forma de pago', type:'select', options:[['Efectivo', 'Efectivo'], ['Contraentrega', 'Contraentrega'], ['Transferencia', 'Transferencia'], ['Anticipado', 'Anticipado (ya pagado)']] },
+      nac ? { id:'ciudad', label:'Ciudad de destino', required:true, attrs:'list="munList" autocomplete="off" placeholder="Escribe y elige, por ejemplo: Medellín, ANT"' }
+          : { id:'ciudad', label:'Ciudad', type:'select', options:[['Pereira, RIS', 'Pereira'], ['Dosquebradas, RIS', 'Dosquebradas']] },
+      { id:'forma_pago', label:'Forma de pago', type:'select', options:nac ? [['Contraentrega', 'Contraentrega'], ['Anticipado', 'Anticipado (ya pagado)']]
+          : [['Efectivo', 'Efectivo'], ['Transferencia', 'Transferencia'], ['Anticipado', 'Anticipado (ya pagado)']] },
       { id:'valor', label:'Valor a cobrar', type:'number', attrs:'min="0" step="1"' }, { id:'peso_kg', label:'Peso aproximado (kg)', type:'number', attrs:'min="0" step="0.1"' },
       { id:'observacion', label:'Nota del cliente (opcional)' }, { id:'numero', label:'Número de pedido (opcional; si lo dejas vacío se asigna AD-01, AD-02…)' }], 'Crear');
     if (!r) return;
-    const ciu = ciudadCanon(r.ciudad); if (!ciu) return aviso('Elige la ciudad de la lista, por ejemplo "Pereira, RIS".', 'mal', 6000);
+    const ciu = ciudadCanon(r.ciudad) || (nac ? null : r.ciudad);
+    if (!ciu) return aviso('Elige la ciudad de la lista, por ejemplo "Medellín, ANT".', 'mal', 6000);
+    if (nac && esLocal(ciu)) return aviso('Pereira y Dosquebradas son domicilios: créalo en Domicilios.', 'mal', 6000);
     intentar(async () => { const x = await rpc('ent_crear_adicional', { p:{ ...r, ciudad:ciu, fecha:E.fecha } });
-      aviso(`${esLocal(ciu) ? 'Domicilio' : 'Envío nacional'} ${x.numero} creado. Se gestiona como cualquier otro pedido.`, 'ok', 7000);
-      if (esLocal(ciu)) await cargarEntregas(); else ir('e-nac'); }); }
+      aviso(`${nac ? 'Envío nacional' : 'Domicilio'} ${x.numero} creado. Se gestiona como cualquier otro pedido.`, 'ok', 7000);
+      if (nac) verNacionales(); else await cargarEntregas(); }); }
   else if (a === 'e-copiar-dir') { const p = E.pedidos.find(x => x.id === id) || E.nac.find(x => x.id === id); if (!p) return;
     const t = [p.direccion, ciuCorta(p.ciudad)].filter(Boolean).join(', ');
     try { await navigator.clipboard.writeText(t); aviso(`Dirección copiada: ${t}`, 'ok', 3000); } catch (e) { aviso('No se pudo copiar la dirección.', 'mal'); } }
@@ -1914,7 +1927,7 @@ async function accionEntregas(a, b) {
   else if (a === 'e-entregar') dialogoEntrega(p, true, cargarEntregas);
   else if (a === 'e-foto') abrirFoto(b.dataset.p);
   else if (a === 'e-pago' && p) registrarPagoAnt(p);
-  else if (a === 'e-pago-ver') intentar(async () => { const { data, error } = await sb.storage.from('comprobantes').createSignedUrl(b.dataset.p, 300); if (error) throw error; window.open(data.signedUrl, '_blank', 'noopener'); });
+  else if (a === 'e-pago-ver') { if (/^https?:\/\//i.test(b.dataset.p || '')) window.open(b.dataset.p, '_blank', 'noopener'); else aviso('Este pago no tiene un enlace de comprobante válido.', 'mal'); }
   else if (a === 'e-pago-quitar' && p) {
     const ok = await pedir(`¿Quitar el pago del pedido ${p.numero}?`, [{ id:'c', type:'checkbox', label:`El pedido vuelve a quedar para cobrar ${cop(Number(p.valor || 0))} al entregar.` }], 'Quitar pago');
     if (ok && !ok.c) return aviso('Marca la casilla para confirmar.', 'mal');
@@ -1927,23 +1940,19 @@ function registrarPagoAnt(p) {
   d.innerHTML = `<form method="dialog" id="fPago"><h3>${ico('dinero')} Pago anticipado · pedido ${esc(p.numero)}</h3>
     <p class="nota" style="margin-top:-6px">${esc(nomPropio(p.cliente))} · ${esc(p.forma_pago || '')} ${cop(Number(p.valor || 0))}</p>
     <label>Valor pagado<input name="valor" type="number" min="1" step="1" value="${Number(p.valor) || ''}" required></label>
-    <label>Comprobante (foto o PDF)<input name="comp" type="file" accept="image/*,application/pdf" required></label>
+    <label>Enlace del comprobante<input name="comp" type="url" inputmode="url" placeholder="https://…" required autocomplete="off"></label>
     <label>Nota (opcional)<input name="nota" maxlength="200" placeholder="Banco, referencia…"></label>
     <div class="error" id="pgErr" role="alert"></div>
     <div class="acc"><button type="button" id="dlgNo">Cancelar</button><button class="pri" type="submit">${ico('check')} Marcar como pagado</button></div></form>`;
   const f = $('#fPago'); $('#dlgNo').onclick = () => d.close(''); d.onclose = null;
   f.onsubmit = async ev => { ev.preventDefault(); $('#pgErr').textContent = '';
-    const v = Number(f.valor.value), file = f.comp.files[0];
+    const v = Number(f.valor.value), url = f.comp.value.trim();
     if (!(v > 0)) return $('#pgErr').textContent = 'Escribe el valor pagado.';
-    if (!file) return $('#pgErr').textContent = 'Adjunta el comprobante del pago.';
-    if (file.size > 5 * 1024 * 1024) return $('#pgErr').textContent = 'El comprobante pesa más de 5 MB. Toma una foto más liviana o un pantallazo.';
-    if (!/^image\/(jpeg|png|webp)$|^application\/pdf$/.test(file.type)) return $('#pgErr').textContent = 'El comprobante debe ser una imagen (JPG, PNG o WEBP) o un PDF.';
+    if (!/^https?:\/\/\S+\.\S+/i.test(url)) return $('#pgErr').textContent = 'Pega el enlace del comprobante; debe empezar por https://';
     const btn = f.querySelector('button.pri'); btn.disabled = true;
     try {
-      const ext = file.type === 'application/pdf' ? 'pdf' : file.type.split('/')[1].replace('jpeg', 'jpg'), ruta = `${S.perfil.id}/${p.id}-${Date.now()}.${ext}`;
-      const up = await sb.storage.from('comprobantes').upload(ruta, file, { contentType:file.type, upsert:false }); if (up.error) throw up.error;
-      await rpc('ent_registrar_pago', { p_pedido:p.id, p_valor:v, p_comprobante:ruta, p_nota:f.nota.value.trim() || null });
-      Object.assign(p, { pago_valor:v, pago_comprobante:ruta, pago_nota:f.nota.value.trim() || null, pago_nombre:S.perfil.nombre || S.perfil.email, pago_en:new Date().toISOString() });
+      await rpc('ent_registrar_pago', { p_pedido:p.id, p_valor:v, p_comprobante:url, p_nota:f.nota.value.trim() || null });
+      Object.assign(p, { pago_valor:v, pago_comprobante:url, pago_nota:f.nota.value.trim() || null, pago_nombre:S.perfil.nombre || S.perfil.email, pago_en:new Date().toISOString() });
       d.close(''); aviso(`Pedido ${p.numero} marcado como pagado${porCobrar(p) ? `: falta cobrar ${cop(porCobrar(p))}` : ''}.`, 'ok', 5000); pintarEntregas();
     } catch (e) { $('#pgErr').textContent = traducir(e); } finally { btn.disabled = false; } };
   d.showModal();
