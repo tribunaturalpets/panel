@@ -1910,13 +1910,15 @@ async function cargarValidacion() {
   V.fecha = V.fecha || S.hoy;
   const { data, error } = await sb.from('val_pedidos').select('*').eq('fecha', V.fecha).order('numero').limit(5000);
   if (error) throw error;
-  V.filas = data; if (S.tab === 'v-val') pintarValidacion();
+  V.ignorados = data.filter(v => v.estado === 'ignorado').length;
+  V.filas = data.filter(v => v.estado !== 'ignorado'); if (S.tab === 'v-val') pintarValidacion();
 }
 function pintarValidacion() {
-  if (V.empaque) return pintarEmpaque();
   const hoy = V.fecha === S.hoy, gest = hoy && puede('validacion.gestionar'), f = V.filas;
   const n = { ok:f.filter(v => v.estado === 'ok').length, mal:f.filter(v => v.estado !== 'ok' && !v.aprobado).length, apr:f.filter(v => v.estado !== 'ok' && v.aprobado).length,
               env:f.filter(v => v.enviado).length, listos:f.filter(v => listoVal(v) && v.pendiente_envio).length };
+  if (V.empaque && !n.mal) return pintarEmpaque();
+  V.empaque = false;
   const tile = (num, label, icono, est, cls) => `<button class="tile ${cls} ${V.filtro === est ? 'act' : ''}" data-a="v-filtro" data-e="${est}" aria-pressed="${V.filtro === est}">
     <span class="tico">${ico(icono)}</span><span><b>${num}</b><small>${label}</small></span></button>`;
   const vends = [...new Set(f.map(v => (v.respond && v.respond.vendedor) || (v.onyx && v.onyx.representante) || '').filter(Boolean))].sort();
@@ -1937,7 +1939,9 @@ function pintarValidacion() {
     <div class="tiles">${tile(f.length, 'Pedidos', 'lista', '', '')}${tile(n.ok, 'Correctos', 'ok', 'ok', 'dentro')}${tile(n.mal, 'Con inconsistencias', 'alerta', 'mal', 'fuera')}
       ${tile(n.apr, 'Aprobados con novedad', 'check', 'apr', '')}${tile(n.env, 'Enviados a despacho', 'camion', 'env', '')}</div>`;
   if (f.length) h += `<div class="barra">${gest ? `<button class="pri" data-a="v-enviar" ${n.listos ? '' : 'disabled'}>${ico('camion')} Enviar a despacho (${n.listos})</button><button data-a="v-revalidar">${ico('refrescar')} Revalidar</button>` : ''}
-    <button data-a="v-empaque">${ico('caja')} Lista de empaque</button></div>`;
+    <button data-a="v-empaque" ${n.mal ? 'disabled' : ''}>${ico('caja')} Lista de empaque</button>
+    ${n.mal ? `<span class="nota" style="margin:0">La lista de empaque se habilita cuando ${n.mal === 1 ? 'el pedido con inconsistencias esté corregido o aprobado' : 'los ' + n.mal + ' pedidos con inconsistencias estén corregidos o aprobados'}.</span>` : ''}</div>`;
+  if (V.ignorados) h += `<p class="nota">${V.ignorados === 1 ? '1 pedido no se tuvo en cuenta porque solo está' : V.ignorados + ' pedidos no se tuvieron en cuenta porque solo están'} en los ítems de Onyx (no en Respond ni en los pedidos de Onyx).</p>`;
   if (!f.length) h += `<div class="caja"><div class="vacio">${ico('ok')}<span>${hoy ? 'Aún no se han subido los pedidos de hoy' : 'No hay validación para esta fecha'}</span></div></div>`;
   else {
     h += `<div class="caja sin"><div class="scroll"><table class="vtab"><tr><th>Pedido</th><th>Cliente</th><th>Vendedor</th><th class="n">Valor</th>${CHK.map(([, l]) => `<th class="c">${l}</th>`).join('')}<th>Estado</th><th>Despacho</th></tr>`;
@@ -2043,7 +2047,7 @@ async function accionValidacion(a, b) {
   else if (a === 'v-cargar') intentar(async () => {
     const q = k => V.arch[k] ? V.arch[k].filas : null;
     const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items') });
-    V.arch = {}; V.abierto = null; aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias.`, r.inconsistentes ? '' : 'ok', 8000);
+    V.arch = {}; V.abierto = null; aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} solo en ítems, sin tener en cuenta)` : ''}.`, r.inconsistentes ? '' : 'ok', 8000);
     await cargarValidacion();
   });
   else if (a === 'v-revalidar') intentar(async () => { await rpc('val_revalidar'); aviso('Validación actualizada.', 'ok'); await cargarValidacion(); });
