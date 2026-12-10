@@ -79,7 +79,7 @@ h3{font-size:16px;font-weight:600;margin:0;color:var(--azul);text-transform:capi
 .btn.x{padding:6px 9px;border-color:transparent;background:transparent;color:var(--gris)}
 .btn.x:hover{background:var(--malf);color:var(--mal)}.btn.x.sure{background:var(--malf);color:var(--mal);font-weight:600}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-input[type=text],input[type=number],input[type=date],select{border:1px solid var(--borde);border-radius:8px;padding:7px 9px;background:#fff;color:var(--texto)}
+input[type=text],input[type=search],input[type=number],input[type=date],select{border:1px solid var(--borde);border-radius:8px;padding:7px 9px;background:#fff;color:var(--texto)}
 input.n{width:92px;text-align:right}input.s{width:68px;text-align:right}input.w{width:100%;min-width:200px}
 input.bad,select.bad{border-color:var(--amarillo);background:var(--amarillof)}
 table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
@@ -159,6 +159,7 @@ tr.filt th{background:#fff;padding:6px 12px;text-transform:none;letter-spacing:0
 .seg.vert{display:grid;width:100%}.seg.vert button{text-align:left;padding:8px 12px;border-top:1px solid var(--borde)}.seg.vert button:first-child{border-top:0}
 .ago{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.2}.ago small{font-size:12.5px;color:var(--gris)}
 .tc th,.tc td{padding-left:8px;padding-right:8px}.tc th:first-child,.tc td:first-child{padding-left:12px}.tc .pc{min-width:150px}.tc th.ord button{padding:9px 8px}.tc .ms summary{min-width:96px}.tc .rng input[type=number]{width:62px}
+.addrow .psearch{flex:1;min-width:240px;max-width:460px}
 .tile.st{border:2px solid transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}.tile.st:hover{border-color:var(--verde3)}.tile.st.act{border-color:var(--azul)}
 .ms{position:relative;display:inline-block}.ms summary{list-style:none;cursor:pointer;border:1px solid var(--borde);border-radius:8px;padding:5px 26px 5px 9px;background:#fff;font-size:13.5px;font-weight:400;min-width:110px;white-space:nowrap;position:relative}
 .ms summary::-webkit-details-marker{display:none}.ms summary::after{content:'▾';position:absolute;right:9px;color:var(--gris)}
@@ -592,7 +593,7 @@ function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Num
 /* ---------- 5. Programación ---------- */
 function vProg(){const w0=ui.week,dl=delivered(),all=rows(),ps=prods(),td=today(),i=inv();
   const ok=ps.filter(p=>p.line&&p.upb).map(p=>{const cv=i?cover(p.id,invQty(p.id),i.date):null;return{p,cv}}).sort((a,b)=>(a.cv==null?1e9:a.cv)-(b.cv==null?1e9:b.cv));
-  const pOpts=sel=>'<option value="">Producto…</option>'+ok.map(o=>`<option value="${o.p.id}"${sel===o.p.id?' selected':''}>${esc(pLabel(o.p))}${o.cv==null?'':' · '+fDays(o.cv)+' d'}</option>`).join('');
+  const plist=`<datalist id="plist">${ok.map(o=>`<option value="${esc(pLabel(o.p))}" label="${esc((LN[o.p.line]||'')+(o.cv==null?'':' · '+fDays(o.cv)+' días de inventario'))}"></option>`).join('')}</datalist>`;
   const days=[...Array(7)].map((_,k)=>addD(w0,k)),ord=Object.fromEntries(LINES.map((L,i)=>[L[0],i]));
   let h=`<div class="cabv"><h2>Semana del ${fd(w0)} al ${fd(days[6])}</h2><div class="acc2"><button class="btn" data-act="week" data-v="-7" id="wk-prev" aria-label="Semana anterior">‹</button><button class="btn" data-act="week" data-v="0" id="wk-now">Hoy</button><button class="btn" data-act="week" data-v="7" id="wk-next" aria-label="Semana siguiente">›</button></div></div><div class="tiles">`;
   LINES.forEach(L=>{let b=0,cap=0,capOk=true;days.forEach(d=>CH.forEach(x=>{const m=dayInfo(d).max(L[0],x[0]);if(m==null)capOk=false;else cap+=m}));
@@ -617,12 +618,13 @@ function vProg(){const w0=ui.week,dl=delivered(),all=rows(),ps=prods(),td=today(
          <td>${r.status==='cancelado'?'—':pe?`<span class="chip ${late>0?'urg':'crit'}">Faltan ${N(pe)}${late>0?' · '+late+' d tarde':''}</span>`:(de>0||r.status==='completado'?'<span class="chip ok">Entregado</span>':'—')}</td>
          <td><select id="r-st-${r.id}" data-f="row" data-id="${r.id}" data-k="status">${opts(ST,r.status)}</select></td><td>${delBtn('r'+r.id,'delrow',r.id)}</td></tr>`});
       h+=`<tr><td colspan="3" class="nota">Total del día</td><td class="n"><b>${N(tu)}</b></td><td colspan="4"></td></tr></tbody></table></div>`}
-    if(di.working)h+=`<div class="addrow"><select id="np-${d}" data-f="draft" data-date="${d}" data-k="pid" aria-label="Producto a programar el ${fd(d)}">${pOpts(dr.pid)}</select>
+    if(di.working)h+=`<div class="addrow"><input type="search" list="plist" id="np-${d}" data-f="draft" data-date="${d}" data-k="q" value="${esc(dr.q!=null?dr.q:dr.pid&&D.products[dr.pid]?pLabel(D.products[dr.pid]):'')}" placeholder="Buscar producto por código o nombre" autocomplete="off" class="psearch${dr.q&&!dr.pid?' bad':''}" aria-label="Producto a programar el ${fd(d)}">
       <select id="nc-${d}" data-f="draft" data-date="${d}" data-k="ch" aria-label="Canal" style="flex:none;min-width:0">${opts(CH,dr.ch||(D.products[dr.pid]?chansOf(D.products[dr.pid])[0]:'')||CH[0][0])}</select>
       <input type="number" min="0" step="0.5" class="n" id="nb-${d}" data-f="draft" data-date="${d}" data-k="b" value="${esc(dr.b)}" placeholder="Baches" aria-label="Baches">
       <label class="nota">Entrega <input type="date" id="nd-${d}" data-f="draft" data-date="${d}" data-k="due" value="${esc(dr.due||'')}" min="${d}" aria-label="Fecha de entrega"></label>
       <button class="btn pri" data-act="addrow" data-date="${d}" id="add-${d}">Agregar</button></div>`;
     h+=`</section>`});
+  h+=plist;
   if(offs.length===7)h+=`<div class="aviso">Esta semana no tiene capacidad definida. Indica los baches por día en Capacidad para poder programar.</div>`;
   else if(offs.length)h+=`<p class="nota">No se produce: ${offs.map(d=>fd(d)).join(' · ')}. Se cambia en Capacidad.</p>`;
   return h}
@@ -659,7 +661,7 @@ function vProy(){const i=inv(),o=ords(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.
   if(!o)return h+`<div class="lay"><div class="caja vacio">Sube los pedidos pendientes de entregar para ver la disponibilidad.<br><br><label class="btn pri" for="file-orders">Importar pedidos</label></div><aside class="side">${acts}</aside></div>`;
   if(!ps.length)return h+`<div class="lay"><div class="caja vacio">Aún no hay productos.</div><aside class="side">${fchSide()}${acts}</aside></div>`;
   const all=ps.map(p=>{const a=invQty(p.id)||0,c=(post[p.id]||0)+(pend[p.id]||0),d=(o&&o.qty&&o.qty[p.id])||0,pr=a+c-d,cv=pr<0?null:cover(p.id,pr,td);
-    return{p,a,c,d,pr,cv,e:pr<0?['urg','Faltante']:estado(cv),out:cv==null||cv===Infinity?null:addD(td,Math.floor(cv))}});
+    return{p,a,c,d,pr,cv,e:pr<0?['urg','Faltante']:estado(cv),out:pr<0?td:cv==null||cv===Infinity?null:addD(td,Math.floor(cv))}});
   const f=ui.df,so=ui.ds,fst=msSel('df','st'),fln=msSel('df','line'),q=fold(f.q),mn=num(f.min),mx=num(f.max);
   const cvk=x=>x.pr<0?-1e9+x.pr:x.cv==null?1e12:x.cv===Infinity?1e11:x.cv;
   const list=all.filter(x=>(!fst.length||fst.includes(x.e[0]||'-'))&&(!q||fold(x.p.ref).includes(q)||fold(x.p.name).includes(q))&&(!fln.length||fln.includes(x.p.line&&LN[x.p.line]?x.p.line:'-'))
@@ -677,7 +679,7 @@ function vProy(){const i=inv(),o=ords(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.
    <th class="n"><span class="rng"><input type="number" id="df-min" data-f="df" data-k="min" value="${esc(f.min)}" placeholder="Mín" aria-label="Disponible desde"><input type="number" id="df-max" data-f="df" data-k="max" value="${esc(f.max)}" placeholder="Máx" aria-label="Disponible hasta"></span></th>
    <th class="n"><input type="date" id="df-hasta" data-f="df" data-k="hasta" value="${esc(f.hasta)}" title="Se agota antes de esta fecha" aria-label="Se agota antes del" style="width:128px;padding:5px 4px"></th></tr></thead><tbody>`;
   list.forEach(x=>{h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td>${x.p.line&&LN[x.p.line]?`<span class="chip">${esc(LN[x.p.line])}</span>`:'<span class="nota">—</span>'}</td><td class="n">${N(x.a)}</td><td class="n">${x.c?N(x.c):'—'}</td><td class="n">${x.d?N(x.d):'—'}</td><td class="n ${x.pr<0?'neg':''}"><b>${N(x.pr)}</b></td>
-   <td class="n">${x.pr<0?'<span class="neg">Faltan '+N(-x.pr)+'</span>':x.cv===Infinity?'<span class="nota">No se agota</span>':x.cv==null?'—':`<span class="ago"><b>${fDays(x.cv)} ${Math.floor(x.cv*10)/10===1?'día':'días'}</b><small>${fdw(x.out)}</small></span>`}</td></tr>`});
+   <td class="n">${x.pr<0?`<span class="ago neg"><b>0 días</b><small class="neg">Faltan ${N(-x.pr)}</small></span>`:x.cv===Infinity?'<span class="nota">No se agota</span>':x.cv==null?'—':`<span class="ago"><b>${fDays(x.cv)} ${Math.floor(x.cv*10)/10===1?'día':'días'}</b><small>${fdw(x.out)}</small></span>`}</td></tr>`});
   if(!list.length)h+=`<tr><td colspan="8" class="vacio">Ningún producto coincide con el filtro.</td></tr>`;
   return h+`</tbody></table></div></div>${side}</div>`}
 
@@ -753,6 +755,9 @@ const VIEWS={materias:vMaterias,productos:vProductos,recetas:vRecetas,ventas:vVe
 /* ---------- acciones ---------- */
 function setFc(pid,mk,ch,v){const f=JSON.parse(JSON.stringify(D.forecast[pid]||{m:{}}));f.m=f.m||{};const x=f.m[mk]||{};if(v==null)delete x[ch];else x[ch]=v;
   if(!Object.keys(x).length)delete f.m[mk];else f.m[mk]=x;return f}
+function findProd(txt){const t=fold(txt).trim();if(!t)return{pid:'',n:0};const ok=prods().filter(p=>p.line&&p.upb);
+  let m=ok.filter(p=>fold(pLabel(p))===t||fold(p.ref)===t);if(m.length===1)return{pid:m[0].id,n:1};
+  const ws=t.split(/\s+/);m=ok.filter(p=>{const h=fold(p.ref+' '+p.name);return ws.every(w=>h.includes(w))});return m.length===1?{pid:m[0].id,n:1}:{pid:'',n:m.length}}
 function addRow(date){const dr=ui.draft[date]||{},p=D.products[dr.pid];let b=num(dr.b);
   if(!p)return toast('Elige el producto a programar.');if(!b)return toast('Indica cuántos baches.');
   const ch=dr.ch||chansOf(p)[0]||CH[0][0],due=dr.due;if(!inCh(p,ch))return toast(chansOf(p).length?`${p.ref} solo está habilitado para ${chList(p)}. Cambia el canal o habilítalo en Productos.`:`${p.ref} no tiene canales habilitados. Habilítalos en Productos.`);
@@ -783,7 +788,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'cfgmax':{const c=cfg(),m=Object.assign({},c.max),n=num(v);if(n==null)delete m[d.l];else m[d.l]=n;put('config','main',Object.assign({},D.config.main,{wd:c.wd,max:m}));break}
   case 'daymax':{const o=Object.assign({},D.days[d.date]),m=Object.assign({},o.max),n=num(v);if(n==null)delete m[d.l];else m[d.l]=n;o.max=m;delete o.w;
     if(Object.keys(m).length)put('days',d.date,o);else if(D.days[d.date])del('days',d.date);else render();break}
-  case 'draft':{const dr=ui.draft[d.date]=ui.draft[d.date]||{};dr[d.k]=v;if(d.k==='pid'){const p=D.products[v];if(p){const cs=chansOf(p);if(cs.length&&!cs.includes(dr.ch)){dr.ch=cs[0];render()}}}break}
+  case 'draft':{const dr=ui.draft[d.date]=ui.draft[d.date]||{};dr[d.k]=v;if(d.k==='q'){const r=findProd(v);dr.pid=r.pid||'';if(r.pid)dr.q=pLabel(D.products[r.pid]);if(!v.trim())delete dr.q;render()}if(d.k==='pid'||d.k==='q'){const p=D.products[dr.pid];if(p){const cs=chansOf(p);if(cs.length&&!cs.includes(dr.ch)){dr.ch=cs[0];render()}}}break}
   case 'row':{const r=D.schedule[d.id];if(!r)break;const n=Object.assign({},r);
     if(d.k==='batches'){let b=num(v)||0;const p=D.products[r.pid],l=p&&p.line,c=r.ch||CH[0][0],mx=l?dayInfo(r.date).max(l,c):null,used=l?usedB(r.date,l,c,d.id):0;
       if(mx!=null&&used+b>mx){b=Math.max(0,mx-used);toast(`El límite de ${LN[l]} ${CHN[c]} el ${fd(r.date)} es ${N1(mx)} baches. Se ajustó a ${N1(b)}.`)}n.batches=b}
@@ -833,7 +838,8 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
     if(put('products',uid(),np)){ui.np={};dirtyId=null;render();setTimeout(()=>{const n=$('#np-ref');if(n)n.focus()},30)}break}
   case 'delprod':if(Object.values(D.schedule).some(r=>r.pid===d.id)){toast('Este producto tiene producción programada. Elimina o cancela esas filas primero.');render();break}
     if(D.forecast[d.id]){delete D.forecast[d.id];persist('forecast',d.id)}del('products',d.id);break;
-  case 'addrow':{const s=$('#np-'+d.date),n=$('#nb-'+d.date);ui.draft[d.date]={pid:s.value,b:n.value,ch:$('#nc-'+d.date).value,due:$('#nd-'+d.date).value};dirtyId=null;addRow(d.date);break}
+  case 'addrow':{const s=$('#np-'+d.date),n=$('#nb-'+d.date),fp=findProd(s.value);if(!fp.pid){ui.draft[d.date]=Object.assign({},ui.draft[d.date],{q:s.value,pid:''});dirtyId=null;render();toast(!s.value.trim()?'Escribe el código o el nombre del producto.':fp.n>1?`Hay ${fp.n} productos que coinciden con “${s.value.trim()}”. Elige uno de la lista.`:'No se encontró ese producto, o le falta línea o unidades por bache.');break}
+    ui.draft[d.date]={q:s.value,pid:fp.pid,b:n.value,ch:$('#nc-'+d.date).value,due:$('#nd-'+d.date).value};dirtyId=null;addRow(d.date);break}
   case 'delrow':if(Object.values(D.deliveries).some(x=>x.sid===d.id)){toast('Esta fila ya tiene entregas. Márcala como Cancelado o Completado, o elimina antes sus entregas.');render();break}del('schedule',d.id);break;
   case 'adddel':{const f=ui.dl,r=D.schedule[f.sid];if(!r)return toast('Elige la producción que se entrega.');
     const u=num($('#dl-units').value);if(!u)return toast('Indica las unidades entregadas.');
