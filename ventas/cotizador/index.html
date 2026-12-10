@@ -140,6 +140,8 @@ h1{font:800 26px/1.1 var(--display);letter-spacing:-.01em;margin:0;text-wrap:bal
 #items input.dsc:hover,#items input.dsc:focus{border-color:var(--line);background:var(--paper)}
 #items input.dsc.man{border-color:var(--warn);color:var(--warn);background:var(--warn-bg)}
 #items tr.blank input.dsc{visibility:hidden}
+#items .invb{display:inline-block;margin-left:8px;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;vertical-align:1px}
+#items .invb.low{background:var(--warn-bg);color:var(--warn)}#items .invb.out{background:#FCCFD3;color:var(--bad)}
 #items tr.blank .x{visibility:hidden}
 .cap #items td{padding:10px 10px}
 .cap #items td:first-child{padding-left:8px}.cap #items th:first-child{padding-left:8px}
@@ -349,6 +351,8 @@ h1{font:800 26px/1.1 var(--display);letter-spacing:-.01em;margin:0;text-wrap:bal
   <div class="bar" style="gap:20px;align-items:end">
     <div class="field"><label for="volSus">Descuento adicional por suscripción (%)</label><input id="volSus" inputmode="decimal" style="width:120px;text-align:right"></div>
     <div class="field"><label for="volFree">Envío gratis desde ($, valor de la compra)</label><input id="volFree" inputmode="numeric" style="width:160px;text-align:right"></div>
+    <div class="field"><label for="volMax">Descuento manual máximo (%)</label><input id="volMax" inputmode="decimal" style="width:120px;text-align:right"></div>
+    <div class="field"><label for="volInv">Aviso de inventario bajo (menos de, unidades)</label><input id="volInv" inputmode="numeric" style="width:120px;text-align:right"></div>
   </div>
   <div class="bar"><button class="primary" data-save="vol">Guardar descuentos</button><span class="msg" id="m-vol"></span></div>
 </section>
@@ -403,7 +407,7 @@ const DEF_CAT=[
  ['DC90','Deshidratado de Carnes x 90 scoops',911,49000,'Deshidratado'],['DP90','Deshidratado de Pollo x 90 scoops',911,49000,'Deshidratado'],['DS90','Deshidratado de Salmón x 90 scoops',911,49000,'Deshidratado'],
  ['DC230','Deshidratado de Carnes x 230 scoops',2269,110000,'Deshidratado'],['DP230','Deshidratado de Pollo x 230 scoops',2269,110000,'Deshidratado'],['DS230','Deshidratado de Salmón x 230 scoops',2269,110000,'Deshidratado']
 ].map(r=>({c:r[0],n:r[1],g:r[2],p:r[3],l:r[4]}));
-const DEF_VOL={lines:['Natural','Albóndigas'],tiers:[{min:6,pct:5},{min:15,pct:10},{min:30,pct:15}],sus:5,free:240000};
+const DEF_VOL={lines:['Natural','Albóndigas'],tiers:[{min:6,pct:5},{min:15,pct:10},{min:30,pct:15}],sus:5,free:240000,maxMan:25,invMin:30};
 const K=(g,n,t)=>({id:(g+'-'+n).toLowerCase().replace(/[^a-z0-9]+/g,'-'),g,n,t});
 const DEF_KITS=[
  K('Caja x 6','Perro 600 g','NC600 x2, NS600 x2, NM600 x2'),K('Caja x 6','Perro 300 g','NC300 x2, NS300 x2, NM300 x2'),K('Caja x 6','Perro 150 g','NC150 x2, NS150 x2, NM150 x2'),
@@ -433,6 +437,12 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 
 const S={kits:clone(DEF_KITS),vol:clone(DEF_VOL),tar:clone(DEF_TAR),empaque:0,cat:clone(DEF_CAT),lis:clone(DEF_LIS),logo:null,lisSel:'general',
   qs:[],qi:0,q:null};
+/* existencias: S.inv.map[código] = unidades (null si no hay datos) */
+S.inv={map:null,fecha:''};
+function invAviso(r){if(!S.inv.map||!r||!prod(r.c))return null;const u=S.inv.map[r.c];if(u==null)return null;
+  if(u<=0)return{k:'out',t:'Agotado'};if(u<num(r.q))return{k:'out',t:'Solo hay '+u.toLocaleString('es-CO')};
+  if(u<num(S.vol.invMin||30))return{k:'low',t:'Bajo: quedan '+u.toLocaleString('es-CO')};return null;}
+const maxMan=()=>{const m=num(S.vol&&S.vol.maxMan);return m>0?Math.min(100,m):25;};
 const AHORRO_MIN=10000; /* el ahorro solo se menciona desde este valor */
 const NQ=4,NEWQ=()=>({gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false});
 for(let i=0;i<NQ;i++)S.qs.push(NEWQ());S.q=S.qs[0];
@@ -469,7 +479,7 @@ function calc(){
     const vp=V.lines.includes(p.l)?volPct:0;
     const auto=Math.min(100,Math.max(0,Math.max(lp.pct,vp)+(lp.susIn?0:sus)));
     const man=r.dm!=null&&String(r.dm).trim()!=='';
-    const pct=man?Math.min(100,Math.max(0,num(r.dm))):auto;
+    const pct=man?Math.min(maxMan(),Math.max(0,num(r.dm))):auto;
     const unit=Math.round(base*(1-pct/100)),s=q*unit;sub+=s;bruto+=q*base;peso+=q*num(p.g);
     return{pct:Math.round(pct*10)/10,auto:Math.round(auto*10)/10,man,price:base,sub:s,name:p.n};});
   if(peso>0)peso+=num(S.empaque);
@@ -567,7 +577,9 @@ function renderRows(){
     q.onfocus=()=>q.select();
     q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if($('cod'+(i+1)))focusCode(i+1);else focusCode(i);}};
     const dm=el('input',{id:'dm'+i,className:'dsc',inputMode:'decimal',autocomplete:'off','aria-label':'Descuento (%)',title:'Escriba otro porcentaje para cambiar el descuento. Bórrelo para volver al automático.'});
-    dm.oninput=()=>{r.dm=dm.value.trim()===''?'':String(num(dm.value));update();saveDraft();};
+    dm.oninput=()=>{let v=dm.value.trim()===''?'':num(dm.value);
+      if(v!==''&&v>maxMan()){v=maxMan();dm.value=String(v).replace('.',',');say('El descuento manual máximo es '+pctTxt(maxMan())+'.');}
+      r.dm=v===''?'':String(v);update();saveDraft();};
     dm.onfocus=()=>{const c=calc().rows[i];dm.value=r.dm!=null&&r.dm!==''?r.dm:(c&&c.pct?String(c.pct).replace('.',','):'');dm.select();};
     dm.onblur=()=>update();
     dm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if($('cod'+(i+1)))focusCode(i+1);else focusCode(i);}};
@@ -581,6 +593,7 @@ const pctTxt=p=>p.toLocaleString('es-CO',{maximumFractionDigits:1})+' %';
 function update(){
   const c=calc();
   c.rows.forEach((r,i)=>{if(!$('n'+i))return;$('n'+i).textContent=r.name||'';
+    {const iv=invAviso(S.q.rows[i]);if(iv&&r.name)$('n'+i).appendChild(el('span',{className:'invb '+iv.k,text:iv.t,title:'Inventario cargado en Producción'+(S.inv.fecha?' el '+S.inv.fecha:'')+'. El cliente no ve este aviso.'}));}
     $('r'+i).classList.toggle('blank',!r.name);
     const d=$('dm'+i);
     if(d&&document.activeElement!==d){d.value=r.name&&(r.pct>0||r.man)?pctTxt(r.pct):'';}
@@ -712,7 +725,7 @@ async function snapshot(){
   b.forEach((x,k)=>{const src=a[k];
     if(src.classList.contains('dsc')){x.replaceWith(num(src.value)>0?el('span',{className:'pill',text:src.value}):el('span'));}
     else x.replaceWith(el('span',{text:src.value}));});
-  cl.querySelectorAll('tr.blank,.xcol').forEach(e=>e.remove());
+  cl.querySelectorAll('tr.blank,.xcol,.invb').forEach(e=>e.remove());
   cl.removeAttribute('id');
   cl.style.border='0';cl.style.borderRadius='0';cl.style.width='900px';
   const host=el('div',{className:'cap'});host.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';
@@ -775,6 +788,8 @@ function renderVol(){
   V.tiers.forEach((t,i)=>tb.appendChild(el('tr',null,[el('td',null,[inp(t.min,v=>t.min=num(v))]),el('td',null,[inp(t.pct,v=>t.pct=num(v))]),el('td',null,[del(V.tiers,i,renderVol)])])));
   $('volSus').value=V.sus;$('volSus').oninput=()=>V.sus=num($('volSus').value);
   $('volFree').value=V.free?V.free.toLocaleString('es-CO'):'0';$('volFree').oninput=()=>V.free=num($('volFree').value);
+  $('volMax').value=V.maxMan;$('volMax').oninput=()=>{V.maxMan=num($('volMax').value);update();};
+  $('volInv').value=V.invMin;$('volInv').oninput=()=>{V.invMin=num($('volInv').value);update();};
 }
 function renderKits(){
   const tb=$('tKit').tBodies[0];tb.textContent='';
@@ -810,7 +825,7 @@ function apply(k,d){
   if(k==='kits'&&Array.isArray(d.items))S.kits=d.items.map(x=>{let g=String(x.g||''),n=String(x.n||'');
     if(!g){const p=n.split(' · ');if(p.length>1){g=p[0];n=p.slice(1).join(' · ');}else g='Combo';}
     return{id:String(x.id||''),g,n,t:String(x.t||'')};}).filter(x=>x.id);
-  if(k==='vol'&&Array.isArray(d.tiers))S.vol={lines:(Array.isArray(d.lines)?d.lines:[]).filter(l=>LINEAS.includes(l)),tiers:d.tiers.map(t=>({min:num(t.min),pct:num(t.pct)})),sus:num(d.sus),free:num(d.free)};
+  if(k==='vol'&&Array.isArray(d.tiers))S.vol={lines:(Array.isArray(d.lines)?d.lines:[]).filter(l=>LINEAS.includes(l)),tiers:d.tiers.map(t=>({min:num(t.min),pct:num(t.pct)})),sus:num(d.sus),free:num(d.free),maxMan:isN(d.maxMan)?num(d.maxMan):25,invMin:isN(d.invMin)?num(d.invMin):30};
 }
 async function save(k){
   const m=$('m-'+k);if(m)m.textContent='Guardando…';
@@ -828,6 +843,8 @@ async function load(){
     const pr=await sb.rpc('cot_productos');
     if(pr.error||!Array.isArray(pr.data))ok=false;
     else if(pr.data.length)S.cat=pr.data.map(r=>({c:String(r.codigo).trim().toUpperCase(),n:String(r.nombre||r.codigo),g:num(r.peso_bruto_g),l:LINEAS.includes(r.linea)?r.linea:'Otros',p:DEF_PRECIO[String(r.codigo).trim().toUpperCase()]||0}));
+    const iv=await sb.rpc('cot_inventario');
+    if(!iv.error&&Array.isArray(iv.data)&&iv.data.length){S.inv.map={};iv.data.forEach(x=>{S.inv.map[String(x.codigo)]=num(x.unidades);S.inv.fecha=x.fecha||'';});}
     const d=await sb.from('cot_docs').select('clave,data');
     if(d.error)ok=false;else{const m=Object.fromEntries((d.data||[]).map(x=>[x.clave,x.data]));ORDEN.forEach(k=>{try{apply(k,m[k]);}catch(e){ok=false;}});}
   }else ORDEN.forEach(k=>{try{apply(k,JSON.parse(localStorage.getItem(LSC+k)||'null'));}catch(e){ok=false;}});
