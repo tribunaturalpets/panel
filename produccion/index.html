@@ -359,7 +359,7 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
 function vVentas(){if(ui.chan!=='t'&&!CHN[ui.chan])ui.chan=CH[0][0];const ch=ui.chan,ps=prods().filter(p=>ch==='t'||inCh(p,ch)),y=ui.year,cy=new Date().getFullYear();
   let h=`<div class="cabv"><h2>Proyección de ventas</h2><div class="acc2">
   <div class="seg" role="group" aria-label="Canal">${CH.concat([['t','Total']]).map(c=>`<button data-act="chan" data-v="${c[0]}" id="ch-${c[0]}" aria-pressed="${ch===c[0]}">${c[1]}</button>`).join('')}</div>
-  <select id="fc-year" data-f="year" aria-label="Año">${opts([cy-1,cy,cy+1,cy+2].map(v=>[v,v]),y)}</select></div></div>`;
+  <select id="fc-year" data-f="year" aria-label="Año">${opts([cy-1,cy,cy+1,cy+2].map(v=>[v,v]),y)}</select>${window.XLSX?'<button class="btn" data-act="fcfmt" id="fc-fmt">Descargar formato</button>':''}${impBtn('forecast','Importar proyección')}</div></div>${impPanel('forecast')}`;
   if(!ps.length)return h+`<div class="caja vacio">Primero crea los productos.</div>`;
   h+=`<div class="caja sin"><div class="scroll"><table class="cmp"><thead><tr><th>Producto</th>${MES.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">Año</th></tr></thead><tbody>`;
   const colT=new Array(12).fill(0);
@@ -384,6 +384,9 @@ function impLoad(){const ws=imp.wb.Sheets[imp.sheet];imp.aoa=XLSX.utils.sheet_to
 function impGuess(){const H=(imp.aoa[imp.hdr]||[]).map(c=>String(c).trim());let saved={};try{saved=JSON.parse(localStorage.getItem(LS+'-map-'+imp.kind)||'{}')}catch(e){}
   const find=(k,rx,skip)=>{let i=saved[k]!=null?H.indexOf(saved[k]):-1;if(i<0)i=H.findIndex((c,j)=>c&&rx.test(c)&&!skip.includes(j));return i};
   imp.ref=find('ref',RX.ref,[]);imp.name=find('name',RX.name,[imp.ref]);imp.assign={};
+  if(imp.kind==='forecast'){imp.qty=-1;imp.ch=find('ch',RX.canal,[imp.ref,imp.name]);imp.mcol=find('mcol',/^mes$|^fecha|periodo|^per[ií]odo/i,[imp.ref,imp.name,imp.ch]);
+    imp.qcol=find('qcol',/cant|unid|proy|venta/i,[imp.ref,imp.name,imp.ch,imp.mcol]);imp.fch0=imp.fch0||(ui.chan!=='t'&&CHN[ui.chan]?ui.chan:CH[0][0]);imp.fy=imp.fy||ui.year;
+    imp.months=(imp.aoa[imp.hdr]||[]).map((c,i)=>({i,m:monthOf(c)})).filter(x=>x.m&&![imp.ref,imp.name,imp.ch].includes(x.i));imp.long=!imp.months.length;return}
   if(imp.kind==='materials'){imp.qty=-1;imp.unit=find('unit',/unid|medida|^u\.?m/i,[imp.ref,imp.name])}
   else if(imp.kind==='products'){imp.qty=-1;imp.line=find('line',RX.line,[imp.ref,imp.name]);imp.upb=find('upb',RX.upb,[imp.ref,imp.name,imp.line]);imp.net=find('net',RX.net,[imp.ref,imp.name,imp.line,imp.upb]);imp.ch=find('ch',RX.canal,[imp.ref,imp.name]);imp.gross=find('gross',/bruto/i,[imp.ref,imp.name,imp.line,imp.upb,imp.ch]);if(imp.gross>=0&&imp.net===imp.gross)imp.net=find('net',/neto|conten|gram/i,[imp.ref,imp.name,imp.line,imp.upb,imp.ch,imp.gross])}
   else{imp.qty=find('qty',RX[imp.kind],[imp.ref,imp.name]);imp.tipo=H.findIndex(c=>RX.tipo.test(c));imp.alm=H.findIndex(c=>RX.alm.test(c));imp.almSel='';
@@ -414,7 +417,45 @@ function impStock(){const m=new Map(),ix=prodIndex();if(imp.qty<0||(imp.ref<0&&i
   m.forEach(o=>{o.pid=(o.code&&(ix['c:'+key(o.code)]||ix['a:'+key(o.code)]))||(o.name&&(ix['n:'+key(o.name)]||ix['a:'+key(o.name)]))||null;
     if(!o.pid&&!(o.k in imp.assign))imp.assign[o.k]=guess(o.name)||'__skip'});
   return m}
-function impPanel(kind){if(!imp||imp.kind!==kind)return '';
+const MESX=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function monthOf(h){if(typeof h==='number'){if(h>20000){const d=new Date(Math.round((h-25569)*864e5));return{y:d.getUTCFullYear(),m:d.getUTCMonth()}}return h>=1&&h<=12&&Number.isInteger(h)?{y:null,m:h-1}:null}
+  const t=fold(h).trim().replace(/\.$/,'');if(!t)return null;let m=t.match(/^(\d{4})[-\/ ](\d{1,2})$/);if(m&&+m[2]>=1&&+m[2]<=12)return{y:+m[1],m:+m[2]-1};
+  m=t.match(/^(\d{1,2})[-\/ ](\d{4})$/);if(m&&+m[1]>=1&&+m[1]<=12)return{y:+m[2],m:+m[1]-1};
+  m=t.match(/^([a-z]{3})[a-z]*\.?(?:[\s\-\/]+(?:de\s+)?(\d{2}|\d{4}))?$/);if(m){const i=MESX.indexOf(m[1]==='set'?'sep':m[1]);if(i<0)return null;let y=m[2]?+m[2]:null;if(y!=null&&y<100)y+=2000;return{y,m:i}}
+  m=t.match(/^(\d{1,2})$/);return m&&+m[1]>=1&&+m[1]<=12?{y:null,m:+m[1]-1}:null}
+function impFc(){const R={vals:new Map(),miss:new Map(),off:new Set(),nomonth:0,chs:new Set(),mks:new Set(),pids:new Set()},ix=prodIndex();if(imp.ref<0&&imp.name<0)return R;
+  const add=(pid,mk,ch,q)=>{R.vals.set(pid+'|'+mk+'|'+ch,Math.max(0,Math.round(q)));R.chs.add(ch);R.mks.add(mk);R.pids.add(pid)};
+  for(let i=imp.hdr+1;i<imp.aoa.length;i++){const r=imp.aoa[i],code=imp.ref>=0?codeStr(r[imp.ref]):'',name=imp.name>=0?String(r[imp.name]||'').trim():'';if(!code&&!name)continue;
+    const pid=(code&&(ix['c:'+key(code)]||ix['a:'+key(code)]))||(name&&(ix['n:'+key(name)]||ix['a:'+key(name)]));
+    const ch=imp.ch>=0?chOf(r[imp.ch]):imp.fch0;
+    const cells=imp.long?[{m:imp.mcol>=0?monthOf(r[imp.mcol]):null,v:imp.qcol>=0?r[imp.qcol]:''}]:imp.months.map(x=>({m:x.m,v:r[x.i]}));
+    const vals=cells.filter(c=>String(c.v==null?'':c.v).trim()!==''&&!isNaN(cellNum(c.v)));if(!vals.length)continue;
+    if(!pid){R.miss.set(key(code||name),code||name);continue}
+    if(!ch||!CHN[ch]){R.miss.set('canal:'+String(r[imp.ch]),'Canal "'+String(r[imp.ch]||'vacío')+'"');continue}
+    if(!inCh(D.products[pid],ch)){R.off.add(D.products[pid].ref+' · '+CHN[ch]);continue}
+    vals.forEach(c=>{if(!c.m){R.nomonth++;return}add(pid,(c.m.y||+imp.fy)+'-'+pad(c.m.m+1),ch,cellNum(c.v))})}
+  return R}
+function fcPanel(){const H=(imp.aoa[imp.hdr]||[]),cols=H.map((c,i)=>[i,colName(i)+' · '+String(c).slice(0,40)]),R=impFc(),cy=new Date().getFullYear();
+  const sel=(k,lab,req)=>`<label>${lab}<select id="imp-${k}" data-f="imp" data-k="${k}" class="${req&&imp[k]<0?'bad':''}"><option value="-1">${req?'Elegir…':'(ninguna)'}</option>${opts(cols,imp[k])}</select></label>`;
+  const mks=[...R.mks].sort(),rango=mks.length?(mks.length===1?fmk(mks[0]):fmk(mks[0])+' a '+fmk(mks[mks.length-1])):'—';
+  let h=`<div class="caja"><div class="cabv"><b>${esc(imp.file)}</b><button class="btn mini" data-act="cancelimp" id="imp-no">Cancelar</button></div><div class="barra" style="margin-bottom:12px">
+   ${imp.wb.SheetNames.length>1?`<label>Hoja<select id="imp-sheet" data-f="imp" data-k="sheet">${opts(imp.wb.SheetNames.map(x=>[x,x]),imp.sheet)}</select></label>`:''}
+   <label>Fila de títulos<input type="number" min="1" class="s" id="imp-hdr" data-f="imp" data-k="hdr" value="${imp.hdr+1}"></label>${sel('ref','Código',0)}${sel('name','Nombre',0)}${sel('ch','Canal',0)}
+   ${imp.ch<0?`<label>Canal de todo el archivo<select id="imp-fch0" data-f="imp" data-k="fch0">${opts(CH,imp.fch0)}</select></label>`:''}
+   ${imp.long?`${sel('mcol','Mes',1)}${sel('qcol','Cantidad',1)}`:''}
+   <label>Año (si el mes no lo trae)<select id="imp-fy" data-f="imp" data-k="fy">${opts([cy-1,cy,cy+1,cy+2].map(v=>[v,v]),+imp.fy)}</select></label></div>
+   <p class="nota" style="margin:0 0 12px">${imp.long?'Formato en filas: un mes por fila.':`Meses en columnas: ${imp.months.map(x=>esc(String(H[x.i]))).join(', ')}.`} Las casillas vacías no cambian lo que ya hay; un 0 sí se guarda.</p>`;
+  if(R.miss.size)h+=`<div class="aviso">No se encontraron, no se importan: ${[...R.miss.values()].slice(0,12).map(esc).join(', ')}${R.miss.size>12?` y ${R.miss.size-12} más`:''}.</div>`;
+  if(R.off.size)h+=`<div class="aviso">Productos en un canal que no tienen habilitado, no se importan: ${[...R.off].slice(0,10).map(esc).join(', ')}${R.off.size>10?` y ${R.off.size-10} más`:''}.</div>`;
+  if(R.nomonth)h+=`<div class="aviso">${R.nomonth} valores sin un mes reconocible no se importan.</div>`;
+  h+=`<div class="acc2"><button class="btn pri" data-act="doimp" id="imp-go"${R.vals.size?'':' disabled'}>Importar</button><span class="chip sel">${R.pids.size} productos</span><span class="chip">${R.vals.size} valores</span><span class="chip">${esc(rango)}</span><span class="chip">${[...R.chs].map(c=>esc(CHN[c])).join(', ')||'—'}</span></div></div>`;
+  return h}
+const fmk=mk=>MES[+mk.slice(5,7)-1]+' '+mk.slice(0,4);
+function fcTemplate(){const y=ui.year,aoa=[['Código','Nombre','Canal'].concat(MESX.map(m=>m+'-'+String(y).slice(2)))];
+  prods().forEach(p=>chansOf(p).forEach(c=>{const f=(D.forecast[p.id]&&D.forecast[p.id].m)||{};aoa.push([p.ref,p.name||'',CH.find(x=>x[0]===c)[1]].concat(MESX.map((_,i)=>{const x=f[y+'-'+pad(i+1)];return x&&x[c]!=null?x[c]:''})))}));
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:12},{wch:44},{wch:12}].concat(MESX.map(()=>({wch:8})));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Proyección '+y);
+  return new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
+function impPanel(kind){if(!imp||imp.kind!==kind)return '';if(kind==='forecast')return fcPanel();
   const H=(imp.aoa[imp.hdr]||[]),cols=H.map((c,i)=>[i,colName(i)+' · '+String(c).slice(0,40)]),isP=kind==='products',isM=kind==='materials';
   const sel=(k,lab,req)=>`<label>${lab}<select id="imp-${k}" data-f="imp" data-k="${k}" class="${req&&imp[k]<0?'bad':''}"><option value="-1">${req?'Elegir…':'(ninguna)'}</option>${opts(cols,imp[k])}</select></label>`;
   let h=`<div class="caja"><div class="cabv"><b>${esc(imp.file)}</b><button class="btn mini" data-act="cancelimp" id="imp-no">Cancelar</button></div><div class="barra" style="margin-bottom:14px">
@@ -441,6 +482,10 @@ function impPanel(kind){if(!imp||imp.kind!==kind)return '';
   return h}
 function saveMap(keys){const H=(imp.aoa[imp.hdr]||[]).map(c=>String(c).trim()),mp={};keys.forEach(k=>{if(imp[k]>=0)mp[k]=H[imp[k]]||''});try{localStorage.setItem(LS+'-map-'+imp.kind,JSON.stringify(mp))}catch(e){}}
 function doImport(){if(!canWrite())return;
+  if(imp.kind==='forecast'){const R=impFc(),by={};R.vals.forEach((q,k)=>{const a=k.split('|');(by[a[0]]=by[a[0]]||[]).push([a[1],a[2],q])});
+    Object.keys(by).forEach(pid=>{let f=D.forecast[pid];by[pid].forEach(v=>{D.forecast[pid]=f=setFc(pid,v[0],v[1],v[2])});persist('forecast',pid)});
+    saveMap(['ref','name','ch','mcol','qcol']);const mks=[...R.mks].sort();if(mks.length)ui.year=+mks[0].slice(0,4);
+    toast(`Proyección importada: ${R.vals.size} valores de ${R.pids.size} productos.`);imp=null;render();return}
   if(imp.kind==='materials'){const agg=impMats(),byN={},byR={};mats().forEach(m=>{byN[norm(m.name)]=m.id;if(m.ref)byR[norm(m.ref)]=m.id});let nu=0;
     agg.forEach((v,k)=>{let id=(v.ref&&byR[norm(v.ref)])||byN[k];const cur=id?Object.assign({},D.materials[id]):{ref:'',name:v.name,unit:'kg'};
       cur.name=v.name;if(v.ref)cur.ref=v.ref;if(v.unit)cur.unit=v.unit;if(!id){id=uid()+nu;nu++}D.materials[id]=cur;persist('materials',id)});
@@ -680,7 +725,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'file':{const file=t.files&&t.files[0];if(!file)break;if(!window.XLSX){toast('No se pudo cargar el lector de Excel. Revisa la conexión y recarga la página.');break}
     const rd=new FileReader();rd.onload=()=>{try{const wb=XLSX.read(new Uint8Array(rd.result),{type:'array'});imp={kind:d.kind,file:file.name,wb,sheet:wb.SheetNames[0],date:today(),assign:{}};impLoad();render()}
       catch(err){toast('No se pudo leer el archivo. Expórtalo del ERP como .xlsx o .csv.')}};rd.readAsArrayBuffer(file);break}
-  case 'imp':if(!imp)break;if(d.k==='sheet'){imp.sheet=v;impLoad()}else if(d.k==='hdr'){imp.hdr=Math.max(0,(parseInt(v,10)||1)-1);impGuess()}else if(d.k==='date'||d.k==='almSel')imp[d.k]=v;else if(d.k==='onlyPT')imp.onlyPT=t.checked;else{imp[d.k]=+v;imp.assign={}}render();break;
+  case 'imp':if(!imp)break;if(d.k==='fch0'||d.k==='fy'){imp[d.k]=v;render();break}if(imp.kind==='forecast'&&(d.k==='ch'||d.k==='mcol'||d.k==='qcol')){imp[d.k]=+v;render();break}if(d.k==='sheet'){imp.sheet=v;impLoad()}else if(d.k==='hdr'){imp.hdr=Math.max(0,(parseInt(v,10)||1)-1);impGuess()}else if(d.k==='date'||d.k==='almSel')imp[d.k]=v;else if(d.k==='onlyPT')imp.onlyPT=t.checked;else{imp[d.k]=+v;imp.assign={}}render();break;
   case 'impas':if(imp)imp.assign[d.k]=v;render();break;
   case 'nm':ui.nm[d.k]=v;break;
   case 'pf':ui.pf[d.k]=v;render();break;
@@ -754,6 +799,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'delrec':Object.keys(D.products).forEach(pid=>{const p=D.products[pid];if(p.rid===d.id){const n=Object.assign({},p);delete n.rid;D.products[pid]=n;persist('products',pid)}});del('recipes',d.id);break;
   case 'delrci':{const a=d.id.split('|'),r=D.recipes[a[0]];if(!r)break;const its=(r.items||[]).slice();its.splice(+a[1],1);put('recipes',a[0],Object.assign({},r,{items:its}));break}
   case 'unrid':{const p=D.products[d.id];if(p){const n=Object.assign({},p);delete n.rid;put('products',d.id,n)}break}
+  case 'fcfmt':bajar(fcTemplate(),`Formato proyección de ventas ${ui.year}.xlsx`);break;
   case 'fmt':bajar(fmtFile(),d.v==='orders'?'Formato pedidos pendientes.xlsx':'Formato inventario.xlsx');break;
   }});
 
