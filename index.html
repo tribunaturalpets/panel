@@ -306,6 +306,8 @@
   table.mat td[data-a] { cursor:pointer; } table.mat td[data-a]:hover { outline:2px solid var(--azul); outline-offset:-2px; }
   .p-ruta { background:var(--moradof); color:var(--morado); } .p-dentro { background:var(--azulf); color:var(--azul); } .p-raro { background:#FFF3CC; color:#6B5200; } .p-fuera { background:var(--malf); color:var(--mal); }
   .ley { display:inline-block; padding:2px 8px; border-radius:6px; font-size:12px; margin-right:6px; }
+  table.ntab { width:100%; table-layout:auto; } table.ntab td { vertical-align:top; } table.ntab small.sub { display:block; color:var(--gris); font-size:13px; margin-top:3px; font-weight:400; } table.ntab .nnota { color:#8A6A00; } table.ntab td { overflow-wrap:anywhere; } @media (max-width:600px) { table.ntab th, table.ntab td { padding:8px 6px; font-size:14px; } }
+  table.ntab small.sub .chip { font-size:12px; padding:2px 8px; }
   .pk { list-style:none; margin:0; padding:0; } .pk li { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--borde); } .pk li:last-child { border-bottom:0; }
   .pkc { width:54px; height:54px; border-radius:12px; display:grid; place-items:center; color:#fff; font-size:32px; font-weight:800; flex:none; line-height:1; text-shadow:0 1px 2px rgba(0,0,0,.5), 0 0 1px rgba(0,0,0,.5); }
   .pk-cam { background:#82B927; } .pk-sab { background:#8C2F39; } .pk-mar { background:#12808A; } .pk-otro { background:#5F5E5E; } .pk-mix { background:#4B358B; } .pk-syc { background:#C2570C; } .pk-alb { background:#E0AD00; }
@@ -1949,11 +1951,14 @@ function pintarNacionales() {
     <div class="tiles vt">${tile(l.length, 'Pedidos nacionales', 'lista', '', '')}${plats.map(p => tile(l.filter(x => x.plataforma === p).length, p, 'camion', p, 'dentro')).join('')}${tile(sin, 'Sin asignar', 'alerta', '-', sin ? 'fuera' : '')}</div>`;
   if (plats.length) h += `<div class="barra">${plats.map(p => `<button class="pri" data-a="e-nac-excel" data-e="${esc(p)}">${ico('descargar')} Excel de guías · ${esc(p)} (${l.filter(x => x.plataforma === p).length})</button>`).join('')}</div>`;
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
-  else h += `<div class="caja sin"><div class="scroll"><table class="vtab"><tr><th>Pedido</th><th>Cliente</th><th>Ciudad</th><th class="n">Peso</th><th class="n">Kilos de guía</th><th>Plataforma</th><th>Transportadora</th><th>Servicio</th><th>Nota</th><th></th></tr>${ver.map(p => `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora].join(' ')))}">
-      <td><b>${esc(p.numero)}</b></td><td>${esc(p.cliente || '')}</td><td>${esc(p.ciudad || '')}</td><td class="n nw">${p.peso_guia_g ? g(p.peso_guia_g) + (p.peso_real ? '' : ' <small>estimado</small>') : '—'}</td><td class="n"><b>${p.kg_guia ?? '—'}</b></td>
-      <td>${p.plataforma ? `<span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span>` : '<span class="chip fuera">Sin asignar</span>'}</td><td><b>${esc(p.transportadora || '')}</b></td><td>${esc(p.servicio || '')}</td>
-      <td class="obsc">${esc(p.asign_nota || '')}</td><td class="n">${gest && p.estado !== 'entregado' ? `<button class="mini" data-a="e-nac-cambiar" data-id="${p.id}">${ico('lapiz')} Cambiar</button>` : ''}</td></tr>`).join('')}</table></div></div>
-    <p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (el peso real registrado al empacar). Los kilos se redondean hacia arriba.</p>`;
+  else h += `<div class="caja sin"><table class="vtab ntab"><tr><th>Pedido</th><th>Ciudad</th><th class="n">Peso</th><th>Transporte</th>${gest ? '<th></th>' : ''}</tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null;
+      return `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora, p.plataforma].join(' ')))}">
+      <td><b>${esc(p.numero)}</b><small class="sub">${esc(p.cliente || '')}</small></td><td>${esc(p.ciudad || '')}</td>
+      <td class="n nw">${kgR ? `<b>${kgR} kg</b>${p.kg_guia && p.kg_guia !== kgR ? `<small class="sub">guía ${p.kg_guia} kg</small>` : ''}` : '—'}</td>
+      <td>${p.plataforma ? `<b>${esc(p.transportadora || '')}${p.servicio ? ' ' + esc(p.servicio) : ''}</b><small class="sub"><span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span></small>` : '<span class="chip fuera">Sin asignar</span>'}
+        ${p.asign_nota ? `<small class="sub nnota">${esc(p.asign_nota)}</small>` : ''}</td>
+      ${gest ? `<td class="n">${p.estado !== 'entregado' ? `<button class="icb" data-a="e-nac-cambiar" data-id="${p.id}" title="Cambiar transporte" aria-label="Cambiar el transporte del pedido ${esc(p.numero)}">${ico('lapiz')}</button>` : ''}</td>` : ''}</tr>`; }).join('')}</table></div>
+    <p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (el peso real registrado al empacar). Para la guía los kilos se redondean hacia arriba; si difieren del peso mostrado, aparecen debajo.</p>`;
   $('#vista').innerHTML = h;
 }
 // Excel de guías por plataforma. Formato provisional hasta tener la plantilla de carga masiva de cada plataforma.
