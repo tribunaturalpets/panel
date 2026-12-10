@@ -172,22 +172,31 @@ h1{font:800 26px/1.1 var(--display);letter-spacing:-.01em;margin:0;text-wrap:bal
 </section>
 
 <style>
-.racion{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 24px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:start}
-@media (max-width:640px){.racion{grid-template-columns:minmax(0,1fr)}}
-.racion h2{font:800 18px var(--display);margin:0 0 4px}
-.racion p{margin:0 0 10px;color:var(--muted);font-size:13px}
+.racion{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 24px}
+.rac-h{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin-bottom:12px}
+.racion h2{font:800 18px var(--display);margin:0}
+.racion p{margin:2px 0 0;color:var(--muted);font-size:13px}
 .racion .g{display:flex;align-items:center;gap:8px}.racion .g input{width:96px;text-align:right;font-weight:700;font-size:16px}
-#tRac th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:right;padding:6px 12px;border-bottom:1px solid var(--line)}
-#tRac th:first-child,#tRac td:first-child{text-align:left;padding-left:0}
-#tRac td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
-#tRac td b{font:800 18px var(--display)}
-#tRac td small{display:block;color:var(--muted);font-size:11px}
+#racEsp{display:grid;grid-template-columns:1fr 1fr;width:220px}#racEsp button{border-radius:10px}
+.rac-msg{font-size:13px;color:var(--accent);font-weight:600;min-height:1.2em;flex-basis:100%}
+#tRac{table-layout:fixed}
+#tRac th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+#tRac th:first-child{width:64px;padding-left:0}
+#tRac td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+#tRac td:first-child{padding:16px 0 0;font-weight:700}
+#tRac td.na{color:var(--muted);font-size:13px;padding-top:16px}
+.rac-c{width:100%;text-align:left;display:grid;gap:4px;padding:10px 12px;border-radius:10px;font-weight:500}
+.rac-c:hover,.rac-c:focus-visible{border-color:var(--accent);background:var(--soft)}
+.rac-c .n{font:800 20px var(--display);font-variant-numeric:tabular-nums}.rac-c .n small{font:500 12px var(--body);color:var(--muted);margin-left:4px}
+.rac-c .f{font-size:13px;color:var(--ink);line-height:1.35;font-variant-numeric:tabular-nums}
+.rac-c .a{font-size:12px;color:var(--accent);font-weight:700}
 </style>
 <section class="racion" aria-labelledby="h-rac">
-  <div>
-    <h2 id="h-rac">Ración</h2>
-    <p>Sobres que necesita la mascota según lo que come al día, redondeados hacia arriba. Entre paréntesis, el valor exacto.</p>
+  <div class="rac-h">
+    <div><h2 id="h-rac">Ración</h2><p>Sobres según lo que come al día, repartidos entre los sabores. Toque una opción para agregarla a la cotización.</p></div>
     <div class="field"><label for="racG">Gramos al día</label><div class="g"><input id="racG" inputmode="numeric" placeholder="0" autocomplete="off"><span>g</span></div></div>
+    <div class="chips" id="racEsp" role="radiogroup" aria-label="Especie"></div>
+    <div class="rac-msg" id="racMsg" role="status"></div>
   </div>
   <div class="scroll"><table id="tRac"><thead><tr><th>Sobre</th><th>7 días</th><th>15 días</th><th>30 días</th></tr></thead><tbody></tbody></table></div>
 </section>
@@ -408,7 +417,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 
 const S={kits:clone(DEF_KITS),vol:clone(DEF_VOL),tar:clone(DEF_TAR),empaque:0,cat:clone(DEF_CAT),lis:clone(DEF_LIS),logo:null,lisSel:'general',
   qs:[],qi:0,q:null};
-const NQ=4,NEWQ=()=>({gd:'',lista:'general',depto:'Risaralda',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false});
+const NQ=4,NEWQ=()=>({gd:'',ge:'Perro',lista:'general',depto:'Risaralda',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false});
 for(let i=0;i<NQ;i++)S.qs.push(NEWQ());S.q=S.qs[0];
 
 /* ---------- borrador local de la cotización ---------- */
@@ -599,15 +608,31 @@ function renderQTabs(){
     b.setAttribute('aria-selected',String(i===S.qi));b.children[0].textContent='Cotización '+(i+1);b.children[1].textContent=info;
   });
 }
-/* ración: sobres = gramos al día × días ÷ gramos del sobre, redondeado hacia arriba */
+/* ración: sobres = gramos al día × días ÷ gramos del sobre (redondeado hacia arriba), repartidos entre los sabores */
+const RAC={Perro:[['Campo','NC'],['Sabana','NS'],['Mar','NM']],Gato:[['Mix','NGM'],['Salmón y Carnes','NGS']]};
+const partir=(n,k)=>{const b=Math.floor(n/k),r=n%k;return Array.from({length:k},(_,i)=>b+(i<r?1:0));};
+function racAgregar(sz,d,list){
+  S.q.rows=S.q.rows.filter(r=>prod(r.c));
+  list.forEach(x=>{if(!x.q)return;const r=S.q.rows.find(r=>r.c===x.c);if(r)r.q=num(r.q)+x.q;else S.q.rows.push({c:x.c,q:x.q});});
+  renderRows();saveDraft();
+  const n=list.reduce((a,x)=>a+x.q,0);$('racMsg').textContent='Agregado: '+n+' sobres de '+sz+' g para '+d+' días.';
+}
 function renderRacion(){
-  const g=num(S.q.gd),tb=$('tRac').tBodies[0];tb.textContent='';
+  const esp=RAC[S.q.ge]?S.q.ge:'Perro',g=num(S.q.gd);
+  const eb=$('racEsp');eb.textContent='';
+  Object.keys(RAC).forEach(e=>eb.appendChild(chip((ESP[e]||'')+' '+e,'',e===esp,()=>{S.q.ge=e;$('racMsg').textContent='';renderRacion();saveDraft();})));
+  const tb=$('tRac').tBodies[0];tb.textContent='';
   [150,300,600].forEach(sz=>{
+    const fl=RAC[esp].map(([nm,pre])=>({nm,c:pre+sz})).filter(f=>prod(f.c));
     const tr=el('tr',null,[el('td',{text:sz+' g'})]);
+    if(!fl.length){tr.appendChild(el('td',{className:'na',colSpan:3,text:'No hay sobres de '+sz+' g para '+esp.toLowerCase()+'.'}));tb.appendChild(tr);return;}
     [7,15,30].forEach(d=>{const td=el('td');
-      if(g>0){const ex=g*d/sz,n=Math.ceil(ex-1e-9);td.appendChild(el('b',{text:String(n)}));
-        if(Math.abs(ex-n)>1e-9)td.appendChild(el('small',{text:'('+ex.toLocaleString('es-CO',{maximumFractionDigits:1})+')'}));}
-      else td.textContent='—';
+      if(g>0){const ex=g*d/sz,n=Math.ceil(ex-1e-9),pt=partir(n,fl.length),list=fl.map((f,k)=>({c:f.c,nm:f.nm,q:pt[k]}));
+        const nn=el('span',{className:'n',text:String(n)});if(Math.abs(ex-n)>1e-9)nn.appendChild(el('small',{text:'('+ex.toLocaleString('es-CO',{maximumFractionDigits:1})+')'}));
+        const b=el('button',{type:'button',className:'rac-c',title:'Agregar a la cotización'},[nn,
+          el('span',{className:'f',text:list.map(x=>x.nm+' '+x.q).join(' · ')}),el('span',{className:'a',text:'+ Agregar'})]);
+        b.onclick=()=>racAgregar(sz,d,list);td.appendChild(b);}
+      else{td.className='na';td.textContent='—';}
       tr.appendChild(td);});
     tb.appendChild(tr);});
 }
@@ -626,7 +651,7 @@ function bindQuote(){
     renderRows();saveDraft();
     say(miss.length?'Se agregó, pero estos códigos no existen en Productos: '+miss.join(', '):'Agregado: '+n+' × '+k.g+' · '+k.n);
   };
-  $('racG').oninput=()=>{S.q.gd=$('racG').value.trim();renderRacion();saveDraft();};
+  $('racG').oninput=()=>{S.q.gd=$('racG').value.trim();$('racMsg').textContent='';renderRacion();saveDraft();};
   $('sus').onchange=()=>{S.q.sus=$('sus').checked;update();saveDraft();};
   $('clear').onclick=()=>{S.q.rows=[];S.q.gd='';$('racG').value='';renderRacion();S.q.cupNombre=S.q.cupVal=S.q.envManual='';S.q.sus=false;$('sus').checked=false;['cupNombre','cupVal','envManual'].forEach(i=>$(i).value='');renderRows();saveDraft();focusCode(0);};
   $('copy').onclick=()=>{
