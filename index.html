@@ -2545,7 +2545,7 @@ function pintarValidacion() {
       <label class="drop" for="vArch">${ico('subir')}<b>Seleccionar los archivos del día</b>
         <span class="cols3" style="flex-wrap:wrap;justify-content:center">${Object.entries(ARCH).map(([k, l]) => `<i class="${V.arch[k] ? 'listo' : ''}">${V.arch[k] ? '✓ ' : ''}${l}${V.arch[k] ? ` · ${V.arch[k].partes ? Object.entries(V.arch[k].partes).map(([t, x]) => `${x.filas.length} ${t === 'local' ? 'locales' : 'nacionales'}`).join(' y ') : V.arch[k].filas.length + ' filas'}` : ''}</i>`).join('')}</span></label>
       <div class="fila centro"><span class="nota" style="margin:0">Descargar formatos:</span>${[['respond', 'Respond nacionales'], ['respondLocal', 'Respond locales'], ['onyx', ARCH.onyx], ['items', ARCH.items]].map(([k, l]) => `<button class="mini" data-a="v-formato" data-t="${k}">${ico('descargar')} ${l}</button>`).join('')}</div>
-      <p class="nota centro" style="margin:4px 0 0">Respond se puede subir en dos archivos, locales y nacionales; la app los reconoce y los suma.</p>
+      <p class="nota centro" style="margin:4px 0 0">Sube un grupo a la vez: Respond nacionales con su Onyx, o Respond locales con su Onyx. En nacionales todo pedido de Onyx debe estar en Respond; en locales solo se valida lo que está en Respond.</p>
       ${cargados.length ? `<div class="fila centro"><button class="pri" data-a="v-cargar">${ico('check')} Validar ${cargados.length === 3 ? 'los 3 archivos' : cargados.length + ' archivo' + (cargados.length === 1 ? '' : 's')}</button>
         <button data-a="v-descartar">Descartar</button>${cargados.length < 3 ? `<span class="nota" style="margin:0">Faltan: ${Object.keys(ARCH).filter(k => !V.arch[k]).map(k => ARCH[k]).join(', ')}. Lo que no subas se conserva como está.</span>` : ''}</div>` : ''}</div>`;
   }
@@ -2565,8 +2565,8 @@ function pintarValidacion() {
       ${f.length ? `<button data-a="v-ir" data-t="v-emp" ${empOk ? '' : 'disabled'}>${ico('caja')} Lista de empaque</button>` : ''}${V.nFalt ? `<button class="pel" data-a="v-ir-falt">${ico('alerta')} Productos que no alcanzan (${V.nFalt})</button>` : ''}
       ${gest && f.length ? `<button data-a="v-subir" aria-expanded="${verSubir}">${ico('subir')} Subir archivos</button><button data-a="v-revalidar">${ico('refrescar')} Revalidar</button>` : ''}</div></div>` : ''}
     ${V.ignorados ? `<p class="nota">${V.ignorados === 1 ? '1 pedido no se tuvo en cuenta porque solo está' : V.ignorados + ' pedidos no se tuvieron en cuenta porque solo están'} en los ítems de Onyx.</p>` : ''}
-    ${(V.soloOnyx || []).length ? `<details class="nota"><summary>${V.soloOnyx.length === 1 ? '1 pedido de Onyx no está' : V.soloOnyx.length + ' pedidos de Onyx no están'} en Respond y no se validan</summary>
-      <p style="margin:6px 0">La validación parte de Respond: estos pedidos no pasan a Preparación. Si alguno sí debía ir, regístralo en Respond y vuelve a subir el archivo.</p>
+    ${(V.soloOnyx || []).length ? `<details class="nota"><summary>${V.soloOnyx.length === 1 ? '1 pedido de Onyx no está' : V.soloOnyx.length + ' pedidos de Onyx no están'} en Respond y no se validan (locales)</summary>
+      <p style="margin:6px 0">En los locales la validación parte de Respond: estos pedidos no pasan a Preparación. Si alguno sí debía ir, regístralo en Respond y vuelve a subir el archivo. En los nacionales, un pedido de Onyx sin Respond sí aparece como inconsistente.</p>
       <div class="scroll" style="max-height:220px"><table class="lst"><tr><th>Pedido</th><th>Cliente</th><th>Representante</th></tr>${V.soloOnyx.map(v => `<tr><td>${esc(v.numero)}</td><td>${esc(nomProd(v.onyx.cliente || ''))}</td><td>${esc(v.onyx.representante || '')}</td></tr>`).join('')}</table></div></details>` : ''}</aside>`;
   h += `<div class="rlay nlay vlay"><div class="rmain">`;
   if (masivo && f.length) h += `<div class="selbar" id="vBar" ${V.sel.size ? '' : 'hidden'}><b id="vCnt">${V.sel.size} seleccionados</b><button class="pel" data-a="v-borrar-sel">${ico('basura')} Eliminar seleccionados</button><button data-a="v-limpiar-sel">Quitar selección</button></div>`;
@@ -2872,9 +2872,19 @@ async function accionValidacion(a, b) {
   else if (a === 'v-restaurar') intentar(async () => { await rpc('val_restaurar', { p_fecha:b.dataset.f, p_numero:b.dataset.n }); aviso('Pedido restaurado. Vuelve a la validación del día.', 'ok', 5000); await verHistVal(); });
   else if (a === 'v-imprimir') window.print();
   else if (a === 'v-cargar') intentar(async () => {
-    const q = k => V.arch[k] ? V.arch[k].filas : null;
+    // Onyx e ítems toman el formato (nacional o local) del archivo de Respond que se sube con ellos.
+    // En nacionales todo pedido de Onyx debe estar en Respond; en locales solo se valida lo que está en Respond.
+    let fmt = null;
+    if (V.arch.onyx || V.arch.items) {
+      const fr = Object.keys((V.arch.respond || {}).partes || {});
+      fmt = fr.length === 1 ? fr[0] : null;
+      if (!fmt) { const e = await pedir('¿De qué pedidos son los archivos de Onyx?', [{ id:'f', label:fr.length ? 'Subiste Respond nacionales y locales; indica a cuáles corresponde Onyx' : 'No subiste Respond con estos archivos',
+          type:'select', options:[['nacional', 'Nacionales'], ['local', 'Locales']] }], 'Continuar');
+        if (!e) return; fmt = e.f; }
+    }
+    const q = k => !V.arch[k] ? null : k === 'respond' ? V.arch[k].filas : V.arch[k].filas.map(x => ({ ...x, formato:fmt }));
     const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items') });
-    V.arch = {}; V.subir = false; V.abierto = null; aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} sin pedido en Respond, no se validan)` : ''}.`, r.inconsistentes ? '' : 'ok', 8000);
+    V.arch = {}; V.subir = false; V.abierto = null; aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido en Respond, no se validan)` : ''}.`, r.inconsistentes ? '' : 'ok', 8000);
     await cargarValidacion();
   });
   else if (a === 'v-revalidar') intentar(async () => { await rpc('val_revalidar'); aviso('Validación actualizada.', 'ok'); await cargarValidacion(); });
