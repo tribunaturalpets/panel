@@ -269,6 +269,14 @@
   .vd a { color:var(--azul); font-weight:600; }
   .emp { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:12px; } .empp { border:1px solid var(--borde); border-radius:10px; padding:10px; break-inside:avoid; }
   .empp table td { padding:4px 6px; font-size:13px; } .empp small { color:var(--gris); }
+
+  /* ---------- Entregas: lista en columnas ---------- */
+  .ecab, .ecols { display:grid; grid-template-columns:86px 178px minmax(110px, 1.1fr) minmax(150px, 1.9fr) 128px 104px; gap:4px 12px; align-items:center; }
+  .ecols { padding:8px 14px; font-size:12px; font-weight:bold; color:var(--gris); text-transform:uppercase; letter-spacing:.03em; } .ecols .n, .c-val { text-align:right; }
+  .erow.ehead { background:#F4F7EE; } .ehsp { width:18px; } .erow.ehead.solo .ehsp { width:0; }
+  .c-est { display:flex; flex-wrap:wrap; gap:2px 6px; align-items:center; } .c-est small { color:var(--gris); font-size:12px; white-space:nowrap; } .c-num b { font-size:16px; } .c-num small { display:block; color:var(--gris); font-size:12px; } .c-dir { color:var(--gris); font-size:14px; } .c-val { white-space:nowrap; }
+  .c-cli, .c-dir { overflow-wrap:anywhere; }
+  @media (max-width:860px) { .erow.ehead { display:none; } .ecab { grid-template-columns:1fr auto; } .c-cli, .c-dir { grid-column:1 / -1; } .c-val { text-align:right; } }
 </style>
 </head>
 <body>
@@ -1116,7 +1124,9 @@ function pintarEntregas() {
             ${j.entrada_km != null && j.salida_km != null ? `<span class="chip ruta">${(j.salida_km - j.entrada_km).toLocaleString('es-CO')} km recorridos</span>` : ''}`
             : '<span class="chip sin_pesar">Sin salida</span>'}</div>` : r && dom && !E.verAtrasados ? `<div class="jor">${ico('reloj')} El domiciliario aún no marca entrada</div>` : ''}
       ${r ? `<div class="prog" role="img" aria-label="${ent} de ${lista.length} entregados"><span style="width:${lista.length ? ent / lista.length * 100 : 0}%"></span></div>` : ''}
-      <div class="elista">${lista.map(p => filaEntrega(p, gest)).join('')}</div></section>`;
+      <div class="elista"><div class="erow ehead ${gest ? '' : 'solo'}" aria-hidden="true"><span class="ehsp"></span>
+        <div class="ecols"><span>Pedido</span><span>Estado</span><span>Cliente</span><span>Dirección</span><span>Forma de pago</span><span class="n">Valor</span></div></div>
+        ${lista.map(p => filaEntrega(p, gest)).join('')}</div></section>`;
   });
   $('#vista').innerHTML = h;
   pintarSeleccion(); filtrarEntregas();
@@ -1127,10 +1137,12 @@ function filaEntrega(p, gest) {
   return `<div class="erow ${p.estado} ${ab ? 'abierto' : ''} ${gest ? '' : 'solo'}" data-id="${p.id}" data-est="${p.estado}" data-ruta="${p.ruta_id || ''}" data-txt="${esc(norm([p.numero, p.cliente, p.direccion, p.ciudad, p.celular].join(' ')))}">
     ${gest ? `<input type="checkbox" data-sel="${p.id}" ${E.sel.has(p.id) ? 'checked' : ''} ${cerr ? 'disabled' : ''} aria-label="Seleccionar pedido ${esc(p.numero)}">` : '<span></span>'}
     <button class="ecab" data-a="e-abrir" data-id="${p.id}" aria-expanded="${ab}">
-      <span class="e1"><b>${esc(p.numero)}</b> ${esc(p.cliente || '')}${E.verAtrasados ? ` <small>· ${esc(p.fecha)}</small>` : ''}</span>
-      <span class="e2">${ico('pin')} ${esc([p.direccion, p.ciudad].filter(Boolean).join(' · ') || 'Sin dirección')}</span>
-      <span class="e3">${p.transportadora ? `<span class="chip ruta">${ico('camion')} ${esc(p.transportadora)}</span>` : ''}${p.forma_pago ? `<span class="chip pago">${esc(p.forma_pago)}</span>` : ''}${p.valor != null ? `<b>${cop(p.valor)}</b>` : ''}
-        <span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${EST_ENT[p.estado]}${p.gestionado_en ? ' · ' + esc(hora(p.gestionado_en)) : ''}</span></span>
+      <span class="c-num"><b>${esc(p.numero)}</b>${E.verAtrasados ? `<small>${esc(p.fecha)}</small>` : ''}</span>
+      <span class="c-est"><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${EST_ENT[p.estado]}</span>${p.gestionado_en ? `<small>${esc(hora(p.gestionado_en))}</small>` : ''}</span>
+      <span class="c-cli">${esc(p.cliente || '—')}</span>
+      <span class="c-dir">${ico('pin')} ${esc([p.direccion, p.ciudad].filter(Boolean).join(' · ') || 'Sin dirección')}${p.transportadora ? ` <span class="chip ruta">${ico('camion')} ${esc(p.transportadora)}</span>` : ''}</span>
+      <span class="c-pago">${p.forma_pago ? `<span class="chip pago">${esc(p.forma_pago)}</span>` : '—'}</span>
+      <span class="c-val"><b>${p.valor != null ? cop(p.valor) : '—'}</b></span>
     </button>${ab ? detalleEntrega(p, gest) : ''}</div>`;
 }
 const enlacesCel = c => { const n = String(c || '').replace(/\D/g, ''); if (!n) return '';
@@ -1185,11 +1197,11 @@ function pintarSeleccion() {
 }
 function filtrarEntregas() {
   const q = norm(E.buscar);
-  document.querySelectorAll('.erow').forEach(el => {
+  document.querySelectorAll('.erow:not(.ehead)').forEach(el => {
     const ruta = el.dataset.ruta, visible = (!q || el.dataset.txt.includes(q)) && (!E.fRuta || ruta === E.fRuta) && (!E.fDom || (ruta && E.rutaDia[ruta] === E.fDom))
       && (!E.filtro || el.dataset.est === E.filtro || el.dataset.id === E.abierto);
     el.hidden = !visible; });
-  document.querySelectorAll('.grupo').forEach(gr => { gr.hidden = !gr.querySelector('.erow:not([hidden])'); });
+  document.querySelectorAll('.grupo').forEach(gr => { gr.hidden = !gr.querySelector('.erow:not(.ehead):not([hidden])'); });
 }
 async function accionEntregas(a, b) {
   const id = b.dataset.id, p = E.pedidos.find(x => x.id === id);
