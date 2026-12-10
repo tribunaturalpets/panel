@@ -267,6 +267,7 @@
   .vfallas { background:var(--malf); color:var(--mal); border-radius:10px; padding:10px 12px; display:grid; gap:6px; font-size:14px; }
   .kv { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px 14px; } .kv small { display:block; color:var(--gris); font-size:12px; } .kv b { font-weight:500; overflow-wrap:anywhere; }
   .vd a { color:var(--azul); font-weight:600; }
+  tr.nofis td { color:var(--gris); } tr.nofis b { font-weight:normal; }
   .emp { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:12px; } .empp { border:1px solid var(--borde); border-radius:10px; padding:10px; break-inside:avoid; }
   .empp table td { padding:4px 6px; font-size:13px; } .empp small { color:var(--gris); }
 
@@ -1826,7 +1827,9 @@ async function borrarProducto(id) {
 const V = { fecha:null, filas:[], filtro:'', buscar:'', vend:'', abierto:null, arch:{}, empaque:false };
 const CHK = [['cruce', 'Respond y Onyx'], ['cliente', 'Cliente'], ['valor', 'Valor'], ['bodega', 'Bodega DP'], ['vendedor', 'Vendedor'], ['items', 'Ítems'], ['catalogo', 'Catálogo']];
 const ARCH = { respond:'Pedidos de Respond', onyx:'Pedidos de Onyx', items:'Ítems de Onyx' };
-const listoVal = v => (v.estado === 'ok' || v.aprobado) && (v.items || []).length > 0;
+// Envío, Domicilio, Combo y Caja no son producto físico: la base los marca con fisico = false y no se despachan
+const fisicos = v => (v.items || []).filter(i => i.fisico !== false);
+const listoVal = v => (v.estado === 'ok' || v.aprobado) && fisicos(v).length > 0;
 const estadoVal = v => v.estado === 'ok' ? ['dentro', 'Correcto'] : v.aprobado ? ['ruta', 'Aprobado con novedad'] : ['fuera', 'Inconsistente'];
 
 // Reconoce cuál de los tres archivos es por sus títulos de columna y lo convierte en filas
@@ -1928,7 +1931,7 @@ function detalleValidacion(v) {
     <div class="panel"><div class="ptit">Onyx</div>${o ? `<div class="kv">${kv('Cliente', o.cliente)}${kv('Cód. cliente', o.cod_cliente)}${kv('Representante', o.representante)}${kv('Rep 2', o.rep2)}${kv('Tipo de pedido', o.tipo_pedido)}
         ${kv('Bodega', o.almacen)}${kv('Importe (sin IVA)', o.importe != null ? cop(o.importe) : '')}</div>` : `<div class="vacio">${ico('alerta')}<span>No está en Onyx</span></div>`}</div></div>
     <div class="panel"><div class="ptit">${ico('caja')} Lista de empaque</div>`;
-  if ((v.items || []).length) h += `<table><tr><th>Código</th><th>Artículo</th><th class="n">Cantidad</th></tr>${v.items.map(i => `<tr><td><b>${esc(i.codigo)}</b></td><td>${esc(i.articulo || '')}</td><td class="n"><b>${i.cantidad ?? ''}</b></td></tr>`).join('')}</table>`;
+  if ((v.items || []).length) h += `<table><tr><th>Código</th><th>Artículo</th><th class="n">Cantidad</th></tr>${v.items.map(i => `<tr class="${i.fisico === false ? 'nofis' : ''}"><td><b>${esc(i.codigo)}</b></td><td>${esc(i.articulo || '')}${i.fisico === false ? ' <span class="chip sin_pesar">No se despacha</span>' : ''}</td><td class="n"><b>${i.cantidad ?? ''}</b></td></tr>`).join('')}</table>`;
   else h += `<div class="vacio">${ico('caja')}<span>Sin ítems en Onyx</span></div>`;
   h += `</div>`;
   if (v.fecha === S.hoy && puede('validacion.aprobar') && v.estado !== 'ok') h += `<div class="fila">${v.aprobado ? `<button data-a="v-desaprobar" data-id="${v.id}">Quitar aprobación</button>` : `<button class="pri" data-a="v-aprobar" data-id="${v.id}">${ico('check')} Aprobar con novedad</button>`}</div>`;
@@ -1943,13 +1946,13 @@ function filtrarValidacion() {
 // Lista de empaque del día: consolidado por referencia y detalle por pedido (solo pedidos listos para despacho)
 function pintarEmpaque() {
   const peds = V.filas.filter(listoVal), tot = new Map();
-  peds.forEach(v => v.items.forEach(i => { const x = tot.get(i.codigo) || { codigo:i.codigo, articulo:i.articulo, und:0, peds:0 }; x.und += Number(i.cantidad) || 0; x.peds++; tot.set(i.codigo, x); }));
+  peds.forEach(v => fisicos(v).forEach(i => { const x = tot.get(i.codigo) || { codigo:i.codigo, articulo:i.articulo, und:0, peds:0 }; x.und += Number(i.cantidad) || 0; x.peds++; tot.set(i.codigo, x); }));
   let h = `<div class="barra noprint"><button data-a="v-empaque">${ico('x')} Volver</button><button class="pri" data-a="v-imprimir">${ico('descargar')} Imprimir o guardar PDF</button></div>
     <div class="caja"><h2>${ico('caja')} Lista de empaque</h2><p class="nota">${esc(fechaLarga(V.fecha))} · ${peds.length} pedidos listos para despacho (correctos o aprobados)</p>
     <h3>Consolidado por referencia</h3><table><tr><th>Código</th><th>Artículo</th><th class="n">Unidades</th><th class="n">Pedidos</th></tr>
     ${[...tot.values()].sort((a, b) => a.codigo.localeCompare(b.codigo)).map(x => `<tr><td><b>${esc(x.codigo)}</b></td><td>${esc(x.articulo || '')}</td><td class="n"><b>${x.und.toLocaleString('es-CO')}</b></td><td class="n">${x.peds}</td></tr>`).join('')}</table>
     <h3>Por pedido</h3><div class="emp">${peds.map(v => `<div class="empp"><b>${esc(v.numero)}</b> ${esc((v.respond || {}).nombre || '')} <small>${esc((v.respond || {}).ciudad || '')}</small>
-      <table>${v.items.map(i => `<tr><td>${esc(i.codigo)}</td><td>${esc(i.articulo || '')}</td><td class="n"><b>${i.cantidad ?? ''}</b></td></tr>`).join('')}</table></div>`).join('')}</div></div>`;
+      <table>${fisicos(v).map(i => `<tr><td>${esc(i.codigo)}</td><td>${esc(i.articulo || '')}</td><td class="n"><b>${i.cantidad ?? ''}</b></td></tr>`).join('')}</table></div>`).join('')}</div></div>`;
   $('#vista').innerHTML = h;
 }
 // Formatos con los mismos títulos de columna que exportan Respond y Onyx (con una fila de ejemplo para borrar)
