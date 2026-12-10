@@ -166,7 +166,6 @@ h1{font:800 26px/1.1 var(--display);letter-spacing:-.01em;margin:0;text-wrap:bal
 .info .w b{font:700 15px var(--display);font-variant-numeric:tabular-nums}
 .info p{margin:0}
 .tot{display:grid}
-.info .oferta{color:var(--accent);font-weight:600}.info .oferta b{color:var(--accent)}
 .info .ahorro b{color:var(--ink);font-variant-numeric:tabular-nums}
 .tot .r .free{color:var(--accent);font-weight:700}
 .tot .r{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -175,7 +174,6 @@ h1{font:800 26px/1.1 var(--display);letter-spacing:-.01em;margin:0;text-wrap:bal
   <div class="foot">
   <div class="info">
     <div class="w"><span>Peso del paquete</span><b id="pesoQ">0 kg</b></div>
-    <p class="oferta" id="susOferta" hidden></p>
     <p class="ahorro" id="ahorro" hidden>Usted ahorra <b id="ahorroV">$ 0</b> con los descuentos aplicados (ya incluido en el total).</p>
     <p id="susNote" hidden></p>
     <p class="valida" id="valida"></p>
@@ -592,11 +590,6 @@ function update(){
   const te=$('tEnv');te.textContent='';
   if(c.free)te.appendChild(el('span',{className:'free',text:'Gratis'}));else te.textContent=c.env===null?'Por confirmar':money(c.env);
   $('tTot').textContent=money(c.total);
-  /* si no se cotiza con suscripción, se ofrece mostrando el total con el descuento adicional */
-  let of='';
-  if(!S.q.sus&&num(S.vol.sus)>0&&c.rows.some(r=>r.name)){S.q.sus=true;const cs=calc();S.q.sus=false;
-    if(cs.total<c.total-0.5)of='Con suscripción recibe '+pctTxt(num(S.vol.sus))+' de descuento adicional: el total quedaría en '+money(cs.total)+'.';}
-  $('susOferta').hidden=!of;$('susOferta').textContent=of;
   $('ahorro').hidden=!(c.ahorro>=AHORRO_MIN);$('ahorroV').textContent=money(c.ahorro);
   $('envLbl').textContent=c.peso>0?'Envío ('+kgTxt(c.peso)+')':'Envío';
   $('pesoQ').textContent=kgTxt(c.peso);
