@@ -298,6 +298,9 @@
   .tile.emp .tico { background:var(--okf); color:var(--ok); }
   .icant { display:grid; gap:4px; font-size:14px; font-weight:500; } .icant input { width:170px; } .nvn { list-style:none; margin:0 0 10px; padding:0; display:grid; gap:8px; } .nvn li { background:var(--fondo); border-radius:8px; padding:8px 10px; } .nvn small { color:var(--gris); }
   .vd textarea { width:100%; font:inherit; border:1px solid var(--borde); border-radius:8px; padding:9px 11px; resize:vertical; }
+  tr.sep.lin td { padding:22px 12px 8px; background:#fff; border-bottom:3px solid var(--verde); }
+  tr.sep.lin span { display:inline-block; font-size:18px; font-weight:700; color:var(--azul); letter-spacing:0; text-transform:none; }
+  tr.sep.lin:first-of-type td, table tr:nth-child(2).sep.lin td { padding-top:12px; }
   .pk { list-style:none; margin:0; padding:0; } .pk li { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--borde); } .pk li:last-child { border-bottom:0; }
   .pkc { width:54px; height:54px; border-radius:12px; display:grid; place-items:center; color:#fff; font-size:32px; font-weight:800; flex:none; line-height:1; text-shadow:0 1px 2px rgba(0,0,0,.5), 0 0 1px rgba(0,0,0,.5); }
   .pk-cam { background:#82B927; } .pk-sab { background:#8C2F39; } .pk-mar { background:#12808A; } .pk-otro { background:#5F5E5E; } .pk-mix { background:#4B358B; } .pk-syc { background:#C2570C; } .pk-alb { background:#E0AD00; }
@@ -393,7 +396,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respond contra Onyx', ico:'ok' },
                pesos:{ titulo:'Preparación de pedidos', desc:'Rótulos, empaque y peso de cada pedido', ico:'balanza' },
                recepcion:{ titulo:'Recepción de producto', desc:'Canastas que llegan de planta', ico:'caja' },
-               entregas:{ titulo:'Control de entregas', desc:'Rutas, domiciliarios y evidencias', ico:'camion' },
+               entregas:{ titulo:'Despachos', desc:'Rutas, domiciliarios y evidencias', ico:'camion' },
                inventario:{ titulo:'Inventario de producto', desc:'Conteo por peso y cruce con el ERP', ico:'lista' },
                novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' },
                admin:{ titulo:'Usuarios', desc:'Accesos y roles', ico:'usuarios' } };
@@ -902,7 +905,7 @@ function extraerFilas(m, pedidoManual) {
   for (let r = 0; r < Math.min(m.length, 15); r++) {
     const cab = (m[r] || []).map(norm), f = k => cab.findIndex(c => COLS[k].includes(c));
     if (f('codigo') >= 0 && f('cantidad') >= 0) { hi = r; ix = { pedido:f('pedido'), codigo:f('codigo'), cantidad:f('cantidad') };
-      // Columnas de entrega (opcionales): con ellas cada pedido se crea también en Control de entregas con sus datos
+      // Columnas de entrega (opcionales): con ellas cada pedido se crea también en Despachos con sus datos
       const p = pred => cab.findIndex(pred), esCel = x => /celular|telefono|whatsapp|movil/.test(x);
       ix.ent = { celular:p(esCel), cliente:p(x => !esCel(x) && (x.includes('cliente') || x.startsWith('nombre'))), direccion:p(x => x.startsWith('direccion')),
         ciudad:p(x => x.startsWith('ciudad') || x.startsWith('municipio')), forma_pago:p(x => x.includes('pago')),
@@ -956,7 +959,7 @@ function pintarPrevia() {
       <span class="chip fuera">${mal.length} con errores (no se importan)</span></div>`;
   if (rep.length) h += `<p class="nota"><b>Ya importados hoy:</b> ${esc(rep.map(([k]) => k).join(', '))}. Se reemplazan sus productos; el peso y las cajas se conservan.</p>`;
   const sinDir = ok.filter(([, v]) => !v.direccion).length, valMal = ok.filter(([, v]) => v.valorMalo).map(([k]) => k);
-  h += `<p class="nota">${ico('camion')} Cada pedido importado se crea también en <b>Control de entregas</b>.${!S.imp.conEntrega ? ' <b>Este archivo no trae datos del cliente</b> (nombre, dirección, celular…), así que llegarán solo con el número.'
+  h += `<p class="nota">${ico('camion')} Cada pedido importado se crea también en <b>Despachos</b>.${!S.imp.conEntrega ? ' <b>Este archivo no trae datos del cliente</b> (nombre, dirección, celular…), así que llegarán solo con el número.'
     : sinDir ? ` <b>${sinDir} pedido${sinDir === 1 ? '' : 's'} sin dirección de entrega.</b>` : ''}${valMal.length ? ` <b>Valor inválido en: ${esc(valMal.join(', '))}</b> (quedará vacío).` : ''}</p>`;
   if (errores.length) {
     h += `<h3>Filas con errores</h3><p class="nota">El pedido completo no se importa hasta corregirlas.</p>
@@ -974,7 +977,7 @@ async function confirmarImportacion() {
   if (!S.imp) return;
   await intentar(async () => {
     const r = await rpc('importar_pedidos', { p_filas: S.imp.filas.map(({ pedido, codigo, cantidad, cliente, celular, direccion, ciudad, forma_pago, valor, observacion }) => ({ pedido, codigo, cantidad, cliente, celular, direccion, ciudad, forma_pago, valor, observacion })) });
-    aviso(`Importación lista: ${r.importados} nuevos, ${r.reemplazados} reemplazados, ${r.omitidos} omitidos por errores. También quedaron en Control de entregas.`, 'ok', 8000);
+    aviso(`Importación lista: ${r.importados} nuevos, ${r.reemplazados} reemplazados, ${r.omitidos} omitidos por errores. También quedaron en Despachos.`, 'ok', 8000);
     S.imp = null; S.fecha = null; ir('pedidos');
   });
 }
@@ -1025,7 +1028,7 @@ async function verCatalogo(t) {
     else {
       h += `<div class="caja sin"><div class="scroll"><table><tr>${c.cols.map(([, l, ty]) => `<th class="${ty === 'text' || ty === 'linea' ? '' : 'n'}">${l}</th>`).join('')}<th>Estado</th><th></th></tr>`;
       let lin = null;
-      (t === 'productos' ? [...data].sort(ordenProd) : data).forEach(x => h += (t === 'productos' && lineaProd(x) !== lin ? (lin = lineaProd(x), `<tr class="sep"><td colspan="${c.cols.length + 2}">${lin}</td></tr>`) : '') + `<tr>${c.cols.map(([k, , ty], i) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : ty === 'entero' ? `<td class="n">${x[k] ?? '—'}</td>` : `<td class="${i ? '' : 'nw'}">${i ? esc(x[k]) : (t === 'productos' ? cuadroProd(x, 'sm') : '') + '<b>' + esc(x[k]) + '</b>'}</td>`).join('')}
+      (t === 'productos' ? [...data].sort(ordenProd) : data).forEach(x => h += (t === 'productos' && lineaProd(x) !== lin ? (lin = lineaProd(x), `<tr class="sep lin"><td colspan="${c.cols.length + 2}"><span>${lin}</span></td></tr>`) : '') + `<tr>${c.cols.map(([k, , ty], i) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : ty === 'entero' ? `<td class="n">${x[k] ?? '—'}</td>` : `<td class="${i ? '' : 'nw'}">${i ? esc(x[k]) : (t === 'productos' ? cuadroProd(x, 'sm') : '') + '<b>' + esc(x[k]) + '</b>'}</td>`).join('')}
         <td><span class="chip ${x.activo ? 'activo' : 'inactivo'}">${x.activo ? 'Activo' : 'Inactivo'}</span></td>
         <td class="n"><button class="icb" data-a="editar-cat" data-t="${t}" data-id="${x.id}" title="Editar" aria-label="Editar ${esc(x.codigo)}">${ico('lapiz')}</button>${t === 'productos' && puede('productos.eliminar') ? `<button class="icb pel" data-a="borrar-prod" data-id="${x.id}" title="Eliminar" aria-label="Eliminar ${esc(x.codigo)}">${ico('basura')}</button>` : ''}</td></tr>`);
       h += `</table></div></div>`;
@@ -1153,7 +1156,7 @@ async function nuevoUsuario() {
 }
 // ---------- Permisos por rol y por usuario ----------
 const ROLES_CONF = ['logistica', 'despachos', 'domiciliario', 'asesor', 'servicio'];
-const NOMBRE_MOD = { validacion:'Validación', pesos:'Preparación de pedidos', recepcion:'Recepción de producto', inventario:'Inventario de producto', novedades:'Novedades', entregas:'Control de entregas', usuarios:'Usuarios' };
+const NOMBRE_MOD = { validacion:'Validación', pesos:'Preparación de pedidos', recepcion:'Recepción de producto', inventario:'Inventario de producto', novedades:'Novedades', entregas:'Despachos', usuarios:'Usuarios' };
 async function verPermisos() {
   await intentar(async () => {
     const [p, r] = await Promise.all([sb.from('permisos').select('*').order('orden'), sb.from('permisos_rol').select('*')]);
@@ -1826,7 +1829,7 @@ function pintarRecepcion() {
   if (!res.length) h += `<div class="vacio">${ico('caja')}<span>Aún no hay canastas registradas</span></div>`;
   else { let lin = null;
     h += `<div class="scroll"><table><tr><th>Referencia</th><th>Nombre</th><th class="n">Canastas</th><th class="n">Unidades recibidas</th><th class="n">Peso neto</th><th class="n">En mal estado</th><th class="n">Fuera de tolerancia</th></tr>`;
-    res.forEach(x => { if (lineaProd(x) !== lin) { lin = lineaProd(x); h += `<tr class="sep"><td colspan="7">${lin}</td></tr>`; }
+    res.forEach(x => { if (lineaProd(x) !== lin) { lin = lineaProd(x); h += `<tr class="sep lin"><td colspan="7"><span>${lin}</span></td></tr>`; }
       h += `<tr><td class="nw">${cuadroProd(x, 'sm')}<b>${esc(x.codigo)}</b></td><td>${esc(nomProd(x.nombre))}</td><td class="n">${x.canastas || '—'}</td><td class="n"><b>${und(x.unidades)}</b></td>
         <td class="n">${kg(x.neto)}</td><td class="n">${x.malas ? `<span class="chip fuera">${und(x.malas)}</span>` : '—'}</td><td class="n">${x.fuera ? `<span class="chip fuera">${x.fuera}</span>` : '—'}</td></tr>`; });
     h += `<tr><td colspan="2"><b>Total</b></td><td class="n"><b>${R.canastas.length}</b></td><td class="n"><b>${und(und_)}</b></td>
@@ -1835,7 +1838,7 @@ function pintarRecepcion() {
   // Unidades que llegaron en mal estado: se cuentan aparte y no entran al inventario
   if (reg || R.malos.length) {
     h += `<div class="panel"><div class="ptit">${ico('alerta')} Unidades en mal estado <span class="cont">${und(malTot)}</span></div>
-      <p class="nota" style="margin-top:0">Se cuentan aparte: no suman a las unidades recibidas ni entran al inventario. Cada lote es un registro y abre una novedad para Logística y Servicio al Cliente.</p>`;
+      <p class="nota" style="margin-top:0">Se cuentan aparte: no suman a las unidades recibidas ni entran al inventario. Cada lote es un registro. Todo lo reportado en esta recepción queda en una sola novedad para Logística y Servicio al Cliente.</p>`;
     if (reg) h += `<div class="fila noprint"><input id="mRef" list="rRefs" placeholder="Referencia" autocomplete="off" autocapitalize="characters" style="width:170px;text-transform:uppercase;font-weight:600" aria-label="Referencia en mal estado">
         <input id="mLote" type="text" placeholder="Lote" autocomplete="off" autocapitalize="characters" style="width:130px;text-transform:uppercase" aria-label="Lote">
         <input id="mUnd" type="number" min="1" step="1" inputmode="numeric" placeholder="Unidades" style="width:120px" aria-label="Unidades en mal estado">
@@ -1900,7 +1903,7 @@ async function accionRecepcion(a, b) {
     if (!pr) return aviso('Elige una referencia del catálogo.', 'mal');
     if (!lote) return aviso('Escribe el lote de las unidades.', 'mal');
     if (!(n > 0)) return aviso('Escribe cuántas unidades llegaron en mal estado.', 'mal');
-    intentar(async () => { await rpc('rec_mal_registrar', { p_documento:R.doc.id, p_producto:pr.id, p_unidades:n, p_nota:$('#mNota').value.trim() || null, p_lote:lote }); aviso('Unidades en mal estado registradas. Se abrió una novedad.', 'ok', 5000); await abrirRecepcion(R.doc.id); });
+    intentar(async () => { await rpc('rec_mal_registrar', { p_documento:R.doc.id, p_producto:pr.id, p_unidades:n, p_nota:$('#mNota').value.trim() || null, p_lote:lote }); aviso('Unidades en mal estado registradas. Quedan en la novedad de esta recepción.', 'ok', 5000); await abrirRecepcion(R.doc.id); });
   }
   else if (a === 'r-mal-borrar') intentar(async () => { await rpc('rec_mal_eliminar', { p_id:id }); await abrirRecepcion(R.doc.id); });
   else if (a === 'r-finalizar') {
@@ -1988,7 +1991,7 @@ function pintarConteo() {
       : `<p class="nota" style="margin-top:0">Carga el inventario del ERP en Excel para ver las diferencias. El archivo necesita una columna de código y una de cantidad.</p>`}
     <div class="scroll"><table id="invTabla"><tr><th>Código</th><th>Producto</th><th class="n">Canastas</th><th class="n">Conteo</th>${cr.hayErp ? '<th class="n">ERP</th><th class="n">Diferencia</th>' : ''}</tr>`;
   let lin = null;
-  ver.forEach(x => { if (lineaProd(x) !== lin) { lin = lineaProd(x); h += `<tr class="sep"><td colspan="${cr.hayErp ? 6 : 4}">${lin}</td></tr>`; }
+  ver.forEach(x => { if (lineaProd(x) !== lin) { lin = lineaProd(x); h += `<tr class="sep lin"><td colspan="${cr.hayErp ? 6 : 4}"><span>${lin}</span></td></tr>`; }
     h += `<tr class="${x.dif ? 'dif' : ''}"><td class="nw">${cuadroProd(x, 'sm')}<b>${esc(x.codigo)}</b></td><td>${esc(nomProd(x.nombre || ''))}</td><td class="n">${x.canastas || '—'}</td><td class="n"><b>${und(x.conteo)}</b></td>
       ${cr.hayErp ? `<td class="n">${und(x.erp)}</td><td class="n"><b>${x.dif ? sig(x.dif) : '0'}</b></td>` : ''}</tr>`; });
   if (!ver.length) h += `<tr><td colspan="6" class="c">No hay diferencias</td></tr>`;
@@ -2211,7 +2214,7 @@ function dialogoRotulo(x) {
     <div class="acc"><button type="button" id="dlgNo">Cerrar</button><button type="button" class="pri" id="rotOk"></button></div></form>`;
   const pinta = () => { const l = lista(), sin = l.filter(r => !r.encontrado).length;
     $('#rotPrev').innerHTML = l.length ? htmlRotulo(l[0], tam) : '<p class="nota">No hay pedidos en ese estado.</p>';
-    $('#rotAviso').innerHTML = sin ? `<div class="alerta" style="margin:10px 0;font-weight:normal">${ico('alerta')} ${varios ? `${sin} pedido${sin === 1 ? ' no está' : 's no están'} en Control de entregas: su rótulo sale solo con el número.` : 'Este pedido no está cargado en Control de entregas, así que el rótulo sale solo con el número.'}</div>` : '';
+    $('#rotAviso').innerHTML = sin ? `<div class="alerta" style="margin:10px 0;font-weight:normal">${ico('alerta')} ${varios ? `${sin} pedido${sin === 1 ? ' no está' : 's no están'} en Despachos: su rótulo sale solo con el número.` : 'Este pedido no está cargado en Despachos, así que el rótulo sale solo con el número.'}</div>` : '';
     $('#rotOk').innerHTML = `${ico('descargar')} Imprimir${varios ? ` ${l.length} rótulo${l.length === 1 ? '' : 's'}` : ''}`; $('#rotOk').disabled = !l.length; };
   $('#rotTam').value = tam; pinta();
   $('#rotTam').onchange = ev => { tam = S.tamRot = ev.target.value; pinta(); };
@@ -2496,7 +2499,7 @@ function pintarFaltantes() {
   let h = `<div class="barra"><button data-a="v-emp-vista" data-e="">${ico('x')} Volver a la lista de empaque</button><button data-a="v-emp-recargar">${ico('refrescar')} Actualizar</button>
       ${veVal() ? `<button data-a="v-ir" data-t="v-hist">${ico('lista')} Reporte de cancelados para Ventas</button>` : ''}</div>
     <div class="cabv"><h2>${ico('alerta')} Productos que no alcanzan</h2></div>
-    <p class="nota">Pedidos que llevan cada producto con faltante. Toca un pedido para ver todo lo que lleva. ${d.puede_cancelar ? 'Cancela el despacho de los necesarios hasta que lo disponible alcance: el pedido sale de la validación, de Preparación de pedidos y de Control de entregas.' : 'Coordinación o Logística define cuáles no se despachan.'}</p>`;
+    <p class="nota">Pedidos que llevan cada producto con faltante. Toca un pedido para ver todo lo que lleva. ${d.puede_cancelar ? 'Cancela el despacho de los necesarios hasta que lo disponible alcance: el pedido sale de la validación, de Preparación de pedidos y de Despachos.' : 'Coordinación o Logística define cuáles no se despachan.'}</p>`;
   if (!rs.length) h += `<div class="caja"><div class="vacio">${ico('ok')}<span>No hay faltantes reportados</span></div></div>`;
   rs.forEach(r => { const ok = r.faltan <= 0;
     h += `<div class="panel"><div class="faltc">${cuadroProd(r)}<span class="emnom"><small>${esc(r.codigo)}</small>${esc(nomProd(r.nombre))}</span>
@@ -2623,10 +2626,10 @@ async function accionValidacion(a, b) {
   else if (a === 'v-falt-ver') { V.faltAb = V.faltAb === b.dataset.key ? null : b.dataset.key; pintarFaltantes(); }
   else if (a === 'v-copiar') copiarTabla(b.dataset.t);
   else if (a === 'v-falt-cancelar') {
-    const r = await pedir(`Cancelar el despacho del pedido ${b.dataset.n}`, [{ id:'motivo', label:b.dataset.c === '1' ? 'Motivo (el pedido también sale de Preparación de pedidos y de Control de entregas)' : 'Motivo', value:`Sin disponibilidad de ${b.dataset.k}`, required:true }], 'Cancelar despacho');
+    const r = await pedir(`Cancelar el despacho del pedido ${b.dataset.n}`, [{ id:'motivo', label:b.dataset.c === '1' ? 'Motivo (el pedido también sale de Preparación de pedidos y de Despachos)' : 'Motivo', value:`Sin disponibilidad de ${b.dataset.k}`, required:true }], 'Cancelar despacho');
     if (r) { await intentar(async () => { await rpc('val_eliminar', { p_id:id, p_motivo:r.motivo }); aviso(`Pedido ${b.dataset.n} cancelado: sale de la validación y queda en el historial.`, 'ok', 6000); }); await intentar(cargarEmpaque); } }
   else if (a === 'v-eliminar') {
-    const r = await pedir(`Eliminar el pedido ${v.numero} de la validación`, [{ id:'motivo', label:v.enviado ? 'Motivo (también sale de Preparación de pedidos y de Control de entregas)' : 'Motivo de la eliminación', required:true }], 'Eliminar');
+    const r = await pedir(`Eliminar el pedido ${v.numero} de la validación`, [{ id:'motivo', label:v.enviado ? 'Motivo (también sale de Preparación de pedidos y de Despachos)' : 'Motivo de la eliminación', required:true }], 'Eliminar');
     if (r) intentar(async () => { await rpc('val_eliminar', { p_id:id, p_motivo:r.motivo }); V.abierto = null; aviso('Pedido eliminado de la validación. Queda en el historial.', 'ok', 5000); await cargarValidacion(); });
   }
   else if (a === 'v-restaurar') intentar(async () => { await rpc('val_restaurar', { p_fecha:b.dataset.f, p_numero:b.dataset.n }); aviso('Pedido restaurado. Vuelve a la validación del día.', 'ok', 5000); await verHistVal(); });
@@ -2640,7 +2643,7 @@ async function accionValidacion(a, b) {
   else if (a === 'v-revalidar') intentar(async () => { await rpc('val_revalidar'); aviso('Validación actualizada.', 'ok'); await cargarValidacion(); });
   else if (a === 'v-enviar') intentar(async () => {
     const r = await rpc('val_enviar');
-    aviso(`${r.enviados} pedido${r.enviados === 1 ? '' : 's'} enviado${r.enviados === 1 ? '' : 's'} a Preparación de pedidos y Control de entregas.` + (r.omitidos ? ` ${r.omitidos} no se pudieron enviar: revisa que sus artículos estén en el catálogo y con cantidades enteras.` : ''), r.omitidos ? 'mal' : 'ok', 9000);
+    aviso(`${r.enviados} pedido${r.enviados === 1 ? '' : 's'} enviado${r.enviados === 1 ? '' : 's'} a Preparación de pedidos y Despachos.` + (r.omitidos ? ` ${r.omitidos} no se pudieron enviar: revisa que sus artículos estén en el catálogo y con cantidades enteras.` : ''), r.omitidos ? 'mal' : 'ok', 9000);
     await cargarValidacion();
   });
   else if (a === 'v-aprobar') {
