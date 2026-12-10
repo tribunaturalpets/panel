@@ -2387,10 +2387,10 @@ function pintarRecepciones() {
   let h = `<div class="cabv"><h2>${ico('caja')} Recepciones <span class="chip sin_pesar">${R.docs.length}</span></h2>
     ${puede('recepcion.registrar') ? `<button class="pri" data-a="r-nueva">${ico('mas')} Nueva recepción</button>` : ''}</div>`;
   if (!R.docs.length) h += `<div class="caja"><div class="vacio">${ico('caja')}<span>Aún no hay recepciones</span></div></div>`;
-  else h += `<div class="caja sin"><div class="scroll"><table class="lst"><tr><th>Documento</th><th>Fecha</th><th>Estado</th><th class="n">Unidades recibidas</th><th class="n">Kg netos</th><th class="n">Canastas</th><th class="n">Referencias</th><th class="n">En mal estado</th><th class="n">Fuera de tolerancia</th></tr>${R.docs.map(d => { const ab = d.estado === 'abierto';
+  else h += `<div class="caja sin"><div class="scroll"><table class="lst"><tr><th>Documento</th><th>Fecha</th><th>Estado</th><th class="n">Unidades recibidas</th><th class="n">Kg netos</th><th class="n">Canastas</th><th class="n">Referencias</th><th class="n">En mal estado</th><th class="n">Fuera de tolerancia</th>${S.perfil.rol === 'coordinador' ? '<th></th>' : ''}</tr>${R.docs.map(d => { const ab = d.estado === 'abierto';
       return `<tr class="vrow" data-a="r-abrir" data-id="${d.id}" tabindex="0"><td><b class="dnum">${esc(d.documento)}</b><small> · ${numRec(d.numero)}</small></td><td>${esc(fechaLarga(d.fecha))}</td>
         <td><span class="chip ${ab ? 'ruta' : 'dentro'}">${ab ? 'En curso' : 'Finalizada'}</span></td><td class="n"><b class="big">${und(d.unidades)}</b></td><td class="n"><b class="big">${kg(d.neto_g || 0)}</b></td>
-        <td class="n">${d.canastas}</td><td class="n">${d.referencias}</td><td class="n">${Number(d.mal_estado) ? `<span class="chip fuera">${und(d.mal_estado)}</span>` : '—'}</td><td class="n">${d.fuera ? `<span class="chip fuera">${d.fuera}</span>` : '—'}</td></tr>`; }).join('')}</table></div></div>`;
+        <td class="n">${d.canastas}</td><td class="n">${d.referencias}</td><td class="n">${Number(d.mal_estado) ? `<span class="chip fuera">${und(d.mal_estado)}</span>` : '—'}</td><td class="n">${d.fuera ? `<span class="chip fuera">${d.fuera}</span>` : '—'}</td>${S.perfil.rol === 'coordinador' ? `<td class="n"><button class="icb pel" data-a="r-eliminar-doc" data-id="${d.id}" title="Eliminar documento" aria-label="Eliminar el documento ${esc(d.documento)}">${ico('basura')}</button></td>` : ''}</tr>`; }).join('')}</table></div></div>`;
   $('#vista').innerHTML = h;
 }
 async function abrirRecepcion(id) {
@@ -2443,7 +2443,7 @@ function pintarRecepcion() {
   h += `<aside class="raside"><div class="panel rsum"><div class="rbig2"><div><b>${und(und_)}</b><small>unidades</small></div><div><b>${kg(neto)}</b><small>netos</small></div></div>
       <ul class="rdat"><li><span>Canastas</span><b>${R.canastas.length}</b></li><li class="${fuera ? 'mal' : ''}"><span>Fuera de tolerancia</span><b>${fuera}</b></li><li class="${malTot ? 'mal' : ''}"><span>En mal estado</span><b>${und(malTot)}</b></li></ul>
       <div class="racc noprint">${reg && R.canastas.length ? `<button class="pri" data-a="r-finalizar">${ico('check')} Finalizar recepción</button>` : ''}
-        ${reg && !R.canastas.length ? `<button class="pel" data-a="r-eliminar">${ico('basura')} Eliminar recepción</button>` : ''}
+        ${S.perfil.rol === 'coordinador' ? `<button class="pel" data-a="r-eliminar-doc" data-id="${R.doc.id}">${ico('basura')} Eliminar documento</button>` : reg && !R.canastas.length ? `<button class="pel" data-a="r-eliminar">${ico('basura')} Eliminar recepción</button>` : ''}
         ${!ab ? `<button data-a="r-imprimir">${ico('descargar')} Imprimir o guardar PDF</button>` : ''}${!ab && puede('recepcion.reabrir') ? `<button data-a="r-reabrir">${ico('refrescar')} Reabrir</button>` : ''}</div></div>`;
   if (res.length) h += `<div class="panel"><div class="ptit">${ico('lista')} Recibido por referencia</div><ul class="rlist">${res.map(x => `<li>${cuadroProd(x, 'sm')}<span><b>${esc(nomProd(x.nombre))}</b><small>${x.canastas} canasta${x.canastas === 1 ? '' : 's'} · ${kg(x.neto)}${x.malas ? ` · <span class="tmal">${und(x.malas)} mal estado</span>` : ''}</small></span><b class="rref-und">${und(x.unidades)}</b></li>`).join('')}</ul></div>`;
   if (reg || R.malos.length) {
@@ -2510,6 +2510,12 @@ async function accionRecepcion(a, b) {
   else if (a === 'r-reabrir') {
     const r = await pedir(`Reabrir documento ${R.doc.documento}`, [{ id:'motivo', label:'Motivo', required:true }], 'Reabrir');
     if (r) intentar(async () => { await rpc('rec_reabrir', { p_documento:R.doc.id, p_motivo:r.motivo }); aviso('Recepción reabierta.', 'ok'); await abrirRecepcion(R.doc.id); });
+  }
+  else if (a === 'r-eliminar-doc') {
+    const d = (R.docs || []).find(x => x.id === b.dataset.id) || R.doc || {}, nC = d.canastas ?? (R.canastas || []).length;
+    const ok = await pedir(`¿Eliminar el documento ${d.documento || ''}?`, [{ id:'c', type:'checkbox', label:`Se borra el documento${nC ? ` con sus ${nC} canasta${nC === 1 ? '' : 's'}` : ''} y las unidades en mal estado registradas. No se puede recuperar.` }], 'Eliminar');
+    if (ok && !ok.c) return aviso('No se eliminó: marca la casilla para confirmar.', 'mal');
+    if (ok) intentar(async () => { const r = await rpc('rec_eliminar_doc', { p_documento:b.dataset.id }); aviso(`Documento ${r.documento} eliminado.`, 'ok'); verRecepciones(); });
   }
   else if (a === 'r-eliminar') intentar(async () => { await rpc('rec_eliminar', { p_documento:R.doc.id }); aviso('Recepción eliminada.', 'ok'); verRecepciones(); });
 }
