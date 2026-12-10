@@ -387,12 +387,15 @@
   @media (max-width:520px) { .emnom { font-size:17px; } .emu { font-size:28px; min-width:60px; } }
 
   /* ---------- Entregas: lista en columnas ---------- */
-  .ecab, .ecols { display:grid; grid-template-columns:80px 148px 84px minmax(110px, 1.1fr) minmax(150px, 1.9fr) 126px 104px; gap:4px 12px; align-items:center; }
+  .ecab, .ecols { display:grid; grid-template-columns:68px 126px 76px minmax(90px, 1fr) minmax(130px, 1.5fr) 96px 108px 118px 92px; gap:4px 10px; align-items:center; }
+  @media (max-width:1180px) and (min-width:861px) { .ecab, .ecols { font-size:14px; } .c-hora { font-size:12px; } }
+  .c-ciu { font-size:14px; } .chip.zona { background:var(--azulf); color:var(--azul); font-weight:600; } .zsug { color:var(--gris); font-size:13px; font-style:italic; }
+  .ezona { margin:8px 0; font-size:14px; } .ezona select { margin-left:6px; min-width:220px; }
   .ecols { padding:8px 14px; font-size:12px; font-weight:bold; color:var(--gris); text-transform:uppercase; letter-spacing:.03em; } .ecols .n, .c-val { text-align:right; }
   .erow.ehead { background:#F4F7EE; } .ehsp { width:18px; } .erow.ehead.solo .ehsp { width:0; }
-  .c-est { display:flex; flex-wrap:wrap; gap:2px 6px; align-items:center; } .c-est small { color:var(--gris); font-size:12px; white-space:nowrap; } .c-num b { font-size:16px; } .c-num small { display:block; color:var(--gris); font-size:12px; } .c-num .chip { display:flex; width:max-content; margin-top:3px; font-size:11px; padding:1px 7px; } .c-dir { color:var(--gris); font-size:14px; } .c-val { white-space:nowrap; }
+  .c-est { display:flex; flex-wrap:wrap; gap:2px 6px; align-items:center; } .c-est small { color:var(--gris); font-size:12px; white-space:nowrap; } .c-num b { font-size:16px; } .c-num small { display:block; color:var(--gris); font-size:12px; } .c-est .chip.poremp { font-size:11px; padding:1px 7px; } .c-dir { color:var(--gris); font-size:14px; } .c-val { white-space:nowrap; }
   .c-cli, .c-dir { overflow-wrap:anywhere; }
-  @media (max-width:860px) { .erow.ehead { display:none; } .ecab { grid-template-columns:1fr auto; } .c-cli, .c-dir { grid-column:1 / -1; } .c-val { text-align:right; } }
+  @media (max-width:860px) { .erow.ehead { display:none; } .ecab { grid-template-columns:1fr auto; } .c-cli, .c-dir { grid-column:1 / -1; } .c-val, .c-zona { text-align:right; } }
 
   .ecols button { all:unset; cursor:pointer; font:inherit; color:inherit; white-space:nowrap; } .ecols button:hover, .ecols button.act { color:var(--azul); } .ecols button.n { text-align:right; }
   .ecols button:focus-visible { outline:2px solid var(--azul2); outline-offset:2px; border-radius:4px; }
@@ -901,6 +904,10 @@ $('#vista').addEventListener('change', ev => {
   if (t.id === 'eArchivo') leerEntregas();
   if (t.id === 'eFRuta') { E.fRuta = t.value; filtrarEntregas(); }
   if (t.id === 'eFDom') { E.fDom = t.value; filtrarEntregas(); }
+  if (t.id === 'eFCiu') { E.fCiu = t.value; E.fZona = ''; pintarEntregas(); }
+  if (t.id === 'eFZona') { E.fZona = t.value; filtrarEntregas(); }
+  if (t.dataset.ez) intentar(async () => { await rpc('ent_fijar_zona', { p_pedidos:[t.dataset.ez], p_zona:t.value ? +t.value : null }); const p = E.pedidos.find(x => x.id === t.dataset.ez); if (p) p.zona_id = t.value ? +t.value : null;
+    aviso(t.value ? `Zona ${zonaDe(p).nombre} asignada.` : 'Zona quitada.', 'ok', 2500); pintarEntregas(); });
   if (t.id === 'mFecha' && t.value) { MI.fecha = t.value; intentar(cargarMias); }
   if (t.dataset.pr) cambiarPermisoRol(t);
   if (t.id === 'vArch') leerArchivosVal(t);
@@ -1327,7 +1334,18 @@ async function cambiarUsuario(el) {
 }
 
 // ====================== MÓDULO: CONTROL DE ENTREGAS ======================
-const E = { nac:[], fecha:null, pedidos:[], rutas:[], rutaDia:{}, doms:[], sel:new Set(), selRuta:'', selDom:'', filtro:'', buscar:'', abierto:null, atrasados:0, verAtrasados:false, imp:null, jornadas:{}, fRuta:'', fDom:'', vista:'', orden:{ c:'numero', d:1 } };
+const E = { nac:[], fecha:null, pedidos:[], rutas:[], rutaDia:{}, doms:[], sel:new Set(), selRuta:'', selDom:'', filtro:'', buscar:'', abierto:null, atrasados:0, verAtrasados:false, imp:null, jornadas:{}, fRuta:'', fDom:'', fCiu:'', fZona:'', zonas:[], vista:'', orden:{ c:'numero', d:1 } };
+// Zonas de los domicilios: ciudad sin departamento ("Pereira, RIS" → "Pereira") y zona sugerida por la dirección
+const ciuCorta = c => String(c || '').split(',')[0].trim();
+const zonaDe = p => E.zonas.find(z => z.id === p.zona_id) || null;
+function zonaSugerida(p) {
+  const dir = ' ' + norm(p.direccion) + ' ', ciu = norm(ciuCorta(p.ciudad));
+  return E.zonas.filter(z => z.activo && norm(z.ciudad) === ciu && dir.includes(' ' + norm(z.nombre) + ' ')).sort((a, b) => b.nombre.length - a.nombre.length)[0] || null;
+}
+const opcZonas = (p, sel) => { const ciu = norm(ciuCorta(p.ciudad)), sug = sel ? null : zonaSugerida(p);
+  const l = E.zonas.filter(z => z.activo || z.id === sel).sort((a, b) => (norm(b.ciudad) === ciu) - (norm(a.ciudad) === ciu) || a.ciudad.localeCompare(b.ciudad) || a.nombre.localeCompare(b.nombre, 'es'));
+  return `<option value="">Sin zona</option>${sug ? `<option value="${sug.id}">★ ${esc(sug.nombre)} (según la dirección)</option>` : ''}`
+    + [...new Set(l.map(z => z.ciudad))].map(c => `<optgroup label="${esc(c)}">${l.filter(z => z.ciudad === c).map(z => `<option value="${z.id}" ${z.id === sel ? 'selected' : ''}>${esc(z.nombre)}</option>`).join('')}</optgroup>`).join(''); };
 let MIAS = [];
 const EST_ENT = { pendiente:'Sin ruta', asignado:'En ruta', entregado:'Entregado', no_entregado:'No entregado' };
 const CHIP_ENT = { pendiente:'sin_pesar', asignado:'ruta', entregado:'dentro', no_entregado:'fuera' };
@@ -1354,6 +1372,7 @@ async function cargarEntregas() {
     sb.from('ent_pedidos').select('id', { count:'exact', head:true }).lt('fecha', S.hoy).neq('estado', 'entregado'),
     sb.from('ent_jornadas').select('*').eq('fecha', E.fecha)]);
   for (const x of [p, r, rd, d, at, jo]) if (x.error) throw x.error;
+  if (!E.zonas.length) { const z = await sb.from('ent_zonas').select('*').order('nombre'); E.zonas = z.error ? [] : z.data; }
   E.jornadas = {}; jo.data.forEach(x => E.jornadas[x.domiciliario_id] = x);
   E.nac = p.data.filter(x => !esLocal(x.ciudad)); E.pedidos = p.data.filter(x => esLocal(x.ciudad)); E.rutas = r.data; E.doms = d.data; E.atrasados = at.count || 0;
   E.rutaDia = {}; rd.data.forEach(x => E.rutaDia[x.ruta_id] = x.domiciliario_id);
@@ -1371,6 +1390,9 @@ function pintarEntregas() {
       : `<label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
          <select id="eFRuta" aria-label="Filtrar por ruta"><option value="">Todas las rutas</option>${E.rutas.filter(r => E.pedidos.some(p => p.ruta_id === r.id)).map(r => `<option value="${r.id}" ${E.fRuta === r.id ? 'selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>
          <select id="eFDom" aria-label="Filtrar por domiciliario"><option value="">Todos los domiciliarios</option>${domsDia.map(d => `<option value="${d}" ${E.fDom === d ? 'selected' : ''}>${esc(nomDom(d))}</option>`).join('')}</select>`}
+    ${(() => { const cius = [...new Set(E.pedidos.map(p => ciuCorta(p.ciudad)).filter(Boolean))].sort(), zs = E.zonas.filter(z => E.pedidos.some(p => p.zona_id === z.id) && (!E.fCiu || z.ciudad === E.fCiu));
+      return `<select id="eFCiu" aria-label="Filtrar por ciudad"><option value="">Todas las ciudades</option>${cius.map(c => `<option ${E.fCiu === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+        <select id="eFZona" aria-label="Filtrar por zona"><option value="">Todas las zonas</option><option value="-" ${E.fZona === '-' ? 'selected' : ''}>Sin zona</option>${zs.map(z => `<option value="${z.id}" ${String(E.fZona) === String(z.id) ? 'selected' : ''}>${esc(z.nombre)}</option>`).join('')}</select>`; })()}
     <span class="seg" role="group" aria-label="Ver pedidos">${[['', 'Todos'], ['pend', 'Sin entregar'], ['ent', 'Entregados']].map(([k, l]) => `<button class="${E.vista === k ? 'act' : ''}" data-a="e-vista" data-e="${k}" aria-pressed="${E.vista === k}">${l}</button>`).join('')}</span>
     <span class="busca">${ico('buscar')}<input id="eBuscar" type="search" placeholder="Buscar pedido, cliente o dirección" value="${esc(E.buscar)}" aria-label="Buscar"></span>
     <button data-a="e-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button>
@@ -1406,7 +1428,7 @@ function pintarEntregas() {
   pintarSeleccion(); filtrarEntregas();
   if (E.abierto) cargarDetalleEntrega(E.abierto);
 }
-const COLS_ENT = [['numero', 'Pedido'], ['estado', 'Estado'], ['hora', 'Hora'], ['cliente', 'Cliente'], ['direccion', 'Dirección'], ['forma_pago', 'Forma de pago'], ['valor', 'Valor']];
+const COLS_ENT = [['numero', 'Pedido'], ['estado', 'Estado'], ['hora', 'Hora'], ['cliente', 'Cliente'], ['direccion', 'Dirección'], ['ciudad', 'Ciudad'], ['zona', 'Zona'], ['forma_pago', 'Forma de pago'], ['valor', 'Valor']];
 const ORD_EST = { pendiente:0, asignado:1, no_entregado:2, entregado:3 };
 function ordenEntregas(a, b) {
   const c = E.orden.c, d = E.orden.d, t = (x, y) => String(x || '').localeCompare(String(y || ''), 'es', { numeric:true, sensitivity:'base' });
@@ -1414,20 +1436,24 @@ function ordenEntregas(a, b) {
   if (c === 'valor') r = (a.valor ?? -1) - (b.valor ?? -1);
   else if (c === 'estado') r = ORD_EST[a.estado] - ORD_EST[b.estado];
   else if (c === 'hora') r = !a.gestionado_en && !b.gestionado_en ? 0 : !a.gestionado_en ? 1 : !b.gestionado_en ? -1 : d * t(a.gestionado_en, b.gestionado_en);   // sin hora siempre al final
-  else if (c === 'direccion') r = t([a.ciudad, a.direccion].join(' '), [b.ciudad, b.direccion].join(' '));
+  else if (c === 'direccion') r = t(a.direccion, b.direccion);
+  else if (c === 'ciudad') r = t(ciuCorta(a.ciudad), ciuCorta(b.ciudad));
+  else if (c === 'zona') { const za = (zonaDe(a) || {}).nombre, zb = (zonaDe(b) || {}).nombre; r = !za && !zb ? 0 : !za ? 1 : !zb ? -1 : t(za, zb); }
   else r = t(a[c], b[c]);
   return (c === 'hora' ? r : d * r) || t(a.numero, b.numero);
 }
 function filaEntrega(p, gest) {
   const ab = E.abierto === p.id, cerr = p.estado === 'entregado';
-  return `<div class="erow ${p.estado} ${ab ? 'abierto' : ''} ${gest ? '' : 'solo'}" data-id="${p.id}" data-est="${p.estado}" data-ruta="${p.ruta_id || ''}" data-txt="${esc(norm([p.numero, p.cliente, p.direccion, p.ciudad, p.celular].join(' ')))}">
+  return `<div class="erow ${p.estado} ${ab ? 'abierto' : ''} ${gest ? '' : 'solo'}" data-id="${p.id}" data-est="${p.estado}" data-ruta="${p.ruta_id || ''}" data-ciu="${esc(ciuCorta(p.ciudad))}" data-zona="${p.zona_id || ''}" data-txt="${esc(norm([p.numero, p.cliente, p.direccion, p.ciudad, p.celular, (zonaDe(p) || {}).nombre].join(' ')))}">
     ${gest ? `<input type="checkbox" data-sel="${p.id}" ${E.sel.has(p.id) ? 'checked' : ''} ${cerr ? 'disabled' : ''} aria-label="Seleccionar pedido ${esc(p.numero)}">` : '<span></span>'}
     <button class="ecab" data-a="e-abrir" data-id="${p.id}" aria-expanded="${ab}">
-      <span class="c-num"><b>${esc(p.numero)}</b>${E.verAtrasados ? `<small>${esc(p.fecha)}</small>` : ''}${p.empacado === false ? `<span class="chip poremp">${ico('caja')} Por empacar</span>` : ''}</span>
-      <span class="c-est"><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${EST_ENT[p.estado]}</span></span>
+      <span class="c-num"><b>${esc(p.numero)}</b>${E.verAtrasados ? `<small>${esc(p.fecha)}</small>` : ''}</span>
+      <span class="c-est"><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${EST_ENT[p.estado]}</span>${p.empacado === false ? `<span class="chip poremp">${ico('caja')} Por empacar</span>` : ''}</span>
       <span class="c-hora">${p.gestionado_en ? esc(hora(p.gestionado_en)) : '—'}</span>
       <span class="c-cli">${esc(p.cliente || '—')}</span>
-      <span class="c-dir">${ico('pin')} ${esc([p.direccion, p.ciudad].filter(Boolean).join(' · ') || 'Sin dirección')}${p.transportadora ? ` <span class="chip ruta">${ico('camion')} ${esc(p.transportadora)}</span>` : ''}</span>
+      <span class="c-dir">${ico('pin')} ${esc(p.direccion || 'Sin dirección')}${p.transportadora ? ` <span class="chip ruta">${ico('camion')} ${esc(p.transportadora)}</span>` : ''}</span>
+      <span class="c-ciu">${esc(ciuCorta(p.ciudad) || '—')}</span>
+      <span class="c-zona">${(() => { const z = zonaDe(p), sg = z ? null : zonaSugerida(p); return z ? `<span class="chip zona">${esc(z.nombre)}</span>` : sg ? `<span class="zsug" title="Sugerida según la dirección">¿${esc(sg.nombre)}?</span>` : '<span class="zsug">Sin zona</span>'; })()}</span>
       <span class="c-pago">${p.forma_pago ? `<span class="chip pago">${esc(p.forma_pago)}</span>` : '—'}</span>
       <span class="c-val"><b>${p.valor != null ? cop(p.valor) : '—'}</b></span>
     </button>${ab ? detalleEntrega(p, gest) : ''}</div>`;
@@ -1436,6 +1462,8 @@ const enlacesCel = c => { const n = String(c || '').replace(/\D/g, ''); if (!n) 
   return `<a href="tel:${n}">${esc(c)}</a> · <a href="https://wa.me/${n.length === 10 ? '57' + n : n}" target="_blank" rel="noopener">WhatsApp</a>`; };
 function detalleEntrega(p, gest) {
   let h = `<div class="edet">`;
+  if (puede('entregas.zona') && p.estado !== 'entregado') h += `<p class="ezona"><label>${ico('pin')} Zona <select data-ez="${p.id}" aria-label="Zona del pedido ${esc(p.numero)}">${opcZonas(p, p.zona_id)}</select></label></p>`;
+  else if (zonaDe(p)) h += `<p class="ezona">${ico('pin')} Zona <b>${esc(zonaDe(p).nombre)}</b></p>`;
   if (p.celular) h += `<p class="cel">${ico('telefono')} ${enlacesCel(p.celular)}</p>`;
   if (p.observacion) h += `<p class="obs">${ico('lapiz')} ${esc(p.observacion)}</p>`;
   if (p.estado === 'entregado' || p.estado === 'no_entregado') {
@@ -1478,7 +1506,8 @@ function pintarSeleccion() {
     ? `<button class="pri" data-a="e-reprogramar-sel">${ico('calendario')} Pasar a hoy</button>`
     : `<select id="eDom" aria-label="Domiciliario"><option value="">Domiciliario…</option>${E.doms.filter(d => d.activo).map(d => `<option value="${d.id}">${esc(d.nombre)}</option>`).join('')}</select>
        <select id="eRuta" aria-label="Ruta"><option value="">Ruta…</option>${E.rutas.filter(r => r.activo).map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join('')}</select>
-       <button class="pri" data-a="e-asignar">${ico('camion')} Asignar</button><button data-a="e-quitar">Quitar de ruta</button>`)
+       <button class="pri" data-a="e-asignar">${ico('camion')} Asignar</button><button data-a="e-quitar">Quitar de ruta</button>
+       ${puede('entregas.zona') ? `<select id="eZonaSel" aria-label="Zona para los seleccionados"><option value="">Zona…</option>${opcZonas({}, null).replace('<option value="">Sin zona</option>', '<option value="0">Quitar zona</option>')}</select><button data-a="e-zona-sel">${ico('pin')} Poner zona</button>` : ''}`)
     + `<button class="icb" data-a="e-limpiar" title="Quitar selección" aria-label="Quitar selección">${ico('x')}</button></div>`;
   if ($('#eRuta')) { $('#eRuta').value = E.selRuta; $('#eDom').value = E.selDom; }      // conserva lo ya elegido al volver a pintar
 }
@@ -1486,6 +1515,7 @@ function filtrarEntregas() {
   const q = norm(E.buscar);
   document.querySelectorAll('.erow:not(.ehead)').forEach(el => {
     const ruta = el.dataset.ruta, visible = (!q || el.dataset.txt.includes(q)) && (!E.fRuta || ruta === E.fRuta) && (!E.fDom || (ruta && E.rutaDia[ruta] === E.fDom))
+      && (!E.fCiu || el.dataset.ciu === E.fCiu) && (!E.fZona || el.dataset.zona === String(E.fZona === '-' ? '' : E.fZona))
       && (!E.filtro || el.dataset.est === E.filtro || el.dataset.id === E.abierto)
       && (!E.vista || (el.dataset.est === 'entregado') === (E.vista === 'ent') || el.dataset.id === E.abierto);
     el.hidden = !visible; });
@@ -1504,6 +1534,10 @@ async function accionEntregas(a, b) {
     const ids = E.pedidos.filter(x => (x.ruta_id || '') === b.dataset.g && x.estado !== 'entregado').map(x => x.id), todos = ids.every(i => E.sel.has(i));
     ids.forEach(i => todos ? E.sel.delete(i) : E.sel.add(i)); pintarEntregas();
   }
+  else if (a === 'e-zona-sel') {
+    const v = $('#eZonaSel').value; if (!v) return aviso('Elige la zona.', 'mal');
+    intentar(async () => { const n = await rpc('ent_fijar_zona', { p_pedidos:[...E.sel], p_zona:v === '0' ? null : +v });
+      aviso(`${v === '0' ? 'Zona quitada de' : 'Zona asignada a'} ${n === 1 ? '1 pedido' : n + ' pedidos'}.`, 'ok'); await cargarEntregas(); }); }
   else if (a === 'e-asignar') {
     const ruta = E.selRuta, dom = E.selDom;
     if (!ruta) return aviso('Elige la ruta.', 'mal');
