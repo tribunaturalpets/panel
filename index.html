@@ -53,6 +53,9 @@
   nav { background:#fff; border-bottom:1px solid var(--borde); padding:0 12px; display:flex; flex-wrap:wrap; }
   nav button { border:0; border-bottom:3px solid transparent; border-radius:0; padding:13px 14px; background:none; color:var(--gris); }
   nav button.act { color:var(--azul); border-bottom-color:var(--verde); font-weight:500; }
+  nav .npartes { display:flex; align-items:center; gap:4px; margin:0 10px 0 4px; padding:0 12px 0 10px; border-left:1px solid var(--borde); border-right:1px solid var(--borde); }
+  nav .npartes button { border:1px solid var(--borde); border-radius:999px; padding:6px 14px; margin:0; color:var(--texto); font-weight:600; display:flex; align-items:center; gap:6px; }
+  nav .npartes button.act { background:var(--azul); border-color:var(--azul); color:#fff; }
   main { max-width:1120px; margin:0 auto; padding:18px 16px 70px; }
   h2 { font-size:19px; font-weight:500; color:var(--azul); margin:0; display:flex; align-items:center; gap:8px; }
   h3 { font-size:15px; font-weight:500; margin:16px 0 8px; color:var(--azul); }
@@ -391,8 +394,12 @@
   table.rres tr.tot td { border-top:2px solid var(--borde); }
   @media (max-width:900px) { .rlay { grid-template-columns:1fr; } .raside { position:static; } }
   @media print { .rlay { grid-template-columns:1fr; } .raside { position:static; } .soloimp { display:block; } details.panel { display:none; } }
-  b.ntr { display:block; font-size:14px; line-height:1.25; } b.ntr + small.sub { margin-bottom:4px; } b.ntr + select.nsv { margin-top:4px; } select.nsv { width:100%; min-width:0; max-width:100%; font-weight:600; font-size:13px; padding-left:8px; text-overflow:ellipsis; } table.ntab th:nth-last-child(2), table.ntab td:nth-last-child(2) { width:30%; min-width:170px; } table.ntab td:last-child { white-space:nowrap; min-width:118px; } table.ntab td:nth-child(3) { min-width:90px; }
-  @media (max-width:900px) { .nlay .nside { order:-1; } .nlay .nside .panel:nth-child(2), .nlay .nside > .nota { display:none; } .nlay .nfils { grid-template-columns:1fr 1fr; } } select.nsv.falta { border-color:var(--mal); color:var(--mal); } .selbar.nsel select { min-width:240px; }
+  b.ntr { display:block; font-size:14px; line-height:1.25; } b.ntr + small.sub { margin-bottom:4px; } b.ntr + select.nsv { margin-top:4px; } select.nsv { width:100%; min-width:0; max-width:100%; font-weight:600; font-size:13px; padding-left:8px; text-overflow:ellipsis; } 
+  @media (max-width:900px) { .nlay .nside { order:-1; } .nlay .nside .panel:nth-child(2), .nlay .nside > .nota { display:none; } .nlay .nfils { grid-template-columns:1fr 1fr; } } select.nsv.falta { border-color:var(--mal); color:var(--mal); }
+  .nfils.nfh { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .nfils.nfh button.nfil { width:auto; gap:12px; padding:7px 14px; border-radius:999px; } .nfils.nfh button.nfil b { font-size:16px; }
+  .caja.guias { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px 28px; padding:12px 16px; margin-bottom:14px; } .guias .gtt { display:flex; align-items:center; gap:8px; color:var(--azul); align-self:center; }
+  .guias .ggrp small { display:block; color:var(--gris); font-size:12px; margin-bottom:5px; } .guias .gbtn { display:flex; flex-wrap:wrap; gap:6px; } .guias .gbtn button { padding:7px 12px; }
+  table.ntab { min-width:960px; } table.ntab td, table.ntab th { vertical-align:top; } table.ntab th.ctr, table.ntab td.ctr { width:260px; min-width:220px; } .chip.contra { background:#fff4d6; color:#8a5a00; } .selbar.nsel select { min-width:240px; }
   .palert { background:#FFF6F6; border:2px solid var(--mal); border-radius:14px; padding:14px 16px; margin-bottom:14px; display:grid; gap:10px; }
   .patit { color:var(--mal); font-size:17px; display:flex; align-items:center; gap:8px; } .patot { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; font-weight:500; }
   .pacard { background:#fff; border-radius:10px; padding:10px 12px; border-left:5px solid var(--mal); } .pacard.restaurado { border-left-color:var(--amarillo); } .pacard.modificado { border-left-color:var(--azul); }
@@ -513,7 +520,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' },
                admin:{ titulo:'Usuarios', desc:'Accesos y roles', ico:'usuarios' } };
 const NOMBRE_TAB = { pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Nacionales', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Envíos nacionales', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales' };
 const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente' };
 // Permisos del usuario (los entrega la base de datos, que además los hace cumplir). Definen qué módulos y pestañas ve.
@@ -533,6 +540,10 @@ function tabsDe(m = S.modulo) {
   if (m === 'admin') return puede('usuarios.administrar') ? ['usuarios', 'permisos'] : [];
   return [];
 }
+// Módulos divididos en partes, cada una con sus secciones
+const PARTES = { entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-matriz']]] };
+const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
+const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
 const modulosDe = () => ['validacion', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades', 'admin'].filter(m => tabsDe(m).length);
 const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Pendiente de preparar' };
 const ESTADO_PREP = { dentro:'Empacado', fuera:'Empacado · fuera de tolerancia', sin_pesar:'En preparación' };
@@ -710,14 +721,17 @@ function ir(tab) {
   document.body.classList.remove('en-inicio');
   if (!tabsDe().includes(tab)) { const m = modulosDe().find(x => tabsDe(x).includes(tab)); if (m) S.modulo = m; }     // pestañas de otro módulo (p. ej. la lista de empaque desde Validación)
   S.tab = tab; $('#hTitulo').textContent = MODS[S.modulo].titulo;
+  const partes = partesDe(), parte = parteDe(tab), visibles = partes.length > 1 ? (partes.find(x => x[0] === parte) || partes[0])[3] : tabsDe();
   $('#nav').innerHTML = (modulosDe().length > 1 ? `<button data-inicio>${ico('casa')} Inicio</button>` : '')
-    + tabsDe().map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
+    + (partes.length > 1 ? `<span class="npartes" role="group" aria-label="Parte del módulo">${partes.map(([k, l, i, ts]) => `<button data-parte="${k}" data-t="${ts[0]}" class="${k === parte ? 'act' : ''}" aria-pressed="${k === parte}">${ico(i)} ${l}</button>`).join('')}</span>` : '')
+    + visibles.map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'), usuarios: verUsuarios, permisos: verPermisos,
      'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
+  const pt = ev.target.closest('[data-parte]'); if (pt) return ir(pt.dataset.t);
   const b = ev.target.closest('[data-tab]'); if (b) ir(b.dataset.tab);
 });
 
@@ -2462,30 +2476,31 @@ function pintarNacionales() {
     .sort((a, b) => (o.k === 'peso' ? (Number(a.peso_guia_g) || 0) - (Number(b.peso_guia_g) || 0) : o.k === 'valor' ? (Number(a.valor) || 0) - (Number(b.valor) || 0) : o.k === 'ciudad' ? String(a.ciudad || '').localeCompare(String(b.ciudad || ''), 'es') : 0) * o.d || String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
   const th = (k, l, cls = '') => `<th class="${cls}"><button class="ord" data-a="e-nac-orden" data-k="${k}">${l}${o.k === k ? (o.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
   const fil = (n, label, k, cls = '') => `<button class="nfil ${cls} ${NAC.fPlat === k ? 'act' : ''}" data-a="e-nac-plat" data-e="${esc(k)}" aria-pressed="${NAC.fPlat === k}"><span>${esc(label)}</span><b>${n}</b></button>`;
-  // Barra derecha: fecha, búsqueda, contadores que filtran y descargas
-  const lado = `<aside class="raside nside"><div class="panel">
-      <div class="fila" style="margin:0;flex-wrap:nowrap"><input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha" style="flex:1;min-width:0"><button data-a="e-nac-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
-      <span class="busca nbus">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Pedido, cliente o ciudad" aria-label="Buscar"></span>
-      <div class="nfils">${fil(l.length, 'Todos los nacionales', '')}${plats.map(p => fil(l.filter(x => x.plataforma === p).length, p, p, platCls(p))).join('')}${fil(sin, 'Sin asignar', '-', sin ? 'fuera' : '')}</div></div>
-    ${panelGuias(l)}
-    ${gest ? `<button class="ancho" data-a="e-adicional">${ico('mas')} Domicilio o envío adicional</button>` : ''}
-    <p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (peso real al empacar). Para la guía los kilos se redondean al kilo más cercano. Coordinadora (convenio directo) solo lleva pedidos pagados: los contraentrega van por Envia.com.</p></aside>`;
-  let h = `<div class="rlay nlay"><div class="rmain">`;
+  const arriba = `<div class="barra noprint"><label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
+      <span class="busca">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Pedido, cliente o ciudad" aria-label="Buscar"></span>
+      <button data-a="e-nac-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button>
+      ${gest ? `<button data-a="e-adicional">${ico('mas')} Envío adicional</button>` : ''}</div>
+    <div class="nfils nfh noprint">${fil(l.length, 'Todos', '')}${plats.map(p => fil(l.filter(x => x.plataforma === p).length, p, p, platCls(p))).join('')}${fil(sin, 'Sin asignar', '-', sin ? 'fuera' : '')}</div>
+    ${panelGuias(l)}`;
+  const pago = p => !p.forma_pago ? '—' : `<span class="chip ${esContra(p) ? 'contra' : 'pago'}">${esc(p.forma_pago)}</span>`;
+  let h = arriba;
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
   else h += `${gest ? `<div class="selbar nsel" id="nBar" ${NAC.sel.size ? '' : 'hidden'}><b id="nCnt">${NAC.sel.size} seleccionados</b>
       <select id="nServ" aria-label="Transporte para los seleccionados">${opcTransporte('')}</select><button class="pri" data-a="e-nac-bloque">${ico('check')} Asignar</button><button data-a="e-nac-limpiar">Quitar selección</button></div>` : ''}
-    <div class="caja sin"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso', 'n')}${th('valor', 'Valor', 'n')}<th>Transporte</th><th>Estado del pedido</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado';
-      return `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora, p.plataforma].join(' ')))}">
+    <div class="caja sin"><div class="scroll"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso', 'n')}${th('valor', 'Valor', 'n')}<th>Forma de pago</th><th class="ctr">Transporte</th><th>Estado del pedido</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado', [ciu, dep] = String(p.ciudad || '').split(',').map(x => x.trim());
+      return `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora, p.plataforma, p.forma_pago].join(' ')))}">
       ${gest ? `<td class="c">${ed ? `<input type="checkbox" data-nk="${p.id}" ${NAC.sel.has(p.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(p.numero)}">` : ''}</td>` : ''}
-      <td><b>${esc(p.numero)}</b>${p.adicional ? ' <span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small></td><td>${esc(p.ciudad || '')}</td>
+      <td><b>${esc(p.numero)}</b>${p.adicional ? ' <span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small></td>
+      <td>${esc(ciu || '')}${dep ? `<small class="sub">${esc(DEPTOS[dep.toUpperCase()] || dep)}</small>` : ''}</td>
       <td class="n nw">${kgR ? `<b>${kgR} kg</b>${p.peso_real === false ? '<small class="sub">estimado</small>' : ''}${p.kg_guia && p.kg_guia !== kgR ? `<small class="sub">guía ${p.kg_guia} kg</small>` : ''}` : '—'}</td>
-      <td class="n nw"><b>${p.valor != null ? cop(p.valor) : '—'}</b>${p.forma_pago ? `<small class="sub">${esc(p.forma_pago)}</small>` : ''}</td>
-      <td>${ed && p.plataforma ? `<b class="ntr">${esc(nomTransp(p))}</b>${mismaTransp(p) ? '' : `<small class="sub">${esc(p.plataforma)}</small>`}` : ''}${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" data-sin="${!p.plataforma && !/^Contraentrega/.test(p.asign_nota || '') ? 1 : 0}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
+      <td class="n nw"><b>${p.valor != null ? cop(p.valor) : '—'}</b></td>
+      <td class="nw">${pago(p)}</td>
+      <td class="ctr">${ed && p.plataforma ? `<b class="ntr">${esc(nomTransp(p))}</b>${mismaTransp(p) ? '' : `<small class="sub">${esc(p.plataforma)}</small>`}` : ''}${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" data-sin="${!p.plataforma && !/^Contraentrega/.test(p.asign_nota || '') ? 1 : 0}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
           : p.plataforma ? `<b>${esc(nomTransp(p))}</b>${mismaTransp(p) ? '' : `<small class="sub"><span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span></small>`}` : '<span class="chip fuera">Sin asignar</span>'}
         ${p.asign_manual ? '<small class="sub">Fijado a mano</small>' : p.asign_nota ? `<small class="sub nnota">${esc(p.asign_nota)}</small>` : ''}</td>
-      <td>${p.estado_pedido === 'adicional' ? '<span class="chip adic">Adicional</span>' : chipPed(p.estado_pedido)}</td></tr>`; }).join('')}</table></div>
-`;
-  $('#vista').innerHTML = h + `</div>${lado}</div>`;
+      <td class="nw">${p.estado_pedido === 'adicional' ? '<span class="chip adic">Adicional</span>' : chipPed(p.estado_pedido)}</td></tr>`; }).join('')}</table></div></div>`;
+  h += `<p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (peso real al empacar). Para la guía los kilos se redondean al kilo más cercano. Coordinadora (convenio directo) solo lleva pedidos pagados: los contraentrega van por Envia.com.</p>`;
+  $('#vista').innerHTML = h;
 }
 // ---------- Archivos para generar las guías en cada plataforma ----------
 // Coordinadora (convenio directo): 3 plantillas según los kilos, solo pedidos pagados. Envia.com: un archivo, con contraentrega.
@@ -2503,9 +2518,9 @@ function panelGuias(l) {
   const vivos = l.filter(p => p.estado !== 'entregado'), coo = vivos.filter(p => esCooDirecto(p) && !esContra(p)), env = vivos.filter(esEnvia);
   if (!coo.length && !env.length) return '';
   const btn = (k, t, n) => `<button class="${n ? 'pri' : ''}" data-a="e-nac-guias" data-e="${k}" ${n ? '' : 'disabled'}>${esc(t)} (${n})</button>`;
-  return `<div class="panel"><div class="ptit">${ico('descargar')} Archivos para las guías</div>
-    <small class="sub">Coordinadora (convenio directo) · solo pagados</small><div class="racc">${TRAMOS_COO.map(([k, t, , f]) => btn('coo-' + k, t, coo.filter(p => f(kgGuia(p) || 0)).length)).join('')}</div>
-    <small class="sub">Envia.com · incluye contraentrega</small><div class="racc">${btn('envia', 'Envia.com', env.length)}</div></div>`;
+  return `<div class="caja guias noprint"><div class="gtt">${ico('descargar')} <b>Archivos para las guías</b></div>
+    <div class="ggrp"><small>Coordinadora (convenio directo) · solo pagados</small><div class="gbtn">${TRAMOS_COO.map(([k, t, , f]) => btn('coo-' + k, t, coo.filter(p => f(kgGuia(p) || 0)).length)).join('')}</div></div>
+    <div class="ggrp"><small>Envia.com · incluye contraentrega</small><div class="gbtn">${btn('envia', 'Envia.com', env.length)}</div></div></div>`;
 }
 function libroGuias(hoja, cab, filas, nombre, anchos) {
   const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([cab, ...filas]); ws['!cols'] = cab.map((c, i) => ({ wch:anchos ? anchos[i] || 12 : Math.max(10, String(c).length + 2) }));
