@@ -537,6 +537,30 @@ async function rpc(fn, args) {
   return data;
 }
 async function intentar(f) { try { return await f(); } catch (e) { aviso(traducir(e), 'mal', 6000); return undefined; } }
+// Llama una función del servidor con el token vigente. Si la sesión se cerró (p. ej. desde otro equipo),
+// intenta renovarla una vez; si no se puede, lleva al ingreso para volver a entrar.
+async function invocarFn(nombre, body) {
+  const llamar = async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return { status: 401, error: 'Sesión no válida' };
+    const { data, error } = await sb.functions.invoke(nombre, { body, headers: { Authorization: 'Bearer ' + session.access_token } });
+    if (!error) return { data };
+    let m; try { m = (await error.context.json()).error; } catch (_) {}
+    return { status: error.context && error.context.status, error: m || error.message };
+  };
+  let r = await llamar();
+  if (r.status === 401) {
+    const { error: e2 } = await sb.auth.refreshSession();
+    if (!e2) r = await llamar();
+    if (e2 || r.status === 401) {
+      await sb.auth.signOut({ scope: 'local' }); S.perfil = null; iniciar();
+      throw new Error('Tu sesión se cerró (posiblemente desde otro equipo). Vuelve a ingresar e intenta de nuevo.');
+    }
+  }
+  if (r.error) throw new Error(r.error);
+  if (r.data && r.data.error) throw new Error(r.data.error);
+  return r.data;
+}
 
 // Ventana para pedir datos (motivo, cantidades, fichas de catálogo). Devuelve null si se cancela.
 function pedir(titulo, campos, textoOk = 'Guardar') {
@@ -585,7 +609,7 @@ $('#fLogin').addEventListener('submit', async ev => {
   if (error) { $('#lError').textContent = /Invalid login/i.test(error.message) ? 'Correo o contraseña incorrectos.' : traducir(error); return; }
   $('#lPass').value = ''; iniciar();
 });
-$('#bSalir').addEventListener('click', async () => { await sb.auth.signOut(); S.perfil = null; iniciar(); });
+$('#bSalir').addEventListener('click', async () => { await sb.auth.signOut({ scope: 'local' }); S.perfil = null; iniciar(); });
 
 // Página inicial: el usuario elige a qué módulo entrar
 function verInicio() {
@@ -1225,12 +1249,10 @@ async function verUsuarios() {
 async function nuevoUsuario() {
   const r = await pedir('Nuevo usuario', [{ id:'email', label:'Correo', type:'email', required:true }, { id:'nombre', label:'Nombre' },
     { id:'password', label:'Contraseña (mínimo 8 caracteres)', type:'password', required:true, attrs:'minlength="8" autocomplete="new-password"' },
-    { id:'rol', label:'Rol', type:'select', options:[['despachos', 'Despachos'], ['domiciliario', 'Domiciliario'], ['asesor', 'Asesor comercial'], ['logistica', 'Logística'], ['coordinador', 'Coordinador']] }], 'Crear usuario');
+    { id:'rol', label:'Rol', type:'select', options:[['despachos', 'Despachos'], ['domiciliario', 'Domiciliario'], ['asesor', 'Asesor comercial'], ['logistica', 'Logística'], ['servicio', 'Servicio al Cliente'], ['coordinador', 'Coordinador']] }], 'Crear usuario');
   if (!r) return;
   await intentar(async () => {
-    const { data, error } = await sb.functions.invoke('crear-usuario', { body: r });
-    if (error) { let m; try { m = (await error.context.json()).error; } catch (_) {} throw new Error(m || error.message); }
-    if (data && data.error) throw new Error(data.error);
+    await invocarFn('crear-usuario', r);
     aviso(`Usuario ${r.email} creado.`, 'ok', 6000); verUsuarios();
   });
 }
@@ -1834,9 +1856,7 @@ async function fichaDomiciliario(id) {
     { id:'password', label:'Contraseña (mínimo 8 caracteres)', type:'password', required:true, attrs:'minlength="8" autocomplete="new-password"' }], 'Crear');
   if (!r) return;
   await intentar(async () => {
-    const { data, error } = await sb.functions.invoke('crear-usuario', { body: { ...r, rol:'domiciliario' } });
-    if (error) { let m; try { m = (await error.context.json()).error; } catch (_) {} throw new Error(m || error.message); }
-    if (data && data.error) throw new Error(data.error);
+    await invocarFn('crear-usuario', { ...r, rol:'domiciliario' });
     aviso(`Domiciliario ${r.nombre} creado.`, 'ok', 6000); verDomiciliarios();
   });
 }
@@ -2355,9 +2375,7 @@ async function miCuenta() {
     const nuevo = $('#cEmail').value.trim().toLowerCase(), pass = $('#cPassE').value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevo)) throw new Error('Escribe un correo válido.');
     if (!pass) throw new Error('Escribe tu contraseña actual para cambiar el correo.');
-    const { data, error } = await sb.functions.invoke('mi-cuenta', { body:{ email:nuevo, password:pass } });
-    if (error) { let m; try { m = (await error.context.json()).error; } catch (_) {} throw new Error(m || error.message); }
-    if (data && data.error) throw new Error(data.error);
+    await invocarFn('mi-cuenta', { email:nuevo, password:pass });
     await sb.auth.refreshSession(); if (S.perfil) S.perfil.email = nuevo; $('#cPassE').value = '';
     aviso('Correo actualizado. Desde ahora ingresas con ' + nuevo + '.', 'ok', 7000);
   });
