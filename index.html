@@ -1046,8 +1046,10 @@ $('#vista').addEventListener('input', ev => {
   if (ev.target.id === 'iSolo') { I.soloDif = ev.target.checked; pintarConteo(); }
   if (ev.target.id === 'vBuscar') { V.buscar = ev.target.value; filtrarValidacion(); }
   if (ev.target.id === 'dBuscar' || ev.target.id === 'hvBuscar') filtrarFilas(ev.target.value);
+  if (ev.target.id === 'catQ') { CATV.q = ev.target.value; pintarTablaCat(CATV.t); }
 });
 $('#vista').addEventListener('change', ev => {
+  if (['catLin', 'catEst', 'catNeto'].includes(ev.target.id)) { CATV[{ catLin:'linea', catEst:'estado', catNeto:'neto' }[ev.target.id]] = ev.target.value; return pintarTablaCat(CATV.t); }
   const t = ev.target;
   if (t.dataset.ins) { const n = parseInt(t.value, 10); if (n >= 0) ponerInsumo(t.dataset.ins, n); else { aviso('Escribe una cantidad válida.', 'mal'); pintarPedidos(); } }
   if (t.id === 'fFecha' && t.value) { S.fecha = t.value; S.abierto = null; intentar(cargarPedidos); }
@@ -1173,6 +1175,7 @@ $('#vista').addEventListener('click', async ev => {
   else if (a === 'nuevo-usuario') nuevoUsuario();
   else if (a === 'nuevo-cat') fichaCatalogo(b.dataset.t, null);
   else if (a === 'editar-cat') fichaCatalogo(b.dataset.t, id);
+  else if (a === 'cat-orden') { const o = CATV.orden, k = b.dataset.k; CATV.orden = o.k !== k ? { k, d:1 } : o.d > 0 ? { k, d:-1 } : { k:'', d:1 }; pintarTablaCat(b.dataset.t); }
 });
 
 // ====================== IMPORTAR EXCEL ======================
@@ -1302,11 +1305,12 @@ async function verHistorial() {
 // ====================== CATÁLOGOS (solo Coordinación) ======================
 const CAT = {
   productos: { titulo:'Productos', uno:'producto', nota:'Catálogo único para control de pesos y recepción. El peso bruto incluye el empaque propio. Al cambiar el peso o la tolerancia se actualizan los pedidos de hoy en adelante; los de días anteriores conservan el peso con que se pesaron.',
-    cols:[['codigo','Código','text',true], ['nombre','Nombre','text',false], ['peso_bruto_g','Peso bruto unitario (g)','number',true], ['tolerancia_g','Tolerancia por unidad (g)','number',true],
+    cols:[['codigo','Código','text',true], ['nombre','Nombre','text',false], ['peso_bruto_g','Peso bruto unitario (g)','number',true], ['peso_neto_g','Peso neto unitario (g)','number',false], ['tolerancia_g','Tolerancia por unidad (g)','number',true],
           ['unidades_canasta','Unidades por canasta','entero',false], ['linea','Línea','linea',false]] },
   insumos: { titulo:'Insumos de empaque', uno:'insumo', nota:'Su peso se suma aparte del peso de los productos.',
     cols:[['codigo','Código','text',true], ['descripcion','Descripción','text',false], ['peso_g','Peso unitario (g)','number',true]] } };
 let catDatos = [];
+const CATV = { q:'', linea:'', estado:'', neto:'', orden:{ k:'', d:1 } };     // filtros y orden de la tabla del catálogo
 
 async function verCatalogo(t) {
   await intentar(async () => {
@@ -1324,15 +1328,36 @@ async function verCatalogo(t) {
       <div id="previaProd"></div>`;
     if (!data.length) h += `<div class="caja"><div class="vacio">${ico(ICO_TAB[t])}<span>Aún no hay registros</span></div></div>`;
     else {
-      h += `<div class="caja sin"><div class="scroll"><table><tr>${c.cols.map(([, l, ty]) => `<th class="${ty === 'text' || ty === 'linea' ? '' : 'n'}">${l}</th>`).join('')}<th>Estado</th><th></th></tr>`;
-      let lin = null;
-      (t === 'productos' ? [...data].sort(ordenProd) : data).forEach(x => h += (t === 'productos' && lineaProd(x) !== lin ? (lin = lineaProd(x), `<tr class="sep lin"><td colspan="${c.cols.length + 2}"><span>${lin}</span></td></tr>`) : '') + `<tr>${c.cols.map(([k, , ty], i) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : ty === 'entero' ? `<td class="n">${x[k] ?? '—'}</td>` : `<td class="${i ? '' : 'nw'}">${i ? esc(x[k]) : (t === 'productos' ? cuadroProd(x, 'sm') : '') + '<b>' + esc(x[k]) + '</b>'}</td>`).join('')}
-        <td><span class="chip ${x.activo ? 'activo' : 'inactivo'}">${x.activo ? 'Activo' : 'Inactivo'}</span></td>
-        <td class="n"><button class="icb" data-a="editar-cat" data-t="${t}" data-id="${x.id}" title="Editar" aria-label="Editar ${esc(x.codigo)}">${ico('lapiz')}</button>${t === 'productos' && puede('productos.eliminar') ? `<button class="icb pel" data-a="borrar-prod" data-id="${x.id}" title="Eliminar" aria-label="Eliminar ${esc(x.codigo)}">${ico('basura')}</button>` : ''}</td></tr>`);
-      h += `</table></div></div>`;
+      if (CATV.t !== t) Object.assign(CATV, { t, q:'', linea:'', estado:'', neto:'', orden:{ k:'', d:1 } });
+      const sel = (id, val, ops, lab) => `<select id="${id}" aria-label="${lab}">${ops.map(([v, l]) => `<option value="${v}" ${val === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+      h += `<div class="barra noprint"><span class="busca">${ico('buscar')}<input id="catQ" type="search" placeholder="Buscar código o nombre" value="${esc(CATV.q)}" aria-label="Buscar en el catálogo"></span>
+        ${t === 'productos' ? sel('catLin', CATV.linea, [['', 'Todas las líneas'], ...LINEAS.map(l => [l, l])], 'Filtrar por línea') : ''}
+        ${sel('catEst', CATV.estado, [['', 'Activos e inactivos'], ['1', 'Solo activos'], ['0', 'Solo inactivos']], 'Filtrar por estado')}
+        ${t === 'productos' ? sel('catNeto', CATV.neto, [['', 'Con y sin peso neto'], ['con', 'Con peso neto'], ['sin', 'Sin peso neto']], 'Filtrar por peso neto') : ''}
+        <span class="nota" id="catN" style="margin:0"></span></div><div id="catTabla"></div>`;
     }
     $('#vista').innerHTML = h;
+    if (data.length) pintarTablaCat(t);
   });
+}
+function pintarTablaCat(t) {
+  const c = CAT[t], o = CATV.orden, q = norm(CATV.q);
+  const l = catDatos.filter(x => (!q || norm([x.codigo, x.nombre, x.descripcion].join(' ')).includes(q))
+    && (!CATV.linea || lineaProd(x) === CATV.linea) && (CATV.estado === '' || String(+!!x.activo) === CATV.estado)
+    && (!CATV.neto || (CATV.neto === 'con' ? x.peso_neto_g != null : x.peso_neto_g == null)));
+  const ty = (c.cols.find(([k]) => k === o.k) || [])[2], val = x => o.k === 'activo' ? +!!x.activo : o.k === 'linea' ? lineaProd(x) : x[o.k];
+  if (o.k) l.sort((a, b) => { const va = val(a), vb = val(b);
+    if (va == null || va === '') return vb == null || vb === '' ? 0 : 1; if (vb == null || vb === '') return -1;     // vacíos al final
+    return (ty === 'number' || ty === 'entero' || o.k === 'activo' ? Number(va) - Number(vb) : String(va).localeCompare(String(vb), 'es', { numeric:true })) * o.d; });
+  else if (t === 'productos') l.sort(ordenProd);
+  const th = (k, lab, cls) => `<th class="${cls}"><button class="ord" data-a="cat-orden" data-t="${t}" data-k="${k}">${lab}${o.k === k ? (o.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
+  let h = `<div class="caja sin"><div class="scroll"><table class="cattab"><tr>${c.cols.map(([k, lab, ty]) => th(k, { peso_bruto_g:'Peso bruto', peso_neto_g:'Peso neto', tolerancia_g:'Tolerancia', unidades_canasta:'Und. por canasta' }[k] || lab, ty === 'text' || ty === 'linea' ? '' : 'n')).join('')}${th('activo', 'Estado', '')}<th></th></tr>`, lin = null;
+  if (!l.length) h += `<tr><td colspan="${c.cols.length + 2}" class="nota">Ningún registro coincide con los filtros.</td></tr>`;
+  l.forEach(x => h += (t === 'productos' && !o.k && lineaProd(x) !== lin ? (lin = lineaProd(x), `<tr class="sep lin"><td colspan="${c.cols.length + 2}"><span>${lin}</span></td></tr>`) : '') + `<tr>${c.cols.map(([k, , ty], i) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : ty === 'entero' ? `<td class="n">${x[k] ?? '—'}</td>` : ty === 'linea' ? `<td>${esc(lineaProd(x))}</td>` : `<td class="${i ? '' : 'nw'}">${i ? esc(x[k] ?? '') : (t === 'productos' ? cuadroProd(x, 'sm') : '') + '<b>' + esc(x[k]) + '</b>'}</td>`).join('')}
+    <td><span class="chip ${x.activo ? 'activo' : 'inactivo'}">${x.activo ? 'Activo' : 'Inactivo'}</span></td>
+    <td class="n"><button class="icb" data-a="editar-cat" data-t="${t}" data-id="${x.id}" title="Editar" aria-label="Editar ${esc(x.codigo)}">${ico('lapiz')}</button>${t === 'productos' && puede('productos.eliminar') ? `<button class="icb pel" data-a="borrar-prod" data-id="${x.id}" title="Eliminar" aria-label="Eliminar ${esc(x.codigo)}">${ico('basura')}</button>` : ''}</td></tr>`);
+  $('#catTabla').innerHTML = h + `</table></div></div>`;
+  $('#catN').textContent = l.length === catDatos.length ? '' : `${l.length} de ${catDatos.length}`;
 }
 async function cambiarTara() {
   const r = await pedir('Peso de la canasta vacía', [{ id:'v', label:'Peso en gramos', type:'number', value:$('[data-a=tara]').dataset.v, required:true }]);
@@ -1346,7 +1371,7 @@ async function fichaCatalogo(t, id) {
     { id:'activo', label:'Activo', type:'checkbox', value:x.activo }]);
   if (!r) return;
   const fila = { activo: r.activo };
-  c.cols.forEach(([k, , ty]) => fila[k] = ty === 'number' ? Number(r[k]) : ty === 'entero' ? (r[k] === '' ? null : parseInt(r[k], 10)) : (r[k] || null));
+  c.cols.forEach(([k, , ty]) => fila[k] = ty === 'number' ? (r[k] === '' || r[k] == null ? null : Number(r[k])) : ty === 'entero' ? (r[k] === '' ? null : parseInt(r[k], 10)) : (r[k] || null));
   await intentar(async () => {
     const q = id ? sb.from(t).update(fila).eq('id', id) : sb.from(t).insert(fila);
     const { error } = await q; if (error) throw error;
@@ -1357,8 +1382,8 @@ async function fichaCatalogo(t, id) {
 
 // ---------- Carga masiva de productos desde Excel ----------
 function descargarFormatoProd() {
-  const ws = XLSX.utils.aoa_to_sheet([['Código', 'Nombre', 'Peso bruto (g)', 'Tolerancia (g)', 'Unidades por canasta']]);
-  ws['!cols'] = [{ wch:18 }, { wch:36 }, { wch:16 }, { wch:16 }, { wch:20 }];
+  const ws = XLSX.utils.aoa_to_sheet([['Código', 'Nombre', 'Peso bruto (g)', 'Peso neto (g)', 'Tolerancia (g)', 'Unidades por canasta']]);
+  ws['!cols'] = [{ wch:18 }, { wch:36 }, { wch:16 }, { wch:16 }, { wch:16 }, { wch:20 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Productos');
   XLSX.writeFile(wb, 'Formato productos.xlsx');
 }
@@ -1366,22 +1391,23 @@ function extraerProductos(m) {
   let hi = -1, ix = null;
   for (let r = 0; r < Math.min(m.length, 15); r++) {
     const cab = (m[r] || []).map(norm), f = pred => cab.findIndex(pred);
-    const c = f(x => COLS.codigo.includes(x)), p = f(x => x.startsWith('peso')), t = f(x => x.startsWith('tolerancia'));
-    if (c >= 0 && p >= 0 && t >= 0) { hi = r; ix = { c, p, t, n: f(x => x.startsWith('nombre') || x.startsWith('descripcion') || x === 'producto'), u: f(x => x.startsWith('unidades') || x.includes('canasta')) }; break; }
+    const c = f(x => COLS.codigo.includes(x)), pn = f(x => x.startsWith('peso') && x.includes('neto')), p = f((x, i) => x.startsWith('peso') && i !== pn), t = f(x => x.startsWith('tolerancia'));
+    if (c >= 0 && p >= 0 && t >= 0) { hi = r; ix = { c, p, t, pn, n: f(x => x.startsWith('nombre') || x.startsWith('descripcion') || x === 'producto'), u: f(x => x.startsWith('unidades') || x.includes('canasta')) }; break; }
   }
   if (hi < 0) throw new Error('No se encontraron las columnas "Código", "Peso bruto (g)" y "Tolerancia (g)". Usa el formato de productos.');
   const vistos = new Set(), filas = [];
   for (let r = hi + 1; r < m.length; r++) {
     const row = m[r] || [], cod = txt(row[ix.c]), nombre = ix.n >= 0 ? String(row[ix.n] ?? '').trim() : '';
     if (!cod && !nombre && txt(row[ix.p]) === '' && txt(row[ix.t]) === '') continue;      // fila vacía
-    const peso = num(row[ix.p]), tol = num(row[ix.t]), e = [], uraw = ix.u >= 0 ? txt(row[ix.u]) : '';
+    const peso = num(row[ix.p]), tol = num(row[ix.t]), e = [], uraw = ix.u >= 0 ? txt(row[ix.u]) : '', nraw = ix.pn >= 0 ? txt(row[ix.pn]) : '';
+    const neto = nraw === '' ? null : num(nraw); if (neto != null && !(neto > 0)) e.push('Peso neto inválido'); else if (neto != null && peso > 0 && neto > peso) e.push('El peso neto no puede ser mayor que el bruto');
     let upc = null;
     if (uraw !== '') { upc = num(uraw); if (!(Number.isInteger(upc) && upc > 0)) e.push('Unidades por canasta inválidas'); }
     if (!cod) e.push('Falta el código'); else if (vistos.has(cod.toUpperCase())) e.push('Código repetido en el archivo');
     vistos.add(cod.toUpperCase());
     if (!(peso > 0)) e.push('Peso inválido (debe ser mayor que cero)');
     if (!(tol >= 0)) e.push('Tolerancia inválida');
-    filas.push({ fila: r + 1, codigo: cod, nombre, peso_bruto_g: peso, tolerancia_g: tol, unidades_canasta: upc, error: e.join('; ') || null });
+    filas.push({ fila: r + 1, codigo: cod, nombre, peso_bruto_g: peso, peso_neto_g: neto, tolerancia_g: tol, unidades_canasta: upc, error: e.join('; ') || null });
   }
   if (!filas.length) throw new Error('El archivo no tiene filas con datos.');
   return filas;
@@ -1400,15 +1426,15 @@ function pintarPreviaProd(archivo) {
   const act = ok.filter(f => ya.has(f.codigo.toUpperCase())).length;
   let h = `<div class="caja"><h3 style="margin-top:0">Resumen de ${esc(archivo)}</h3>
     <div class="resumen"><span><b>${S.impProd.length}</b> filas</span><span class="chip dentro">${ok.length - act} productos nuevos</span>
-      <span class="chip sin_pesar">${act} se actualizan (peso, tolerancia y nombre)</span><span class="chip fuera">${mal.length} con errores (no se cargan)</span></div>`;
+      <span class="chip sin_pesar">${act} se actualizan (pesos, tolerancia y nombre)</span><span class="chip fuera">${mal.length} con errores (no se cargan)</span></div>`;
   if (mal.length) {
     h += `<h3>Filas con errores</h3><div class="scroll"><table><tr><th>Fila Excel</th><th>Código</th><th>Nombre</th><th>Error</th></tr>`;
     mal.forEach(f => h += `<tr class="err"><td>${f.fila}</td><td>${esc(f.codigo)}</td><td>${esc(f.nombre)}</td><td>${esc(f.error)}</td></tr>`);
     h += `</table></div>`;
   }
   if (ok.length) {
-    h += `<h3>Productos a cargar${ok.length > 15 ? ' (primeros 15)' : ''}</h3><div class="scroll"><table><tr><th>Código</th><th>Nombre</th><th class="n">Peso bruto</th><th class="n">Tolerancia</th><th class="n">Und. por canasta</th><th>Acción</th></tr>`;
-    ok.slice(0, 15).forEach(f => h += `<tr><td>${esc(f.codigo)}</td><td>${esc(f.nombre)}</td><td class="n">${g(f.peso_bruto_g)}</td><td class="n">${g(f.tolerancia_g)}</td><td class="n">${f.unidades_canasta ?? '—'}</td>
+    h += `<h3>Productos a cargar${ok.length > 15 ? ' (primeros 15)' : ''}</h3><div class="scroll"><table><tr><th>Código</th><th>Nombre</th><th class="n">Peso bruto</th><th class="n">Peso neto</th><th class="n">Tolerancia</th><th class="n">Und. por canasta</th><th>Acción</th></tr>`;
+    ok.slice(0, 15).forEach(f => h += `<tr><td>${esc(f.codigo)}</td><td>${esc(f.nombre)}</td><td class="n">${g(f.peso_bruto_g)}</td><td class="n">${g(f.peso_neto_g)}</td><td class="n">${g(f.tolerancia_g)}</td><td class="n">${f.unidades_canasta ?? '—'}</td>
       <td>${ya.has(f.codigo.toUpperCase()) ? 'Actualiza' : 'Nuevo'}</td></tr>`);
     h += `</table></div>`;
   }
@@ -1418,7 +1444,7 @@ async function confirmarProductos() {
   if (!S.impProd) return;
   await intentar(async () => {
     const r = await rpc('importar_productos', { p_filas: S.impProd.filter(f => !f.error)
-      .map(({ codigo, nombre, peso_bruto_g, tolerancia_g, unidades_canasta }) => ({ codigo, nombre, peso_bruto_g, tolerancia_g, unidades_canasta })) });
+      .map(({ codigo, nombre, peso_bruto_g, peso_neto_g, tolerancia_g, unidades_canasta }) => ({ codigo, nombre, peso_bruto_g, peso_neto_g, tolerancia_g, unidades_canasta })) });
     aviso(`Catálogo cargado: ${r.creados} nuevos, ${r.actualizados} actualizados.`, 'ok', 7000);
     S.impProd = null; verCatalogo('productos');
   });
