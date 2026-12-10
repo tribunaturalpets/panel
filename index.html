@@ -295,14 +295,27 @@
   .empq { max-width:900px; } .emprog { font-size:15px; padding:8px 14px; }
   .eml h3 { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:22px 0 10px; padding:12px 16px; border-radius:12px; font-size:20px; background:var(--verde2); color:var(--texto); }
   .eml h3 span + span { font-size:15px; font-weight:500; } .eml1 h3 { background:var(--moradof); color:var(--morado); } .eml2 h3, .eml3 h3 { background:#E7E5E4; color:var(--texto); }
-  .emr { display:grid; grid-template-columns:40px 1fr auto; align-items:center; gap:14px; width:100%; text-align:left; background:#fff; border:2px solid var(--borde); border-radius:12px;
-    padding:12px 16px; margin:0 0 8px; min-height:72px; font:inherit; color:var(--texto); break-inside:avoid; }
-  button.emr { cursor:pointer; } button.emr:hover { border-color:var(--azul); }
-  .emc { width:36px; height:36px; border:2px solid #8A8888; border-radius:9px; display:grid; place-items:center; font-size:22px; color:transparent; background:#fff; }
-  .emnom { font-size:20px; font-weight:600; line-height:1.25; } .emnom small { display:block; font-size:13px; font-weight:600; color:var(--gris); letter-spacing:.04em; }
+  .emr { display:grid; grid-template-columns:54px minmax(0, 1fr) auto 56px 150px; align-items:center; gap:14px; background:#fff; border:2px solid var(--borde); border-radius:12px;
+    padding:10px 14px; margin:0 0 8px; min-height:76px; color:var(--texto); break-inside:avoid; }
+  .emnom { font-size:20px; font-weight:600; line-height:1.25; min-width:0; } .emnom small { display:block; font-size:13px; font-weight:600; color:var(--gris); letter-spacing:.04em; }
   .emnom i, .emnom em { display:block; font-size:13px; font-weight:400; font-style:normal; color:var(--gris); } .emnom em { color:var(--mal); font-weight:600; }
-  .emu { font-size:34px; font-weight:700; line-height:1; min-width:84px; text-align:right; font-variant-numeric:tabular-nums; }
-  .emr.ok { background:var(--verde2); border-color:var(--ok); } .emr.ok .emc { background:var(--ok); border-color:var(--ok); color:#fff; }
+  .emu { font-size:34px; font-weight:700; line-height:1; min-width:70px; text-align:right; font-variant-numeric:tabular-nums; }
+  .emchk { width:56px; height:56px; border:2px solid #8A8888; border-radius:12px; background:#fff; display:grid; place-items:center; font-size:28px; color:transparent; padding:0; }
+  button.emchk:hover:not(:disabled) { border-color:var(--azul); color:var(--verde3); } .emchk:disabled { opacity:.35; }
+  .emr.ok { background:var(--azulf); border-color:var(--ok); } .emr.ok .emchk { background:var(--ok); border-color:var(--ok); color:#fff; }
+  .emr.corto { border-color:var(--mal); background:#FFF6F6; }
+  .emf { font-size:14px; } .emf .chk { display:flex; align-items:center; gap:6px; margin:0; font-weight:500; white-space:nowrap; } .emf .chk input { width:18px; height:18px; padding:0; accent-color:var(--mal); }
+  .emfi { display:flex; gap:6px; margin-top:6px; } .emfi input { width:70px; padding:6px 8px; font-weight:600; } .emfi button { padding:6px 10px; font-size:14px; }
+  .res .pri { margin-left:auto; flex:none; }
+  .faltc { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px; } .faltc .emnom { flex:1; min-width:180px; }
+  .faltn { text-align:center; min-width:74px; } .faltn small { display:block; color:var(--gris); font-size:12px; text-transform:uppercase; letter-spacing:.05em; } .faltn b { font-size:28px; line-height:1.1; }
+  .faltn.mal b { color:var(--mal); } .faltn.bien b { color:var(--ok); }
+  .pkc.sm { width:30px; height:30px; font-size:17px; border-radius:8px; display:inline-grid; vertical-align:middle; margin-right:8px; } td.nw { white-space:nowrap; }
+  .rref { display:inline-flex; align-items:center; gap:10px; } .rref b { display:block; } .rref small { color:var(--gris); }
+  .dfoco.err { border-color:var(--mal); } .dtick { display:flex; gap:10px; background:var(--malf); color:var(--mal); border-radius:10px; padding:10px 12px; margin-top:12px; } .dtick.cer { background:var(--neuf); color:var(--gris); }
+  .dtick small { font-weight:400; } .dcorr { display:grid; gap:8px; margin-top:14px; padding:14px; border:1px dashed var(--borde); border-radius:12px; } .dcorr input { display:block; width:100%; margin-top:3px; } .dcorr button { justify-self:start; }
+  button.dit i.chip { font-style:normal; font-size:12px; flex:none; }
+  @media (max-width:700px) { .emr { grid-template-columns:54px minmax(0, 1fr) auto 56px; } .emf { grid-column:1 / -1; display:flex; align-items:center; gap:12px; } .emfi { margin-top:0; } }
   @media (max-width:520px) { .emnom { font-size:17px; } .emu { font-size:28px; min-width:60px; } }
 
   /* ---------- Entregas: lista en columnas ---------- */
@@ -606,7 +619,7 @@ function medidor(k) {
 const LETRA = { Natural:'N', Deshidratado:'D', 'Albóndigas':'A' };
 const lineaJs = n => { const t = norm(n); return t.includes('deshidrat') ? 'Deshidratado' : t.includes('albondiga') ? 'Albóndigas' : t.includes('natural') ? 'Natural' : 'Otros'; };
 const colorProd = n => { const t = ' ' + norm(n) + ' '; return t.includes('albondiga') ? 'alb' : / mix /.test(t) ? 'mix' : /salmon/.test(t) && /carne/.test(t) ? 'syc' : /salmon| mar /.test(t) ? 'mar' : / sabana |carne/.test(t) ? 'sab' : / campo | pollo /.test(t) ? 'cam' : 'otro'; };
-const cuadroProd = x => `<span class="pkc pk-${colorProd(x.nombre)}" aria-hidden="true">${LETRA[x.linea || lineaJs(x.nombre)] || '·'}</span>`;
+const cuadroProd = (x, cls = '') => `<span class="pkc ${cls} pk-${colorProd(x.nombre)}" aria-hidden="true">${LETRA[x.linea || lineaJs(x.nombre)] || '·'}</span>`;
 const totalPesos = () => S.pesos.reduce((a, v) => a + (parseFloat(v) > 0 ? parseFloat(v) : 0), 0);
 function detalle(p) {
   const k = p.calculo, ed = puedeEditar(), full = veTodo(), w = p.pesajes[0], listo = p.insumos.length > 0;
@@ -739,8 +752,11 @@ $('#vista').addEventListener('change', ev => {
   if (t.id === 'mFecha' && t.value) { MI.fecha = t.value; intentar(cargarMias); }
   if (t.dataset.pr) cambiarPermisoRol(t);
   if (t.id === 'vArch') leerArchivosVal(t);
+  if (t.dataset.ef) { const k = t.dataset.ef, x = (V.emp.lineas || []).find(l => l.codigo === k);
+    if (t.checked) { V.empFalt.add(k); pintarEmpaque(); const el = $('#ef-' + k); if (el) el.focus(); }
+    else { V.empFalt.delete(k); if (x && x.disponible != null) intentar(async () => { await rpc('val_faltante', { p_codigo:k, p_disponible:null }); aviso('Reporte de faltante retirado.', 'ok'); await cargarEmpaque(); }); else pintarEmpaque(); } }
   if (t.dataset.vc) { if (t.dataset.t === 'bool') guardarConfigVal(t.dataset.vc, t.checked, t); else if (t.value !== '' && Number(t.value) >= 0) guardarConfigVal(t.dataset.vc, Number(t.value)); else aviso('Escribe un número mayor o igual a cero.', 'mal'); }
-  if (t.id === 'vFecha' && t.value) { V.fecha = t.value; V.abierto = null; intentar(S.tab === 'v-emp' ? cargarEmpaque : cargarValidacion); }
+  if (t.id === 'vFecha' && t.value) { V.fecha = t.value; V.abierto = null; V.dirSel = null; intentar(S.tab === 'v-emp' ? cargarEmpaque : cargarValidacion); }
   if (t.id === 'vVend') { V.vend = t.value; filtrarValidacion(); }
   if (t.dataset.sel) { t.checked ? E.sel.add(t.dataset.sel) : E.sel.delete(t.dataset.sel); pintarSeleccion(); }
   if (t.id === 'eRuta') { E.selRuta = t.value; if (E.rutaDia[t.value]) { E.selDom = E.rutaDia[t.value]; $('#eDom').value = E.selDom; } }
@@ -1731,7 +1747,7 @@ function resumenRecepcion() {
 }
 function infoRef() {
   const p = R.prod; if (!p) return `<span class="nota" style="margin:0">Escribe o elige la referencia que vas a recibir</span>`;
-  return p.unidades_canasta ? `<span class="chip dentro">${ico('check')} ${esc(p.nombre || p.codigo)} · ${p.unidades_canasta} und por canasta</span>`
+  return p.unidades_canasta ? `<span class="rref">${cuadroProd(p)}<span><b>${esc(nomProd(p.nombre || p.codigo))}</b><small>${p.unidades_canasta} und por canasta</small></span></span>`
     : `<span class="chip fuera">${ico('alerta')} ${esc(p.codigo)} no tiene unidades por canasta. Pídele a Coordinación que las configure.</span>`;
 }
 function pintarRecepcion() {
@@ -1755,7 +1771,7 @@ function pintarRecepcion() {
   h += `<div class="panel"><div class="ptit">${ico('lista')} ${ab ? 'Resumen por referencia' : 'Resumen de la recepción'}</div>`;
   if (!res.length) h += `<div class="vacio">${ico('caja')}<span>Aún no hay canastas registradas</span></div>`;
   else { h += `<div class="scroll"><table><tr><th>Referencia</th><th>Nombre</th><th class="n">Canastas</th><th class="n">Unidades</th><th class="n">Peso neto</th><th class="n">Fuera de tolerancia</th></tr>`;
-    res.forEach(x => h += `<tr><td><b>${esc(x.codigo)}</b></td><td>${esc(x.nombre)}</td><td class="n">${x.canastas}</td><td class="n"><b>${x.unidades.toLocaleString('es-CO')}</b></td>
+    res.forEach(x => h += `<tr><td class="nw">${cuadroProd(x, 'sm')}<b>${esc(x.codigo)}</b></td><td>${esc(nomProd(x.nombre))}</td><td class="n">${x.canastas}</td><td class="n"><b>${x.unidades.toLocaleString('es-CO')}</b></td>
       <td class="n">${(x.neto / 1000).toLocaleString('es-CO', { maximumFractionDigits:1 })} kg</td><td class="n">${x.fuera ? `<span class="chip fuera">${x.fuera}</span>` : '—'}</td></tr>`);
     h += `<tr><td colspan="2"><b>Total</b></td><td class="n"><b>${R.canastas.length}</b></td><td class="n"><b>${und.toLocaleString('es-CO')}</b></td>
       <td class="n"><b>${(res.reduce((a, x) => a + x.neto, 0) / 1000).toLocaleString('es-CO', { maximumFractionDigits:1 })} kg</b></td><td class="n">${fuera || '—'}</td></tr></table></div>`; }
@@ -1764,7 +1780,7 @@ function pintarRecepcion() {
     h += `<details class="panel" ${ab ? 'open' : ''}><summary>${ico('caja')} Canastas <span class="cont">${R.canastas.length}</span></summary><div class="scroll"><table>
       <tr><th>#</th><th>Referencia</th><th class="n">Peso</th><th class="n">Unidades</th><th>Estado</th><th>Hora</th>${reg ? '<th></th>' : ''}</tr>`;
     R.canastas.forEach(c => { const [cls, txt] = estadoCanasta(c);
-      h += `<tr><td>${c.numero}</td><td><b>${esc(c.codigo)}</b></td><td class="n">${g(c.peso_g)}</td><td class="n"><b>${c.unidades}</b> <small>de ${c.unidades_estandar}</small></td>
+      h += `<tr><td>${c.numero}</td><td class="nw">${cuadroProd(c, 'sm')}<b>${esc(c.codigo)}</b></td><td class="n">${g(c.peso_g)}</td><td class="n"><b>${c.unidades}</b> <small>de ${c.unidades_estandar}</small></td>
         <td><span class="chip ${cls}">${txt}</span></td><td>${esc(hora(c.registrado_en))}</td>
         ${reg ? `<td class="n"><button class="icb pel" data-a="r-borrar" data-id="${c.id}" data-n="${c.numero}" title="Eliminar canasta" aria-label="Eliminar canasta ${c.numero}">${ico('basura')}</button></td>` : ''}</tr>`; });
     h += `</table></div></details>`;
@@ -1929,7 +1945,7 @@ async function borrarProducto(id) {
 
 // ====================== MÓDULO: VALIDACIÓN (Respond contra Onyx) ======================
 // Se suben tres archivos del día. La base cruza los pedidos y marca las inconsistencias.
-const V = { fecha:null, filas:[], filtro:'', buscar:'', vend:'', abierto:null, arch:{}, chkDir:true, dirFiltro:'pend', dirSel:null, subir:false, emp:null, ignorados:0 };
+const V = { fecha:null, filas:[], filtro:'', buscar:'', vend:'', abierto:null, arch:{}, chkDir:true, dirFiltro:'pend', dirSel:null, dirIni:false, subir:false, empVista:'', empFalt:new Set(), falt:null, nFalt:0, emp:null, ignorados:0 };
 const CHK = [['cruce', 'Respond y Onyx'], ['cliente', 'Cliente'], ['valor', 'Valor'], ['bodega', 'Bodega DP'], ['vendedor', 'Vendedor'], ['items', 'Ítems'], ['catalogo', 'Catálogo']];
 const ARCH = { respond:'Pedidos de Respond', onyx:'Pedidos de Onyx', items:'Ítems de Onyx' };
 // Envío, Domicilio, Combo y Caja no son producto físico: la base los marca con fisico = false y no se despachan
@@ -1988,9 +2004,9 @@ async function verValidacion() {
 async function cargarValidacion() {
   if (!S.hoy) S.hoy = await rpc('hoy');
   V.fecha = V.fecha || S.hoy;
-  const [{ data, error }, cf] = await Promise.all([sb.from('val_pedidos').select('*').eq('fecha', V.fecha).order('numero').limit(5000), sb.from('val_config').select('clave,valor')]);
+  const [{ data, error }, cf, ft] = await Promise.all([sb.from('val_pedidos').select('*').eq('fecha', V.fecha).order('numero').limit(5000), sb.from('val_config').select('clave,valor'), sb.from('val_faltantes').select('codigo').eq('fecha', V.fecha)]);
   if (error) throw error;
-  const cd = (cf.data || []).find(c => c.clave === 'chk_direccion'); V.chkDir = cd ? cd.valor === true : true;
+  const cd = (cf.data || []).find(c => c.clave === 'chk_direccion'); V.chkDir = cd ? cd.valor === true : true; V.nFalt = (ft.data || []).length;
   V.ignorados = data.filter(v => v.estado === 'ignorado').length;
   V.filas = data.filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
   if (S.tab === 'v-val') pintarValidacion(); else if (S.tab === 'v-dir') pintarDirecciones();
@@ -2021,7 +2037,7 @@ function pintarValidacion() {
       ${tile(n.apr, 'Aprobados con novedad', 'check', 'apr', '')}${V.chkDir ? tile(res.dir, 'Direcciones por confirmar', 'pin', 'dir', res.dir ? 'fuera' : 'dentro') : ''}${tile(n.env, 'Creados para preparación', 'balanza', 'env', '')}</div>`;
   const empOk = res.activos > 0 && !res.mal;
   if (f.length) h += `<div class="barra">${gest ? `<button data-a="v-subir" aria-expanded="${verSubir}">${ico('subir')} Subir archivos</button><button data-a="v-revalidar">${ico('refrescar')} Revalidar</button>` : ''}
-    <button data-a="v-ir" data-t="v-emp" ${empOk ? '' : 'disabled'}>${ico('caja')} Lista de empaque</button>
+    <button data-a="v-ir" data-t="v-emp" ${empOk ? '' : 'disabled'}>${ico('caja')} Lista de empaque</button>${V.nFalt ? `<button class="pel" data-a="v-ir-falt">${ico('alerta')} Productos que no alcanzan (${V.nFalt})</button>` : ''}
     ${V.chkDir ? `<button data-a="v-ir" data-t="v-dir">${ico('pin')} Confirmar direcciones${res.dir ? ` (${res.dir})` : ''}</button>` : ''}
     ${gest ? `<button class="pri" data-a="v-enviar" ${res.completa && n.listos ? '' : 'disabled'}>${ico('balanza')} Crear pedidos para preparación (${n.listos})</button>` : ''}
     ${res.completa ? `<span class="chip dentro">${ico('check')} Validación finalizada</span>` : `<span class="nota" style="margin:0">Falta: ${faltaVal(res)}.</span>`}</div>`;
@@ -2070,51 +2086,66 @@ function filtrarValidacion() {
     const ver = (!q || el.dataset.txt.includes(q)) && (!V.vend || el.dataset.vend === V.vend) && (!V.filtro || (V.filtro === 'env' ? el.dataset.env === '1' : V.filtro === 'dir' ? el.dataset.dir === '0' : el.dataset.g === V.filtro) || el.dataset.id === V.abierto);
     el.hidden = !ver; if (el.nextElementSibling && el.nextElementSibling.classList.contains('vdet')) el.nextElementSibling.hidden = !ver; });
 }
-// ---------- Direcciones: confirmación manual, una a la vez, contra el ERP ----------
-async function verDirecciones() { $('#vista').innerHTML = '<p class="nota">Cargando…</p>'; await intentar(cargarValidacion); }
+// ---------- Direcciones: confirmación manual, una a la vez, contra el ERP; las erróneas abren un ticket que corrige el asesor ----------
+const porConfirmar = v => !v.dir_ok && v.dir_ticket !== 'abierto';
+async function verDirecciones() {
+  if (!V.dirIni) { V.dirIni = true; if (!puede('validacion.direccion') && puede('validacion.corregir_direccion')) V.dirFiltro = 'corr'; }
+  $('#vista').innerHTML = '<p class="nota">Cargando…</p>'; await intentar(cargarValidacion);
+}
 function sigDireccion(desde) {      // siguiente pedido por confirmar después del indicado (da la vuelta)
   const f = V.filas, i = Math.max(0, f.findIndex(v => v.id === desde));
-  const x = [...f.slice(i + 1), ...f.slice(0, i + 1)].find(v => !v.dir_ok && v.id !== desde);
+  const x = [...f.slice(i + 1), ...f.slice(0, i + 1)].find(v => porConfirmar(v) && v.id !== desde);
   return x ? x.id : null;
 }
 function pintarDirecciones() {
-  const hoy = V.fecha === S.hoy, ed = hoy && puede('validacion.direccion'), f = V.filas, ok = f.filter(v => v.dir_ok).length, pend = f.length - ok;
-  let sel = f.find(v => v.id === V.dirSel) || f.find(v => !v.dir_ok) || null; V.dirSel = sel ? sel.id : null;
-  const ver = f.filter(v => V.dirFiltro === 'pend' ? !v.dir_ok : V.dirFiltro === 'ok' ? v.dir_ok : true);
-  let h = `<div class="cabv"><h2>${ico('pin')} Direcciones <span class="chip ${f.length && !pend ? 'dentro' : 'sin_pesar'}">${ok} de ${f.length} confirmadas</span></h2>
+  const hoy = V.fecha === S.hoy, ed = hoy && puede('validacion.direccion'), corr = hoy && puede('validacion.corregir_direccion'), f = V.filas;
+  const n = { ok:f.filter(v => v.dir_ok).length, corr:f.filter(v => v.dir_ticket === 'abierto').length, pend:f.filter(porConfirmar).length };
+  const enVista = v => V.dirFiltro === 'pend' ? porConfirmar(v) : V.dirFiltro === 'corr' ? v.dir_ticket === 'abierto' : V.dirFiltro === 'ok' ? v.dir_ok : true;
+  const ver = f.filter(enVista);
+  let sel = f.find(v => v.id === V.dirSel) || ver[0] || null; V.dirSel = sel ? sel.id : null;
+  let h = `<div class="cabv"><h2>${ico('pin')} Direcciones <span class="chip ${f.length && n.ok === f.length ? 'dentro' : 'sin_pesar'}">${n.ok} de ${f.length} confirmadas</span>${n.corr ? ` <span class="chip fuera">${n.corr} por corregir</span>` : ''}</h2>
       <div class="acc2"><label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"></label>
       <button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div></div>`;
   if (!f.length) { $('#vista').innerHTML = h + `<div class="caja"><div class="vacio">${ico('pin')}<span>No hay pedidos en la validación de esta fecha</span></div></div>`; return; }
   h += `<div class="dgrid"><div>`;
-  if (sel) { const r = sel.respond || {};
-    h += `<div class="dfoco ${sel.dir_ok ? 'ok' : ''}"><div class="dlab">Pedido</div><div class="dnumG">${esc(sel.numero)}</div><div class="dcli">${esc(r.nombre || (sel.onyx || {}).cliente || '')}</div>
-      <div class="dlab" style="margin-top:16px">Dirección en Respond</div>
-      ${r.direccion ? `<div class="ddirG">${esc(r.direccion)}</div>` : `<div class="ddirG sin">Sin dirección en Respond</div>`}
-      <div class="dciu">${esc(r.ciudad || '')}${r.transportadora ? ` · ${esc(r.transportadora)}` : ''}</div>
-      <div class="fila" style="margin-top:18px">${ed ? (sel.dir_ok ? `<span class="chip dentro">${ico('check')} Confirmada</span><button data-a="v-dir-ok" data-id="${sel.id}">Deshacer</button>`
-          : `<button class="pri dbtn" data-a="v-dir-ok" data-id="${sel.id}">${ico('check')} Confirmar dirección</button>`)
-        : `<span class="chip ${sel.dir_ok ? 'dentro' : 'sin_pesar'}">${sel.dir_ok ? 'Confirmada' : 'Por confirmar'}</span>`}
-        ${pend > (sel.dir_ok ? 0 : 1) ? `<button data-a="v-dir-sig">Saltar al siguiente</button>` : ''}</div>
-      <p class="nota" style="margin:14px 0 0">Busca este pedido en Onyx y compara la dirección. ${V.chkDir ? 'Sin confirmarlas todas no se pueden crear los pedidos para preparación.' : 'Hoy esta confirmación no es obligatoria: está apagada en Configuración.'}</p></div>`;
-  } else h += `<div class="caja"><div class="vacio">${ico('ok')}<span><b>Todas las direcciones están confirmadas</b></span></div></div>`;
-  h += `</div><div class="caja sin dlista"><div class="dltop"><span class="seg" role="group" aria-label="Ver pedidos">${[['pend', `Por confirmar (${pend})`], ['ok', `Confirmadas (${ok})`], ['', 'Todas']].map(([k, l]) => `<button class="${V.dirFiltro === k ? 'act' : ''}" data-a="v-dir-filtro" data-e="${k}" aria-pressed="${V.dirFiltro === k}">${l}</button>`).join('')}</span>
+  if (sel) { const r = sel.respond || {}, dir = sel.dir_corregida || r.direccion, ciu = sel.dir_ciudad_corr || r.ciudad, ab = sel.dir_ticket === 'abierto';
+    h += `<div class="dfoco ${sel.dir_ok ? 'ok' : ab ? 'err' : ''}"><div class="dlab">Pedido</div><div class="dnumG">${esc(sel.numero)}</div><div class="dcli">${esc(r.nombre || (sel.onyx || {}).cliente || '')}${r.whatsapp ? ` · ${esc(r.whatsapp)}` : ''}</div>
+      <div class="dlab" style="margin-top:16px">${sel.dir_corregida ? 'Dirección corregida' : 'Dirección en Respond'}</div>
+      ${dir ? `<div class="ddirG">${esc(dir)}</div>` : `<div class="ddirG sin">Sin dirección en Respond</div>`}
+      <div class="dciu">${esc(ciu || '')}${r.transportadora ? ` · ${esc(r.transportadora)}` : ''}</div>
+      ${sel.dir_corregida ? `<p class="obs" style="margin:10px 0 0">${ico('lapiz')} Corregida por ${esc(sel.dir_corr_por || '')} · ${esc(fh(sel.dir_corr_en))}${sel.dir_corr_nota ? ` · ${esc(sel.dir_corr_nota)}` : ''}<br><small>Antes: ${esc(r.direccion || 'sin dirección')}${r.ciudad ? ', ' + esc(r.ciudad) : ''}</small></p>` : ''}
+      ${sel.dir_error_nota && sel.dir_ticket ? `<div class="dtick ${ab ? '' : 'cer'}">${ico('alerta')}<span><b>${ab ? 'Dirección errónea: falta corregirla' : 'Se marcó como errónea'}</b><br>${esc(sel.dir_error_nota)} <small>· ${esc(sel.dir_error_por || '')} · ${esc(fh(sel.dir_error_en))}</small></span></div>` : ''}`;
+    if (corr && (ab || sel.dir_ticket === 'corregido')) h += `<div class="dcorr"><label>Dirección correcta<input id="dcDir" type="text" value="${esc(sel.dir_corregida || r.direccion || '')}"></label>
+        <label>Ciudad<input id="dcCiu" type="text" value="${esc(sel.dir_ciudad_corr || r.ciudad || '')}"></label><label>Nota (opcional)<input id="dcNota" type="text" value="${esc(sel.dir_corr_nota || '')}"></label>
+        <button class="${ab ? 'pri' : ''}" data-a="v-dir-corregir" data-id="${sel.id}">${ico('check')} ${ab ? 'Guardar corrección' : 'Actualizar corrección'}</button></div>`;
+    h += `<div class="fila" style="margin-top:18px">`;
+    if (ed) h += sel.dir_ok ? `<span class="chip dentro">${ico('check')} Confirmada</span><button data-a="v-dir-ok" data-id="${sel.id}">Quitar confirmación</button>`
+      : (ab ? '' : `<button class="pri dbtn" data-a="v-dir-ok" data-id="${sel.id}">${ico('check')} Confirmar dirección</button>`) + `<button class="pel" data-a="v-dir-error" data-id="${sel.id}">${ico('alerta')} ${ab ? 'Cambiar el motivo del error' : 'Dirección errónea'}</button>`;
+    else h += `<span class="chip ${sel.dir_ok ? 'dentro' : ab ? 'fuera' : 'sin_pesar'}">${sel.dir_ok ? 'Confirmada' : ab ? 'Por corregir' : 'Por confirmar'}</span>`;
+    if (ed && n.pend > (porConfirmar(sel) ? 1 : 0)) h += `<button data-a="v-dir-sig">Saltar al siguiente</button>`;
+    h += `</div>${ed && !sel.dir_ok && !ab ? `<p class="nota" style="margin:14px 0 0">Busca este pedido en Onyx y compara la dirección. ${V.chkDir ? 'Sin confirmarlas todas no se pueden crear los pedidos para preparación.' : ''}</p>` : ''}</div>`;
+  } else h += `<div class="caja"><div class="vacio">${ico('ok')}<span><b>${V.dirFiltro === 'corr' ? 'No hay direcciones por corregir' : V.dirFiltro === 'pend' ? 'No quedan direcciones por confirmar' : 'Nada en esta vista'}</b></span></div></div>`;
+  h += `</div><div class="caja sin dlista"><div class="dltop"><span class="seg" role="group" aria-label="Ver pedidos">${[['pend', `Por confirmar (${n.pend})`], ['corr', `Por corregir (${n.corr})`], ['ok', `Confirmadas (${n.ok})`], ['', 'Todas']].map(([k, l]) => `<button class="${V.dirFiltro === k ? 'act' : ''}" data-a="v-dir-filtro" data-e="${k}" aria-pressed="${V.dirFiltro === k}">${l}</button>`).join('')}</span>
       <span class="busca">${ico('buscar')}<input id="dBuscar" type="search" placeholder="Buscar pedido o cliente" aria-label="Buscar"></span></div>
     <div class="dscroll">${ver.length ? ver.map(v => `<button class="dit frow ${sel && v.id === sel.id ? 'sel' : ''}" data-a="v-dir-sel" data-id="${v.id}" data-txt="${esc(norm([v.numero, (v.respond || {}).nombre, (v.onyx || {}).cliente].join(' ')))}">
-      <b>${esc(v.numero)}</b><span>${esc((v.respond || {}).nombre || (v.onyx || {}).cliente || '')}</span>${v.dir_ok ? `<span class="vchk ok">${ico('check')}</span>` : ''}</button>`).join('') : `<div class="vacio">${ico('ok')}<span>Nada en esta vista</span></div>`}</div></div></div>`;
+      <b>${esc(v.numero)}</b><span>${esc((v.respond || {}).nombre || (v.onyx || {}).cliente || '')}</span>${v.dir_ok ? `<span class="vchk ok">${ico('check')}</span>` : v.dir_ticket === 'abierto' ? '<i class="chip fuera">Errónea</i>' : v.dir_ticket === 'corregido' ? '<i class="chip ruta">Corregida</i>' : ''}</button>`).join('') : `<div class="vacio">${ico('ok')}<span>Nada en esta vista</span></div>`}</div></div></div>`;
   $('#vista').innerHTML = h;
 }
 function filtrarFilas(q) { q = norm(q); document.querySelectorAll('#vista .frow').forEach(el => el.hidden = !!q && !el.dataset.txt.includes(q)); }
 
 // ---------- Lista de empaque: solo unidades por producto, agrupadas por línea; Despachos la va marcando ----------
 const LINEAS = ['Natural', 'Deshidratado', 'Albóndigas', 'Otros'];
+const und = n => Number(n).toLocaleString('es-CO');
 async function verEmpaque() { $('#vista').innerHTML = '<p class="nota">Cargando…</p>'; await intentar(cargarEmpaque); }
 async function cargarEmpaque() {
   if (!S.hoy) S.hoy = await rpc('hoy');
-  V.emp = await rpc('val_empaque', { p_fecha: veVal() ? (V.fecha || null) : null });
+  const f = { p_fecha: veVal() ? (V.fecha || null) : null };
+  if (V.empVista === 'falt') { V.falt = await rpc('val_faltantes_pedidos', f); if (S.tab === 'v-emp') pintarFaltantes(); return; }
+  V.emp = await rpc('val_empaque', f);
   if (S.tab === 'v-emp') pintarEmpaque();
 }
 function pintarEmpaque() {
-  const e = V.emp, ls = e.lineas || [], hechos = ls.filter(x => x.marcado).length, und = n => Number(n).toLocaleString('es-CO');
+  const e = V.emp, ls = e.lineas || [], hechos = ls.filter(x => x.marcado).length, cortos = ls.filter(x => x.faltan > 0);
   let h = `<div class="barra noprint">${veVal() ? `<label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(e.fecha)}" max="${esc(e.hoy)}" aria-label="Fecha"></label>` : ''}
     <button data-a="v-emp-recargar">${ico('refrescar')} Actualizar</button>${e.empaque ? `<button class="pri" data-a="v-imprimir">${ico('descargar')} Imprimir o guardar PDF</button>` : ''}</div>`;
   if (!e.empaque) {
@@ -2122,28 +2153,53 @@ function pintarEmpaque() {
     h += `<div class="caja"><div class="vacio">${ico('candado')}<span><b>La lista de empaque aún no está disponible</b><br>${e.activos || falta ? `Se habilita cuando no queden inconsistencias. Falta: ${falta}.` : 'Todavía no hay pedidos validados para esta fecha.'}</span></div></div>`;
     return $('#vista').innerHTML = h;
   }
+  if (cortos.length) h += `<div class="res fuera noprint" role="alert"><span class="rico">${ico('alerta')}</span><div class="rtx"><b>${cortos.length === 1 ? 'Hay 1 producto que no alcanza' : `Hay ${cortos.length} productos que no alcanzan`}</b>
+      <span>Hay que definir qué pedidos no se despachan.</span></div><button class="pri" data-a="v-emp-vista" data-e="falt">Ver pedidos afectados</button></div>`;
   h += `<div class="caja empq"><div class="cabv"><h2>${ico('caja')} Lista de empaque</h2><span class="chip ${hechos === ls.length ? 'dentro' : 'sin_pesar'} emprog">${hechos} de ${ls.length} productos alistados</span></div>
-    <p class="nota">${esc(fechaLarga(e.fecha))} · ${e.activos} pedidos${e.puede_marcar ? ' · Toca cada producto cuando ya esté alistado.' : ''}</p>`;
+    <p class="nota">${esc(fechaLarga(e.fecha))} · ${e.activos} pedidos${e.puede_marcar ? ' · Marca cada producto cuando ya esté alistado. Si no hay suficiente, marca “No alcanza”.' : ''}</p>`;
   LINEAS.forEach((l, i) => {
     const fs = ls.filter(x => (LINEAS.includes(x.linea) ? x.linea : 'Otros') === l); if (!fs.length) return;
     h += `<section class="eml eml${i}"><h3><span>${esc(l)}</span><span>${und(fs.reduce((s, x) => s + Number(x.unidades), 0))} unidades</span></h3>${fs.map(x => {
-      const cuerpo = `<span class="emc">${ico('check')}</span><span class="emnom"><small>${esc(x.codigo)}</small>${esc(nomProd(x.nombre))}
-        ${x.cambio ? '<em>La cantidad cambió: vuelve a alistar</em>' : x.marcado ? `<i>Alistado${x.por ? ' por ' + esc(x.por) : ''} · ${esc(hora(x.en))}</i>` : ''}</span><span class="emu">${und(x.unidades)}</span>`;
-      return e.puede_marcar ? `<button class="emr ${x.marcado ? 'ok' : ''}" data-a="v-emp-chk" data-k="${esc(x.codigo)}" data-m="${x.marcado ? 0 : 1}" aria-pressed="${!!x.marcado}">${cuerpo}</button>`
-                            : `<div class="emr ${x.marcado ? 'ok' : ''}">${cuerpo}</div>`; }).join('')}</section>`;
+      const corto = x.faltan > 0, abierto = V.empFalt.has(x.codigo) || x.disponible != null;
+      let falt = '';
+      if (e.puede_marcar) falt = `<div class="emf noprint"><label class="chk"><input type="checkbox" data-ef="${esc(x.codigo)}" ${abierto ? 'checked' : ''}> No alcanza</label>
+          ${abierto ? `<span class="emfi"><input type="number" min="0" step="1" inputmode="numeric" id="ef-${esc(x.codigo)}" value="${x.disponible ?? ''}" placeholder="Hay" aria-label="Unidades disponibles de ${esc(x.codigo)}"><button data-a="v-emp-falt" data-k="${esc(x.codigo)}">${x.disponible != null ? 'Cambiar' : 'Reportar'}</button></span>` : ''}</div>`;
+      return `<div class="emr ${x.marcado ? 'ok' : ''} ${corto ? 'corto' : ''}">${cuadroProd(x)}<span class="emnom"><small>${esc(x.codigo)}</small>${esc(nomProd(x.nombre))}
+        ${corto ? `<em>Solo hay ${und(x.disponible)}: faltan ${und(x.faltan)}${x.falt_por ? ' · ' + esc(x.falt_por) : ''}</em>` : x.disponible != null ? `<i>Se reportó faltante (había ${und(x.disponible)}); ya alcanza</i>`
+          : x.cambio ? '<em>La cantidad cambió: vuelve a alistar</em>' : x.marcado ? `<i>Alistado${x.por ? ' por ' + esc(x.por) : ''} · ${esc(hora(x.en))}</i>` : ''}</span>
+        <span class="emu">${und(x.unidades)}</span>
+        ${e.puede_marcar ? `<button class="emchk" data-a="v-emp-chk" data-k="${esc(x.codigo)}" data-m="${x.marcado ? 0 : 1}" aria-pressed="${!!x.marcado}" ${corto ? 'disabled title="Primero hay que resolver el faltante"' : ''} aria-label="${x.marcado ? 'Desmarcar' : 'Marcar como alistado'} ${esc(x.codigo)}">${ico('check')}</button>`
+                         : `<span class="emchk">${ico('check')}</span>`}${falt}</div>`; }).join('')}</section>`;
   });
   $('#vista').innerHTML = h + `</div>`;
 }
+// Pedidos que llevan cada referencia con faltante, para decidir cuáles no se despachan
+function pintarFaltantes() {
+  const d = V.falt, rs = d.referencias || [];
+  let h = `<div class="barra"><button data-a="v-emp-vista" data-e="">${ico('x')} Volver a la lista de empaque</button><button data-a="v-emp-recargar">${ico('refrescar')} Actualizar</button></div>
+    <div class="cabv"><h2>${ico('alerta')} Productos que no alcanzan</h2></div>
+    <p class="nota">Estos son los pedidos que llevan cada producto con faltante. ${d.puede_cancelar ? 'Cancela el despacho de los pedidos necesarios hasta que lo disponible alcance.' : 'Coordinación o Logística define cuáles no se despachan.'} Un pedido cancelado sale de la validación y queda en el historial.</p>`;
+  if (!rs.length) h += `<div class="caja"><div class="vacio">${ico('ok')}<span>No hay faltantes reportados</span></div></div>`;
+  rs.forEach(r => { const ok = r.faltan <= 0;
+    h += `<div class="panel"><div class="faltc">${cuadroProd(r)}<span class="emnom"><small>${esc(r.codigo)}</small>${esc(nomProd(r.nombre))}</span>
+        <span class="faltn"><small>Pedido</small><b>${und(r.unidades)}</b></span><span class="faltn"><small>Hay</small><b>${und(r.disponible)}</b></span>
+        <span class="faltn ${ok ? 'bien' : 'mal'}"><small>${ok ? 'Ya alcanza' : 'Faltan'}</small><b>${ok ? ico('check') : und(r.faltan)}</b></span></div>
+      <div class="scroll"><table><tr><th>Pedido</th><th>Cliente</th><th>Ciudad</th><th class="n">De este producto</th><th class="n">Total del pedido</th><th></th></tr>${r.pedidos.map(p => `<tr><td><b>${esc(p.numero)}</b></td><td>${esc(p.cliente || '')}</td><td>${esc(p.ciudad || '')}</td>
+        <td class="n"><b style="font-size:18px">${und(p.cantidad)}</b></td><td class="n">${und(p.unidades_pedido)} und · ${p.referencias_pedido} ref.</td>
+        <td class="n">${p.creado ? '<span class="chip sin_pesar">Ya creado en Preparación</span>' : d.puede_cancelar ? `<button class="pel mini" data-a="v-falt-cancelar" data-id="${p.id}" data-n="${esc(p.numero)}" data-k="${esc(r.codigo)}">Cancelar despacho</button>` : ''}</td></tr>`).join('')}</table></div></div>`; });
+  $('#vista').innerHTML = h;
+}
 
 // ---------- Historial de la validación: pedidos eliminados y aprobados con novedad ----------
-const TIPO_VEV = { aprobado:['ruta', 'Aprobado con novedad'], aprobacion_retirada:['sin_pesar', 'Aprobación retirada'], eliminado:['fuera', 'Eliminado'], restaurado:['dentro', 'Restaurado'] };
+const TIPO_VEV = { aprobado:['ruta', 'Aprobado con novedad'], aprobacion_retirada:['sin_pesar', 'Aprobación retirada'], eliminado:['fuera', 'Eliminado'], restaurado:['dentro', 'Restaurado'],
+  direccion_erronea:['fuera', 'Dirección errónea'], direccion_corregida:['ruta', 'Dirección corregida'] };
 async function verHistVal() {
   await intentar(async () => {
     if (!S.hoy) S.hoy = await rpc('hoy');
     const { data, error } = await sb.from('val_eventos').select('*').order('creado_en', { ascending:false }).limit(500);
     if (error) throw error;
     const visto = new Set();
-    let h = `<div class="cabv"><h2>${ico('reloj')} Historial de la validación</h2></div><p class="nota">Pedidos eliminados de la validación y pedidos aprobados con novedad, con su motivo y quién lo hizo.</p>
+    let h = `<div class="cabv"><h2>${ico('reloj')} Historial de la validación</h2></div><p class="nota">Pedidos eliminados o cancelados, aprobados con novedad y direcciones corregidas, con su motivo y quién lo hizo.</p>
       <div class="barra"><span class="busca">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Buscar pedido, cliente o motivo" aria-label="Buscar"></span></div>`;
     if (!data.length) h += `<div class="caja"><div class="vacio">${ico('reloj')}<span>Aún no hay pedidos eliminados ni aprobados con novedad</span></div></div>`;
     else h += `<div class="caja sin"><div class="scroll"><table><tr><th>Cuándo</th><th>Pedido</th><th>Cliente</th><th>Qué pasó</th><th>Motivo</th><th>Quién</th><th></th></tr>${data.map(e => {
@@ -2211,8 +2267,23 @@ async function accionValidacion(a, b) {
   else if (a === 'v-dir-sel') { V.dirSel = id; pintarDirecciones(); window.scrollTo({ top:0, behavior:'smooth' }); }
   else if (a === 'v-dir-sig') { V.dirSel = sigDireccion(V.dirSel) || V.dirSel; pintarDirecciones(); }
   else if (a === 'v-dir-ok') { b.disabled = true; const ok = !v.dir_ok;
-    if (await intentar(async () => { await rpc('val_direccion', { p_id:id, p_ok:ok }); return true; })) { v.dir_ok = ok; if (ok) V.dirSel = sigDireccion(id); }
-    pintarDirecciones(); }
+    if (await intentar(async () => { await rpc('val_direccion', { p_id:id, p_ok:ok }); return true; }) && ok) V.dirSel = sigDireccion(id);
+    await intentar(cargarValidacion); }
+  else if (a === 'v-dir-error') {
+    const r = await pedir(`Dirección errónea del pedido ${v.numero}`, [{ id:'nota', label:'¿Qué está mal? (lo verá el asesor que la corrige)', value:v.dir_ticket === 'abierto' ? v.dir_error_nota : '', required:true }], 'Enviar a corrección');
+    if (r) { if (await intentar(async () => { await rpc('val_dir_error', { p_id:id, p_nota:r.nota }); return true; })) { aviso('Se creó el ticket de corrección. Queda en “Por corregir”.', 'ok', 5000); V.dirSel = sigDireccion(id); }
+      await intentar(cargarValidacion); } }
+  else if (a === 'v-dir-corregir') { const dir = $('#dcDir').value.trim(); if (!dir) return aviso('Escribe la dirección correcta.', 'mal');
+    await intentar(async () => { await rpc('val_dir_corregir', { p_id:id, p_direccion:dir, p_ciudad:$('#dcCiu').value.trim() || null, p_nota:$('#dcNota').value.trim() || null });
+      aviso('Dirección corregida. Vuelve a Logística para que la confirme.', 'ok', 5000); V.dirSel = null; await cargarValidacion(); }); }
+  else if (a === 'v-ir-falt') { V.empVista = 'falt'; ir('v-emp'); }
+  else if (a === 'v-emp-vista') { V.empVista = b.dataset.e; verEmpaque(); }
+  else if (a === 'v-emp-falt') { const el = $('#ef-' + b.dataset.k), n = parseInt(el.value, 10); if (!(n >= 0)) return aviso('Escribe cuántas unidades hay disponibles.', 'mal');
+    await intentar(async () => { await rpc('val_faltante', { p_codigo:b.dataset.k, p_disponible:n }); aviso('Faltante reportado. Coordinación o Logística define qué pedidos no se despachan.', 'ok', 6000); });
+    await intentar(cargarEmpaque); }
+  else if (a === 'v-falt-cancelar') {
+    const r = await pedir(`Cancelar el despacho del pedido ${b.dataset.n}`, [{ id:'motivo', label:'Motivo', value:`Sin disponibilidad de ${b.dataset.k}`, required:true }], 'Cancelar despacho');
+    if (r) { await intentar(async () => { await rpc('val_eliminar', { p_id:id, p_motivo:r.motivo }); aviso(`Pedido ${b.dataset.n} cancelado: sale de la validación y queda en el historial.`, 'ok', 6000); }); await intentar(cargarEmpaque); } }
   else if (a === 'v-eliminar') {
     const r = await pedir(`Eliminar el pedido ${v.numero} de la validación`, [{ id:'motivo', label:'Motivo de la eliminación', required:true }], 'Eliminar');
     if (r) intentar(async () => { await rpc('val_eliminar', { p_id:id, p_motivo:r.motivo }); V.abierto = null; aviso('Pedido eliminado de la validación. Queda en el historial.', 'ok', 5000); await cargarValidacion(); });
