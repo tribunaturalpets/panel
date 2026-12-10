@@ -391,7 +391,7 @@
   table.rres tr.tot td { border-top:2px solid var(--borde); }
   @media (max-width:900px) { .rlay { grid-template-columns:1fr; } .raside { position:static; } }
   @media print { .rlay { grid-template-columns:1fr; } .raside { position:static; } .soloimp { display:block; } details.panel { display:none; } }
-  select.nsv { width:100%; min-width:0; max-width:100%; font-weight:600; text-overflow:ellipsis; } table.ntab th:last-child, table.ntab td:last-child { width:45%; }
+  b.ntr { display:block; font-size:14px; line-height:1.25; } b.ntr + small.sub { margin-bottom:4px; } b.ntr + select.nsv { margin-top:4px; } select.nsv { width:100%; min-width:0; max-width:100%; font-weight:600; font-size:13px; padding-left:8px; text-overflow:ellipsis; } table.ntab th:nth-last-child(2), table.ntab td:nth-last-child(2) { width:30%; min-width:170px; } table.ntab td:last-child { white-space:nowrap; min-width:118px; } table.ntab td:nth-child(3) { min-width:90px; }
   @media (max-width:900px) { .nlay .nside { order:-1; } .nlay .nside .panel:nth-child(2), .nlay .nside > .nota { display:none; } .nlay .nfils { grid-template-columns:1fr 1fr; } } select.nsv.falta { border-color:var(--mal); color:var(--mal); } .selbar.nsel select { min-width:240px; }
   .palert { background:#FFF6F6; border:2px solid var(--mal); border-radius:14px; padding:14px 16px; margin-bottom:14px; display:grid; gap:10px; }
   .patit { color:var(--mal); font-size:17px; display:flex; align-items:center; gap:8px; } .patot { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; font-weight:500; }
@@ -1071,7 +1071,7 @@ $('#vista').addEventListener('change', ev => {
       aviso(cod ? 'Transporte asignado.' : 'El pedido vuelve a la asignación de la matriz.', 'ok');
       // Si la matriz no tenía transporte para este destino y peso, ofrece dejarlo guardado
       const p = E.nac.find(x => x.id === t.dataset.nt), sv = NAC.servicios.find(x => x.codigo === cod);
-      const kgM = p && (p.kg_guia || (Number(p.peso_guia_g) > 0 ? Math.max(1, Math.ceil(Number(p.peso_guia_g) / 1000)) : null));
+      const kgM = p && (p.kg_guia || (Number(p.peso_guia_g) > 0 ? Math.max(1, Math.round(Number(p.peso_guia_g) / 1000)) : null));
       if (cod && sinMatriz && p && sv && puede('entregas.matriz') && kgM && kgM <= 50) {
         const r = await pedir('¿Seguir usando esta transportadora?', [{ id:'m', type:'select', label:`Para ${ciuCorta(p.ciudad)} con ${kgM} kg, la matriz no tenía transporte. Elegiste ${etServ(sv)}.`,
           options:[['no', 'No, solo para este pedido'], ['si', `Sí, usarla siempre para ${ciuCorta(p.ciudad)} con ${kgM} kg`]] }], 'Continuar');
@@ -2433,12 +2433,17 @@ async function accionRecepcion(a, b) {
 // ====================== DESPACHOS NACIONALES: plataforma y transportadora según la matriz ======================
 const esLocal = c => ['pereira', 'dosquebradas'].includes(norm(String(c || '').split(',')[0]).replace(/[^a-z0-9ñ]/g, ''));
 const NAC = { fPlat:'', buscar:'', matriz:[], servicios:[], mBuscar:'', sel:new Set(), orden:{ k:'numero', d:1 } };
-const etServ = s => `${s.transportadora}${s.servicio ? ' ' + s.servicio : ''} · ${s.plataforma}`;
+// Nombre del transporte: si la plataforma ya nombra a la transportadora (Coordinadora (convenio directo)) no se repite
+const mismaTransp = s => !!s.plataforma && !!s.transportadora && norm(s.plataforma).startsWith(norm(s.transportadora));
+const nomTransp = s => mismaTransp(s) ? s.plataforma + (s.servicio ? ' ' + s.servicio : '') : `${s.transportadora}${s.servicio ? ' ' + s.servicio : ''}`;
+const etServ = s => mismaTransp(s) ? nomTransp(s) : `${nomTransp(s)} · ${s.plataforma}`;
+const esContra = p => /contra/i.test((p && p.forma_pago) || '');
 const codServ = p => (NAC.servicios.find(s => s.plataforma === p.plataforma && s.transportadora === p.transportadora && (s.servicio || null) === (p.servicio || null)) || {}).codigo || '';
 // Opciones del selector de transporte: la primera deja la asignación de la matriz
 function opcTransporte(sel, p) {
-  const auto = p && !p.asign_manual ? (p.plataforma ? `Matriz: ${p.transportadora}${p.servicio ? ' ' + p.servicio : ''} · ${p.plataforma}` : 'Matriz: sin asignar') : 'Según la matriz';
-  return `<option value="">${esc(auto)}</option>` + NAC.servicios.map(s => `<option value="${esc(s.codigo)}" ${s.codigo === sel ? 'selected' : ''}>${esc(etServ(s))}</option>`).join('');
+  const auto = p && !p.asign_manual ? (p.plataforma ? 'Según la matriz' : 'Sin asignar') : 'Según la matriz', contra = esContra(p);
+  return `<option value="">${esc(auto)}</option>` + NAC.servicios.map(s => { const no = contra && s.contraentrega === false;
+    return `<option value="${esc(s.codigo)}" ${s.codigo === sel ? 'selected' : ''} ${no ? 'disabled' : ''}>${esc(etServ(s))}${no ? ' (solo pagados)' : ''}</option>`; }).join('');
 }
 const platCls = p => !p ? 'fuera' : /coordinadora/i.test(p) ? 'ruta' : 'dentro';
 async function verNacionales() {
@@ -2462,9 +2467,9 @@ function pintarNacionales() {
       <div class="fila" style="margin:0;flex-wrap:nowrap"><input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha" style="flex:1;min-width:0"><button data-a="e-nac-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
       <span class="busca nbus">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Pedido, cliente o ciudad" aria-label="Buscar"></span>
       <div class="nfils">${fil(l.length, 'Todos los nacionales', '')}${plats.map(p => fil(l.filter(x => x.plataforma === p).length, p, p, platCls(p))).join('')}${fil(sin, 'Sin asignar', '-', sin ? 'fuera' : '')}</div></div>
-    ${plats.length ? `<div class="panel"><div class="ptit">${ico('descargar')} Excel de guías</div><div class="racc">${plats.map(p => `<button class="pri" data-a="e-nac-excel" data-e="${esc(p)}">${esc(p)} (${l.filter(x => x.plataforma === p).length})</button>`).join('')}</div></div>` : ''}
+    ${panelGuias(l)}
     ${gest ? `<button class="ancho" data-a="e-adicional">${ico('mas')} Domicilio o envío adicional</button>` : ''}
-    <p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (peso real al empacar). Para la guía los kilos se redondean hacia arriba; si difieren del peso mostrado, aparecen debajo.</p></aside>`;
+    <p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (peso real al empacar). Para la guía los kilos se redondean al kilo más cercano. Coordinadora (convenio directo) solo lleva pedidos pagados: los contraentrega van por Envia.com.</p></aside>`;
   let h = `<div class="rlay nlay"><div class="rmain">`;
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
   else h += `${gest ? `<div class="selbar nsel" id="nBar" ${NAC.sel.size ? '' : 'hidden'}><b id="nCnt">${NAC.sel.size} seleccionados</b>
@@ -2475,21 +2480,63 @@ function pintarNacionales() {
       <td><b>${esc(p.numero)}</b>${p.adicional ? ' <span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small></td><td>${esc(p.ciudad || '')}</td>
       <td class="n nw">${kgR ? `<b>${kgR} kg</b>${p.peso_real === false ? '<small class="sub">estimado</small>' : ''}${p.kg_guia && p.kg_guia !== kgR ? `<small class="sub">guía ${p.kg_guia} kg</small>` : ''}` : '—'}</td>
       <td class="n nw"><b>${p.valor != null ? cop(p.valor) : '—'}</b>${p.forma_pago ? `<small class="sub">${esc(p.forma_pago)}</small>` : ''}</td>
-      <td>${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" data-sin="${p.plataforma ? 0 : 1}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
-          : p.plataforma ? `<b>${esc(p.transportadora || '')}${p.servicio ? ' ' + esc(p.servicio) : ''}</b><small class="sub"><span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span></small>` : '<span class="chip fuera">Sin asignar</span>'}
+      <td>${ed && p.plataforma ? `<b class="ntr">${esc(nomTransp(p))}</b>${mismaTransp(p) ? '' : `<small class="sub">${esc(p.plataforma)}</small>`}` : ''}${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" data-sin="${!p.plataforma && !/^Contraentrega/.test(p.asign_nota || '') ? 1 : 0}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
+          : p.plataforma ? `<b>${esc(nomTransp(p))}</b>${mismaTransp(p) ? '' : `<small class="sub"><span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span></small>`}` : '<span class="chip fuera">Sin asignar</span>'}
         ${p.asign_manual ? '<small class="sub">Fijado a mano</small>' : p.asign_nota ? `<small class="sub nnota">${esc(p.asign_nota)}</small>` : ''}</td>
       <td>${p.estado_pedido === 'adicional' ? '<span class="chip adic">Adicional</span>' : chipPed(p.estado_pedido)}</td></tr>`; }).join('')}</table></div>
 `;
   $('#vista').innerHTML = h + `</div>${lado}</div>`;
 }
-// Excel de guías por plataforma. Formato provisional hasta tener la plantilla de carga masiva de cada plataforma.
-function excelGuias(plat) {
-  const l = E.nac.filter(p => p.plataforma === plat); if (!l.length) return;
-  const cab = ['Pedido', 'Destinatario', 'Celular', 'Dirección', 'Ciudad', 'Departamento', 'Transportadora', 'Servicio', 'Kilos', 'Peso (g)', 'Forma de pago', 'Valor a cobrar', 'Observación'];
-  const filas = l.map(p => { const [ciu, dep] = String(p.ciudad || '').split(',').map(x => x.trim()), contra = /contra/i.test(p.forma_pago || '');
-    return [p.numero, p.cliente || '', p.celular || '', p.direccion || '', ciu || '', dep || '', p.transportadora || '', p.servicio || '', p.kg_guia ?? '', p.peso_guia_g ?? '', p.forma_pago || '', contra ? Number(p.valor) || 0 : 0, p.observacion || '']; });
-  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([cab, ...filas]); ws['!cols'] = cab.map((c, i) => ({ wch:[10, 28, 14, 40, 20, 8, 18, 12, 7, 10, 16, 14, 30][i] }));
-  XLSX.utils.book_append_sheet(wb, ws, 'Guías'); XLSX.writeFile(wb, `Guias ${plat.replace(/[^A-Za-z0-9 ]/g, '').trim()} ${E.fecha}.xlsx`);
+// ---------- Archivos para generar las guías en cada plataforma ----------
+// Coordinadora (convenio directo): 3 plantillas según los kilos, solo pedidos pagados. Envia.com: un archivo, con contraentrega.
+const DEPTOS = { AMA:'Amazonas', ANT:'Antioquia', ARA:'Arauca', ATL:'Atlantico', BOL:'Bolivar', BOY:'Boyaca', CAL:'Caldas', CAQ:'Caqueta', CAS:'Casanare', CAU:'Cauca', CES:'Cesar', CHO:'Choco',
+  COR:'Cordoba', CUN:'Cundinamarca', DC:'Cundinamarca', GUA:'Guainia', GUV:'Guaviare', HUI:'Huila', LAG:'La guajira', GUJ:'La guajira', MAG:'Magdalena', MET:'Meta', NAR:'Narino', NSA:'Norte de santander',
+  PUT:'Putumayo', QUI:'Quindio', RIS:'Risaralda', SAN:'Santander', SAP:'San andres', SUC:'Sucre', TOL:'Tolima', VAC:'Valle del cauca', VAL:'Valle del cauca', VAU:'Vaupes', VID:'Vichada' };
+const TRAMOS_COO = [['1-2', '1 a 2 kg', 'Coordinadora formato 1-2 KG', k => k <= 2], ['3-5', '3 a 5 kg', 'Coordinadora formato 3-5 KG', k => k >= 3 && k <= 5], ['merc', 'Mercancías (6 kg o más)', 'Coordinadora formato MERCANCIAS', k => k >= 6]];
+const esCooDirecto = p => /coordinadora/i.test(p.plataforma || '') && !/envia/i.test(p.plataforma || '');
+const esEnvia = p => /envia/i.test(p.plataforma || '');
+const numSi = v => { const d = String(v ?? '').replace(/\D/g, ''); return d && d.length < 16 && d === String(v ?? '').replace(/[\s.\-]/g, '') ? Number(d) : String(v ?? '').trim(); };
+const telGuia = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 10 && d[0] === '3') d = '57' + d; return d ? Number(d) : ''; };
+const ciuDep = c => { const [ciu, dep] = String(c || '').split(',').map(x => x.trim()); return [ciu || '', DEPTOS[(dep || '').toUpperCase()] || dep || '']; };
+const kgGuia = p => p.kg_guia || (Number(p.peso_guia_g) > 0 ? Math.max(1, Math.round(Number(p.peso_guia_g) / 1000)) : null);
+function panelGuias(l) {
+  const vivos = l.filter(p => p.estado !== 'entregado'), coo = vivos.filter(p => esCooDirecto(p) && !esContra(p)), env = vivos.filter(esEnvia);
+  if (!coo.length && !env.length) return '';
+  const btn = (k, t, n) => `<button class="${n ? 'pri' : ''}" data-a="e-nac-guias" data-e="${k}" ${n ? '' : 'disabled'}>${esc(t)} (${n})</button>`;
+  return `<div class="panel"><div class="ptit">${ico('descargar')} Archivos para las guías</div>
+    <small class="sub">Coordinadora (convenio directo) · solo pagados</small><div class="racc">${TRAMOS_COO.map(([k, t, , f]) => btn('coo-' + k, t, coo.filter(p => f(kgGuia(p) || 0)).length)).join('')}</div>
+    <small class="sub">Envia.com · incluye contraentrega</small><div class="racc">${btn('envia', 'Envia.com', env.length)}</div></div>`;
+}
+function libroGuias(hoja, cab, filas, nombre, anchos) {
+  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([cab, ...filas]); ws['!cols'] = cab.map((c, i) => ({ wch:anchos ? anchos[i] || 12 : Math.max(10, String(c).length + 2) }));
+  XLSX.utils.book_append_sheet(wb, ws, hoja); XLSX.writeFile(wb, `${nombre} ${E.fecha}.xlsx`);
+}
+function avisoGuias(l, n, extra = []) {
+  const sinEmp = l.filter(p => p.empacado === false || p.peso_real === false).length, sinDoc = l.filter(p => !p.documento).length, sinCel = l.filter(p => !p.celular).length;
+  const ob = [...extra, sinEmp && `${sinEmp} con peso estimado (aún sin empacar)`, sinDoc && `${sinDoc} sin documento`, sinCel && `${sinCel} sin celular`].filter(Boolean);
+  aviso(`Archivo con ${n} pedido${n === 1 ? '' : 's'}.${ob.length ? ' Revisa: ' + ob.join(', ') + '.' : ''}`, ob.length ? 'mal' : 'ok', ob.length ? 9000 : 4000);
+}
+function archivoGuias(k) {
+  const vivos = E.nac.filter(p => p.estado !== 'entregado').sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
+  if (k.startsWith('coo-')) {
+    const [, t, nombre, f] = TRAMOS_COO.find(x => 'coo-' + x[0] === k), todos = vivos.filter(p => esCooDirecto(p) && f(kgGuia(p) || 0));
+    const l = todos.filter(p => !esContra(p)), contra = todos.length - l.length; if (!l.length) return aviso(`No hay pedidos pagados de Coordinadora de ${t}.`, 'mal');
+    const cab = ['cedula ', 'División', 'Nombre', 'Dirección', 'Ciudad Destino', 'Teléfono', 'Referencia', 'Valor declarado', 'Total peso', 'Total volumen', 'Unidades', 'Contenido', 'Observaciones'];
+    const filas = l.map(p => { const kg = kgGuia(p) || ''; return [numSi(p.documento), 1, p.cliente || '', p.direccion || '', ciuDep(p.ciudad)[0], telGuia(p.celular), numSi(p.numero), Number(p.valor) || 0, kg, kg, 1, 'Alimento para mascotas', numSi(p.numero)]; });
+    libroGuias('Plantillla', cab, filas, nombre, [13, 9, 30, 45, 16, 14, 11, 14, 10, 12, 9, 22, 13]);
+    return avisoGuias(l, l.length, contra ? [`${contra} contraentrega quedaron fuera (Coordinadora directo solo lleva pagados)`] : []);
+  }
+  const l = vivos.filter(esEnvia); if (!l.length) return aviso('No hay pedidos de Envia.com.', 'mal');
+  const cab = ['order reference', 'name origin', 'company origin', 'email origin', 'phone origin', 'country code origin', 'street origin', 'street number origin', 'interior number origin', 'district origin', 'city origin', 'zip code origin', 'state code origin', 'street reference origin', 'identification number origin',
+    'name destination', 'company destination', 'email destination', 'phone destination', 'country code destination', 'street destination', 'street number destination', 'interior number destination', 'district destination', 'city destination', 'zip code destination', 'state code destination', 'street reference destination', 'identification number destination',
+    'package type', 'content', 'unit length', 'length', 'width', 'height', 'unit weight', 'weight', 'declared value', 'currency', 'insurance amount', 'cash on delivery', 'carrier standard packages', 'product name', 'product code', 'product price', 'product weight', 'product currency', 'made in', 'quantity'];
+  const sky = 'conjunto comercial sky plaza local 6, tv 10 No. 14-25 sector la popa';
+  const origen = ['Alimentos saludables para mascotas', 'Alimentos saludables para mascotas', 'contacto@aspmascotas.com', 3102234852, 'CO', 'Carrera 10 17-104 Bodega 6 Opalo', sky, sky, '', 'Dosquebradas', '', 'Risaralda', 'Opalo Bodega 5', 901583957];
+  const filas = l.map(p => { const [ciu, dep] = ciuDep(p.ciudad), v = Number(p.valor) || 0;
+    return [numSi(p.numero), ...origen, p.cliente || '', '', '', telGuia(p.celular), 'CO', p.direccion || '', '', '', '', ciu, '', dep, '', numSi(p.documento),
+      'box', 'Alimento para mascotas', 'CM', 10, 10, 10, 'KG', kgGuia(p) || '', v, 'COP', '', esContra(p) ? v : '', '', '', '', '', '', '', '', '']; });
+  libroGuias('Shipments', cab, filas, 'Envia guias');
+  avisoGuias(l, l.length);
 }
 // ---------- Matriz de transporte: destino × kilos (1 a 50) → servicio ----------
 async function verMatriz() {
@@ -2503,8 +2550,8 @@ function pintarMatriz() {
   const ed = puede('entregas.matriz'), cods = new Map(NAC.servicios.map(s => [s.codigo, s])), kgs = Array.from({ length:50 }, (_, i) => i + 1);
   let h = `<div class="cabv"><h2>${ico('lista')} Servicios de la matriz</h2>${ed ? `<button data-a="e-serv-nuevo">${ico('mas')} Nuevo servicio</button>` : ''}</div>
     <p class="nota">Cada código que aparece en la matriz define en qué plataforma se genera la guía y con qué transportadora.</p>
-    <div class="caja sin"><div class="scroll"><table><tr><th>Código en la matriz</th><th>Plataforma</th><th>Transportadora</th><th>Servicio</th>${ed ? '<th></th>' : ''}</tr>${NAC.servicios.map(s => `<tr><td><b>${esc(s.codigo)}</b></td>
-      <td><span class="chip ${platCls(s.plataforma)}">${esc(s.plataforma)}</span></td><td>${esc(s.transportadora)}</td><td>${esc(s.servicio || '')}</td>${ed ? `<td class="n"><button class="icb" data-a="e-serv-editar" data-k="${esc(s.codigo)}" aria-label="Editar ${esc(s.codigo)}">${ico('lapiz')}</button></td>` : ''}</tr>`).join('')}</table></div></div>
+    <div class="caja sin"><div class="scroll"><table><tr><th>Código en la matriz</th><th>Plataforma</th><th>Transportadora</th><th>Servicio</th><th>Contraentrega</th>${ed ? '<th></th>' : ''}</tr>${NAC.servicios.map(s => `<tr><td><b>${esc(s.codigo)}</b></td>
+      <td><span class="chip ${platCls(s.plataforma)}">${esc(s.plataforma)}</span></td><td>${esc(s.transportadora)}</td><td>${esc(s.servicio || '')}</td><td>${s.contraentrega === false ? '<span class="chip fuera">Solo pagados</span>' : 'Sí'}</td>${ed ? `<td class="n"><button class="icb" data-a="e-serv-editar" data-k="${esc(s.codigo)}" aria-label="Editar ${esc(s.codigo)}">${ico('lapiz')}</button></td>` : ''}</tr>`).join('')}</table></div></div>
     <div class="cabv" style="margin-top:26px"><h2>${ico('pin')} Matriz de destinos <span class="chip sin_pesar">${NAC.matriz.length}</span></h2><div class="acc2">
       <span class="busca">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Buscar destino" aria-label="Buscar destino"></span>
       ${ed ? `<button data-a="e-mat-formato">${ico('descargar')} Formato</button><button class="pri" data-a="e-mat-importar">${ico('subir')} Importar Excel</button><input type="file" id="eMat" accept=".xlsx,.xls,.csv" hidden>` : ''}</div></div>
@@ -2541,11 +2588,14 @@ function nacBarra() { const b = $('#nBar'); if (!b) return; b.hidden = !NAC.sel.
 async function accionNacionales(a, b) {
   if (a === 'e-nac-plat') { NAC.fPlat = b.dataset.e; pintarNacionales(); }
   else if (a === 'e-nac-recargar') verNacionales();
-  else if (a === 'e-nac-excel') excelGuias(b.dataset.e);
+  else if (a === 'e-nac-guias') archivoGuias(b.dataset.e);
   else if (a === 'e-nac-orden') { const o = NAC.orden; NAC.orden = { k:b.dataset.k, d:o.k === b.dataset.k ? -o.d : 1 }; pintarNacionales(); }
   else if (a === 'e-nac-limpiar') { NAC.sel.clear(); pintarNacionales(); }
-  else if (a === 'e-nac-bloque') { const cod = $('#nServ').value, ids = [...NAC.sel];
-    if (!ids.length) return;
+  else if (a === 'e-nac-bloque') { const cod = $('#nServ').value, sv = NAC.servicios.find(x => x.codigo === cod);
+    let ids = [...NAC.sel]; if (!ids.length) return;
+    if (sv && sv.contraentrega === false) { const fuera = ids.filter(id => esContra(E.nac.find(x => x.id === id)));
+      if (fuera.length) { ids = ids.filter(id => !fuera.includes(id)); aviso(`${fuera.length} contraentrega no se asignaron: ${etServ(sv)} solo lleva pedidos pagados.`, 'mal', 7000); }
+      if (!ids.length) return; }
     await intentar(async () => { for (const id of ids) await rpc('ent_fijar_transporte', { p_pedido:id, p_servicio_codigo:cod || null, p_kg:null });
       aviso(`${ids.length} pedido${ids.length === 1 ? '' : 's'}: ${cod ? 'transporte asignado' : 'vuelven a la matriz'}.`, 'ok'); NAC.sel.clear(); await verNacionales(); }); }
   else if (a === 'e-mat-importar') $('#eMat').click();
@@ -2555,8 +2605,10 @@ async function accionNacionales(a, b) {
     if (r) await intentar(async () => { await rpc('desp_matriz_celda', { p_destino:d, p_kg:k, p_valor:r.v || null }); await verMatriz(); }); }
   else if (a === 'e-serv-nuevo' || a === 'e-serv-editar') { const s = NAC.servicios.find(x => x.codigo === b.dataset.k) || {};
     const r = await pedir(s.codigo ? `Servicio ${s.codigo}` : 'Nuevo servicio', [{ id:'codigo', label:'Código, tal como aparece en la matriz', value:s.codigo || '', required:true }, { id:'plataforma', label:'Plataforma donde se genera la guía', value:s.plataforma || '', required:true },
-      { id:'transportadora', label:'Transportadora', value:s.transportadora || '', required:true }, { id:'servicio', label:'Servicio (opcional)', value:s.servicio || '' }], 'Guardar');
-    if (r) await intentar(async () => { await rpc('desp_servicio_guardar', { p_codigo:s.codigo || r.codigo, p_plataforma:r.plataforma, p_transportadora:r.transportadora, p_servicio:r.servicio || null }); aviso('Servicio guardado.', 'ok'); await verMatriz(); }); }
+      { id:'transportadora', label:'Transportadora', value:s.transportadora || '', required:true }, { id:'servicio', label:'Servicio (opcional)', value:s.servicio || '' },
+      { id:'contra', type:'checkbox', label:'Lleva pedidos contraentrega', value:s.contraentrega !== false }], 'Guardar');
+    if (r) await intentar(async () => { await rpc('desp_servicio_guardar', { p_codigo:s.codigo || r.codigo, p_plataforma:r.plataforma, p_transportadora:r.transportadora, p_servicio:r.servicio || null });
+      await rpc('desp_servicio_contraentrega', { p_codigo:s.codigo || r.codigo, p_valor:r.contra }); aviso('Servicio guardado.', 'ok'); await verMatriz(); }); }
 }
 
 // ====================== INVENTARIO DE PRODUCTO (conteo por peso y canastas, cruce con el ERP) ======================
