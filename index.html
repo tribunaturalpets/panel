@@ -1877,6 +1877,7 @@ function pintarValidacion() {
     h += `<div class="caja"><input type="file" id="vArch" accept=".xlsx,.xls,.csv" multiple class="oculto">
       <label class="drop" for="vArch">${ico('subir')}<b>Seleccionar los archivos del día</b>
         <span class="cols3" style="flex-wrap:wrap;justify-content:center">${Object.entries(ARCH).map(([k, l]) => `<i class="${V.arch[k] ? 'listo' : ''}">${V.arch[k] ? '✓ ' : ''}${l}${V.arch[k] ? ` · ${V.arch[k].filas.length} filas` : ''}</i>`).join('')}</span></label>
+      <div class="fila centro"><span class="nota" style="margin:0">Descargar formatos:</span>${Object.entries(ARCH).map(([k, l]) => `<button class="mini" data-a="v-formato" data-t="${k}">${ico('descargar')} ${l}</button>`).join('')}</div>
       ${cargados.length ? `<div class="fila centro"><button class="pri" data-a="v-cargar">${ico('check')} Validar ${cargados.length === 3 ? 'los 3 archivos' : cargados.length + ' archivo' + (cargados.length === 1 ? '' : 's')}</button>
         <button data-a="v-descartar">Descartar</button>${cargados.length < 3 ? `<span class="nota" style="margin:0">Faltan: ${Object.keys(ARCH).filter(k => !V.arch[k]).map(k => ARCH[k]).join(', ')}. Lo que no subas se conserva como está.</span>` : ''}</div>` : ''}</div>`;
   }
@@ -1939,8 +1940,27 @@ function pintarEmpaque() {
       <table>${v.items.map(i => `<tr><td>${esc(i.codigo)}</td><td>${esc(i.articulo || '')}</td><td class="n"><b>${i.cantidad ?? ''}</b></td></tr>`).join('')}</table></div>`).join('')}</div></div>`;
   $('#vista').innerHTML = h;
 }
+// Formatos con los mismos títulos de columna que exportan Respond y Onyx (con una fila de ejemplo para borrar)
+const FORMATOS_VAL = {
+  respond: { archivo:'Formato Pedidos de Respond.xlsx', hoja:'Respond',
+    cab:['Fecha', '#', 'Documento', 'Nombre', 'WhatsApp', 'Dirección', 'Ciudad', 'Transportadora', 'Observación', 'Tipo de pago', 'Valor', 'Cuenta', 'URL', 'Fecha', 'Pedidos', 'Vendedor', 'Registro'],
+    ej:['9/12/2026', 40536, 1020459546, 'Nombre del cliente', 573001234567, 'Calle 80 sur # 52-12', 'La Estrella, ANT', '', '', 'Anticipado', 164899, 'Mercado Pago', '', '6/12/2026', 2, 'Nombre del vendedor', '7/12/2026 17:21'] },
+  onyx: { archivo:'Formato Pedidos de Onyx.xlsx', hoja:'Pedidos Onyx',
+    cab:['Est.', 'Ref', 'Serie', 'Nº Pedido', 'Fecha', 'Cód. Cliente', 'Cliente', 'Representante', 'Rep 2', 'Ref Cliente', 'Tipo de pedido', 'Alm.', 'Importe Total'],
+    ej:['', '', 'Sin', 40536, '9/12/2026', '1020459546-0', 'NOMBRE DEL CLIENTE', 'Nombre del vendedor', 'Shopify', '', 'Confirmado', 'DP', 157047] },
+  items: { archivo:'Formato Items de Onyx.xlsx', hoja:'Items Onyx',
+    cab:['Est.', 'O', 'Serie', 'Nº Pedido', 'Fecha Pedido', 'Cód. Cliente', 'Nombre Cliente', 'Representante', 'Pedido Por', 'Ref. Interna', 'Alm.', 'Linea', 'F. Entrega Prev. Interna', 'F. Entrega Prev. Cliente',
+      'Código Artículo', 'Artículo', 'Cód. Familia', 'Familia', 'Cantidad', 'Cantidad Entregada', 'Cantidad Pendiente', 'Precio Coste', 'Precio Venta', 'Dto1', 'Dto2', 'Dto3', 'Importe Total', 'Importe Moneda Base ()', 'Importe Pendiente', 'Importe Pendiente Moneda Base ()'],
+    ej:['', '', 'Sin', 40536, '9/12/2026', '1020459546-0', 'NOMBRE DEL CLIENTE', 'Nombre del vendedor', '', '', 'DP', 20, '9/12/2026', '9/12/2026', 'NGM150', 'NATURAL MIX PARA GATOS X 150 g', 'GR5', 'Gravados 5%', 7, 0, 7, 0, 5238.1, 25, 0, 0, 27500, 27500, 27500, 27500] } };
+function descargarFormatoVal(t) {
+  const f = FORMATOS_VAL[t], ws = XLSX.utils.aoa_to_sheet([f.cab, f.ej]);
+  ws['!cols'] = f.cab.map(c => ({ wch: Math.max(12, c.length + 3) }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, f.hoja); XLSX.writeFile(wb, f.archivo);
+  aviso('Formato descargado. La fila 2 es un ejemplo: bórrala antes de usarlo.', 'ok', 6000);
+}
 async function accionValidacion(a, b) {
   const id = b.dataset.id, v = V.filas.find(x => x.id === id);
+  if (a === 'v-formato') return descargarFormatoVal(b.dataset.t);
   if (a === 'v-abrir') { V.abierto = V.abierto === id ? null : id; pintarValidacion(); }
   else if (a === 'v-filtro') { V.filtro = V.filtro === b.dataset.e ? '' : b.dataset.e; pintarValidacion(); }
   else if (a === 'v-recargar') intentar(cargarValidacion);
