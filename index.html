@@ -2484,11 +2484,14 @@ function extraerValidacion(m) {
     if (col(emp('codigo articulo')) >= 0 && col('cantidad') >= 0) {
       tipo = 'items'; const ix = { pe:col('n pedido', 'pedido', emp('n pedido')), co:col(emp('codigo articulo')), ar:col('articulo'), ca:col('cantidad'), al:col('alm', 'almacen'), im:col(emp('importe total')) };
       f = row => { const o = { pedido:cel(row, ix.pe), codigo:cel(row, ix.co), articulo:cel(row, ix.ar), cantidad:val(row, ix.ca), importe:val(row, ix.im) }; if (ix.al >= 0) o.almacen = cel(row, ix.al); return o; };
-    } else if (col('whatsapp') >= 0 && col(emp('tipo de pago')) >= 0) {
-      tipo = 'respond'; const pe = crudo.indexOf('#') >= 0 ? crudo.indexOf('#') : col('pedido', 'n pedido', 'numero');
-      const ix = { pe, doc:col('documento'), nom:col('nombre'), wa:col('whatsapp'), dir:col(emp('direccion')), ciu:col('ciudad'), tra:col('transportadora'), obs:col(emp('observ')), tp:col(emp('tipo de pago')), va:col('valor'), cu:col('cuenta'), url:col('url'), ven:col('vendedor') };
-      f = row => ({ pedido:cel(row, ix.pe), documento:cel(row, ix.doc), nombre:cel(row, ix.nom), whatsapp:cel(row, ix.wa), direccion:cel(row, ix.dir), ciudad:cel(row, ix.ciu),
-        transportadora:cel(row, ix.tra), observacion:cel(row, ix.obs), tipo_pago:cel(row, ix.tp), valor:val(row, ix.va), cuenta:cel(row, ix.cu), url:cel(row, ix.url), vendedor:cel(row, ix.ven) });
+    } else if (col('whatsapp') >= 0 && col(emp('tipo de pago'), emp('forma de pago')) >= 0) {
+      // Respond tiene dos formatos: nacional (Transportadora, Tipo de pago) y local (Forma de entrega, Forma de pago)
+      tipo = 'respond'; const formato = col(emp('forma de entrega')) >= 0 || col(emp('tipo de pago')) < 0 ? 'local' : 'nacional';
+      const pe = crudo.indexOf('#') >= 0 ? crudo.indexOf('#') : col('pedido', 'n pedido', 'numero', emp('pedido'));
+      const ix = { pe, doc:col('documento'), nom:col('nombre'), wa:col('whatsapp'), dir:col(emp('direccion')), ciu:col('ciudad'), tra:col('transportadora'), fe:col(emp('forma de entrega')), obs:col(emp('observ')), tp:col(emp('tipo de pago'), emp('forma de pago')), va:col('valor'), cu:col('cuenta'), url:col('url'), ven:col('vendedor') };
+      f = row => { const o = { pedido:cel(row, ix.pe), formato, documento:cel(row, ix.doc), nombre:cel(row, ix.nom), whatsapp:cel(row, ix.wa), direccion:cel(row, ix.dir), ciudad:cel(row, ix.ciu),
+        transportadora:cel(row, ix.tra), observacion:cel(row, ix.obs), tipo_pago:cel(row, ix.tp), valor:val(row, ix.va), cuenta:cel(row, ix.cu), url:cel(row, ix.url), vendedor:cel(row, ix.ven) };
+        if (ix.fe >= 0) o.forma_entrega = cel(row, ix.fe); return o; };
     } else if (col('n pedido', emp('n pedido')) >= 0 && col(emp('importe total')) >= 0 && col('representante') >= 0) {
       tipo = 'onyx'; const ix = { pe:col('n pedido', emp('n pedido')), cc:col(emp('cod cliente')), cl:col('cliente'), re:col('representante'), r2:col('rep 2'), tp:col(emp('tipo de pedido')), al:col('alm', 'almacen'), im:col(emp('importe total')), ob:col(emp('observ')) };
       f = row => ({ observacion:cel(row, ix.ob), pedido:cel(row, ix.pe), cod_cliente:cel(row, ix.cc), cliente:cel(row, ix.cl), representante:cel(row, ix.re), rep2:cel(row, ix.r2), tipo_pedido:cel(row, ix.tp), almacen:cel(row, ix.al), importe:val(row, ix.im) });
@@ -2505,7 +2508,10 @@ async function leerArchivosVal(input) {
       const wb = XLSX.read(await f.arrayBuffer()), r = extraerValidacion(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, raw:true, defval:'' }));
       if (!r) aviso(`No reconozco "${f.name}". Debe ser Pedidos de Respond, Pedidos de Onyx o Ítems de Onyx, con sus títulos de columna.`, 'mal', 8000);
       else if (!r.filas.length) aviso(`"${f.name}" (${ARCH[r.tipo]}) no tiene filas con número de pedido.`, 'mal', 7000);
-      else V.arch[r.tipo] = { nombre:f.name, filas:r.filas };
+      else if (r.tipo === 'respond') {
+        const fmt = r.filas[0].formato, partes = { ...((V.arch.respond || {}).partes || {}), [fmt]:{ nombre:f.name, filas:r.filas } };
+        V.arch.respond = { partes, nombre:Object.values(partes).map(x => x.nombre).join(' + '), filas:Object.values(partes).flatMap(x => x.filas) };
+      } else V.arch[r.tipo] = { nombre:f.name, filas:r.filas };
     } catch (e) { aviso(`No se pudo leer "${f.name}".`, 'mal', 6000); }
   }
   input.value = ''; pintarValidacion();
@@ -2537,8 +2543,9 @@ function pintarValidacion() {
   if (verSubir) {
     subir += `<div class="caja"><input type="file" id="vArch" accept=".xlsx,.xls,.csv" multiple class="oculto">
       <label class="drop" for="vArch">${ico('subir')}<b>Seleccionar los archivos del día</b>
-        <span class="cols3" style="flex-wrap:wrap;justify-content:center">${Object.entries(ARCH).map(([k, l]) => `<i class="${V.arch[k] ? 'listo' : ''}">${V.arch[k] ? '✓ ' : ''}${l}${V.arch[k] ? ` · ${V.arch[k].filas.length} filas` : ''}</i>`).join('')}</span></label>
-      <div class="fila centro"><span class="nota" style="margin:0">Descargar formatos:</span>${Object.entries(ARCH).map(([k, l]) => `<button class="mini" data-a="v-formato" data-t="${k}">${ico('descargar')} ${l}</button>`).join('')}</div>
+        <span class="cols3" style="flex-wrap:wrap;justify-content:center">${Object.entries(ARCH).map(([k, l]) => `<i class="${V.arch[k] ? 'listo' : ''}">${V.arch[k] ? '✓ ' : ''}${l}${V.arch[k] ? ` · ${V.arch[k].partes ? Object.entries(V.arch[k].partes).map(([t, x]) => `${x.filas.length} ${t === 'local' ? 'locales' : 'nacionales'}`).join(' y ') : V.arch[k].filas.length + ' filas'}` : ''}</i>`).join('')}</span></label>
+      <div class="fila centro"><span class="nota" style="margin:0">Descargar formatos:</span>${[['respond', 'Respond nacionales'], ['respondLocal', 'Respond locales'], ['onyx', ARCH.onyx], ['items', ARCH.items]].map(([k, l]) => `<button class="mini" data-a="v-formato" data-t="${k}">${ico('descargar')} ${l}</button>`).join('')}</div>
+      <p class="nota centro" style="margin:4px 0 0">Respond se puede subir en dos archivos, locales y nacionales; la app los reconoce y los suma.</p>
       ${cargados.length ? `<div class="fila centro"><button class="pri" data-a="v-cargar">${ico('check')} Validar ${cargados.length === 3 ? 'los 3 archivos' : cargados.length + ' archivo' + (cargados.length === 1 ? '' : 's')}</button>
         <button data-a="v-descartar">Descartar</button>${cargados.length < 3 ? `<span class="nota" style="margin:0">Faltan: ${Object.keys(ARCH).filter(k => !V.arch[k]).map(k => ARCH[k]).join(', ')}. Lo que no subas se conserva como está.</span>` : ''}</div>` : ''}</div>`;
   }
@@ -2592,7 +2599,7 @@ function detalleValidacion(v) {
     ${fila('Vendedor', t(r && r.vendedor), t(o && [o.representante, o.rep2].filter(Boolean).join(' / ')), 'vendedor')}
     ${fila('Bodega', t(''), t(o && o.almacen), 'bodega')}${fila('Pago / tipo de pedido', t(r && [r.tipo_pago, r.cuenta].filter(Boolean).join(' · ')), t(o && o.tipo_pedido))}
     ${fila('Dirección', t(r && (v.dir_corregida || r.direccion)), t(''))}${fila('Ciudad', t(r && (v.dir_ciudad_corr || r.ciudad)), t(''))}
-    ${fila('WhatsApp', t(r && r.whatsapp), t(''))}${fila('Transportadora', t(r && r.transportadora), t(''))}${fila('Observación', t(r && r.observacion), t(o && o.observacion))}</table></div>
+    ${fila('WhatsApp', t(r && r.whatsapp), t(''))}${fila('Origen en Respond', t(r && (r.formato === 'local' ? 'Local' : r.formato === 'nacional' ? 'Nacional' : '')), t(''))}${r && r.forma_entrega ? fila('Forma de entrega', t(r.forma_entrega), t('')) : ''}${fila('Transportadora', t(r && r.transportadora), t(''))}${fila('Observación', t(r && r.observacion), t(o && o.observacion))}</table></div>
     ${r && /^https?:\/\//i.test(r.url || '') ? `<p style="margin:8px 0 0"><a href="${esc(r.url)}" target="_blank" rel="noopener">Ver comprobante de pago</a></p>` : ''}</div>
     <div class="panel"><div class="ptit">${ico('caja')} Productos del pedido (ítems de Onyx)</div>`;
   const its = [...(v.items || [])].sort((a, b) => (a.fisico === false) - (b.fisico === false) || ordenProd({ nombre:a.articulo, codigo:a.codigo }, { nombre:b.articulo, codigo:b.codigo }));
@@ -2791,9 +2798,12 @@ async function guardarConfigVal(clave, valor, el) {
 
 // Formatos con los mismos títulos de columna que exportan Respond y Onyx (con una fila de ejemplo para borrar)
 const FORMATOS_VAL = {
-  respond: { archivo:'Formato Pedidos de Respond.xlsx', hoja:'Respond',
+  respond: { archivo:'Formato Pedidos nacionales de Respond.xlsx', hoja:'Respond nacionales',
     cab:['Fecha', '#', 'Documento', 'Nombre', 'WhatsApp', 'Dirección', 'Ciudad', 'Transportadora', 'Observación', 'Tipo de pago', 'Valor', 'Cuenta', 'URL', 'Fecha', 'Pedidos', 'Vendedor', 'Registro'],
     ej:['9/12/2026', 40536, 1020459546, 'Nombre del cliente', 573001234567, 'Calle 80 sur # 52-12', 'La Estrella, ANT', '', '', 'Anticipado', 164899, 'Mercado Pago', '', '6/12/2026', 2, 'Nombre del vendedor', '7/12/2026 17:21'] },
+  respondLocal: { archivo:'Formato Pedidos locales de Respond.xlsx', hoja:'Respond locales',
+    cab:['Fecha', 'Pedido #', 'Documento', 'Nombre', 'WhatsApp', 'Dirección', 'Ciudad', 'Forma de entrega', 'Forma de pago', 'Valor', 'Cuenta', 'URL', 'Fecha del comprobante', 'Cantidad de pedidos', 'Vendedor', 'Registro'],
+    ej:['4/2/2025', 320, 24694740, 'Nombre del cliente', 573001234567, 'Calle 43A # 32-69 Torre 43 apto 101', 'Dosquebradas, RIS', 'Domicilio', 'Contraentrega', 59000, '', '', '', 10, 'Nombre del vendedor', '4/2/2025 11:42:49'] },
   onyx: { archivo:'Formato Pedidos de Onyx.xlsx', hoja:'Pedidos Onyx',
     cab:['Est.', 'Ref', 'Serie', 'Nº Pedido', 'Fecha', 'Cód. Cliente', 'Cliente', 'Representante', 'Rep 2', 'Ref Cliente', 'Tipo de pedido', 'Alm.', 'Importe Total'],
     ej:['', '', 'Sin', 40536, '9/12/2026', '1020459546-0', 'NOMBRE DEL CLIENTE', 'Nombre del vendedor', 'Shopify', '', 'Confirmado', 'DP', 157047] },
