@@ -277,6 +277,13 @@
   .dltop { display:flex; flex-wrap:wrap; gap:8px; padding:12px; border-bottom:1px solid var(--borde); } .dscroll { max-height:60vh; overflow:auto; }
   button.dit { display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:0; border-bottom:1px solid var(--borde); border-radius:0; background:#fff; padding:10px 14px; font-weight:400; }
   button.dit span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--gris); } button.dit.sel { background:var(--azulf); box-shadow:inset 4px 0 0 var(--azul); }
+  .insg { display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:10px; }
+  .insb { border:2px solid var(--borde); border-radius:14px; background:#fff; overflow:hidden; display:flex; flex-direction:column; } .insb.on { border-color:var(--azul); background:var(--azulf); }
+  .insb > button { border:0; background:none; border-radius:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:14px 8px 10px; width:100%; flex:1; text-align:center; }
+  .insb > button .ico { font-size:30px; color:var(--azul); } .insb > button b { font-size:15px; font-weight:600; line-height:1.2; } .insb > button small { color:var(--gris); font-size:12px; }
+  .insb > button:active { background:var(--verde3); }
+  .insb input { border:0; border-top:1px solid var(--borde); border-radius:0; text-align:center; font-size:24px; font-weight:700; width:100%; padding:8px 4px; background:transparent; color:var(--texto); }
+  .insb:not(.on) input { color:#9A9898; }
   .pk { list-style:none; margin:0; padding:0; } .pk li { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--borde); } .pk li:last-child { border-bottom:0; }
   .pkc { width:54px; height:54px; border-radius:12px; display:grid; place-items:center; color:#fff; font-size:32px; font-weight:800; flex:none; line-height:1; text-shadow:0 1px 2px rgba(0,0,0,.5), 0 0 1px rgba(0,0,0,.5); }
   .pk-cam { background:#82B927; } .pk-sab { background:#8C2F39; } .pk-mar { background:#12808A; } .pk-otro { background:#5F5E5E; } .pk-mix { background:#4B358B; } .pk-syc { background:#C2570C; } .pk-alb { background:#E0AD00; }
@@ -612,15 +619,16 @@ function detalle(p) {
 
   // Paso 2: empaque usado
   h += `<div class="cols"><div class="panel">`;
-  if (listo) h += `<ul class="items">` + p.insumos.map(i => `<li><span class="iico">${ico('caja')}</span>
-      <span class="itx"><b>${esc(i.codigo)}</b><small>${esc(i.descripcion)}${full ? ' · ' + g(i.peso_unit_g) + ' c/u' : ''}</small></span><span class="cant">× ${i.cantidad}</span>
-      ${ed ? `<button class="icb" data-a="cambiar-insumo" data-id="${i.insumo_id}" data-c="${esc(i.codigo)}" data-v="${i.cantidad}" title="Cambiar cantidad" aria-label="Cambiar cantidad de ${esc(i.codigo)}">${ico('lapiz')}</button>
-      <button class="icb pel" data-a="quitar-insumo" data-id="${i.insumo_id}" data-c="${esc(i.codigo)}" title="Quitar" aria-label="Quitar ${esc(i.codigo)}">${ico('basura')}</button>` : ''}</li>`).join('') + `</ul>`;
+  if (ed) {      // un botón por caja o bolsa: cada toque suma una; el campo permite escribir la cantidad
+    const todos = [...S.insumos, ...p.insumos.filter(x => !S.insumos.some(i => i.id === x.insumo_id)).map(x => ({ id:x.insumo_id, codigo:x.codigo, descripcion:x.descripcion, inactivo:true }))];
+    h += todos.length ? `<div class="insg">${todos.map(i => { const q = (p.insumos.find(x => x.insumo_id === i.id) || {}).cantidad || 0;
+      return `<div class="insb ${q ? 'on' : ''}"><button data-a="mas-insumo" data-id="${i.id}" ${i.inactivo ? 'disabled' : ''} aria-label="Agregar una unidad de ${esc(i.descripcion || i.codigo)}">${ico('caja')}<b>${esc(i.descripcion || i.codigo)}</b><small>${esc(i.codigo)}</small></button>
+        <input type="number" min="0" step="1" inputmode="numeric" value="${q}" data-ins="${i.id}" aria-label="Cantidad de ${esc(i.descripcion || i.codigo)}"></div>`; }).join('')}</div>`
+      : `<div class="vacio">${ico('caja')}<span>No hay cajas ni bolsas en el catálogo</span></div>`;
+  }
+  else if (listo) h += `<ul class="items">` + p.insumos.map(i => `<li><span class="iico">${ico('caja')}</span>
+      <span class="itx"><b>${esc(i.codigo)}</b><small>${esc(i.descripcion)}${full ? ' · ' + g(i.peso_unit_g) + ' c/u' : ''}</small></span><span class="cant">× ${i.cantidad}</span></li>`).join('') + `</ul>`;
   else h += `<div class="vacio">${ico('caja')}<span>Sin cajas ni bolsas</span></div>`;
-  if (ed) h += `<div class="fila"><select id="sInsumo" aria-label="Caja o bolsa"><option value="">Caja o bolsa…</option>
-    ${S.insumos.map(i => `<option value="${i.id}">${esc(i.codigo)} — ${esc(i.descripcion)}</option>`).join('')}</select>
-    <input type="number" id="nInsumo" min="1" step="1" value="1" style="width:76px" aria-label="Cantidad">
-    <button data-a="agregar-insumo">${ico('mas')} Agregar</button></div>`;
   h += `</div>`;
 
   // Paso 3: peso real (de 1 a 8 pesos que se suman; las correcciones quedan en el historial)
@@ -654,6 +662,25 @@ function detalle(p) {
   return h + `</div>`;
 }
 
+// Cajas y bolsas: se actualiza la pantalla al instante y los cambios se guardan en orden (aguanta toques seguidos)
+async function ponerInsumo(insId, cant) {
+  const ped = S.abierto, p = S.pedidos.find(x => x.id === ped), i = p.insumos.find(x => x.insumo_id === insId), cat = S.insumos.find(x => x.id === insId) || {};
+  if ((i ? i.cantidad : 0) === cant) return;
+  let motivo = null;
+  if (p.pesajes.length) {      // con peso registrado, el cambio exige motivo
+    const r = await pedir(`Cambiar ${i ? i.codigo : cat.codigo} a ${cant}`, [{ id:'motivo', label:'Motivo del cambio (el pedido ya tiene peso)', required:true }]);
+    if (!r) return pintarPedidos();
+    motivo = r.motivo;
+  }
+  if (i) { if (cant) i.cantidad = cant; else p.insumos = p.insumos.filter(x => x !== i); }
+  else if (cant) p.insumos.push({ insumo_id:insId, codigo:cat.codigo, descripcion:cat.descripcion, cantidad:cant });
+  if (S.abierto === ped) pintarPedidos();
+  S.insPend = (S.insPend || 0) + 1;
+  S.insCola = (S.insCola || Promise.resolve())
+    .then(() => rpc('guardar_insumo', { p_pedido:ped, p_insumo:insId, p_cantidad:cant, p_motivo:motivo }))
+    .then(k => { if (k && k.estado === 'fuera' && motivo) aviso('⚠ El pedido quedó FUERA de tolerancia.', 'mal', 8000); }, e => aviso(traducir(e), 'mal', 7000))
+    .then(() => { if (--S.insPend === 0) return intentar(cargarPedidos); });
+}
 // Después de cada cambio: avisar el estado (sin bloquear) y refrescar
 async function trasCambio(k, mensaje) {
   const p = S.pedidos.find(x => x.id === S.abierto);
@@ -698,6 +725,7 @@ $('#vista').addEventListener('input', ev => {
 });
 $('#vista').addEventListener('change', ev => {
   const t = ev.target;
+  if (t.dataset.ins) { const n = parseInt(t.value, 10); if (n >= 0) ponerInsumo(t.dataset.ins, n); else { aviso('Escribe una cantidad válida.', 'mal'); pintarPedidos(); } }
   if (t.id === 'fFecha' && t.value) { S.fecha = t.value; S.abierto = null; intentar(cargarPedidos); }
   if (t.id === 'fHist' && t.value) { S.fechaHist = t.value; S.histNum = ''; verHistorial(); }
   if (t.id === 'fArchivo') leerArchivo();
@@ -759,23 +787,7 @@ $('#vista').addEventListener('click', async ev => {
   }
   else if (a === 'hist-buscar') { S.histNum = $('#fHistNum').value.trim(); verHistorial(); }
   else if (a === 'hist-limpiar') { S.histNum = ''; verHistorial(); }
-  else if (a === 'agregar-insumo') {
-    const ins = $('#sInsumo').value, cant = parseInt($('#nInsumo').value, 10);
-    if (!ins) return aviso('Selecciona la caja o bolsa.', 'mal');
-    if (!(cant > 0)) return aviso('Escribe una cantidad válida.', 'mal');
-    const p = S.pedidos.find(x => x.id === S.abierto), ya = p.insumos.find(i => i.insumo_id === ins);
-    if (ya) return aviso(`${ya.codigo} ya está en el pedido. Usa "Cambiar" para corregir la cantidad.`, 'mal', 6000);
-    intentar(async () => trasCambio(await rpc('guardar_insumo', { p_pedido:S.abierto, p_insumo:ins, p_cantidad:cant }), 'Insumo registrado.'));
-  }
-  else if (a === 'cambiar-insumo') {
-    const r = await pedir(`Cambiar cantidad de ${b.dataset.c}`, [{ id:'cant', label:'Cantidad', type:'number', step:'1', value:b.dataset.v, required:true },
-      { id:'motivo', label:'Motivo del cambio', required:true }]);
-    if (r) intentar(async () => trasCambio(await rpc('guardar_insumo', { p_pedido:S.abierto, p_insumo:id, p_cantidad:parseInt(r.cant, 10), p_motivo:r.motivo }), 'Insumo actualizado.'));
-  }
-  else if (a === 'quitar-insumo') {
-    const r = await pedir(`Quitar ${b.dataset.c} del pedido`, [{ id:'motivo', label:'Motivo', required:true }], 'Quitar');
-    if (r) intentar(async () => trasCambio(await rpc('guardar_insumo', { p_pedido:S.abierto, p_insumo:id, p_cantidad:0, p_motivo:r.motivo }), 'Insumo quitado.'));
-  }
+  else if (a === 'mas-insumo') { const p = S.pedidos.find(x => x.id === S.abierto), i = p.insumos.find(x => x.insumo_id === id); ponerInsumo(id, (i ? i.cantidad : 0) + 1); }
   else if (a === 'eliminar-pedido') {
     const p = S.pedidos.find(x => x.id === S.abierto);
     const r = await pedir(`Eliminar pedido ${p.numero}`, [{ id:'motivo', label:'Motivo (se borran sus pesajes e insumos; queda en el historial)', required:true }], 'Eliminar pedido');
