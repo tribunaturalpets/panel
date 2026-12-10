@@ -308,7 +308,12 @@
   .ley { display:inline-block; padding:2px 8px; border-radius:6px; font-size:12px; margin-right:6px; }
   table.ntab { width:100%; table-layout:auto; } table.ntab td { vertical-align:top; } table.ntab small.sub { display:block; color:var(--gris); font-size:13px; margin-top:3px; font-weight:400; } table.ntab .nnota { color:#8A6A00; } table.ntab td { overflow-wrap:anywhere; } @media (max-width:600px) { table.ntab th, table.ntab td { padding:8px 6px; font-size:14px; } }
   table.ntab small.sub .chip { font-size:12px; padding:2px 8px; }
-  .lpe { display:grid; gap:8px; } .lpe .pedido { border-top:0; border-left:5px solid var(--neu); border-radius:12px; } .lpe .pedido.dentro { border-left-color:var(--ok); } .lpe .pedido.fuera { border-left-color:var(--mal); }
+  .lpe { display:grid; gap:8px; }
+  .lpe.conab .pedido:not(.abierto) { opacity:.45; } .lpe.conab .pedido:not(.abierto):hover { opacity:.8; }
+  .lpe .pedido.abierto { border:3px solid var(--azul); border-left-width:10px; box-shadow:0 6px 24px rgba(63,98,18,.25); margin:10px 0 14px; }
+  .lpe .pedido.abierto > .cab { background:var(--azul); color:#fff; } .lpe .pedido.abierto > .cab .num { font-size:22px; } .lpe .pedido.abierto > .cab .inf, .lpe .pedido.abierto > .cab .pmet { color:#E3F0CF; }
+  .lpe .pedido.abierto > .cab:hover { background:var(--azul2); } .lpe .pedido.abierto > .cab .estico { background:#fff; }
+  .lpe .pedido.abierto .det { background:#FBFDF7; } .lpe .pedido { border-top:0; border-left:5px solid var(--neu); border-radius:12px; } .lpe .pedido.dentro { border-left-color:var(--ok); } .lpe .pedido.fuera { border-left-color:var(--mal); }
   .lpe .pedido .cab, .lpe .pedido.abierto .cab { grid-template-columns:auto minmax(0, 1fr) auto auto auto; padding:10px 14px; } .lpe .pedido .cab .chip { grid-column:auto; justify-self:end; }
   .lpe .estico { width:36px; height:36px; font-size:18px; } .lpe .pid .num { font-size:17px; } .lpe .pid .inf { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .pmet { color:var(--gris); font-size:14px; white-space:nowrap; }
@@ -321,6 +326,13 @@
   .racc { display:grid; gap:8px; } .rform { display:grid; gap:8px; margin-bottom:10px; } .rform input { width:100%; }
   .rlist { list-style:none; padding:0; margin:0; display:grid; gap:2px; } .rlist li { display:flex; align-items:center; gap:8px; padding:7px 0; border-top:1px solid var(--borde); } .rlist li > span:not(.chip):not(.pkc):not(.rnum) { flex:1; min-width:0; }
   .rlist b { display:block; font-size:14px; } .rlist small { color:var(--gris); font-size:12px; } .rlist .pkc.sm { margin-right:0; } .rnum { color:var(--gris); font-size:12px; width:28px; }
+  .rbig2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .rbig2 b { display:block; font-size:28px; line-height:1.1; } .rbig2 small { color:var(--gris); }
+  .rcl { list-style:none; margin:0; padding:0; } .rcl li { display:flex; align-items:center; gap:12px; padding:10px 6px; border-top:1px solid var(--borde); } .rcl li:first-child { border-top:0; }
+  .rcl li.mal { background:#FFF6F6; } .rcl li.nueva { background:var(--azulf); box-shadow:inset 4px 0 0 var(--azul); }
+  .rcl .rnum { font-size:15px; font-weight:600; width:40px; } .rcn { flex:1; min-width:0; } .rcn b { display:block; font-size:17px; } .rcn small { color:var(--gris); font-size:13px; }
+  .rcu { text-align:right; min-width:58px; } .rcu b { display:block; font-size:26px; line-height:1; } .rcu small { color:var(--gris); font-size:12px; }
+  .rref-und { font-size:18px; } .rcan .ptit { font-size:18px; }
+  @media (max-width:520px) { .rcl li { flex-wrap:wrap; } .rcl .chip { order:5; } }
   table.rres { width:100%; } table.rres .big { font-size:20px; } .rprod { display:flex; align-items:center; gap:10px; } .rprod b { display:block; } .rprod small { color:var(--gris); font-size:12px; } .tmal { color:var(--mal); font-weight:600; }
   table.rres tr.tot td { border-top:2px solid var(--borde); }
   @media (max-width:900px) { .rlay { grid-template-columns:1fr; } .raside { position:static; } }
@@ -616,7 +628,7 @@ function pintarPedidos() {
        ${tile(c.dentro + c.fuera, 'Empacados', 'ok', 'emp')}${tile(c.fuera, 'Fuera de tolerancia', 'alerta', 'fuera')}</div>`];
   if (!S.pedidos.length) html.push(`<div class="caja"><div class="vacio">${ico('lista')}<span>No hay pedidos para esta fecha</span>
     ${tabsDe().includes('importar') ? `<button class="pri" data-a="ir-importar">${ico('subir')} Importar Excel</button>` : ''}</div></div>`);
-  html.push(`<div class="lpe">${S.pedidos.map(tarjeta).join('')}</div><div class="caja" id="lpeVacio" hidden><div class="vacio">${ico('ok')}<span>No hay pedidos en este estado</span></div></div>`);
+  html.push(`<div class="lpe ${S.pedidos.some(p => p.id === S.abierto) ? 'conab' : ''}">${S.pedidos.map(tarjeta).join('')}</div><div class="caja" id="lpeVacio" hidden><div class="vacio">${ico('ok')}<span>No hay pedidos en este estado</span></div></div>`);
   $('#vista').innerHTML = html.join('');
   filtrar();
   if (S.abierto && veTodo()) cargarHistPedido(S.abierto);
@@ -704,19 +716,19 @@ function detalle(p) {
                 sin_pesar: listo ? 'Falta registrar el peso' : 'Falta registrar el empaque usado' }[k.estado];
   // Paso 1: qué empacar
   let h = `<div class="det"><div class="panel">
-    <ul class="pk">${[...p.productos].sort(ordenProd).map(x => `<li>${cuadroProd(x)}<span class="pkq">${x.cantidad} ×</span><span class="pkn"><b>${esc(nomProd(x.nombre))}</b><small>${esc(x.codigo)}${full ? ` · ${g(x.peso_unit_g)} c/u · tolerancia ${g(x.tolerancia_unit_g)} · total ${g(x.cantidad * x.peso_unit_g)}` : ''}</small></span></li>`).join('')}</ul></div>`;
+    <ul class="pk">${[...p.productos].sort(ordenProd).map(x => `<li>${cuadroProd(x)}<span class="pkq">${x.cantidad} ×</span><span class="pkn"><b>${esc(nomProd(x.nombre))}</b></span></li>`).join('')}</ul></div>`;
 
   // Paso 2: empaque usado
   h += `<div class="cols"><div class="panel">`;
   if (ed) {      // un botón por caja o bolsa: cada toque suma una; el campo permite escribir la cantidad
     const todos = [...S.insumos, ...p.insumos.filter(x => !S.insumos.some(i => i.id === x.insumo_id)).map(x => ({ id:x.insumo_id, codigo:x.codigo, descripcion:x.descripcion, inactivo:true }))];
     h += todos.length ? `<div class="insg">${todos.map(i => { const q = (p.insumos.find(x => x.insumo_id === i.id) || {}).cantidad || 0;
-      return `<div class="insb ${q ? 'on' : ''}"><button data-a="mas-insumo" data-id="${i.id}" ${i.inactivo ? 'disabled' : ''} aria-label="Agregar una unidad de ${esc(i.descripcion || i.codigo)}">${ico('caja')}<b>${esc(i.descripcion || i.codigo)}</b><small>${esc(i.codigo)}</small></button>
+      return `<div class="insb ${q ? 'on' : ''}"><button data-a="mas-insumo" data-id="${i.id}" ${i.inactivo ? 'disabled' : ''} aria-label="Agregar una unidad de ${esc(i.descripcion || i.codigo)}">${ico('caja')}<b>${esc(i.descripcion || i.codigo)}</b></button>
         <input type="number" min="0" step="1" inputmode="numeric" value="${q}" data-ins="${i.id}" aria-label="Cantidad de ${esc(i.descripcion || i.codigo)}"></div>`; }).join('')}</div>`
       : `<div class="vacio">${ico('caja')}<span>No hay cajas ni bolsas en el catálogo</span></div>`;
   }
   else if (listo) h += `<ul class="items">` + p.insumos.map(i => `<li><span class="iico">${ico('caja')}</span>
-      <span class="itx"><b>${esc(i.codigo)}</b><small>${esc(i.descripcion)}${full ? ' · ' + g(i.peso_unit_g) + ' c/u' : ''}</small></span><span class="cant">× ${i.cantidad}</span></li>`).join('') + `</ul>`;
+      <span class="itx"><b>${esc(i.descripcion || i.codigo)}</b></span><span class="cant">× ${i.cantidad}</span></li>`).join('') + `</ul>`;
   else h += `<div class="vacio">${ico('caja')}<span>Sin cajas ni bolsas</span></div>`;
   h += `</div>`;
 
@@ -725,8 +737,7 @@ function detalle(p) {
   if (w && !S.editPeso) {
     const ps = w.parciales || [];
     h += `<div class="pesoG">${g(w.peso_g)}</div>${ps.length > 1 ? `<div class="parc">${ps.map((x, i) => `<span>Peso ${i + 1}: <b>${g(x)}</b></span>`).join('')}</div>` : ''}
-      <div class="meta">${ico('reloj')} ${esc(full ? fh(w.creado_en) : hora(w.creado_en))} · ${esc(w.usuario)}</div>`;
-    h += `<div class="fila"><button class="pri" data-a="rotulo">${ico('etiqueta')} Imprimir rótulo</button></div>`;
+`;
     if (ed) h += `<div class="fila"><button data-a="editar-peso">${ico('lapiz')} Corregir</button>
       <button class="pel" data-a="borrar-pesaje" data-id="${w.id}">${ico('basura')} Eliminar</button></div>`;
   } else if (ed) {
@@ -1842,7 +1853,7 @@ function infoRef() {
 }
 function pintarRecepcion() {
   const d = R.doc, ab = d.estado === 'abierto', reg = ab && puede('recepcion.registrar'), res = resumenRecepcion();
-  const mEl = $('#rMal'), cEl = $('#rCan'); if (mEl) R.malAb = mEl.open; if (cEl) R.canAb = cEl.open;     // conserva lo que el usuario dejó abierto
+  const mEl = $('#rMal'); if (mEl) R.malAb = mEl.open;     // conserva lo que el usuario dejó abierto
   const und_ = R.canastas.reduce((a, c) => a + c.unidades, 0), fuera = R.canastas.filter(c => !c.dentro).length, u = R.ultimo, malTot = R.malos.reduce((a, m) => a + m.unidades, 0);
   const neto = res.reduce((a, x) => a + x.neto, 0);
   let h = `<div class="rtop noprint"><button data-a="r-volver">${ico('x')} Recepciones</button>
@@ -1850,31 +1861,25 @@ function pintarRecepcion() {
       <button data-a="r-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
     <h2 class="soloimp">Recepción ${esc(d.documento)} · ${esc(fechaLarga(d.fecha))}</h2>
     <div class="rlay"><div class="rmain">`;
-  // ---- Columna principal: registrar y ver lo recibido ----
+  // ---- Columna principal: registrar y las canastas registradas ----
   if (reg) h += `<div class="panel rpanel noprint"><div class="fila" style="margin-top:0"><input id="rRef" list="rRefs" placeholder="Referencia, ej. NC300" value="${esc(R.prod ? R.prod.codigo : '')}" autocomplete="off" autocapitalize="characters" aria-label="Referencia">
         <datalist id="rRefs">${R.productos.map(p => `<option value="${esc(p.codigo)}">${esc(p.nombre || '')}</option>`).join('')}</datalist><span id="rInfo">${infoRef()}</span></div>
       <div class="fila"><input class="pesoIn" type="number" id="rPeso" step="any" min="0" inputmode="decimal" placeholder="Peso de la canasta (g)" aria-label="Peso de la canasta con producto, en gramos">
-        <button class="pri" data-a="r-pesar">${ico('balanza')} Registrar canasta</button></div>
-      ${u ? `<div class="res ${u.dentro ? 'dentro' : 'fuera'}" style="margin-top:12px" ${u.dentro ? '' : 'role="alert"'}><span class="rico">${ico(u.dentro ? 'ok' : 'alerta')}</span>
-        <div class="rtx"><b>Canasta #${u.numero} · ${esc(u.codigo)} · ${u.unidades} unidades</b>
-        <span>${u.dentro ? 'Canasta completa' : `Fuera de tolerancia: se esperaban ${u.estandar}${u.diferencia < 0 ? `, faltan ${-u.diferencia}` : u.diferencia > 0 ? `, sobran ${u.diferencia}` : ''}`}</span></div></div>` : ''}</div>`;
-  h += `<div class="panel"><div class="ptit">${ico('lista')} Recibido por referencia</div>`;
-  if (!res.length) h += `<div class="vacio">${ico('caja')}<span>Aún no hay canastas registradas</span></div>`;
-  else { let lin = null;
-    h += `<table class="rres"><tr><th>Producto</th><th class="n">Canastas</th><th class="n">Unidades</th><th class="n">Kg netos</th></tr>`;
-    res.forEach(x => { if (lineaProd(x) !== lin) { lin = lineaProd(x); h += `<tr class="sep lin"><td colspan="4"><span>${lin}</span></td></tr>`; }
-      h += `<tr><td><span class="rprod">${cuadroProd(x, 'sm')}<span><b>${esc(nomProd(x.nombre))}</b><small>${esc(x.codigo)}${x.fuera ? ` · <span class="tmal">${x.fuera} fuera de tolerancia</span>` : ''}${x.malas ? ` · <span class="tmal">${und(x.malas)} en mal estado</span>` : ''}</small></span></span></td>
-        <td class="n">${x.canastas || '—'}</td><td class="n"><b class="big">${und(x.unidades)}</b></td><td class="n">${kg(x.neto)}</td></tr>`; });
-    h += `<tr class="tot"><td><b>Total</b></td><td class="n"><b>${R.canastas.length}</b></td><td class="n"><b class="big">${und(und_)}</b></td><td class="n"><b>${kg(neto)}</b></td></tr></table>`; }
+        <button class="pri" data-a="r-pesar">${ico('balanza')} Registrar canasta</button></div></div>`;
+  h += `<div class="panel rcan"><div class="ptit">${ico('caja')} Canastas registradas <span class="cont">${R.canastas.length}</span></div>`;
+  if (!R.canastas.length) h += `<div class="vacio">${ico('caja')}<span>Aún no hay canastas registradas</span></div>`;
+  else h += `<ul class="rcl">${R.canastas.map((c, i) => { const [cls, txt] = estadoCanasta(c), nueva = u && i === 0 && c.numero === u.numero;
+      return `<li class="${c.dentro ? '' : 'mal'} ${nueva ? 'nueva' : ''}"><span class="rnum">#${c.numero}</span>${cuadroProd(c)}<span class="rcn"><b>${esc(nomProd(c.nombre || c.codigo))}</b><small>${esc(c.codigo)} · ${g(c.peso_g)} · ${esc(hora(c.registrado_en))}</small></span>
+        <span class="rcu"><b>${c.unidades}</b><small>de ${c.unidades_estandar}</small></span><span class="chip ${cls}">${txt}</span>
+        ${reg ? `<button class="icb pel" data-a="r-borrar" data-id="${c.id}" data-n="${c.numero}" title="Eliminar canasta" aria-label="Eliminar canasta ${c.numero}">${ico('basura')}</button>` : ''}</li>`; }).join('')}</ul>`;
   h += `</div></div>`;
-  // ---- Panel derecho: totales, acciones y lo que se usa de vez en cuando ----
-  h += `<aside class="raside"><div class="panel rsum"><div class="rbig"><b>${und(und_)}</b><small>unidades recibidas</small></div><div class="rbig"><b>${kg(neto)}</b><small>netos</small></div>
-      <ul class="rdat"><li><span>Canastas</span><b>${R.canastas.length}</b></li><li><span>Referencias</span><b>${res.filter(x => x.canastas).length}</b></li>
-        <li class="${fuera ? 'mal' : ''}"><span>Fuera de tolerancia</span><b>${fuera}</b></li><li class="${malTot ? 'mal' : ''}"><span>En mal estado</span><b>${und(malTot)}</b></li></ul>
-      <p class="nota">${esc(fechaLarga(d.fecha))} · ${numRec(d.numero)}${d.observacion ? ' · ' + esc(d.observacion) : ''}<br>Canasta vacía: ${g(R.tara)}, se descuenta sola.</p>
+  // ---- Panel derecho: totales, lo recibido por referencia, acciones y mal estado ----
+  h += `<aside class="raside"><div class="panel rsum"><div class="rbig2"><div><b>${und(und_)}</b><small>unidades</small></div><div><b>${kg(neto)}</b><small>netos</small></div></div>
+      <ul class="rdat"><li><span>Canastas</span><b>${R.canastas.length}</b></li><li class="${fuera ? 'mal' : ''}"><span>Fuera de tolerancia</span><b>${fuera}</b></li><li class="${malTot ? 'mal' : ''}"><span>En mal estado</span><b>${und(malTot)}</b></li></ul>
       <div class="racc noprint">${reg && R.canastas.length ? `<button class="pri" data-a="r-finalizar">${ico('check')} Finalizar recepción</button>` : ''}
         ${reg && !R.canastas.length ? `<button class="pel" data-a="r-eliminar">${ico('basura')} Eliminar recepción</button>` : ''}
         ${!ab ? `<button data-a="r-imprimir">${ico('descargar')} Imprimir o guardar PDF</button>` : ''}${!ab && puede('recepcion.reabrir') ? `<button data-a="r-reabrir">${ico('refrescar')} Reabrir</button>` : ''}</div></div>`;
+  if (res.length) h += `<div class="panel"><div class="ptit">${ico('lista')} Recibido por referencia</div><ul class="rlist">${res.map(x => `<li>${cuadroProd(x, 'sm')}<span><b>${esc(nomProd(x.nombre))}</b><small>${x.canastas} canasta${x.canastas === 1 ? '' : 's'} · ${kg(x.neto)}${x.malas ? ` · <span class="tmal">${und(x.malas)} mal estado</span>` : ''}</small></span><b class="rref-und">${und(x.unidades)}</b></li>`).join('')}</ul></div>`;
   if (reg || R.malos.length) {
     h += `<details class="panel" id="rMal" ${R.malAb ? 'open' : ''}><summary>${ico('alerta')} Unidades en mal estado <span class="cont">${und(malTot)}</span></summary>
       <p class="nota">No suman a lo recibido ni al inventario. Cada lote es un registro y todo queda en una sola novedad.</p>`;
@@ -1886,11 +1891,7 @@ function pintarRecepcion() {
         ${reg ? `<button class="icb pel" data-a="r-mal-borrar" data-id="${m.id}" title="Eliminar" aria-label="Eliminar el reporte de ${esc(m.codigo)}">${ico('basura')}</button>` : ''}</li>`).join('')}</ul>`;
     h += `</details>`;
   }
-  if (R.canastas.length) {
-    h += `<details class="panel" id="rCan" ${R.canAb ? 'open' : ''}><summary>${ico('caja')} Canastas registradas <span class="cont">${R.canastas.length}</span></summary><ul class="rlist">${R.canastas.map(c => { const [cls, txt] = estadoCanasta(c);
-      return `<li><span class="rnum">#${c.numero}</span>${cuadroProd(c, 'sm')}<span><b>${esc(c.codigo)} · ${c.unidades} und</b><small>${g(c.peso_g)} · ${esc(hora(c.registrado_en))}</small></span><span class="chip ${cls}">${txt}</span>
-        ${reg ? `<button class="icb pel" data-a="r-borrar" data-id="${c.id}" data-n="${c.numero}" title="Eliminar canasta" aria-label="Eliminar canasta ${c.numero}">${ico('basura')}</button>` : ''}</li>`; }).join('')}</ul></details>`;
-  }
+  h += `<p class="nota">${esc(fechaLarga(d.fecha))} · ${numRec(d.numero)}${d.observacion ? ' · ' + esc(d.observacion) : ''} · Canasta vacía: ${g(R.tara)}, se descuenta sola.</p>`;
   $('#vista').innerHTML = h + `</aside></div>`;
   const foco = $('#rRef') && (R.prod ? $('#rPeso') : $('#rRef')); if (foco) foco.focus();
 }
@@ -1908,6 +1909,7 @@ async function pesarCanasta() {
   await intentar(async () => {
     R.ultimo = await rpc('rec_registrar_canasta', { p_documento:R.doc.id, p_producto:R.prod.id, p_peso_g:v });
     if (!R.ultimo.dentro) aviso(`⚠ Canasta #${R.ultimo.numero} fuera de tolerancia: ${R.ultimo.unidades} unidades. Puedes seguir.`, 'mal', 6000);
+    else aviso(`Canasta #${R.ultimo.numero}: ${R.ultimo.unidades} unidades, completa.`, 'ok', 2500);
     await abrirRecepcion(R.doc.id);
   });
 }
@@ -1948,7 +1950,7 @@ async function accionRecepcion(a, b) {
 
 // ====================== DESPACHOS NACIONALES: plataforma y transportadora según la matriz ======================
 const esLocal = c => ['pereira', 'dosquebradas'].includes(norm(String(c || '').split(',')[0]).replace(/[^a-z0-9ñ]/g, ''));
-const NAC = { fPlat:'', buscar:'', matriz:[], servicios:[], mBuscar:'', sel:new Set() };
+const NAC = { fPlat:'', buscar:'', matriz:[], servicios:[], mBuscar:'', sel:new Set(), orden:{ k:'numero', d:1 } };
 const etServ = s => `${s.transportadora}${s.servicio ? ' ' + s.servicio : ''} · ${s.plataforma}`;
 const codServ = p => (NAC.servicios.find(s => s.plataforma === p.plataforma && s.transportadora === p.transportadora && (s.servicio || null) === (p.servicio || null)) || {}).codigo || '';
 // Opciones del selector de transporte: la primera deja la asignación de la matriz
@@ -1969,7 +1971,9 @@ async function verNacionales() {
 }
 function pintarNacionales() {
   const gest = puede('entregas.gestionar') && E.fecha === S.hoy, l = E.nac, plats = [...new Set(l.map(p => p.plataforma).filter(Boolean))].sort(), sin = l.filter(p => !p.plataforma).length;
-  const ver = l.filter(p => NAC.fPlat === '-' ? !p.plataforma : !NAC.fPlat || p.plataforma === NAC.fPlat);
+  const o = NAC.orden, ver = l.filter(p => NAC.fPlat === '-' ? !p.plataforma : !NAC.fPlat || p.plataforma === NAC.fPlat)
+    .sort((a, b) => (o.k === 'peso' ? (Number(a.peso_guia_g) || 0) - (Number(b.peso_guia_g) || 0) : o.k === 'ciudad' ? String(a.ciudad || '').localeCompare(String(b.ciudad || ''), 'es') : 0) * o.d || String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
+  const th = (k, l, cls = '') => `<th class="${cls}"><button class="ord" data-a="e-nac-orden" data-k="${k}">${l}${o.k === k ? (o.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
   const tile = (n, label, icono, k, cls) => `<button class="tile ${cls} ${NAC.fPlat === k ? 'act' : ''}" data-a="e-nac-plat" data-e="${esc(k)}" aria-pressed="${NAC.fPlat === k}"><span class="tico">${ico(icono)}</span><span><b>${n}</b><small>${esc(label)}</small></span></button>`;
   let h = `<div class="barra"><label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
       <span class="busca">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Buscar pedido, cliente o ciudad" aria-label="Buscar"></span>
@@ -1979,7 +1983,7 @@ function pintarNacionales() {
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
   else h += `${gest ? `<div class="selbar nsel" id="nBar" ${NAC.sel.size ? '' : 'hidden'}><b id="nCnt">${NAC.sel.size} seleccionados</b>
       <select id="nServ" aria-label="Transporte para los seleccionados">${opcTransporte('')}</select><button class="pri" data-a="e-nac-bloque">${ico('check')} Asignar</button><button data-a="e-nac-limpiar">Quitar selección</button></div>` : ''}
-    <div class="caja sin"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}<th>Pedido</th><th>Ciudad</th><th class="n">Peso</th><th>Transporte</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado';
+    <div class="caja sin"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso', 'n')}<th>Transporte</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado';
       return `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora, p.plataforma].join(' ')))}">
       ${gest ? `<td class="c">${ed ? `<input type="checkbox" data-nk="${p.id}" ${NAC.sel.has(p.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(p.numero)}">` : ''}</td>` : ''}
       <td><b>${esc(p.numero)}</b><small class="sub">${esc(p.cliente || '')}</small></td><td>${esc(p.ciudad || '')}</td>
@@ -2050,6 +2054,7 @@ async function accionNacionales(a, b) {
   if (a === 'e-nac-plat') { NAC.fPlat = b.dataset.e; pintarNacionales(); }
   else if (a === 'e-nac-recargar') verNacionales();
   else if (a === 'e-nac-excel') excelGuias(b.dataset.e);
+  else if (a === 'e-nac-orden') { const o = NAC.orden; NAC.orden = { k:b.dataset.k, d:o.k === b.dataset.k ? -o.d : 1 }; pintarNacionales(); }
   else if (a === 'e-nac-limpiar') { NAC.sel.clear(); pintarNacionales(); }
   else if (a === 'e-nac-bloque') { const cod = $('#nServ').value, ids = [...NAC.sel];
     if (!ids.length) return;
