@@ -170,6 +170,27 @@ h1{font:800 26px/1.1 var(--display);letter-spacing:-.01em;margin:0;text-wrap:bal
   </div>
   </div>
 </section>
+
+<style>
+.racion{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 24px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:640px){.racion{grid-template-columns:minmax(0,1fr)}}
+.racion h2{font:800 18px var(--display);margin:0 0 4px}
+.racion p{margin:0 0 10px;color:var(--muted);font-size:13px}
+.racion .g{display:flex;align-items:center;gap:8px}.racion .g input{width:96px;text-align:right;font-weight:700;font-size:16px}
+#tRac th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:right;padding:6px 12px;border-bottom:1px solid var(--line)}
+#tRac th:first-child,#tRac td:first-child{text-align:left;padding-left:0}
+#tRac td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+#tRac td b{font:800 18px var(--display)}
+#tRac td small{display:block;color:var(--muted);font-size:11px}
+</style>
+<section class="racion" aria-labelledby="h-rac">
+  <div>
+    <h2 id="h-rac">Ración</h2>
+    <p>Sobres que necesita la mascota según lo que come al día, redondeados hacia arriba. Entre paréntesis, el valor exacto.</p>
+    <div class="field"><label for="racG">Gramos al día</label><div class="g"><input id="racG" inputmode="numeric" placeholder="0" autocomplete="off"><span>g</span></div></div>
+  </div>
+  <div class="scroll"><table id="tRac"><thead><tr><th>Sobre</th><th>7 días</th><th>15 días</th><th>30 días</th></tr></thead><tbody></tbody></table></div>
+</section>
 </div>
 
 <style>
@@ -362,8 +383,8 @@ const K=(g,n,t)=>({id:(g+'-'+n).toLowerCase().replace(/[^a-z0-9]+/g,'-'),g,n,t})
 const DEF_KITS=[
  K('Caja x 6','Perro 600 g','NC600 x2, NS600 x2, NM600 x2'),K('Caja x 6','Perro 300 g','NC300 x2, NS300 x2, NM300 x2'),K('Caja x 6','Perro 150 g','NC150 x2, NS150 x2, NM150 x2'),
  K('Caja x 6','Gato 300 g','NGM300 x3, NGS300 x3'),K('Caja x 6','Gato 150 g','NGM150 x3, NGS150 x3'),
- K('Caja x 12','Perro 600 g','NC600 x5, NS600 x5, NM600 x5'),K('Caja x 12','Perro 300 g','NC300 x5, NS300 x5, NM300 x5'),K('Caja x 12','Perro 150 g','NC150 x5, NS150 x5, NM150 x5'),
- K('Caja x 12','Gato 300 g','NGS300 x8, NGM300 x7'),K('Caja x 12','Gato 150 g','NGM150 x15, NGS150 x15'),
+ K('Caja x 15','Perro 600 g','NC600 x5, NS600 x5, NM600 x5'),K('Caja x 15','Perro 300 g','NC300 x5, NS300 x5, NM300 x5'),K('Caja x 15','Perro 150 g','NC150 x5, NS150 x5, NM150 x5'),
+ K('Caja x 15','Gato 300 g','NGS300 x8, NGM300 x7'),K('Caja x 15','Gato 150 g','NGM150 x15, NGS150 x15'),
  K('Caja x 30','Perro 600 g','NC600 x10, NS600 x10, NM600 x10'),K('Caja x 30','Perro 300 g','NC300 x10, NS300 x10, NM300 x10'),K('Caja x 30','Perro 150 g','NC150 x10, NS150 x10, NM150 x10'),
  K('Caja x 30','Gato 300 g','NGS300 x15, NGM300 x15'),K('Caja x 30','Gato 150 g','NGM150 x15, NGS150 x15')];
 /* "NC600 x2, NS600 x2" -> [{c,q}] */
@@ -387,7 +408,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 
 const S={kits:clone(DEF_KITS),vol:clone(DEF_VOL),tar:clone(DEF_TAR),empaque:0,cat:clone(DEF_CAT),lis:clone(DEF_LIS),logo:null,lisSel:'general',
   qs:[],qi:0,q:null};
-const NQ=4,NEWQ=()=>({lista:'general',depto:'Risaralda',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false});
+const NQ=4,NEWQ=()=>({gd:'',lista:'general',depto:'Risaralda',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false});
 for(let i=0;i<NQ;i++)S.qs.push(NEWQ());S.q=S.qs[0];
 
 /* ---------- borrador local de la cotización ---------- */
@@ -562,7 +583,7 @@ function update(){
   return c;
 }
 function syncQuoteUI(){
-  ['cupNombre','cupVal','envManual'].forEach(k=>$(k).value=S.q[k]||'');$('cupTipo').value=S.q.cupTipo||'pct';
+  ['cupNombre','cupVal','envManual'].forEach(k=>$(k).value=S.q[k]||'');$('racG').value=S.q.gd||'';renderRacion();$('cupTipo').value=S.q.cupTipo||'pct';
   $('sus').checked=!!S.q.sus;fillParams();renderRows();
 }
 function selQ(i){if(i===S.qi)return;S.qi=i;S.q=S.qs[i];closeSug();syncQuoteUI();try{localStorage.setItem(draftKey,JSON.stringify({qi:S.qi,qs:S.qs}));}catch(e){}}
@@ -577,6 +598,18 @@ function renderQTabs(){
     if(items.length){const cur=S.q;S.q=q;const c=calc();S.q=cur;info=money(c.total)+' · '+items.length+(items.length===1?' producto':' productos');}
     b.setAttribute('aria-selected',String(i===S.qi));b.children[0].textContent='Cotización '+(i+1);b.children[1].textContent=info;
   });
+}
+/* ración: sobres = gramos al día × días ÷ gramos del sobre, redondeado hacia arriba */
+function renderRacion(){
+  const g=num(S.q.gd),tb=$('tRac').tBodies[0];tb.textContent='';
+  [150,300,600].forEach(sz=>{
+    const tr=el('tr',null,[el('td',{text:sz+' g'})]);
+    [7,15,30].forEach(d=>{const td=el('td');
+      if(g>0){const ex=g*d/sz,n=Math.ceil(ex-1e-9);td.appendChild(el('b',{text:String(n)}));
+        if(Math.abs(ex-n)>1e-9)td.appendChild(el('small',{text:'('+ex.toLocaleString('es-CO',{maximumFractionDigits:1})+')'}));}
+      else td.textContent='—';
+      tr.appendChild(td);});
+    tb.appendChild(tr);});
 }
 function bindQuote(){
   const hoy=new Date(),fmt=d=>d.toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
@@ -593,8 +626,9 @@ function bindQuote(){
     renderRows();saveDraft();
     say(miss.length?'Se agregó, pero estos códigos no existen en Productos: '+miss.join(', '):'Agregado: '+n+' × '+k.g+' · '+k.n);
   };
+  $('racG').oninput=()=>{S.q.gd=$('racG').value.trim();renderRacion();saveDraft();};
   $('sus').onchange=()=>{S.q.sus=$('sus').checked;update();saveDraft();};
-  $('clear').onclick=()=>{S.q.rows=[];S.q.cupNombre=S.q.cupVal=S.q.envManual='';S.q.sus=false;$('sus').checked=false;['cupNombre','cupVal','envManual'].forEach(i=>$(i).value='');renderRows();saveDraft();focusCode(0);};
+  $('clear').onclick=()=>{S.q.rows=[];S.q.gd='';$('racG').value='';renderRacion();S.q.cupNombre=S.q.cupVal=S.q.envManual='';S.q.sus=false;$('sus').checked=false;['cupNombre','cupVal','envManual'].forEach(i=>$(i).value='');renderRows();saveDraft();focusCode(0);};
   $('copy').onclick=()=>{
     const c=calc(),L=[];
     L.push('*Plan de alimentación · Tribu*');L.push($('fecha').textContent);L.push($('valida').textContent);L.push('');
