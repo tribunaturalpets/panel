@@ -157,6 +157,7 @@ tr.filt th{background:#fff;padding:6px 12px;text-transform:none;letter-spacing:0
 .sinfo{font-size:13px;color:var(--gris);line-height:1.35}.sinfo b{color:var(--texto);font-weight:600}
 .sbox .btn{justify-content:center;width:100%}.sbox label.btn{box-sizing:border-box}
 .seg.vert{display:grid;width:100%}.seg.vert button{text-align:left;padding:8px 12px;border-top:1px solid var(--borde)}.seg.vert button:first-child{border-top:0}
+.ago{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.2}.ago small{font-size:12.5px;color:var(--gris)}
 .tile.st{border:2px solid transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}.tile.st:hover{border-color:var(--verde3)}.tile.st.act{border-color:var(--azul)}
 .ms{position:relative;display:inline-block}.ms summary{list-style:none;cursor:pointer;border:1px solid var(--borde);border-radius:8px;padding:5px 26px 5px 9px;background:#fff;font-size:13.5px;font-weight:400;min-width:110px;white-space:nowrap;position:relative}
 .ms summary::-webkit-details-marker{display:none}.ms summary::after{content:'▾';position:absolute;right:9px;color:var(--gris)}
@@ -555,16 +556,16 @@ function vInventario(){const i=inv(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.fch
   const any=fst.length||f.q||fln.length||f.min||f.max||f.hasta;
   if(age>2)h+=`<div class="aviso">El inventario tiene ${age} días.</div>`;
   const side=`<aside class="side">${fchSide()}${stile('if','urg','!',cnt('urg'),'Urgente','&lt; '+URG+' días',fst)}${stile('if','crit','!',cnt('crit'),'Crítico','&lt; '+CRIT+' días',fst)}${stile('if','ok','✓',cnt('ok'),'Suficiente','',fst)}${cnt('')?stile('if','-','?',cnt(''),'Sin plan de ventas','',fst):''}${acts}</aside>`;
-  h+=`<div class="lay"><div class="caja sin"><div class="scroll"><table><thead><tr>${sortTh('isort',so,'st','Estado')}${sortTh('isort',so,'p','Producto')}${sortTh('isort',so,'line','Línea')}${sortTh('isort',so,'q','Existencias',1)}${sortTh('isort',so,'r','Venta diaria',1)}${sortTh('isort',so,'c','Días',1)}${sortTh('isort',so,'out','Se agota')}</tr>
+  h+=`<div class="lay"><div class="caja sin"><div class="scroll"><table><thead><tr>${sortTh('isort',so,'st','Estado')}${sortTh('isort',so,'p','Producto')}${sortTh('isort',so,'line','Línea')}${sortTh('isort',so,'q','Existencias',1)}${sortTh('isort',so,'r','Venta diaria',1)}${sortTh('isort',so,'c','Se agota',1)}</tr>
    <tr class="filt"><th>${ms('if','st',[['urg','Urgente'],['crit','Crítico'],['ok','Suficiente'],['-','Sin plan de ventas']],'Todos','Filtrar por estado')}</th>
    <th><input type="search" id="if-q" data-f="if" data-k="q" value="${esc(f.q)}" placeholder="Código o nombre" style="min-width:170px" aria-label="Filtrar por producto"></th>
    <th>${ms('if','line',LINES.concat([['-','Sin línea']]),'Todas','Filtrar por línea')}</th>
    <th class="n"><span class="rng"><input type="number" min="0" id="if-min" data-f="if" data-k="min" value="${esc(f.min)}" placeholder="Mín" aria-label="Existencias desde"><input type="number" min="0" id="if-max" data-f="if" data-k="max" value="${esc(f.max)}" placeholder="Máx" aria-label="Existencias hasta"></span></th>
-   <th colspan="2" class="n" style="text-transform:none;letter-spacing:0;font-weight:500;white-space:nowrap">${list.length} de ${all.length}${any?' <button class="btn mini" data-act="ifclear" id="if-clear">Quitar</button>':''}</th>
-   <th><span class="rng"><label class="nota" for="if-hasta" style="white-space:nowrap">Antes del</label><input type="date" id="if-hasta" data-f="if" data-k="hasta" value="${esc(f.hasta)}" aria-label="Se agota antes del"></span></th></tr></thead><tbody>`;
+   <th class="n" style="text-transform:none;letter-spacing:0;font-weight:500;white-space:nowrap">${list.length} de ${all.length}${any?' <button class="btn mini" data-act="ifclear" id="if-clear">Quitar</button>':''}</th>
+   <th class="n"><span class="rng"><label class="nota" for="if-hasta" style="white-space:nowrap">Antes del</label><input type="date" id="if-hasta" data-f="if" data-k="hasta" value="${esc(f.hasta)}" aria-label="Se agota antes del"></span></th></tr></thead><tbody>`;
   list.forEach(x=>{h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td>${x.p.line&&LN[x.p.line]?`<span class="chip">${esc(LN[x.p.line])}</span>`:'<span class="nota">—</span>'}</td><td class="n">${N(x.q)}</td><td class="n">${x.r==null?'—':N1(x.r)}</td>
-   <td class="n"><b>${fDays(x.c)}</b></td><td>${x.c===Infinity?'Sin agotado':x.out?fdw(x.out):'—'}</td></tr>`});
-  if(!list.length)h+=`<tr><td colspan="7" class="vacio">Ningún producto coincide con el filtro.</td></tr>`;
+   <td class="n">${x.c===Infinity?'<span class="nota">No se agota</span>':x.c==null?'—':`<span class="ago"><b>${fDays(x.c)} ${Math.floor(x.c*10)/10===1?'día':'días'}</b><small>${fdw(x.out)}</small></span>`}</td></tr>`});
+  if(!list.length)h+=`<tr><td colspan="6" class="vacio">Ningún producto coincide con el filtro.</td></tr>`;
   return h+`</tbody></table></div></div>${side}</div>`}
 
 /* ---------- 4. Capacidad: matriz del mes ---------- */
@@ -654,6 +655,7 @@ function vProy(){const i=inv(),o=ords(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.
   const post={};if(i)for(const id in D.deliveries){const x=D.deliveries[id];if(x.date>i.date)post[x.pid]=(post[x.pid]||0)+(+x.units||0)}
   let h=`<div class="cabv"><h2>Disponibilidad</h2><span class="nota" style="flex-basis:100%;order:3;margin-top:-4px">Lo que quedará en bodega: inventario actual + producción por entregar − pedidos pendientes.</span></div>${impPanel('orders')}`;
   const acts=sbox('Datos',`<span class="sinfo">${o?`Pedidos pendientes al <b>${fdl(o.date)}</b>`:'Sin pedidos pendientes cargados'}</span>${i?`<span class="sinfo">Inventario del <b>${fdl(i.date)}</b></span>`:''}${impBtn('orders','Importar pedidos')}${fmtBtn('orders')}`);
+  if(!o)return h+`<div class="lay"><div class="caja vacio">Sube los pedidos pendientes de entregar para ver la disponibilidad.<br><br><label class="btn pri" for="file-orders">Importar pedidos</label></div><aside class="side">${acts}</aside></div>`;
   if(!ps.length)return h+`<div class="lay"><div class="caja vacio">Aún no hay productos.</div><aside class="side">${fchSide()}${acts}</aside></div>`;
   const list=ps.map(p=>{const a=invQty(p.id)||0,c=(post[p.id]||0)+(pend[p.id]||0),d=(o&&o.qty&&o.qty[p.id])||0,pr=a+c-d,cv=cover(p.id,pr,td);
     return{p,a,c,d,pr,cv,e:pr<0?['urg','Faltante']:estado(cv)}}).sort((x,y)=>(x.pr<0?-1:x.cv==null?1e9:x.cv)-(y.pr<0?-1:y.cv==null?1e9:y.cv));
