@@ -42,8 +42,8 @@ header .usr{font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wr
 #login button{width:100%;margin-top:6px;justify-content:center;padding:11px}
 .error{color:var(--mal);font-size:14px;min-height:18px;margin-top:10px}
 nav{background:#fff;border-bottom:1px solid var(--borde);padding:0 12px;display:flex;flex-wrap:wrap}
-nav button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 14px;background:none;color:var(--gris);cursor:pointer}
-nav .tsep{width:1px;background:var(--borde);margin:12px 6px}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 12px;white-space:nowrap;background:none;color:var(--gris);cursor:pointer}
+nav .tsep{width:1px;background:var(--borde);margin:12px 6px}nav .tsep.far{margin-left:auto}
 nav button[aria-selected="true"]{color:var(--azul);border-bottom-color:var(--verde);font-weight:500}
 </style>
 <div id="login" hidden>
@@ -194,7 +194,7 @@ const cfgLines=()=>{const m=(D.config&&D.config.main)||{};return Array.isArray(m
 function loadLists(){const ls=cfgLines(),cs=cfgChans();LINES=ls.map(l=>[l.id,l.name]);LN=Object.fromEntries(LINES);LET=Object.fromEntries(ls.map(l=>[l.id,(l.letter||String(l.name||'·')[0]||'·').toUpperCase()]));
   CH=cs.map(c=>[c.id,c.name]);CHN=Object.fromEntries(cs.map(c=>[c.id,c.short||c.name]));CHP=[['',cs.length===2?'Ambos':'Todos']].concat(CH)}
 const ST=[['programado','Programado'],['proceso','En proceso'],['completado','Completado'],['cancelado','Cancelado']];
-const TABS=[['productos','Productos',1],['recetas','Recetas',1],['ventas','Ventas',2],['inventario','Inventario',2],['proyeccion','Proyección',2],['capacidad','Capacidad',3],['programacion','Programación',3],['implosion','Materia prima',3],['entregas','Entregas',4]],GRP={1:'Datos',2:'Análisis',3:'Planeación',4:'Seguimiento'};
+const TABS=[['productos','Productos',1],['ventas','Proyección de ventas',1],['inventario','Inventario actual',1],['proyeccion','Inventario proyectado',1],['capacidad','Capacidad',1],['programacion','Programación',1],['entregas','Entregas',1],['materias','Materias primas',2],['recetas','Recetas',2],['implosion','Requerimiento',2]],GRP={1:'Planeación de producción',2:'Materiales'};
 const tabs=()=>me&&me.rol==='coordinador'&&mode==='db'?TABS.concat([['acceso','Acceso',5]]):TABS;
 const chansOf=p=>Array.isArray(p.chs)?p.chs.filter(c=>CHN[c]):p.ch&&CHN[p.ch]?[p.ch]:CH.map(c=>c[0]),inCh=(p,ch)=>chansOf(p).includes(ch),chList=p=>chansOf(p).map(c=>CHN[c]).join(', '),chOf=t=>{t=fold(t).trim();if(!t)return '';const c=cfgChans().find(c=>fold(c.name)===t||fold(c.short||'')===t)||cfgChans().find(c=>t.includes(fold(c.name)));if(c)return c.id;return CHN.b&&/b2b|distrib|mayor/.test(t)?'b':CHN.e&&/eco|web|b2c|tienda/.test(t)?'e':''};
 const URG=7,CRIT=21;
@@ -305,7 +305,7 @@ addEventListener('hashchange',()=>{route();render()});
 function render(){if(rq)return;rq=setTimeout(()=>{rq=0;draw()},0)}
 function draw(){rateCache={};loadLists();
   if(!tabs().some(t=>t[0]===ui.tab))ui.tab='programacion';
-  $('#tabs').innerHTML=tabs().map((t,i,a)=>`${i&&a[i-1][2]!==t[2]?'<span class="tsep" aria-hidden="true"></span>':''}<button role="tab" id="tab-${t[0]}" aria-selected="${ui.tab===t[0]}" data-act="tab" data-v="${t[0]}" title="${GRP[t[2]]||''}">${t[1]}</button>`).join('');
+  $('#tabs').innerHTML=tabs().map((t,i,a)=>`${i&&a[i-1][2]!==t[2]?`<span class="tsep${t[2]===2?' far':''}" aria-hidden="true"></span>`:''}<button role="tab" id="tab-${t[0]}" aria-selected="${ui.tab===t[0]}" data-act="tab" data-v="${t[0]}" title="${GRP[t[2]]||''}">${t[1]}</button>`).join('');
   const a=document.activeElement,aid=a&&a.id&&$('#view').contains(a)?a.id:null,av=aid?a.value:null;let s0,s1;try{s0=a.selectionStart;s1=a.selectionEnd}catch(e){}
   $('#view').innerHTML=VIEWS[ui.tab]();
   if(aid){const n=document.getElementById(aid);if(n){n.focus();if(dirtyId===aid&&av!=null)n.value=av;try{if(s0!=null)n.setSelectionRange(s0,s1)}catch(e){}}}}
@@ -514,7 +514,7 @@ function fmtFile(){const aoa=[['Código','Nombre','Cantidad']];prods().forEach(p
 function bajar(bytes,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 /* ---------- 3. Inventario ---------- */
 function vInventario(){const i=inv(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.fch));
-  let h=`<div class="cabv"><h2>Inventario</h2><div class="acc2">${fchSeg()}${i?`<span class="chip sel">Corte: ${fdl(i.date)}</span>`:''}${fmtBtn('inventory')}${impBtn('inventory','Importar inventario')}</div></div>${impPanel('inventory')}`;
+  let h=`<div class="cabv"><h2>Inventario actual</h2><div class="acc2">${fchSeg()}${i?`<span class="chip sel">Corte: ${fdl(i.date)}</span>`:''}${fmtBtn('inventory')}${impBtn('inventory','Importar inventario')}</div></div>${impPanel('inventory')}`;
   if(!i)return h+(imp?'':`<div class="caja vacio">Aún no hay inventario.</div>`);
   const list=ps.map(p=>{const q=invQty(p.id),c=cover(p.id,q,i.date);return{p,q,c,e:estado(c)}}).sort((a,b)=>(a.c==null?1e9:a.c)-(b.c==null?1e9:b.c));
   const cnt=k=>list.filter(x=>x.e[0]===k).length,age=Math.round((pd(today())-pd(i.date))/864e5);
@@ -610,7 +610,7 @@ function vEntregas(){const dl=delivered(),td=today(),open=rows().map(r=>({r,pe:p
 /* ---------- 7. Proyección ---------- */
 function vProy(){const i=inv(),o=ords(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.fch)),pend=pendByPid(),td=today();
   const post={};if(i)for(const id in D.deliveries){const x=D.deliveries[id];if(x.date>i.date)post[x.pid]=(post[x.pid]||0)+(+x.units||0)}
-  let h=`<div class="cabv"><h2>Proyección de inventario</h2><div class="acc2">${fchSeg()}${o?`<span class="chip sel">Pedidos al ${fdl(o.date)}</span>`:''}${fmtBtn('orders')}${impBtn('orders','Importar pedidos pendientes')}</div></div>${impPanel('orders')}`;
+  let h=`<div class="cabv"><h2>Inventario proyectado</h2><div class="acc2">${fchSeg()}${o?`<span class="chip sel">Pedidos al ${fdl(o.date)}</span>`:''}${fmtBtn('orders')}${impBtn('orders','Importar pedidos pendientes')}</div></div>${impPanel('orders')}`;
   if(!ps.length)return h;
   const list=ps.map(p=>{const a=invQty(p.id)||0,c=(post[p.id]||0)+(pend[p.id]||0),d=(o&&o.qty&&o.qty[p.id])||0,pr=a+c-d,cv=cover(p.id,pr,td);
     return{p,a,c,d,pr,cv,e:pr<0?['urg','Faltante']:estado(cv)}}).sort((x,y)=>(x.pr<0?-1:x.cv==null?1e9:x.cv)-(y.pr<0?-1:y.cv==null?1e9:y.cv));
@@ -628,7 +628,7 @@ const mats=()=>Object.keys(D.materials).map(id=>Object.assign({id},D.materials[i
 const recs=()=>Object.keys(D.recipes).map(id=>Object.assign({id},D.recipes[id])).sort((a,b)=>String(a.name).localeCompare(String(b.name),'es',{numeric:true}));
 function vRecetas(){const ms=mats(),rs=recs(),ps=prods(),nm=ui.nm;
   let h=`<div class="cabv"><h2>Recetas</h2><button class="btn pri" data-act="addrec" id="rc-new">Nueva receta</button></div>`;
-  if(!rs.length)h+=`<div class="caja vacio">Aún no hay recetas. Crea abajo las materias primas y luego una receta por cada mezcla.</div>`;
+  if(!rs.length)h+=`<div class="caja vacio">Aún no hay recetas. Primero carga las materias primas en su pestaña y luego crea una receta por cada mezcla.</div>`;
   rs.forEach(r=>{const its=r.items||[],mine=ps.filter(p=>p.rid===r.id),used=new Set(its.map(x=>x.mid));
     const kg=its.reduce((a,x)=>{const m=D.materials[x.mid],q=+x.qty||0;return a+(!m?0:m.unit==='kg'||m.unit==='L'?q:m.unit==='g'?q/1000:0)},0);
     h+=`<section class="caja"><div class="cabv"><input type="text" id="rc-n-${r.id}" data-f="rc" data-id="${r.id}" value="${esc(r.name)}" placeholder="Nombre de la receta" style="font-weight:600;font-size:16px;flex:1;max-width:360px" aria-label="Nombre de la receta"><div class="acc2"><span class="chip sel">${N2(kg)} kg por bache</span>${delBtn('rc'+r.id,'delrec',r.id)}</div></div>
@@ -638,14 +638,6 @@ function vRecetas(){const ms=mats(),rs=recs(),ps=prods(),nm=ui.nm;
     its.forEach((x,i)=>{const m=D.materials[x.mid];h+=`<tr><td><b>${esc(m?m.name:'(materia prima eliminada)')}</b>${m&&m.ref?` <small>${esc(m.ref)}</small>`:''}</td>
       <td class="n"><input type="number" min="0" step="any" class="n" id="rc-q-${r.id}-${i}" data-f="rci" data-id="${r.id}" data-i="${i}" value="${x.qty==null?'':x.qty}" aria-label="Cantidad por bache"></td><td>${esc(m?m.unit:'')}</td><td>${delBtn('ri'+r.id+'-'+i,'delrci',r.id+'|'+i)}</td></tr>`});
     h+=`<tr><td colspan="4"><select id="rc-a-${r.id}" data-f="rcadd" data-id="${r.id}" aria-label="Agregar materia prima"><option value="">+ Materia prima…</option>${ms.filter(m=>!used.has(m.id)).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></td></tr></tbody></table></div></section>`});
-  h+=`<div class="cabv" style="margin-top:22px"><h2>Materias primas</h2><div class="acc2">${impBtn('materials','Importar materias primas')}</div></div>${impPanel('materials')}<div class="caja sin"><div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th></th></tr></thead><tbody>`;
-  ms.forEach(m=>{h+=`<tr><td><input type="text" id="m-ref-${m.id}" data-f="mat" data-id="${m.id}" data-k="ref" value="${esc(m.ref)}" style="width:130px" aria-label="Código"></td>
-   <td><input type="text" class="w" id="m-name-${m.id}" data-f="mat" data-id="${m.id}" data-k="name" value="${esc(m.name)}" aria-label="Nombre"></td>
-   <td><select id="m-unit-${m.id}" data-f="mat" data-id="${m.id}" data-k="unit" aria-label="Unidad">${opts(UNITS,m.unit||'kg')}</select></td><td>${delBtn('m'+m.id,'delmat',m.id)}</td></tr>`});
-  h+=`<tr><td><input type="text" id="nm-ref" data-f="nm" data-k="ref" value="${esc(nm.ref)}" placeholder="Código" style="width:130px"></td>
-   <td><input type="text" class="w" id="nm-name" data-f="nm" data-k="name" value="${esc(nm.name)}" placeholder="Nombre de la materia prima"></td>
-   <td><select id="nm-unit" data-f="nm" data-k="unit" aria-label="Unidad">${opts(UNITS,nm.unit||'kg')}</select></td>
-   <td><button class="btn pri mini" data-act="addmat" id="nm-add">Agregar</button></td></tr></tbody></table></div></div>`;
   return h}
 
 /* ---------- Implosión de materia prima ---------- */
@@ -656,7 +648,7 @@ function implode(f,t){const req={},miss=new Map();let nb=0;
   return{req,miss:[...miss.values()],nb}}
 function impList(f,t){const R=implode(f,t);R.list=Object.keys(R.req).map(mid=>({m:D.materials[mid]||{name:'(materia prima eliminada)',unit:'',ref:''},d:R.req[mid],tot:Object.values(R.req[mid]).reduce((a,b)=>a+b,0)})).sort((a,b)=>String(a.m.name).localeCompare(String(b.m.name),'es'));return R}
 function vImplosion(){const f=ui.imf,t=ui.imt<ui.imf?ui.imf:ui.imt,R=impList(f,t),nd=dDiff(t,f)+1,days=ui.imv==='dia'&&nd<=31?[...Array(nd)].map((_,k)=>addD(f,k)):[];
-  let h=`<div class="cabv"><h2>Materia prima requerida</h2><div class="acc2"><button class="btn" data-act="imq" data-v="w0" id="imq-w0">Esta semana</button><button class="btn" data-act="imq" data-v="w1" id="imq-w1">Próxima semana</button><button class="btn" data-act="imq" data-v="m0" id="imq-m0">Este mes</button>${window.XLSX&&R.list.length?'<button class="btn pri" data-act="imx" id="imx">Descargar Excel</button>':''}</div></div>
+  let h=`<div class="cabv"><h2>Requerimiento de materia prima</h2><div class="acc2"><button class="btn" data-act="imq" data-v="w0" id="imq-w0">Esta semana</button><button class="btn" data-act="imq" data-v="w1" id="imq-w1">Próxima semana</button><button class="btn" data-act="imq" data-v="m0" id="imq-m0">Este mes</button>${window.XLSX&&R.list.length?'<button class="btn pri" data-act="imx" id="imx">Descargar Excel</button>':''}</div></div>
   <div class="caja"><div class="barra"><label>Desde<input type="date" id="im-f" data-f="imr" data-k="imf" value="${esc(f)}"></label><label>Hasta<input type="date" id="im-t" data-f="imr" data-k="imt" value="${esc(t)}" min="${esc(f)}"></label>
    <div class="seg" role="group" aria-label="Vista">${[['dia','Por día'],['total','Total']].map(c=>`<button data-act="imv" data-v="${c[0]}" id="imv-${c[0]}" aria-pressed="${ui.imv===c[0]}">${c[1]}</button>`).join('')}</div></div></div>
   <div class="tiles">${tile('','B',N1(R.nb),'Baches programados')}${tile('ok','MP',R.list.length,'Materias primas')}${R.miss.length?tile('crit','!',R.miss.length,'Productos sin receta'):''}</div>`;
@@ -685,7 +677,18 @@ function vAcceso(){if(!sb)return '';if(!ui.acc){if(!ui.accL)loadAcc();return `<d
   if(!list.length)h+=`<tr><td colspan="3" class="vacio">Ningún usuario coincide con la búsqueda.</td></tr>`;
   return h+`</tbody></table></div></div><p class="nota">Los usuarios se crean en Logística.${off?` ${off} ${off===1?'usuario inactivo no aparece':'usuarios inactivos no aparecen'} en la lista.`:''}</p>`}
 
-const VIEWS={productos:vProductos,recetas:vRecetas,ventas:vVentas,inventario:vInventario,capacidad:vCapacidad,programacion:vProg,implosion:vImplosion,entregas:vEntregas,proyeccion:vProy,acceso:vAcceso};
+function vMaterias(){const ms=mats(),nm=ui.nm;
+  let h=`<div class="cabv"><h2>Materias primas</h2><div class="acc2">${impBtn('materials','Importar materias primas')}</div></div>${impPanel('materials')}<div class="caja sin"><div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th></th></tr></thead><tbody>`;
+  ms.forEach(m=>{h+=`<tr><td><input type="text" id="m-ref-${m.id}" data-f="mat" data-id="${m.id}" data-k="ref" value="${esc(m.ref)}" style="width:130px" aria-label="Código"></td>
+   <td><input type="text" class="w" id="m-name-${m.id}" data-f="mat" data-id="${m.id}" data-k="name" value="${esc(m.name)}" aria-label="Nombre"></td>
+   <td><select id="m-unit-${m.id}" data-f="mat" data-id="${m.id}" data-k="unit" aria-label="Unidad">${opts(UNITS,m.unit||'kg')}</select></td><td>${delBtn('m'+m.id,'delmat',m.id)}</td></tr>`});
+  h+=`<tr><td><input type="text" id="nm-ref" data-f="nm" data-k="ref" value="${esc(nm.ref)}" placeholder="Código" style="width:130px"></td>
+   <td><input type="text" class="w" id="nm-name" data-f="nm" data-k="name" value="${esc(nm.name)}" placeholder="Nombre de la materia prima"></td>
+   <td><select id="nm-unit" data-f="nm" data-k="unit" aria-label="Unidad">${opts(UNITS,nm.unit||'kg')}</select></td>
+   <td><button class="btn pri mini" data-act="addmat" id="nm-add">Agregar</button></td></tr></tbody></table></div></div>`;
+  return h}
+
+const VIEWS={materias:vMaterias,productos:vProductos,recetas:vRecetas,ventas:vVentas,inventario:vInventario,capacidad:vCapacidad,programacion:vProg,implosion:vImplosion,entregas:vEntregas,proyeccion:vProy,acceso:vAcceso};
 
 /* ---------- acciones ---------- */
 function setFc(pid,mk,ch,v){const f=JSON.parse(JSON.stringify(D.forecast[pid]||{m:{}}));f.m=f.m||{};const x=f.m[mk]||{};if(v==null)delete x[ch];else x[ch]=v;
