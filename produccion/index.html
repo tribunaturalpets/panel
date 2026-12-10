@@ -194,7 +194,7 @@ const cfgLines=()=>{const m=(D.config&&D.config.main)||{};return Array.isArray(m
 function loadLists(){const ls=cfgLines(),cs=cfgChans();LINES=ls.map(l=>[l.id,l.name]);LN=Object.fromEntries(LINES);LET=Object.fromEntries(ls.map(l=>[l.id,(l.letter||String(l.name||'·')[0]||'·').toUpperCase()]));
   CH=cs.map(c=>[c.id,c.name]);CHN=Object.fromEntries(cs.map(c=>[c.id,c.short||c.name]));CHP=[['',cs.length===2?'Ambos':'Todos']].concat(CH)}
 const ST=[['programado','Programado'],['proceso','En proceso'],['completado','Completado'],['cancelado','Cancelado']];
-const TABS=[['productos','Productos',1],['ventas','Proyección de ventas',1],['inventario','Inventario actual',1],['proyeccion','Inventario proyectado',1],['capacidad','Capacidad',1],['programacion','Programación',1],['entregas','Entregas',1],['materias','Materias primas',2],['recetas','Recetas',2],['implosion','Requerimiento',2]],GRP={1:'Planeación de producción',2:'Materiales'};
+const TABS=[['productos','Productos',1],['ventas','Plan de ventas',1],['inventario','Inventario actual',1],['proyeccion','Disponibilidad',1],['capacidad','Capacidad',1],['programacion','Programación',1],['entregas','Entregas',1],['materias','Materias primas',2],['recetas','Recetas',2],['implosion','Requerimiento',2]],GRP={1:'Planeación de producción',2:'Materiales'};
 const tabs=()=>me&&me.rol==='coordinador'&&mode==='db'?TABS.concat([['acceso','Acceso',5]]):TABS;
 const chansOf=p=>Array.isArray(p.chs)?p.chs.filter(c=>CHN[c]):p.ch&&CHN[p.ch]?[p.ch]:CH.map(c=>c[0]),inCh=(p,ch)=>chansOf(p).includes(ch),chList=p=>chansOf(p).map(c=>CHN[c]).join(', '),chOf=t=>{t=fold(t).trim();if(!t)return '';const c=cfgChans().find(c=>fold(c.name)===t||fold(c.short||'')===t)||cfgChans().find(c=>t.includes(fold(c.name)));if(c)return c.id;return CHN.b&&/b2b|distrib|mayor/.test(t)?'b':CHN.e&&/eco|web|b2c|tienda/.test(t)?'e':''};
 const URG=7,CRIT=21;
@@ -280,7 +280,7 @@ function rate(pid,d){ /* venta diaria proyectada; si el mes no tiene proyección
   return rateCache[k]=r}
 function cover(pid,qty,start){const d=pd(start);if(rate(pid,d)==null)return null;if(qty<=0)return 0;let rem=qty;
   for(let i=0;i<730;i++){const r=rate(pid,d)||0;if(r>0){if(rem<r)return i+rem/r;rem-=r}d.setDate(d.getDate()+1)}return Infinity}
-function estado(days){if(days==null)return['','Sin proyección'];if(days<URG)return['urg','Urgente'];if(days<CRIT)return['crit','Crítico'];return['ok','Suficiente']}
+function estado(days){if(days==null)return['','Sin plan de ventas'];if(days<URG)return['urg','Urgente'];if(days<CRIT)return['crit','Crítico'];return['ok','Suficiente']}
 const fold=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const colorProd=n=>{const t=' '+fold(n).replace(/[^a-z0-9]+/g,' ')+' ';return t.includes('albondiga')?'alb':/ mix /.test(t)?'mix':/salmon/.test(t)&&/carne/.test(t)?'syc':/salmon| mar /.test(t)?'mar':/ sabana |carne/.test(t)?'sab':/ campo | pollo /.test(t)?'cam':'otro'};
 const sq=(p,cls)=>`<span class="pkc ${cls||'sm'} pk-${p?colorProd(p.name):'otro'}" aria-hidden="true">${(p&&LET[p.line])||'·'}</span>`;
@@ -358,9 +358,9 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
 
 /* ---------- 2. Ventas ---------- */
 function vVentas(){if(ui.chan!=='t'&&!CHN[ui.chan])ui.chan=CH[0][0];const ch=ui.chan,ps=prods().filter(p=>ch==='t'||inCh(p,ch)),y=ui.year,cy=new Date().getFullYear();
-  let h=`<div class="cabv"><h2>Proyección de ventas</h2><div class="acc2">
+  let h=`<div class="cabv"><h2>Plan de ventas</h2><span class="nota" style="flex-basis:100%;order:3;margin-top:-4px">Unidades que se espera vender cada mes, por canal.</span><div class="acc2">
   <div class="seg" role="group" aria-label="Canal">${CH.concat([['t','Total']]).map(c=>`<button data-act="chan" data-v="${c[0]}" id="ch-${c[0]}" aria-pressed="${ch===c[0]}">${c[1]}</button>`).join('')}</div>
-  <select id="fc-year" data-f="year" aria-label="Año">${opts([cy-1,cy,cy+1,cy+2].map(v=>[v,v]),y)}</select>${window.XLSX?'<button class="btn" data-act="fcfmt" id="fc-fmt">Descargar formato</button>':''}${impBtn('forecast','Importar proyección')}</div></div>${impPanel('forecast')}`;
+  <select id="fc-year" data-f="year" aria-label="Año">${opts([cy-1,cy,cy+1,cy+2].map(v=>[v,v]),y)}</select>${window.XLSX?'<button class="btn" data-act="fcfmt" id="fc-fmt">Descargar formato</button>':''}${impBtn('forecast','Importar plan de ventas')}</div></div>${impPanel('forecast')}`;
   if(!ps.length)return h+`<div class="caja vacio">Primero crea los productos.</div>`;
   h+=`<div class="caja sin"><div class="scroll"><table class="cmp"><thead><tr><th>Producto</th>${MES.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">Año</th></tr></thead><tbody>`;
   const colT=new Array(12).fill(0);
@@ -454,7 +454,7 @@ function fcPanel(){const H=(imp.aoa[imp.hdr]||[]),cols=H.map((c,i)=>[i,colName(i
 const fmk=mk=>MES[+mk.slice(5,7)-1]+' '+mk.slice(0,4);
 function fcTemplate(){const y=ui.year,aoa=[['Código','Nombre','Canal'].concat(MESX.map(m=>m+'-'+String(y).slice(2)))];
   prods().forEach(p=>chansOf(p).forEach(c=>{const f=(D.forecast[p.id]&&D.forecast[p.id].m)||{};aoa.push([p.ref,p.name||'',CH.find(x=>x[0]===c)[1]].concat(MESX.map((_,i)=>{const x=f[y+'-'+pad(i+1)];return x&&x[c]!=null?x[c]:''})))}));
-  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:12},{wch:44},{wch:12}].concat(MESX.map(()=>({wch:8})));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Proyección '+y);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:12},{wch:44},{wch:12}].concat(MESX.map(()=>({wch:8})));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Plan de ventas '+y);
   return new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
 function impPanel(kind){if(!imp||imp.kind!==kind)return '';if(kind==='forecast')return fcPanel();
   const H=(imp.aoa[imp.hdr]||[]),cols=H.map((c,i)=>[i,colName(i)+' · '+String(c).slice(0,40)]),isP=kind==='products',isM=kind==='materials';
@@ -486,7 +486,7 @@ function doImport(){if(!canWrite())return;
   if(imp.kind==='forecast'){const R=impFc(),by={};R.vals.forEach((q,k)=>{const a=k.split('|');(by[a[0]]=by[a[0]]||[]).push([a[1],a[2],q])});
     Object.keys(by).forEach(pid=>{let f=D.forecast[pid];by[pid].forEach(v=>{D.forecast[pid]=f=setFc(pid,v[0],v[1],v[2])});persist('forecast',pid)});
     saveMap(['ref','name','ch','mcol','qcol']);const mks=[...R.mks].sort();if(mks.length)ui.year=+mks[0].slice(0,4);
-    toast(`Proyección importada: ${R.vals.size} valores de ${R.pids.size} productos.`);imp=null;render();return}
+    toast(`Plan de ventas importado: ${R.vals.size} valores de ${R.pids.size} productos.`);imp=null;render();return}
   if(imp.kind==='materials'){const agg=impMats(),byN={},byR={};mats().forEach(m=>{byN[norm(m.name)]=m.id;if(m.ref)byR[norm(m.ref)]=m.id});let nu=0;
     agg.forEach((v,k)=>{let id=(v.ref&&byR[norm(v.ref)])||byN[k];const cur=id?Object.assign({},D.materials[id]):{ref:'',name:v.name,unit:'kg'};
       cur.name=v.name;if(v.ref)cur.ref=v.ref;if(v.unit)cur.unit=v.unit;if(!id){id=uid()+nu;nu++}D.materials[id]=cur;persist('materials',id)});
@@ -518,7 +518,7 @@ function vInventario(){const i=inv(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.fch
   if(!i)return h+(imp?'':`<div class="caja vacio">Aún no hay inventario.</div>`);
   const list=ps.map(p=>{const q=invQty(p.id),c=cover(p.id,q,i.date);return{p,q,c,e:estado(c)}}).sort((a,b)=>(a.c==null?1e9:a.c)-(b.c==null?1e9:b.c));
   const cnt=k=>list.filter(x=>x.e[0]===k).length,age=Math.round((pd(today())-pd(i.date))/864e5);
-  h+=`<div class="tiles">${tile('urg','!',cnt('urg'),'Urgente · &lt; '+URG+' días')}${tile('crit','!',cnt('crit'),'Crítico · &lt; '+CRIT+' días')}${tile('ok','✓',cnt('ok'),'Suficiente')}${cnt('')?tile('neu','?',cnt(''),'Sin proyección'):''}</div>`;
+  h+=`<div class="tiles">${tile('urg','!',cnt('urg'),'Urgente · &lt; '+URG+' días')}${tile('crit','!',cnt('crit'),'Crítico · &lt; '+CRIT+' días')}${tile('ok','✓',cnt('ok'),'Suficiente')}${cnt('')?tile('neu','?',cnt(''),'Sin plan de ventas'):''}</div>`;
   if(age>2)h+=`<div class="aviso">El inventario tiene ${age} días.</div>`;
   h+=`<div class="caja sin"><div class="scroll"><table><thead><tr><th>Estado</th><th>Producto</th><th class="n">Existencias</th><th class="n">Venta diaria</th><th class="n">Días</th><th>Se agota</th></tr></thead><tbody>`;
   list.forEach(x=>{const r=rate(x.p.id,pd(i.date));h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td class="n">${N(x.q)}</td><td class="n">${r==null?'—':N1(r)}</td>
@@ -610,14 +610,14 @@ function vEntregas(){const dl=delivered(),td=today(),open=rows().map(r=>({r,pe:p
 /* ---------- 7. Proyección ---------- */
 function vProy(){const i=inv(),o=ords(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.fch)),pend=pendByPid(),td=today();
   const post={};if(i)for(const id in D.deliveries){const x=D.deliveries[id];if(x.date>i.date)post[x.pid]=(post[x.pid]||0)+(+x.units||0)}
-  let h=`<div class="cabv"><h2>Inventario proyectado</h2><div class="acc2">${fchSeg()}${o?`<span class="chip sel">Pedidos al ${fdl(o.date)}</span>`:''}${fmtBtn('orders')}${impBtn('orders','Importar pedidos pendientes')}</div></div>${impPanel('orders')}`;
+  let h=`<div class="cabv"><h2>Disponibilidad</h2><span class="nota" style="flex-basis:100%;order:3;margin-top:-4px">Lo que quedará en bodega: inventario actual + producción por entregar − pedidos pendientes.</span><div class="acc2">${fchSeg()}${o?`<span class="chip sel">Pedidos al ${fdl(o.date)}</span>`:''}${fmtBtn('orders')}${impBtn('orders','Importar pedidos pendientes')}</div></div>${impPanel('orders')}`;
   if(!ps.length)return h;
   const list=ps.map(p=>{const a=invQty(p.id)||0,c=(post[p.id]||0)+(pend[p.id]||0),d=(o&&o.qty&&o.qty[p.id])||0,pr=a+c-d,cv=cover(p.id,pr,td);
     return{p,a,c,d,pr,cv,e:pr<0?['urg','Faltante']:estado(cv)}}).sort((x,y)=>(x.pr<0?-1:x.cv==null?1e9:x.cv)-(y.pr<0?-1:y.cv==null?1e9:y.cv));
   const cnt=k=>list.filter(x=>x.e[0]===k).length;
   h+=`<div class="tiles">${tile('urg','!',cnt('urg'),'Urgente o faltante')}${tile('crit','!',cnt('crit'),'Crítico')}${tile('ok','✓',cnt('ok'),'Suficiente')}</div>`;
   if(!i)h+=`<div class="aviso">Sin inventario importado: existencias en cero.</div>`;
-  h+=`<div class="caja sin"><div class="scroll"><table><thead><tr><th>Estado</th><th>Producto</th><th class="n">Existencias</th><th class="n">+ Producción</th><th class="n">− Pedidos</th><th class="n">Proyectado</th><th class="n">Días</th></tr></thead><tbody>`;
+  h+=`<div class="caja sin"><div class="scroll"><table><thead><tr><th>Estado</th><th>Producto</th><th class="n">Existencias</th><th class="n">+ Producción</th><th class="n">− Pedidos</th><th class="n">Disponible</th><th class="n">Días</th></tr></thead><tbody>`;
   list.forEach(x=>{h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td class="n">${N(x.a)}</td><td class="n">${x.c?N(x.c):'—'}</td><td class="n">${x.d?N(x.d):'—'}</td><td class="n ${x.pr<0?'neg':''}"><b>${N(x.pr)}</b></td><td class="n">${x.pr<0?'—':fDays(x.cv)}</td></tr>`});
   return h+`</tbody></table></div></div>`}
 
@@ -734,7 +734,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'nm':ui.nm[d.k]=v;break;
   case 'pf':ui.pf[d.k]=v;render();break;
   case 'pch':{const p=D.products[d.id];if(!p)break;const cs=new Set(chansOf(p));t.checked?cs.add(d.c):cs.delete(d.c);
-    const n=Object.assign({},p,{chs:CH.map(c=>c[0]).filter(c=>cs.has(c))});delete n.ch;put('products',d.id,n);if(!n.chs.length)toast(`${p.ref} quedó sin canales: no aparecerá en Ventas ni se podrá programar.`);break}
+    const n=Object.assign({},p,{chs:CH.map(c=>c[0]).filter(c=>cs.has(c))});delete n.ch;put('products',d.id,n);if(!n.chs.length)toast(`${p.ref} quedó sin canales: no aparecerá en el plan de ventas ni se podrá programar.`);break}
   case 'npch':{const cs=new Set(ui.np.chs||CH.map(c=>c[0]));t.checked?cs.add(d.c):cs.delete(d.c);ui.np.chs=CH.map(c=>c[0]).filter(c=>cs.has(c));render();break}
   case 'pgross':{const pp=D.products[d.id];if(!pp)break;const n=Object.assign({},pp),w=num(v);if(w==null)delete n.gross;else n.gross=w;put('products',d.id,n);break}
   case 'cfl':{const ls=cfgLines().map(l=>Object.assign({},l)),l=ls[+d.i];if(!l)break;const x=v.trim();if(d.k==='name'&&!x){toast('El nombre no puede quedar vacío.');render();break}l[d.k]=d.k==='letter'?x.toUpperCase():x;put('config','main',Object.assign({},D.config.main,{lines:ls}));break}
@@ -803,7 +803,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'delrec':Object.keys(D.products).forEach(pid=>{const p=D.products[pid];if(p.rid===d.id){const n=Object.assign({},p);delete n.rid;D.products[pid]=n;persist('products',pid)}});del('recipes',d.id);break;
   case 'delrci':{const a=d.id.split('|'),r=D.recipes[a[0]];if(!r)break;const its=(r.items||[]).slice();its.splice(+a[1],1);put('recipes',a[0],Object.assign({},r,{items:its}));break}
   case 'unrid':{const p=D.products[d.id];if(p){const n=Object.assign({},p);delete n.rid;put('products',d.id,n)}break}
-  case 'fcfmt':bajar(fcTemplate(),`Formato proyección de ventas ${ui.year}.xlsx`);break;
+  case 'fcfmt':bajar(fcTemplate(),`Formato plan de ventas ${ui.year}.xlsx`);break;
   case 'fmt':bajar(fmtFile(),d.v==='orders'?'Formato pedidos pendientes.xlsx':'Formato inventario.xlsx');break;
   }});
 
