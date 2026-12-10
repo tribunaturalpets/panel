@@ -453,9 +453,9 @@ function tabsDe(m = S.modulo) {
   if (m === 'novedades') return puede('novedades.consultar') || puede('novedades.gestionar') ? ['nv-tickets'] : [];
   if (m === 'inventario') return puede('inventario.consultar') || puede('inventario.registrar') ? ['i-conteos'] : [];
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
-    return [ve && 'v-val', ve && 'v-dir', (ve || puede('validacion.empaque')) && 'v-emp', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
+    return [ve && 'v-val', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
-    puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
+    (puede('validacion.consultar') || puede('validacion.gestionar') || puede('validacion.empaque')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
   if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-nac', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
     puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte
   if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
@@ -591,6 +591,7 @@ function verInicio() {
 }
 function entrar(m) { S.modulo = m; ir(tabsDe()[0]); }
 function ir(tab) {
+  if (!tabsDe().includes(tab)) { const m = modulosDe().find(x => tabsDe(x).includes(tab)); if (m) S.modulo = m; }     // pestañas de otro módulo (p. ej. la lista de empaque desde Validación)
   S.tab = tab; $('#hTitulo').textContent = MODS[S.modulo].titulo;
   $('#nav').innerHTML = (modulosDe().length > 1 ? `<button data-inicio>${ico('casa')} Inicio</button>` : '')
     + tabsDe().map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
