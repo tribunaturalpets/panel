@@ -2475,6 +2475,25 @@ const nomProd = s => { s = String(s ?? ''); const L = s.replace(/[^A-Za-zÁÉÍ�
   return L.length > 3 && M.length / L.length > 0.7 ? s.charAt(0) + s.slice(1).toLowerCase() : s; };
 const estadoVal = v => v.estado === 'ok' ? ['dentro', 'Correcto'] : v.aprobado ? ['ruta', 'Aprobado con novedad'] : ['fuera', 'Inconsistente'];
 
+// Ítems de Onyx: a veces los datos vienen corridos respecto a los títulos (columnas de más o de menos).
+// Si el código y la bodega no tienen la forma esperada, se buscan por su contenido.
+function ajustarColsItems(filas, ix, iSerie) {
+  filas = filas.filter(f => f && f[ix.pe] !== '' && f[ix.pe] != null); if (!filas.length) return;
+  const v = (f, i) => String(f[i] ?? '').trim(), cuota = (i, ok) => i < 0 ? 0 : filas.filter(f => ok(v(f, i))).length / filas.length;
+  const esCod = x => /^[A-Za-z]{1,5}\d{1,4}[A-Za-z]?$/.test(x), esAlm = x => /^[A-Za-z]{1,4}$/.test(x);
+  const largo = i => filas.reduce((t, f) => t + v(f, i).length, 0) / filas.length, ancho = Math.max(...filas.map(f => f.length));
+  let movio = false;
+  if (cuota(ix.co, esCod) < 0.6) {
+    let mejor = -1, lg = 0;
+    for (let i = 0; i < ancho - 1; i++) if (cuota(i, esCod) >= 0.6 && cuota(i + 1, x => /[A-Za-z]{3}/.test(x) && x.includes(' ')) >= 0.6 && largo(i + 1) > lg) { mejor = i; lg = largo(i + 1); }
+    if (mejor >= 0) { const d = mejor - ix.co; ['co', 'ar', 'ca', 'im'].forEach(k => { if (ix[k] >= 0) ix[k] += d; }); movio = true; }
+  }
+  if (cuota(ix.al, esAlm) < 0.6) {
+    const c = [...Array(ancho).keys()].filter(i => i !== iSerie && i !== ix.pe && cuota(i, esAlm) >= 0.6).sort((a, b) => Math.abs(a - ix.al) - Math.abs(b - ix.al));
+    if (c.length) { ix.al = c[0]; movio = true; }
+  }
+  if (movio) setTimeout(() => aviso('En los ítems de Onyx las columnas venían corridas respecto a los títulos; las reconocí por su contenido. Revisa que códigos y cantidades se vean bien.', '', 9000), 0);
+}
 // Reconoce cuál de los tres archivos es por sus títulos de columna y lo convierte en filas
 function extraerValidacion(m) {
   for (let r = 0; r < Math.min(m.length, 15); r++) {
@@ -2483,6 +2502,7 @@ function extraerValidacion(m) {
     let tipo = null, f;
     if (col(emp('codigo articulo')) >= 0 && col('cantidad') >= 0) {
       tipo = 'items'; const ix = { pe:col('n pedido', 'pedido', emp('n pedido')), co:col(emp('codigo articulo')), ar:col('articulo'), ca:col('cantidad'), al:col('alm', 'almacen'), im:col(emp('importe total')) };
+      ajustarColsItems(m.slice(r + 1, r + 41), ix, col('serie'));
       f = row => { const o = { pedido:cel(row, ix.pe), codigo:cel(row, ix.co), articulo:cel(row, ix.ar), cantidad:val(row, ix.ca), importe:val(row, ix.im) }; if (ix.al >= 0) o.almacen = cel(row, ix.al); return o; };
     } else if (col('whatsapp') >= 0 && col(emp('tipo de pago'), emp('forma de pago')) >= 0) {
       // Respond tiene dos formatos: nacional (Transportadora, Tipo de pago) y local (Forma de entrega, Forma de pago)
@@ -2883,8 +2903,20 @@ async function accionValidacion(a, b) {
         if (!e) return; fmt = e.f; }
     }
     const q = k => !V.arch[k] ? null : k === 'respond' ? V.arch[k].filas : V.arch[k].filas.map(x => ({ ...x, formato:fmt }));
+    const nums = [...new Set(['respond', 'onyx'].flatMap(k => (V.arch[k] || { filas:[] }).filas.map(x => String(x.pedido).trim())))];
     const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items') });
-    V.arch = {}; V.subir = false; V.abierto = null; aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido en Respond, no se validan)` : ''}.`, r.inconsistentes ? '' : 'ok', 8000);
+    V.arch = {}; V.subir = false; V.abierto = null;
+    aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido en Respond, no se validan)` : ''}.`, r.inconsistentes ? '' : 'ok', 8000);
+    // Pedidos del archivo que se eliminaron hoy: siguen eliminados hasta que alguien los restaure
+    const { data:elim } = nums.length ? await sb.from('val_pedidos').select('numero').eq('fecha', S.hoy).eq('estado', 'eliminado').in('numero', nums) : { data:[] };
+    if ((elim || []).length) {
+      const n = elim.length, txtN = n === 1 ? '1 pedido de estos archivos fue eliminado hoy' : n + ' pedidos de estos archivos fueron eliminados hoy';
+      if (puede('validacion.eliminar')) {
+        const e = await pedir(txtN, [{ id:'r', label:'Siguen eliminados y no aparecen en la validación. ¿Qué hago con ellos?', type:'select',
+          options:[['si', `Restaurarlos y validarlos (${n})`], ['no', 'Dejarlos eliminados']] }], 'Continuar');
+        if (e && e.r === 'si') { const k = await rpc('val_restaurar_varios', { p_numeros:elim.map(x => x.numero) }); aviso(`${k === 1 ? '1 pedido restaurado' : k + ' pedidos restaurados'}.`, 'ok', 5000); }
+      } else aviso(`${txtN}; siguen eliminados. Pídele a Coordinación que los restaure si deben validarse.`, 'mal', 9000);
+    }
     await cargarValidacion();
   });
   else if (a === 'v-revalidar') intentar(async () => { await rpc('val_revalidar'); aviso('Validación actualizada.', 'ok'); await cargarValidacion(); });
