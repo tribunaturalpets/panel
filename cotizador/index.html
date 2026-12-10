@@ -85,6 +85,17 @@ h1{font:800 26px/1.1 var(--display);letter-spacing:-.01em;margin:0;text-wrap:bal
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
 </style>
 <div class="cotgrid" id="v-cot">
+<div class="cotcol">
+<style>
+.cotcol{min-width:0}
+.qtabs{display:flex;gap:4px;padding:0 8px;overflow-x:auto}
+.qtabs button{border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:transparent;padding:8px 14px;text-align:left;line-height:1.2;min-width:120px;color:var(--muted)}
+.qtabs button small{display:block;font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
+.qtabs button[aria-selected="true"]{background:var(--paper);color:var(--ink);position:relative;top:1px}
+.qtabs button[aria-selected="true"] small{color:var(--accent)}
+.cotcol .sheet{border-top-left-radius:0}
+</style>
+<div class="qtabs" id="qtabs" role="tablist" aria-label="Cotizaciones"></div>
 <section class="sheet" id="sheet">
   <header class="head">
     <div class="brand">
@@ -159,6 +170,7 @@ h1{font:800 26px/1.1 var(--display);letter-spacing:-.01em;margin:0;text-wrap:bal
   </div>
   </div>
 </section>
+</div>
 
 <style>
 .params{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px}
@@ -374,12 +386,25 @@ function tierUnits(l){let n=0;if(l&&l.rules)S.q.rows.forEach(r=>{const ru=l.rule
 const clone=o=>JSON.parse(JSON.stringify(o));
 
 const S={kits:clone(DEF_KITS),vol:clone(DEF_VOL),tar:clone(DEF_TAR),empaque:0,cat:clone(DEF_CAT),lis:clone(DEF_LIS),logo:null,lisSel:'general',
-  q:{lista:'general',depto:'Risaralda',rows:[{c:'NC300',q:30},{c:'DP90',q:1}],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false}};
+  qs:[],qi:0,q:null};
+const NQ=4,NEWQ=()=>({lista:'general',depto:'Risaralda',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false});
+for(let i=0;i<NQ;i++)S.qs.push(NEWQ());S.q=S.qs[0];
 
 /* ---------- borrador local de la cotización ---------- */
-const LS='tribu-cotizador-borrador-v2';
-try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&Array.isArray(d.rows))S.q=Object.assign(S.q,d);}catch(e){}
-let lsT=0;const saveDraft=()=>{clearTimeout(lsT);lsT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(S.q));}catch(e){}},300);};
+/* cotizaciones: se guardan en este navegador y, si hay base de datos, también por usuario (remoteSave) */
+let draftKey='tribu-cotizador-cotizaciones-v3',remoteSave=null;const dirty=new Set();
+const fixQ=q=>Object.assign(NEWQ(),q&&typeof q==='object'?q:{},{rows:Array.isArray(q&&q.rows)?q.rows.filter(r=>r&&typeof r==='object').map(r=>({c:String(r.c||''),q:r.q==null?1:r.q,dm:r.dm==null?'':String(r.dm)})):[]});
+function loadLocalDrafts(){
+  try{const d=JSON.parse(localStorage.getItem(draftKey)||'null');
+    if(d&&Array.isArray(d.qs)){for(let i=0;i<NQ;i++)S.qs[i]=fixQ(d.qs[i]);S.qi=Math.min(NQ-1,Math.max(0,d.qi|0));}
+    else{const v2=JSON.parse(localStorage.getItem('tribu-cotizador-borrador-v2')||'null');if(v2&&Array.isArray(v2.rows))S.qs[0]=fixQ(v2);}
+  }catch(e){}
+  S.q=S.qs[S.qi];
+}
+loadLocalDrafts();
+let lsT=0,rmT=0;
+const saveDraft=()=>{dirty.add(S.qi);S.q.t=Date.now();clearTimeout(lsT);lsT=setTimeout(()=>{try{localStorage.setItem(draftKey,JSON.stringify({qi:S.qi,qs:S.qs}));}catch(e){}},300);
+  if(remoteSave){clearTimeout(rmT);rmT=setTimeout(()=>{const ids=[...dirty];dirty.clear();ids.forEach(i=>remoteSave(i,S.qs[i]));},900);}};
 
 /* ---------- cálculo ---------- */
 const prod=c=>S.cat.find(p=>p.c===c);
@@ -533,13 +558,31 @@ function update(){
   const fs=fv<=0||man?'':c.free?'Envío gratis aplicado':c.sub>0?'Faltan '+money(falta)+' para envío gratis':'';
   if(fs)si.append(el('span',{className:'sub',text:fs}));
   $('aviso').hidden=!c.aviso;$('aviso').textContent=c.aviso;
+  renderQTabs();
   return c;
+}
+function syncQuoteUI(){
+  ['cupNombre','cupVal','envManual'].forEach(k=>$(k).value=S.q[k]||'');$('cupTipo').value=S.q.cupTipo||'pct';
+  $('sus').checked=!!S.q.sus;fillParams();renderRows();
+}
+function selQ(i){if(i===S.qi)return;S.qi=i;S.q=S.qs[i];closeSug();syncQuoteUI();try{localStorage.setItem(draftKey,JSON.stringify({qi:S.qi,qs:S.qs}));}catch(e){}}
+/* las pestañas se crean una vez y luego solo se actualizan, para no perder el clic */
+function renderQTabs(){
+  const box=$('qtabs');if(!box)return;
+  if(box.children.length!==NQ){box.textContent='';
+    S.qs.forEach((q,i)=>{const b=el('button',{type:'button',role:'tab'},[el('span'),el('small')]);b.onclick=()=>selQ(i);box.appendChild(b);});}
+  S.qs.forEach((q,i)=>{
+    const b=box.children[i],items=q.rows.filter(r=>prod(r.c)&&num(r.q)>0);
+    let info='Vacía';
+    if(items.length){const cur=S.q;S.q=q;const c=calc();S.q=cur;info=money(c.total)+' · '+items.length+(items.length===1?' producto':' productos');}
+    b.setAttribute('aria-selected',String(i===S.qi));b.children[0].textContent='Cotización '+(i+1);b.children[1].textContent=info;
+  });
 }
 function bindQuote(){
   const hoy=new Date(),fmt=d=>d.toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
   const vence=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+7);
   $('fecha').textContent=fmt(hoy);$('valida').textContent='Cotización válida hasta el '+fmt(vence)+'.';
-  ['cupNombre','cupVal','cupTipo','envManual'].forEach(k=>{$(k).value=S.q[k]||(k==='cupTipo'?'pct':'');$(k).oninput=$(k).onchange=()=>{S.q[k]=$(k).value;update();saveDraft();};});
+  ['cupNombre','cupVal','cupTipo','envManual'].forEach(k=>{$(k).oninput=$(k).onchange=()=>{S.q[k]=$(k).value;update();saveDraft();};});
   $('depto').onchange=()=>{S.q.depto=$('depto').value;update();saveDraft();};
   $('lista').onchange=()=>{S.q.lista=$('lista').value;update();saveDraft();};
   $('kitAdd').onclick=()=>{
@@ -550,7 +593,7 @@ function bindQuote(){
     renderRows();saveDraft();
     say(miss.length?'Se agregó, pero estos códigos no existen en Productos: '+miss.join(', '):'Agregado: '+n+' × '+k.g+' · '+k.n);
   };
-  $('sus').checked=!!S.q.sus;$('sus').onchange=()=>{S.q.sus=$('sus').checked;update();saveDraft();};
+  $('sus').onchange=()=>{S.q.sus=$('sus').checked;update();saveDraft();};
   $('clear').onclick=()=>{S.q.rows=[];S.q.cupNombre=S.q.cupVal=S.q.envManual='';S.q.sus=false;$('sus').checked=false;['cupNombre','cupVal','envManual'].forEach(i=>$(i).value='');renderRows();saveDraft();focusCode(0);};
   $('copy').onclick=()=>{
     const c=calc(),L=[];
@@ -665,7 +708,7 @@ function renderKits(){
       if(bad.length)u.appendChild(el('span',{className:'bad',text:'No existe: '+bad.join(', ')}));};
     tb.appendChild(el('tr',null,[el('td',null,[inp(k.g,v=>k.g=v)]),el('td',null,[inp(k.n,v=>k.n=v)]),el('td',null,[inp(k.t,v=>{k.t=v;paint();})]),u,el('td',null,[del(S.kits,i,renderKits)])]));paint();});
 }
-function renderAll(){fillParams();renderRows();renderTar();renderCat();renderLis();renderVol();renderKits();renderLogo();}
+function renderAll(){syncQuoteUI();renderTar();renderCat();renderLis();renderVol();renderKits();renderLogo();}
 
 /* ---------- almacén: Supabase (tabla cot_docs, la misma base de Control de despachos); con ?local guarda solo en este navegador ---------- */
 const SUPABASE_URL='https://qmtbjeexervjkmjflfnl.supabase.co',SUPABASE_KEY='sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
@@ -726,6 +769,16 @@ async function entrar(ses){
   $('uNombre').textContent=(p.data&&p.data.nombre)||ses.user.email;
   document.querySelectorAll('.cfgtab').forEach(b=>b.hidden=!edita);
   ['logoFile','logoDel'].forEach(i=>$(i).hidden=!edita);
+  /* cotizaciones propias de este usuario: las de la base de datos, o las de este navegador si son más recientes */
+  const uid=ses.user.id;draftKey='tribu-cotizador-cotizaciones-v3-'+uid;
+  for(let i=0;i<NQ;i++)S.qs[i]=NEWQ();S.qi=0;loadLocalDrafts();
+  const br=await sb.from('cot_borradores').select('slot,data');
+  if(!br.error)(br.data||[]).forEach(x=>{const i=x.slot-1;if(i<0||i>=NQ)return;const r=fixQ(x.data);
+    if((num(r.t)||0)>=(num(S.qs[i].t)||0))S.qs[i]=r;else dirty.add(i);});
+  S.q=S.qs[S.qi];
+  remoteSave=(i,q)=>sb.from('cot_borradores').upsert({usuario_id:uid,slot:i+1,data:q},{onConflict:'usuario_id,slot'})
+    .then(r=>{if(r.error)$('estado').textContent='No se pudo guardar la cotización en la base de datos.';});
+  if(dirty.size)saveDraft();
   show('app');await load();
 }
 async function init(){
