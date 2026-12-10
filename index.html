@@ -256,13 +256,17 @@
   .rrtab { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:4px; } .rrtab th { background:#000; color:#fff; text-align:left; font-size:11px; padding:6px 5px; text-transform:uppercase; letter-spacing:.02em; }
   .rrtab td { border-bottom:1px solid #777; padding:6px 5px; vertical-align:top; } .rrtab tbody tr:nth-child(even) td { background:#F0F0F0; }
   .rrtab tr.cob td.rrnum { border-left:5px solid #000; } .rrtab td.rrnum { font-weight:900; font-size:14px; white-space:nowrap; } .rrtab .n { text-align:right; } .rrtab .nw { white-space:nowrap; }
-  .rrval { font-size:14px; } .rrcero { color:#555; } .rrtab tfoot td { border-top:2px solid #000; border-bottom:0; padding-top:8px; font-size:13px; }
+  .rrval { font-size:14px; } .rrv { display:block; white-space:nowrap; margin-top:2px; } .rrcero { color:#555; } .rrtab tfoot td { border-top:2px solid #000; border-bottom:0; padding-top:8px; font-size:13px; }
   .rrfir { display:grid; grid-template-columns:1fr 1fr 1.4fr; gap:30px; margin:34px 0 6px; font-size:12px; } .rrfir span { display:block; border-top:1px solid #000; margin-bottom:4px; }
   .rrgran { text-align:right; font-size:16px; margin-top:12px; } .rrgran b { font-size:22px; margin-left:8px; }
   .rrcaja .rrec + .rrec { border-top:1px dashed var(--borde); padding-top:16px; }
-  @media print { body.imp-hor main { max-width:none; } body.imp-hor .rrcaja { padding:0; border:0; } .rrcaja .rrec + .rrec { break-before:page; page-break-before:always; border-top:0; padding-top:0; margin-top:0; }
+  @media print { body.imp-hor main { max-width:none; } body.imp-hor .rrcaja { padding:0; border:0; } .rrcaja .rrec + .rrec { border-top:0; padding-top:0; margin-top:0; } .rrec.noimp { display:none !important; }
+    .rrcaja .rrec:not(.noimp) ~ .rrec:not(.noimp) { break-before:page; page-break-before:always; }
     .rrfir { break-inside:avoid; page-break-inside:avoid; margin-top:26px; } .rrec { margin-top:0; }
-    .rrtab { font-size:10.5px; } .rrtab td, .rrtab th { padding:4px 4px; } .rrtab thead { display:table-header-group; } .rrtab tr { break-inside:avoid; }
+    .rrtab { font-size:9.5px; table-layout:fixed; } .rrtab td, .rrtab th { padding:3px 3px; overflow-wrap:anywhere; } .rrtab th { font-size:8.5px; } .rrtab td.rrnum, .rrval { font-size:11px; }
+    .rrtab thead { display:table-header-group; } .rrtab tfoot { display:table-row-group; } .rrtab tr { break-inside:avoid; } .rrtab .nw { white-space:normal; }
+    .rrhead { padding:6px 10px; } .rrtit { padding-bottom:4px; margin-bottom:5px; } .rrtit img { height:18px; } .rrmeta b { font-size:13px; } .rrcob b, .rrblank span { font-size:16px; } .rrblank { min-height:36px; }
+    .rrley { margin:5px 2px; font-size:10px; } .rrfir { margin-top:22px; font-size:10px; } .rrbadge { font-size:8.5px; padding:1px 4px; } .rrciu { width:14px; height:14px; font-size:8.5px; }
     .rrtab th, .rrcob, .rrbadge.cob, .rrciu.d { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .rrtab tbody tr:nth-child(even) td { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
   table.matriz td.c, table.matriz th:not(:first-child) { text-align:center; } table.matriz input { width:18px; height:18px; accent-color:var(--azul); padding:0; }
   table.matriz tr.sep td { background:var(--azulf); color:var(--azul); font-weight:600; }
@@ -438,7 +442,7 @@
   .ezona { margin:8px 0; font-size:14px; } .ezona select { margin-left:6px; min-width:220px; }
   .ecols { padding:8px 14px; font-size:12px; font-weight:bold; color:var(--gris); text-transform:uppercase; letter-spacing:.03em; } .ecols .n, .c-val { text-align:right; }
   .erow.ehead { background:#F4F7EE; } .ehsp { width:18px; } .erow.ehead.solo .ehsp { width:0; }
-  .c-est { display:flex; flex-wrap:wrap; gap:2px 6px; align-items:center; } .c-est small { color:var(--gris); font-size:12px; white-space:nowrap; } .c-num b { font-size:16px; } .c-num small { display:block; color:var(--gris); font-size:12px; } .c-est .chip.poremp { font-size:11px; padding:1px 7px; } .c-dir { color:var(--gris); font-size:14px; } .c-val { white-space:nowrap; }
+  .c-est { display:flex; flex-wrap:wrap; gap:2px 6px; align-items:center; } .c-est small { color:var(--gris); font-size:12px; white-space:nowrap; } .c-num b { font-size:16px; } .c-num small { display:block; color:var(--gris); font-size:12px; } .c-est .chip.poremp, .c-est .chip.adic { font-size:11px; padding:1px 7px; } .chip.adic { background:#EEE7FB; color:#4B2C8F; font-weight:600; } .c-dir { color:var(--gris); font-size:14px; } .c-val { white-space:nowrap; }
   .c-cli, .c-dir { overflow-wrap:anywhere; }
   @media (max-width:860px) { .erow.ehead { display:none; } .ecab { grid-template-columns:1fr auto; } .c-cli, .c-dir { grid-column:1 / -1; } .c-val, .c-zona { text-align:right; } }
 
@@ -983,7 +987,7 @@ $('#vista').addEventListener('change', ev => {
   if (t.id === 'vArch') leerArchivosVal(t);
   if (t.dataset.ef) { const k = t.dataset.ef, x = (V.emp.lineas || []).find(l => l.codigo === k);
     if (t.checked) { V.empFalt.add(k); pintarEmpaque(); const el = $('#ef-' + k); if (el) el.focus(); }
-    else { V.empFalt.delete(k); if (x && x.disponible != null) intentar(async () => { await rpc('val_faltante', { p_codigo:k, p_disponible:null }); aviso('Reporte de faltante retirado.', 'ok'); await cargarEmpaque(); }); else pintarEmpaque(); } }
+    else { V.empFalt.delete(k); if (x && x.disponible != null) intentar(async () => { await rpc('val_faltante', { p_codigo:k, p_disponible:null, p_grupo:V.empGrupo }); aviso('Reporte de faltante retirado.', 'ok'); await cargarEmpaque(); }); else pintarEmpaque(); } }
   if (t.dataset.vc) { if (t.dataset.t === 'bool') guardarConfigVal(t.dataset.vc, t.checked, t); else if (t.value !== '' && Number(t.value) >= 0) guardarConfigVal(t.dataset.vc, Number(t.value)); else aviso('Escribe un número mayor o igual a cero.', 'mal'); }
   if (t.id === 'vFecha' && t.value) { V.fecha = t.value; V.abierto = null; V.dirSel = null; V.sel.clear(); intentar(S.tab === 'v-emp' ? cargarEmpaque : S.tab === 'v-hist' ? verHistVal : cargarValidacion); }
   if (t.id === 'vVend') { V.vend = t.value; filtrarValidacion(); }
@@ -1579,6 +1583,7 @@ function pintarEntregas() {
     <button data-a="e-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button>
     ${(() => { const n = puede('entregas.zona') ? E.pedidos.filter(p => !p.zona_id && p.estado !== 'entregado' && zonaSugerida(p)).length : 0;
       return n ? `<button data-a="e-zona-ok" title="Asigna a cada pedido la zona sugerida según su dirección">${ico('check')} Aceptar zonas sugeridas (${n})</button>` : ''; })()}
+    ${gest && !E.verAtrasados && E.fecha >= S.hoy ? `<button data-a="e-adicional">${ico('mas')} Domicilio o envío adicional</button>` : ''}
     ${!E.verAtrasados && E.pedidos.some(p => p.ruta_id) ? `<button data-a="e-recaudo" data-g="">${ico('lista')} Reporte de recaudo</button>` : ''}
     ${gest && !E.verAtrasados && E.atrasados ? `<button class="pel" data-a="e-atrasados">${ico('alerta')} ${E.atrasados} de días anteriores</button>` : ''}</div>
     <div class="tiles">${tile(E.pedidos.length, 'Pedidos', 'lista', '', '')}${tile(c.pendiente, 'Sin ruta', 'reloj', 'pendiente', 'sin_pesar')}
@@ -1634,7 +1639,7 @@ function filaEntrega(p, gest) {
     ${gest ? `<input type="checkbox" data-sel="${p.id}" ${E.sel.has(p.id) ? 'checked' : ''} ${cerr ? 'disabled' : ''} aria-label="Seleccionar pedido ${esc(p.numero)}">` : '<span></span>'}
     <div class="ecab" role="button" tabindex="0" data-a="e-abrir" data-id="${p.id}" aria-expanded="${ab}">
       <span class="c-num"><b>${esc(p.numero)}</b>${E.verAtrasados ? `<small>${esc(p.fecha)}</small>` : ''}</span>
-      <span class="c-est"><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${EST_ENT[p.estado]}</span>${p.empacado === false ? `<span class="chip poremp">${ico('caja')} Por empacar</span>` : ''}</span>
+      <span class="c-est"><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${EST_ENT[p.estado]}</span>${p.adicional ? '<span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? `<span class="chip poremp">${ico('caja')} Por empacar</span>` : ''}</span>
       <span class="c-hora">${p.gestionado_en ? esc(hora(p.gestionado_en)) : '—'}</span>
       <span class="c-cli">${esc(p.cliente || '—')}</span>
       <span class="c-dir">${ico('pin')} ${esc(p.direccion || 'Sin dirección')}${p.direccion ? ` <button class="cpy" data-a="e-copiar-dir" data-id="${p.id}" title="Copiar dirección" aria-label="Copiar la dirección del pedido ${esc(p.numero)}">${ico('copiar')}</button>` : ''}${p.transportadora ? ` <span class="chip ruta">${ico('camion')} ${esc(p.transportadora)}</span>` : ''}</span>
@@ -1739,6 +1744,20 @@ async function accionEntregas(a, b) {
     const ids = E.pedidos.filter(x => (x.ruta_id || '') === b.dataset.g && x.estado !== 'entregado').map(x => x.id), todos = ids.every(i => E.sel.has(i));
     ids.forEach(i => todos ? E.sel.delete(i) : E.sel.add(i)); pintarEntregas();
   }
+  else if (a === 'e-adicional') {
+    if (!$('#munList')) document.body.insertAdjacentHTML('beforeend', `<datalist id="munList">${municipios().map(m => `<option value="${esc(m)}">`).join('')}</datalist>`);
+    const r = await pedir('Domicilio o envío adicional', [
+      { id:'cliente', label:'Nombre del cliente', required:true }, { id:'documento', label:'Documento o NIT (opcional)' }, { id:'celular', label:'Celular', attrs:'inputmode="tel"' },
+      { id:'direccion', label:'Dirección', required:true },
+      { id:'ciudad', label:'Ciudad (Pereira y Dosquebradas son domicilio; otra ciudad es envío nacional)', required:true, attrs:'list="munList" autocomplete="off" placeholder="Escribe y elige, por ejemplo: Pereira, RIS"' },
+      { id:'forma_pago', label:'Forma de pago', type:'select', options:[['Efectivo', 'Efectivo'], ['Contraentrega', 'Contraentrega'], ['Transferencia', 'Transferencia'], ['Anticipado', 'Anticipado (ya pagado)']] },
+      { id:'valor', label:'Valor a cobrar', type:'number', attrs:'min="0" step="1"' }, { id:'peso_kg', label:'Peso aproximado (kg)', type:'number', attrs:'min="0" step="0.1"' },
+      { id:'observacion', label:'Nota del cliente (opcional)' }, { id:'numero', label:'Número de pedido (opcional; si lo dejas vacío se asigna AD-01, AD-02…)' }], 'Crear');
+    if (!r) return;
+    const ciu = ciudadCanon(r.ciudad); if (!ciu) return aviso('Elige la ciudad de la lista, por ejemplo "Pereira, RIS".', 'mal', 6000);
+    intentar(async () => { const x = await rpc('ent_crear_adicional', { p:{ ...r, ciudad:ciu, fecha:E.fecha } });
+      aviso(`${esLocal(ciu) ? 'Domicilio' : 'Envío nacional'} ${x.numero} creado. Se gestiona como cualquier otro pedido.`, 'ok', 7000);
+      if (esLocal(ciu)) await cargarEntregas(); else ir('e-nac'); }); }
   else if (a === 'e-copiar-dir') { const p = E.pedidos.find(x => x.id === id) || E.nac.find(x => x.id === id); if (!p) return;
     const t = [p.direccion, ciuCorta(p.ciudad)].filter(Boolean).join(', ');
     try { await navigator.clipboard.writeText(t); aviso(`Dirección copiada: ${t}`, 'ok', 3000); } catch (e) { aviso('No se pudo copiar la dirección.', 'mal'); } }
@@ -1939,7 +1958,7 @@ function htmlRecaudo(grupos, fecha, idT) {
     const lista = [...g.lista].sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
     const totC = lista.reduce((a, p) => a + aCobrar(p), 0), kg = Math.round(lista.reduce((a, p) => a + (Number(p.peso_guia_g) || 0), 0) / 1000), nC = lista.filter(p => cobra(p) && Number(p.valor) > 0).length;
     tot += totC;
-    h += `<section class="rrec"><div class="rrhead">
+    h += `<section class="rrec" data-ruta="${esc(g.ruta || 'Sin ruta')}"><div class="rrhead">
         <div class="rrtit"><img src="${$('header h1 img').src}" alt="Tribu"><b>REPORTE DE RUTA Y RECAUDO</b></div>
         <div class="rrmeta"><div><small>Domiciliario</small><b>${esc(g.dom || '______________________')}</b></div><div><small>Ruta</small><b>${esc(g.ruta || 'Sin ruta')}</b></div>
           <div><small>Fecha</small><b>${esc(fechaLarga(fecha))}</b></div><div><small>Pedidos</small><b>${lista.length}</b></div><div><small>Peso total</small><b>${kg} kg</b></div>
@@ -1947,23 +1966,30 @@ function htmlRecaudo(grupos, fecha, idT) {
           <div class="rrblank"><small>Total recaudado (lo llena el domiciliario)</small><span>$</span></div></div></div>
       <div class="rrley"><span><i class="rrbadge cob">COBRAR</i> se cobra al entregar</span><span><i class="rrbadge pag">PAGADO</i> no se cobra</span>
         <span><i class="rrciu d">D</i> Dosquebradas</span><span><i class="rrciu p">P</i> Pereira</span><span><i class="rrnota">✎</i> tiene nota del cliente</span></div>
-      <table class="rrtab" id="${idT}-${gi}"><thead><tr><th>Pedido</th><th>Documento o NIT</th><th>Nombre del cliente</th><th>Celular</th><th>Dirección</th><th>Ciudad</th><th class="n">Peso</th><th>Zona</th><th>Nota del cliente</th><th>Forma de pago</th><th class="n">Valor a cobrar</th></tr></thead><tbody>
+      <table class="rrtab" id="${idT}-${gi}"><colgroup><col style="width:6.5%"><col style="width:7.5%"><col style="width:11%"><col style="width:7.5%"><col style="width:19.5%"><col style="width:10.5%"><col style="width:4.5%"><col style="width:7%"><col style="width:9.5%"><col style="width:7%"><col style="width:9.5%"></colgroup><thead><tr><th>Pedido</th><th>Documento o NIT</th><th>Nombre del cliente</th><th>Celular</th><th>Dirección</th><th>Ciudad</th><th class="n">Peso</th><th>Zona</th><th>Nota del cliente</th><th>Forma de pago</th><th class="n">Valor a cobrar</th></tr></thead><tbody>
       ${lista.map(p => { const dq = norm(ciuCorta(p.ciudad)) === 'dosquebradas', c = cobra(p) && Number(p.valor) > 0, kgp = kgPed(p);
         return `<tr class="${c ? 'cob' : ''}"><td class="rrnum">${esc(p.numero)}${p.observacion ? ' <i class="rrnota">✎</i>' : ''}</td><td>${esc(p.documento || '')}</td><td>${esc(p.cliente || '')}</td><td class="nw">${esc(p.celular || '')}</td>
           <td>${esc(p.direccion || '')}</td><td class="nw"><i class="rrciu ${dq ? 'd' : 'p'}">${dq ? 'D' : 'P'}</i> ${esc(ciuCorta(p.ciudad))}</td><td class="n nw">${kgp ? kgp + ' kg' : '—'}</td><td>${esc(zonaN(p))}</td>
           <td>${p.observacion ? `<span class="rrobs"><i class="rrnota">✎</i> ${esc(p.observacion)}</span>` : ''}</td><td>${esc(p.forma_pago || '—')}</td>
-          <td class="n nw">${c ? `<i class="rrbadge cob">COBRAR</i> <b class="rrval">${cop(p.valor)}</b>` : `<i class="rrbadge pag">PAGADO</i> <span class="rrcero">$ 0</span>`}</td></tr>`; }).join('')}</tbody>
+          <td class="n nw">${c ? `<i class="rrbadge cob">COBRAR</i><b class="rrval rrv">${cop(p.valor)}</b>` : `<i class="rrbadge pag">PAGADO</i><span class="rrcero rrv">$ 0</span>`}</td></tr>`; }).join('')}</tbody>
       <tfoot><tr><td colspan="6"><b>Totales</b></td><td class="n nw"><b>${kg} kg</b></td><td colspan="3"></td><td class="n nw"><b class="rrval">${cop(totC)}</b></td></tr></tfoot></table>
       <div class="rrfir"><div><span></span>Entrega: ${esc(g.dom || 'Domiciliario')}</div><div><span></span>Recibe: Contabilidad</div><div><span></span>Observaciones del recaudo</div></div></section>`;
   });
   if (grupos.length > 1) h += `<div class="rrgran noprint">Total a cobrar de todas las rutas <b>${cop(tot)}</b></div>`;
   return h;
 }
-// Imprime en horizontal (reporte de ruta y recaudo)
-function imprimirHorizontal() {
+// Imprime el reporte de ruta y recaudo en carta horizontal con márgenes estrechos (1,27 cm); si hay varias rutas, pregunta cuál
+async function imprimirHorizontal() {
+  const secs = [...document.querySelectorAll('.rrec')];
+  secs.forEach(x => x.classList.remove('noimp'));
+  if (secs.length > 1) {
+    const r = await pedir('¿Qué ruta quieres imprimir?', [{ id:'ruta', label:'Ruta', type:'select', options:[['', `Todas las rutas (${secs.length} hojas)`], ...secs.map((x, i) => [String(i), x.dataset.ruta])] }], 'Imprimir');
+    if (!r) return;
+    if (r.ruta !== '') secs.forEach((x, i) => x.classList.toggle('noimp', String(i) !== r.ruta));
+  }
   let st = $('#impHorCss'); if (!st) { st = document.createElement('style'); st.id = 'impHorCss'; document.head.appendChild(st); }
-  st.textContent = '@page { size: letter landscape; margin: 8mm; }'; document.body.classList.add('imp-hor');
-  const fin = () => { st.textContent = ''; document.body.classList.remove('imp-hor'); window.removeEventListener('afterprint', fin); };
+  st.textContent = '@page { size: letter landscape; margin: 12.7mm; }'; document.body.classList.add('imp-hor');
+  const fin = () => { st.textContent = ''; document.body.classList.remove('imp-hor'); secs.forEach(x => x.classList.remove('noimp')); window.removeEventListener('afterprint', fin); };
   window.addEventListener('afterprint', fin); window.print();
 }
 
@@ -2338,6 +2364,7 @@ function pintarNacionales() {
       <span class="busca nbus">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Pedido, cliente o ciudad" aria-label="Buscar"></span>
       <div class="nfils">${fil(l.length, 'Todos los nacionales', '')}${plats.map(p => fil(l.filter(x => x.plataforma === p).length, p, p, platCls(p))).join('')}${fil(sin, 'Sin asignar', '-', sin ? 'fuera' : '')}</div></div>
     ${plats.length ? `<div class="panel"><div class="ptit">${ico('descargar')} Excel de guías</div><div class="racc">${plats.map(p => `<button class="pri" data-a="e-nac-excel" data-e="${esc(p)}">${esc(p)} (${l.filter(x => x.plataforma === p).length})</button>`).join('')}</div></div>` : ''}
+    ${gest ? `<button class="ancho" data-a="e-adicional">${ico('mas')} Domicilio o envío adicional</button>` : ''}
     <p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (peso real al empacar). Para la guía los kilos se redondean hacia arriba; si difieren del peso mostrado, aparecen debajo.</p></aside>`;
   let h = `<div class="rlay nlay"><div class="rmain">`;
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
@@ -2346,7 +2373,7 @@ function pintarNacionales() {
     <div class="caja sin"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso', 'n')}<th>Transporte</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado';
       return `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora, p.plataforma].join(' ')))}">
       ${gest ? `<td class="c">${ed ? `<input type="checkbox" data-nk="${p.id}" ${NAC.sel.has(p.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(p.numero)}">` : ''}</td>` : ''}
-      <td><b>${esc(p.numero)}</b>${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small></td><td>${esc(p.ciudad || '')}</td>
+      <td><b>${esc(p.numero)}</b>${p.adicional ? ' <span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small></td><td>${esc(p.ciudad || '')}</td>
       <td class="n nw">${kgR ? `<b>${kgR} kg</b>${p.peso_real === false ? '<small class="sub">estimado</small>' : ''}${p.kg_guia && p.kg_guia !== kgR ? `<small class="sub">guía ${p.kg_guia} kg</small>` : ''}` : '—'}</td>
       <td>${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
           : p.plataforma ? `<b>${esc(p.transportadora || '')}${p.servicio ? ' ' + esc(p.servicio) : ''}</b><small class="sub"><span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span></small>` : '<span class="chip fuera">Sin asignar</span>'}
@@ -3015,27 +3042,33 @@ function filtrarFilas(q) { q = norm(q); document.querySelectorAll('#vista .frow'
 const LINEAS = ['Natural', 'Deshidratado', 'Albóndigas', 'Otros'];
 const und = n => Number(n).toLocaleString('es-CO');
 async function verEmpaque() { $('#vista').innerHTML = '<p class="nota">Cargando…</p>'; await intentar(cargarEmpaque); }
+// La lista de empaque va por grupo de despacho: domicilios mañana, domicilios tarde y envíos nacionales
+const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales' };
 async function cargarEmpaque() {
   if (!S.hoy) S.hoy = await rpc('hoy');
-  const f = { p_fecha: veVal() ? (V.fecha || null) : null };
+  V.empGrupo = V.empGrupo || 'manana';
+  const f = { p_fecha: veVal() ? (V.fecha || null) : null, p_grupo:V.empGrupo };
   if (V.empVista === 'falt') { V.falt = await rpc('val_faltantes_pedidos', f); if (S.tab === 'v-emp') pintarFaltantes(); return; }
   V.emp = await rpc('val_empaque', f);
+  if (!V.empElegido) { const gs = V.emp.grupos || {}; if (!gs[V.empGrupo]) { const otro = Object.keys(GRUPOS).find(k => gs[k]); if (otro) { V.empGrupo = otro; V.emp = await rpc('val_empaque', { ...f, p_grupo:otro }); } } }
   S.hoy = S.hoy || V.emp.hoy; await cargarAlertasPrep(V.emp.fecha);
   if (S.tab === 'v-emp') pintarEmpaque();
 }
 function pintarEmpaque() {
   const e = V.emp, ls = e.lineas || [], req = ls.filter(x => x.unidades > 0), hechos = req.filter(x => x.marcado).length, cortos = ls.filter(x => x.faltan > 0);
   let h = `<div class="barra noprint">${veVal() ? `<label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(e.fecha)}" max="${esc(e.hoy)}" aria-label="Fecha"></label>` : ''}
-    <button data-a="v-emp-recargar">${ico('refrescar')} Actualizar</button>${e.empaque ? `<button class="pri" data-a="v-imprimir">${ico('descargar')} Imprimir o guardar PDF</button>` : ''}</div>`;
+    <button data-a="v-emp-recargar">${ico('refrescar')} Actualizar</button>${e.empaque ? `<button class="pri" data-a="v-imprimir">${ico('descargar')} Imprimir o guardar PDF</button>` : ''}</div>
+    <div class="tiles vt noprint egrp">${Object.entries(GRUPOS).map(([k, l]) => `<button class="tile ${V.empGrupo === k ? 'act' : ''}" data-a="v-emp-grupo" data-e="${k}" aria-pressed="${V.empGrupo === k}">
+      <span class="tico">${ico(k === 'nacional' ? 'camion' : 'pin')}</span><span><b>${(e.grupos || {})[k] || 0}</b><small>${l}</small></span></button>`).join('')}</div>`;
   if (!e.empaque) {
     const falta = faltaVal({ mal:e.inconsistentes, dir:0 });
-    h += `<div class="caja"><div class="vacio">${ico('candado')}<span><b>La lista de empaque aún no está disponible</b><br>${e.activos || falta ? `Se habilita cuando no queden inconsistencias. Falta: ${falta}.` : 'Todavía no hay pedidos validados para esta fecha.'}</span></div></div>`;
+    h += `<div class="caja"><div class="vacio">${ico('candado')}<span><b>La lista de ${esc(GRUPOS[V.empGrupo].toLowerCase())} aún no está disponible</b><br>${e.activos || falta ? `Se habilita cuando no queden inconsistencias en este grupo. Falta: ${falta}.` : 'Todavía no hay pedidos validados de este grupo para esta fecha.'}</span></div></div>`;
     return $('#vista').innerHTML = h;
   }
   h += `<div class="noprint">${bannerAlertasPrep()}</div>`;
   if (cortos.length) h += `<div class="res fuera noprint" role="alert"><span class="rico">${ico('alerta')}</span><div class="rtx"><b>${cortos.length === 1 ? 'Hay 1 producto que no alcanza' : `Hay ${cortos.length} productos que no alcanzan`}</b>
       <span>Hay que definir qué pedidos no se despachan.</span></div><button class="pri" data-a="v-emp-vista" data-e="falt">Ver pedidos afectados</button></div>`;
-  h += `<div class="caja empq"><div class="cabv"><h2>${ico('caja')} Lista de empaque</h2><span class="chip ${hechos === req.length ? 'dentro' : 'sin_pesar'} emprog">${hechos} de ${req.length} productos alistados</span></div>
+  h += `<div class="caja empq"><div class="cabv"><h2>${ico('caja')} Lista de empaque · ${esc(GRUPOS[V.empGrupo])}</h2><span class="chip ${hechos === req.length ? 'dentro' : 'sin_pesar'} emprog">${hechos} de ${req.length} productos alistados</span></div>
     <p class="nota">${esc(fechaLarga(e.fecha))} · ${e.activos} pedidos${e.puede_marcar ? ' · Marca cada producto cuando ya esté alistado. Si no hay suficiente, marca “No alcanza”.' : ''}</p>`;
   LINEAS.forEach((l, i) => {
     const fs = ls.filter(x => (LINEAS.includes(x.linea) ? x.linea : 'Otros') === l).sort(ordenProd); if (!fs.length) return;
@@ -3172,7 +3205,7 @@ async function accionValidacion(a, b) {
   else if (a === 'v-subir') { V.subir = !V.subir; pintarValidacion(); }
   else if (a === 'v-ir') ir(b.dataset.t);
   else if (a === 'v-emp-recargar') intentar(cargarEmpaque);
-  else if (a === 'v-emp-chk') { b.disabled = true; await intentar(() => rpc('val_empaque_marcar', { p_codigo:b.dataset.k, p_marcar:b.dataset.m === '1' })); await intentar(cargarEmpaque); }
+  else if (a === 'v-emp-chk') { b.disabled = true; await intentar(() => rpc('val_empaque_marcar', { p_codigo:b.dataset.k, p_marcar:b.dataset.m === '1', p_grupo:V.empGrupo })); await intentar(cargarEmpaque); }
   else if (a === 'v-dir-filtro') { V.dirFiltro = b.dataset.e; V.dirSel = null; V.dirEdit = null; pintarDirecciones(); }
   else if (a === 'v-dir-sel') { V.dirSel = id; V.dirEdit = null; copiarPedidoDir(id); pintarDirecciones(); window.scrollTo({ top:0, behavior:'smooth' }); }
   else if (a === 'v-dir-sig') { V.dirSel = sigDireccion(V.dirSel) || V.dirSel; copiarPedidoDir(V.dirSel); pintarDirecciones(); }
@@ -3193,8 +3226,9 @@ async function accionValidacion(a, b) {
       aviso('Dirección guardada. Queda por confirmar.', 'ok', 5000); V.dirEdit = null; if (!puede('validacion.direccion')) V.dirSel = null; await cargarValidacion(); }); }
   else if (a === 'v-ir-falt') { V.empVista = 'falt'; ir('v-emp'); }
   else if (a === 'v-emp-vista') { V.empVista = b.dataset.e; verEmpaque(); }
+  else if (a === 'v-emp-grupo') { V.empGrupo = b.dataset.e; V.empElegido = true; V.empFalt = new Set(); verEmpaque(); }
   else if (a === 'v-emp-falt') { const el = $('#ef-' + b.dataset.k), n = parseInt(el.value, 10); if (!(n >= 0)) return aviso('Escribe cuántas unidades hay disponibles.', 'mal');
-    await intentar(async () => { await rpc('val_faltante', { p_codigo:b.dataset.k, p_disponible:n }); aviso('Faltante reportado. Coordinación o Logística define qué pedidos no se despachan.', 'ok', 6000); });
+    await intentar(async () => { await rpc('val_faltante', { p_codigo:b.dataset.k, p_disponible:n, p_grupo:V.empGrupo }); aviso('Faltante reportado. Coordinación o Logística define qué pedidos no se despachan.', 'ok', 6000); });
     await intentar(cargarEmpaque); }
   else if (a === 'v-falt-orden') { const o = V.faltOrden; V.faltOrden = { k:b.dataset.k, d:o.k === b.dataset.k ? -o.d : 1 }; pintarFaltantes(); }
   else if (a === 'v-falt-ver') { V.faltAb = V.faltAb === b.dataset.key ? null : b.dataset.key; pintarFaltantes(); }
@@ -3209,17 +3243,18 @@ async function accionValidacion(a, b) {
   else if (a === 'v-restaurar') intentar(async () => { await rpc('val_restaurar', { p_fecha:b.dataset.f, p_numero:b.dataset.n }); aviso('Pedido restaurado. Vuelve a la validación del día.', 'ok', 5000); await verHistVal(); });
   else if (a === 'v-imprimir') window.print();
   else if (a === 'v-cargar') intentar(async () => {
-    // Onyx e ítems toman el formato (nacional o local) del archivo de Respond que se sube con ellos.
+    // Cada carga es de un grupo de despacho: domicilios mañana, domicilios tarde o envíos nacionales (lista de empaque aparte).
+    // Onyx e ítems toman el grupo del archivo de Respond que se sube con ellos.
     // En nacionales todo pedido de Onyx debe estar en Respond; en locales solo se valida lo que está en Respond.
-    let fmt = null;
-    if (V.arch.onyx || V.arch.items) {
-      const fr = Object.keys((V.arch.respond || {}).partes || {});
-      fmt = fr.length === 1 ? fr[0] : null;
-      if (!fmt) { const e = await pedir('¿De qué pedidos son los archivos de Onyx?', [{ id:'f', label:fr.length ? 'Subiste Respond nacionales y locales; indica a cuáles corresponde Onyx' : 'No subiste Respond con estos archivos',
-          type:'select', options:[['nacional', 'Nacionales'], ['local', 'Locales']] }], 'Continuar');
-        if (!e) return; fmt = e.f; }
-    }
-    const q = k => !V.arch[k] ? null : k === 'respond' ? V.arch[k].filas : V.arch[k].filas.map(x => ({ ...x, formato:fmt }));
+    const fr = Object.keys((V.arch.respond || {}).partes || {}), conOnyx = !!(V.arch.onyx || V.arch.items), campos = [];
+    if (fr.includes('local')) campos.push({ id:'turno', label:'Los pedidos locales de Respond son de', type:'select', options:[['manana', 'Domicilios mañana'], ['tarde', 'Domicilios tarde']] });
+    if (conOnyx && fr.length !== 1) campos.push({ id:'g', label:fr.length ? 'Subiste Respond nacionales y locales: ¿a qué grupo corresponden los archivos de Onyx?' : 'No subiste Respond con estos archivos: ¿de qué grupo son los de Onyx?',
+      type:'select', options:[['manana', 'Domicilios mañana'], ['tarde', 'Domicilios tarde'], ['nacional', 'Envíos nacionales']] });
+    let e = {};
+    if (campos.length) { e = await pedir('¿Qué validación es?', campos, 'Validar'); if (!e) return; }
+    const gOnyx = conOnyx ? (e.g || (fr[0] === 'local' ? e.turno : 'nacional')) : null;
+    const q = k => !V.arch[k] ? null : k === 'respond' ? V.arch[k].filas.map(x => ({ ...x, grupo:x.formato === 'local' ? e.turno : 'nacional' }))
+      : V.arch[k].filas.map(x => ({ ...x, grupo:gOnyx, formato:gOnyx === 'nacional' ? 'nacional' : 'local' }));
     const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items') });
     V.arch = {}; V.subir = false; V.abierto = null;
     aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido en Respond, no se validan)` : ''}.${r.restaurados ? ` ${r.restaurados === 1 ? '1 pedido que estaba eliminado volvió' : r.restaurados + ' pedidos que estaban eliminados volvieron'} con la información nueva.` : ''}`, r.inconsistentes ? '' : 'ok', 9000);
