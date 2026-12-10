@@ -174,6 +174,8 @@
   .aviso.ok { background:var(--verde); color:var(--texto); font-weight:500; } .aviso.mal { background:var(--mal); font-weight:bold; }
 
   /* ---------- Inicio (módulos) ---------- */
+  body.en-inicio { background-color:var(--fondo, #F4F7EE); background-image:radial-gradient(rgba(63, 98, 18, .09) 1.1px, transparent 1.4px), radial-gradient(rgba(63, 98, 18, .05) 1.1px, transparent 1.4px);
+    background-size:22px 22px, 22px 22px; background-position:0 0, 11px 11px; background-attachment:fixed; }
   .home { max-width:880px; margin:4vh auto 0; text-align:center; } .home h2 { justify-content:center; font-size:24px; }
   .mods { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px; margin-top:20px; }
   .mod { flex-direction:column; gap:10px; padding:30px 18px; border-radius:18px; border:2px solid transparent; box-shadow:var(--sombra); background:#fff; text-align:center; }
@@ -391,7 +393,10 @@
   @media (max-width:900px) { .nlay .nside { order:-1; } .nlay .nside .panel:nth-child(2), .nlay .nside > .nota { display:none; } .nlay .nfils { grid-template-columns:1fr 1fr; } } select.nsv.falta { border-color:var(--mal); color:var(--mal); } .selbar.nsel select { min-width:240px; }
   .palert { background:#FFF6F6; border:2px solid var(--mal); border-radius:14px; padding:14px 16px; margin-bottom:14px; display:grid; gap:10px; }
   .patit { color:var(--mal); font-size:17px; display:flex; align-items:center; gap:8px; } .patot { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; font-weight:500; }
-  .pacard { background:#fff; border-radius:10px; padding:10px 12px; border-left:5px solid var(--mal); } .pacard.restaurado { border-left-color:var(--amarillo); } .pacard.modificado { border-left-color:var(--azul); } .pai.neg b { color:var(--mal); }
+  .pacard { background:#fff; border-radius:10px; padding:10px 12px; border-left:5px solid var(--mal); } .pacard.restaurado { border-left-color:var(--amarillo); } .pacard.modificado { border-left-color:var(--azul); }
+  .pamod { display:grid; gap:8px; margin-top:6px; } .pamod > div { display:grid; grid-template-columns:130px 1fr; gap:8px; align-items:start; } .palab { display:flex; align-items:center; gap:5px; font-weight:700; font-size:13px; padding-top:4px; }
+  .pano .palab { color:var(--mal); } .pano .pai b { color:var(--mal); } .pamas .palab { color:#8a5300; } .pasi .palab { color:var(--azul); } .pasi .pai b { color:var(--azul); }
+  @media (max-width:600px) { .pamod > div { grid-template-columns:1fr; } }
   .pahead { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; } .pahead small { display:block; color:var(--gris); font-size:13px; }
   .paits { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:8px; } .pai { display:inline-flex; align-items:center; gap:6px; } .pai b { font-size:18px; } .pai .pkc.sm { margin-right:0; }
   .pk { list-style:none; margin:0; padding:0; } .pk li { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--borde); } .pk li:last-child { border-bottom:0; }
@@ -688,12 +693,14 @@ $('#bSalir').addEventListener('click', async () => { await sb.auth.signOut({ sco
 // Página inicial: el usuario elige a qué módulo entrar
 function verInicio() {
   S.modulo = 'inicio'; S.tab = ''; $('#nav').innerHTML = ''; $('#hTitulo').textContent = 'Logística';
-  $('#vista').innerHTML = `<div class="home"><h2>Hola, ${esc((S.perfil.nombre || '').split(/[\s@]/)[0])}</h2><p class="nota">Logística Tribu · elige a dónde quieres entrar</p>
-    <div class="mods">${modulosDe().map(m => `<button class="mod ${m}" data-a="modulo" data-m="${m}"><span class="mico">${ico(MODS[m].ico)}</span>
-      <b>${MODS[m].titulo}</b><small>${MODS[m].desc}</small></button>`).join('')}</div></div>`;
+  document.body.classList.add('en-inicio');
+  $('#vista').innerHTML = `<div class="home"><h2>Hola, ${esc((S.perfil.nombre || '').split(/[\s@]/)[0])}</h2>
+    <div class="mods">${modulosDe().map(m => `<button class="mod ${m}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}"><span class="mico">${ico(MODS[m].ico)}</span>
+      <b>${MODS[m].titulo}</b></button>`).join('')}</div></div>`;
 }
 function entrar(m) { S.modulo = m; ir(tabsDe()[0]); }
 function ir(tab) {
+  document.body.classList.remove('en-inicio');
   if (!tabsDe().includes(tab)) { const m = modulosDe().find(x => tabsDe(x).includes(tab)); if (m) S.modulo = m; }     // pestañas de otro módulo (p. ej. la lista de empaque desde Validación)
   S.tab = tab; $('#hTitulo').textContent = MODS[S.modulo].titulo;
   $('#nav').innerHTML = (modulosDe().length > 1 ? `<button data-inicio>${ico('casa')} Inicio</button>` : '')
@@ -723,6 +730,14 @@ async function cargarAlertasPrep(fecha) {
   S.alertas = []; if (fecha && S.hoy && fecha !== S.hoy) return;
   try { S.alertas = await rpc('prep_alertas_pendientes', { p_fecha:null }) || []; } catch (e) { S.alertas = []; }
 }
+// Pedido actualizado (p. ej. por producto agotado): qué no se enviará, qué se agrega y qué sí se enviará
+function alertaModificado(a) {
+  const it = l => l.map(i => `<span class="pai">${cuadroProd(i, 'sm')}<b>${und(Math.abs(Number(i.cantidad)))}</b> ${esc(nomProd(i.nombre))}</span>`).join('');
+  const no = a.items.filter(i => Number(i.cantidad) < 0), mas = a.items.filter(i => Number(i.cantidad) > 0), si = (a.envia || []).filter(i => Number(i.cantidad) > 0);
+  return `<div class="pamod">${no.length ? `<div class="pano"><span class="palab">${ico('x')} No se enviará</span><div class="paits">${it(no)}</div></div>` : ''}
+    ${mas.length ? `<div class="pamas"><span class="palab">${ico('mas')} Se agrega</span><div class="paits">${it(mas)}</div></div>` : ''}
+    ${a.envia ? `<div class="pasi"><span class="palab">${ico('check')} Sí se enviará</span><div class="paits">${si.length ? it(si) : '<i>Ningún producto</i>'}</div></div>` : ''}</div>`;
+}
 function bannerAlertasPrep() {
   const al = S.alertas || []; if (!al.length) return '';
   const atiende = puede('pesos.registrar') || puede('validacion.empaque'), tot = new Map();
@@ -732,11 +747,10 @@ function bannerAlertasPrep() {
     nRe > 1 && `<button class="pri" data-a="prep-alerta-todas" data-t="restaurado">${ico('check')} Ya alisté todas (${nRe})</button>`].filter(Boolean).join('') : '';
   let h = `<div class="palert" role="alert"><div class="patit">${ico('alerta')} <b>${al.length === 1 ? 'Hay un cambio en los pedidos ya validados' : `Hay ${al.length} cambios en los pedidos ya validados`}</b>${todas ? `<span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${todas}</span>` : ''}</div>`;
   if (tot.size > 1 && al.filter(a => a.tipo === 'eliminado').length > 1) h += `<div class="patot"><span>En total, retira de lo alistado:</span>${[...tot.values()].sort(ordenProd).map(i => `<span class="pai">${cuadroProd(i, 'sm')}<b>−${und(i.cantidad)}</b> ${esc(nomProd(i.nombre))}</span>`).join('')}</div>`;
-  h += al.map(a => `<div class="pacard ${a.tipo}"><div class="pahead"><span>${a.tipo === 'eliminado' ? `<b>Pedido ${esc(a.numero)} eliminado</b>: retira sus unidades` : `${a.tipo === 'modificado' ? `<b>Pedido ${esc(a.numero)} modificado</b>: retira (−) o agrega (+) estas unidades` : `<b>Pedido ${esc(a.numero)} restaurado</b>: vuelve a alistar sus unidades`}`}
+  h += al.map(a => `<div class="pacard ${a.tipo}"><div class="pahead"><span>${a.tipo === 'eliminado' ? `<b>Pedido ${esc(a.numero)} eliminado</b>: retira sus unidades` : `${a.tipo === 'modificado' ? `<b>Pedido ${esc(a.numero)} actualizado</b>: ajusta lo alistado` : `<b>Pedido ${esc(a.numero)} restaurado</b>: vuelve a alistar sus unidades`}`}
         <small>${esc(a.cliente || '')}${a.motivo ? ' · ' + esc(a.motivo) : ''}${a.creado_por ? ' · ' + esc(a.creado_por) : ''} · ${esc(hora(a.creado_en))}</small></span>
       ${atiende ? `<button class="${a.tipo === 'eliminado' ? 'pel' : 'pri'}" data-a="prep-alerta" data-id="${a.id}">${ico('check')} ${a.tipo === 'eliminado' ? 'Ya las retiré' : a.tipo === 'modificado' ? 'Ya lo ajusté' : 'Ya las alisté'}</button>` : ''}</div>
-      <div class="paits">${a.items.map(i => { const q = Number(i.cantidad), sg = a.tipo === 'eliminado' ? '−' : a.tipo === 'modificado' ? (q < 0 ? '−' : '+') : '+';
-        return `<span class="pai ${a.tipo === 'modificado' && q < 0 ? 'neg' : ''}">${cuadroProd(i, 'sm')}<b>${sg}${und(Math.abs(q))}</b> ${esc(nomProd(i.nombre))}</span>`; }).join('')}</div></div>`).join('');
+      ${a.tipo === 'modificado' ? alertaModificado(a) : `<div class="paits">${a.items.map(i => `<span class="pai">${cuadroProd(i, 'sm')}<b>${a.tipo === 'eliminado' ? '−' : '+'}${und(Math.abs(Number(i.cantidad)))}</b> ${esc(nomProd(i.nombre))}</span>`).join('')}</div>`}</div>`).join('');
   return h + `</div>`;
 }
 async function cargarPedidos() {
