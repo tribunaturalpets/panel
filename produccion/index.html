@@ -171,6 +171,8 @@ tr.filt th{background:#fff;padding:6px 12px;text-transform:none;letter-spacing:0
 .ago{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.2}.ago small{font-size:12.5px;color:var(--gris)}
 .tc th,.tc td{padding-left:8px;padding-right:8px}.tc th:first-child,.tc td:first-child{padding-left:12px}.tc .pc{min-width:150px}.tc th.ord button{padding:9px 8px}.tc .ms summary{min-width:96px}.tc .rng input[type=number]{width:62px}
 .addrow .psearch{flex:1;min-width:240px;max-width:460px}
+.fc7 th small{display:block;font-size:10.5px;color:var(--azul);text-transform:none;letter-spacing:0}.fc7 .mcur{background:var(--azulf)}.fc7 th.mcur{background:var(--verde3)}.fc7 td.mpas input{background:#F7F8F4;color:var(--gris)}
+.fc7 input{width:76px}.fc7 .pc span small{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile.st{border:2px solid transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}.tile.st:hover{border-color:var(--verde3)}.tile.st.act{border-color:var(--azul)}
 .ms{position:relative;display:inline-block}.ms summary{list-style:none;cursor:pointer;border:1px solid var(--borde);border-radius:8px;padding:5px 26px 5px 9px;background:#fff;font-size:13.5px;font-weight:400;min-width:110px;white-space:nowrap;position:relative}
 .ms summary::-webkit-details-marker{display:none}.ms summary::after{content:'▾';position:absolute;right:9px;color:var(--gris)}
@@ -392,19 +394,21 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
   return h}
 
 /* ---------- 2. Ventas ---------- */
-function vVentas(){if(ui.chan!=='t'&&!CHN[ui.chan])ui.chan=CH[0][0];const ch=ui.chan,ps=prods().filter(p=>ch==='t'||inCh(p,ch)),y=ui.year,cy=new Date().getFullYear();
-  let h=`<div class="cabv"><h2>Plan de ventas</h2><span class="nota" style="flex-basis:100%;order:3;margin-top:-4px">Unidades que se espera vender cada mes, por canal.</span><div class="acc2">
+const fcMonths=()=>{const c=today().slice(0,7),o=ui.vOff||0;return [...Array(7)].map((_,k)=>addM(c,o+k-3))};
+const mkLbl=mk=>MES[+mk.slice(5,7)-1]+' '+mk.slice(2,4);
+function vVentas(){if(ui.chan!=='t'&&!CHN[ui.chan])ui.chan=CH[0][0];const ch=ui.chan,ps=prods().filter(p=>ch==='t'||inCh(p,ch)),ms7=fcMonths(),cur=today().slice(0,7);
+  let h=`<div class="cabv"><h2>Plan de ventas</h2><span class="nota" style="flex-basis:100%;order:3;margin-top:-4px">Unidades que se espera vender cada mes, por canal: los 3 meses anteriores, el actual y los 3 siguientes.</span><div class="acc2">
   <div class="seg" role="group" aria-label="Canal">${CH.concat([['t','Total']]).map(c=>`<button data-act="chan" data-v="${c[0]}" id="ch-${c[0]}" aria-pressed="${ch===c[0]}">${c[1]}</button>`).join('')}</div>
-  <select id="fc-year" data-f="year" aria-label="Año">${opts([cy-1,cy,cy+1,cy+2].map(v=>[v,v]),y)}</select>${window.XLSX?'<button class="btn" data-act="fcfmt" id="fc-fmt">Descargar formato</button>':''}${impBtn('forecast','Importar plan de ventas')}</div></div>${impPanel('forecast')}`;
+  <button class="btn" data-act="vmes" data-v="-3" id="vm-prev" aria-label="3 meses antes">‹</button><button class="btn" data-act="vmes" data-v="0" id="vm-now">Mes actual</button><button class="btn" data-act="vmes" data-v="3" id="vm-next" aria-label="3 meses después">›</button>
+  ${window.XLSX?'<button class="btn" data-act="fcfmt" id="fc-fmt">Descargar formato</button>':''}${impBtn('forecast','Importar plan de ventas')}</div></div>${impPanel('forecast')}`;
   if(!ps.length)return h+`<div class="caja vacio">Primero crea los productos.</div>`;
-  h+=`<div class="caja sin"><div class="scroll"><table class="cmp"><thead><tr><th>Producto</th>${MES.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">Año</th></tr></thead><tbody>`;
-  const colT=new Array(12).fill(0);
-  ps.forEach((p,ri)=>{let tot=0;h+=`<tr><td title="${esc(p.name)}"><div class="pc">${sq(p)}<span><b>${esc(p.ref)}</b></span></div></td>`;
-    for(let m=0;m<12;m++){const x=(D.forecast[p.id]&&D.forecast[p.id].m&&D.forecast[p.id].m[y+'-'+pad(m+1)])||{};
-      const v=ch==='t'?fcSum(x):x[ch];tot+=v||0;colT[m]+=v||0;
-      h+=ch==='t'?`<td class="n">${v==null?'—':N(v)}</td>`:`<td class="n"><input type="number" min="0" id="fc-${p.id}-${m}" data-f="fc" data-pid="${p.id}" data-m="${m}" data-ri="${ri}" value="${v==null?'':v}" aria-label="${esc(p.ref)} ${MES[m]}"></td>`}
+  h+=`<div class="caja sin"><div class="scroll"><table class="cmp fc7"><thead><tr><th>Producto</th>${ms7.map(mk=>`<th class="n${mk===cur?' mcur':mk<cur?' mpas':''}">${mkLbl(mk)}${mk===cur?'<small>actual</small>':''}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>`;
+  const colT=new Array(ms7.length).fill(0);
+  ps.forEach((p,ri)=>{let tot=0;h+=`<tr><td title="${esc(p.name)}"><div class="pc">${sq(p)}<span><b>${esc(p.ref)}</b><small>${esc(p.name||'')}</small></span></div></td>`;
+    ms7.forEach((mk,k)=>{const x=(D.forecast[p.id]&&D.forecast[p.id].m&&D.forecast[p.id].m[mk])||{},v=ch==='t'?fcSum(x):x[ch],cls=mk===cur?' mcur':mk<cur?' mpas':'';tot+=v||0;colT[k]+=v||0;
+      h+=ch==='t'?`<td class="n${cls}">${v==null?'—':N(v)}</td>`:`<td class="n${cls}"><input type="number" min="0" id="fc-${p.id}-${mk}" data-f="fc" data-pid="${p.id}" data-mk="${mk}" data-k="${k}" data-ri="${ri}" value="${v==null?'':v}" aria-label="${esc(p.ref)} ${mkLbl(mk)}"></td>`});
     h+=`<td class="n"><b>${N(tot)}</b></td></tr>`});
-  h+=`<tr><td><b>Total</b></td>${colT.map(v=>`<td class="n"><b>${N(v)}</b></td>`).join('')}<td class="n"><b>${N(colT.reduce((a,b)=>a+b,0))}</b></td></tr>`;
+  h+=`<tr><td><b>Total</b></td>${colT.map((v,k)=>`<td class="n${ms7[k]===cur?' mcur':''}"><b>${N(v)}</b></td>`).join('')}<td class="n"><b>${N(colT.reduce((a,b)=>a+b,0))}</b></td></tr>`;
   return h+`</tbody></table></div></div>`}
 
 /* ---------- importador de Excel ---------- */
@@ -487,9 +491,9 @@ function fcPanel(){const H=(imp.aoa[imp.hdr]||[]),cols=H.map((c,i)=>[i,colName(i
   h+=`<div class="acc2"><button class="btn pri" data-act="doimp" id="imp-go"${R.vals.size?'':' disabled'}>Importar</button><span class="chip sel">${R.pids.size} productos</span><span class="chip">${R.vals.size} valores</span><span class="chip">${esc(rango)}</span><span class="chip">${[...R.chs].map(c=>esc(CHN[c])).join(', ')||'—'}</span></div></div>`;
   return h}
 const fmk=mk=>MES[+mk.slice(5,7)-1]+' '+mk.slice(0,4);
-function fcTemplate(){const y=ui.year,aoa=[['Código','Nombre','Canal'].concat(MESX.map(m=>m+'-'+String(y).slice(2)))];
-  prods().forEach(p=>chansOf(p).forEach(c=>{const f=(D.forecast[p.id]&&D.forecast[p.id].m)||{};aoa.push([p.ref,p.name||'',CH.find(x=>x[0]===c)[1]].concat(MESX.map((_,i)=>{const x=f[y+'-'+pad(i+1)];return x&&x[c]!=null?x[c]:''})))}));
-  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:12},{wch:44},{wch:12}].concat(MESX.map(()=>({wch:8})));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Plan de ventas '+y);
+function fcTemplate(){const ms7=fcMonths(),aoa=[['Código','Nombre','Canal'].concat(ms7.map(mk=>MESX[+mk.slice(5,7)-1]+'-'+mk.slice(2,4)))];
+  prods().forEach(p=>chansOf(p).forEach(c=>{const f=(D.forecast[p.id]&&D.forecast[p.id].m)||{};aoa.push([p.ref,p.name||'',CH.find(x=>x[0]===c)[1]].concat(ms7.map(mk=>{const x=f[mk];return x&&x[c]!=null?x[c]:''})))}));
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:12},{wch:44},{wch:12}].concat(ms7.map(()=>({wch:8})));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Plan de ventas');
   return new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
 function impPanel(kind){if(!imp||imp.kind!==kind)return '';if(kind==='forecast')return fcPanel();
   const H=(imp.aoa[imp.hdr]||[]),cols=H.map((c,i)=>[i,colName(i)+' · '+String(c).slice(0,40)]),isP=kind==='products',isM=kind==='materials';
@@ -520,7 +524,7 @@ function saveMap(keys){const H=(imp.aoa[imp.hdr]||[]).map(c=>String(c).trim()),m
 function doImport(){if(!canWrite())return;
   if(imp.kind==='forecast'){const R=impFc(),by={};R.vals.forEach((q,k)=>{const a=k.split('|');(by[a[0]]=by[a[0]]||[]).push([a[1],a[2],q])});
     Object.keys(by).forEach(pid=>{let f=D.forecast[pid];by[pid].forEach(v=>{D.forecast[pid]=f=setFc(pid,v[0],v[1],v[2])});persist('forecast',pid)});
-    saveMap(['ref','name','ch','mcol','qcol']);const mks=[...R.mks].sort();if(mks.length)ui.year=+mks[0].slice(0,4);
+    saveMap(['ref','name','ch','mcol','qcol']);const mks=[...R.mks].sort();if(mks.length){ui.year=+mks[0].slice(0,4);const c=today().slice(0,7),f=fcMonths();if(!mks.some(m=>m>=f[0]&&m<=f[6]))ui.vOff=(+mks[0].slice(0,4)-+c.slice(0,4))*12+(+mks[0].slice(5,7)-+c.slice(5,7))+3}
     toast(`Plan de ventas importado: ${R.vals.size} valores de ${R.pids.size} productos.`);imp=null;render();return}
   if(imp.kind==='materials'){const agg=impMats(),byN={},byR={};mats().forEach(m=>{byN[norm(m.name)]=m.id;if(m.ref)byR[norm(m.ref)]=m.id});let nu=0;
     agg.forEach((v,k)=>{let id=(v.ref&&byR[norm(v.ref)])||byN[k];const cur=id?Object.assign({},D.materials[id]):{ref:'',name:v.name,unit:'kg'};
@@ -783,7 +787,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
     else if(d.k==='upb')n.upb=num(v)||0;else if(d.k==='net'){const w=num(v);if(w==null)delete n.net;else n.net=w}else n[d.k]=d.k==='name'?v.trim():v;put('products',d.id,n);break}
   case 'np':ui.np[d.k]=v;break;
   case 'year':ui.year=+v;render();break;
-  case 'fc':put('forecast',d.pid,setFc(d.pid,ui.year+'-'+pad(+d.m+1),ui.chan,num(v)));break;
+  case 'fc':put('forecast',d.pid,setFc(d.pid,d.mk,ui.chan,num(v)));break;
   case 'cfgwd':{const c=cfg(),s=new Set(c.wd);t.checked?s.add(+d.d):s.delete(+d.d);put('config','main',Object.assign({},D.config.main,{wd:[...s],max:c.max}));break}
   case 'cfgmax':{const c=cfg(),m=Object.assign({},c.max),n=num(v);if(n==null)delete m[d.l];else m[d.l]=n;put('config','main',Object.assign({},D.config.main,{wd:c.wd,max:m}));break}
   case 'daymax':{const o=Object.assign({},D.days[d.date]),m=Object.assign({},o.max),n=num(v);if(n==null)delete m[d.l];else m[d.l]=n;o.max=m;delete o.w;
@@ -821,9 +825,9 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'accq':break;
   }});
 view.addEventListener('paste',e=>{const t=e.target;if(!t.dataset||t.dataset.f!=='fc')return;const tx=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(tx.trim()))return;
-  e.preventDefault();if(!canWrite())return;const ps=prods().filter(p=>inCh(p,ui.chan)),r0=+t.dataset.ri,m0=+t.dataset.m;dirtyId=null;
+  e.preventDefault();if(!canWrite())return;const ps=prods().filter(p=>inCh(p,ui.chan)),r0=+t.dataset.ri,m0=+t.dataset.k,ms7=fcMonths();dirtyId=null;
   tx.replace(/\r/g,'').replace(/\n+$/,'').split('\n').forEach((line,i)=>{const p=ps[r0+i];if(!p)return;
-    line.split('\t').forEach((c,j)=>{const m=m0+j;if(m>11)return;const n=cellNum(c);D.forecast[p.id]=setFc(p.id,ui.year+'-'+pad(m+1),ui.chan,isNaN(n)||n<0?null:Math.round(n))});persist('forecast',p.id)});
+    line.split('\t').forEach((c,j)=>{const m=m0+j;if(m>=ms7.length)return;const n=cellNum(c);D.forecast[p.id]=setFc(p.id,ms7[m],ui.chan,isNaN(n)||n<0?null:Math.round(n))});persist('forecast',p.id)});
   toast('Se pegaron los valores.');render()});
 document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.ms')){ui.msOpen=null;const o=document.querySelector('details.ms[open]');if(o)o.open=false}const b=e.target.closest('[data-act]');if(!b){if(ui.confirm){ui.confirm=null;render()}return}const d=b.dataset,a=d.act;
   if(d.ck){if(ui.confirm!==d.ck){ui.confirm=d.ck;render();return}ui.confirm=null}else if(ui.confirm)ui.confirm=null;
@@ -881,7 +885,8 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
   case 'delrec':Object.keys(D.products).forEach(pid=>{const p=D.products[pid];if(p.rid===d.id){const n=Object.assign({},p);delete n.rid;D.products[pid]=n;persist('products',pid)}});del('recipes',d.id);break;
   case 'delrci':{const a=d.id.split('|'),r=D.recipes[a[0]];if(!r)break;const its=(r.items||[]).slice();its.splice(+a[1],1);put('recipes',a[0],Object.assign({},r,{items:its}));break}
   case 'unrid':{const p=D.products[d.id];if(p){const n=Object.assign({},p);delete n.rid;put('products',d.id,n)}break}
-  case 'fcfmt':bajar(fcTemplate(),`Formato plan de ventas ${ui.year}.xlsx`);break;
+  case 'fcfmt':{const m=fcMonths();bajar(fcTemplate(),`Formato plan de ventas ${m[0]} a ${m[6]}.xlsx`);break}
+  case 'vmes':ui.vOff=+d.v?(ui.vOff||0)+(+d.v):0;render();break;
   case 'fmt':bajar(fmtFile(),d.v==='orders'?'Formato pedidos pendientes.xlsx':'Formato inventario.xlsx');break;
   }});
 
