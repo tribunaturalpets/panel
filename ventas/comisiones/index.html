@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribu · Comisiones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1ee;--paper:#fff;--ink:#17231d;--muted:#5d6b63;--line:#d5dcd6;--accent:#3f7d14;--accent-ink:#fff;--soft:#e9f3df;--zebra:#f6faf2;--warn:#a4560a;--warn-bg:#fff1dc;--bad:#a3271f;
+  --display:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--body:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1512;--paper:#18211c;--ink:#e8efe9;--muted:#9aaba0;--line:#2c3a32;--accent:#86bc25;--accent-ink:#0b1305;--soft:#22301a;--zebra:#1c2620;--warn:#f0b05c;--warn-bg:#3a2a12;--bad:#f08a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body)}
+input,select,button{font:inherit;color:inherit}
+input,select{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:7px 12px;font-weight:600}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+[hidden]{display:none!important}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.top img{height:30px}.top .app{font:800 18px var(--display)}.top a.back{color:var(--muted);text-decoration:none;font-weight:600}
+.top .who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.login{min-height:100vh;display:grid;place-items:center;padding:16px}
+.login form{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:28px;width:min(360px,100%);display:grid;gap:12px}
+.login img{height:44px;justify-self:start}.login h1{font:800 22px var(--display);margin:4px 0 0}
+.login p{margin:0;color:var(--muted);font-size:13px}.login input{width:100%;padding:9px 10px}
+.login .err{color:var(--bad);font-size:13px;min-height:1.2em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <form id="lForm">
+    <img src="../logo.png" alt="Tribu">
+    <h1>Comisiones</h1>
+    <p>Ingrese con su usuario de Control de despachos.</p>
+    <div class="field"><label for="lEmail">Correo</label><input id="lEmail" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+    <button class="primary" id="lBtn" type="submit">Ingresar</button>
+    <div class="err" id="lErr" role="alert"></div>
+  </form>
+</div>
+<div class="wrap" id="app" hidden>
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+.panel h2{font:800 20px var(--display);margin:0 0 4px}
+.panel p{color:var(--muted);margin:0 0 12px;max-width:75ch;font-size:14px}
+.formula{background:var(--soft);border-radius:8px;padding:10px 14px;font-weight:600;font-size:14px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;align-items:start}
+.tbl{border-collapse:collapse;width:100%}
+.tbl th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.tbl td{padding:3px 6px;border-bottom:1px solid var(--line)}
+.tbl input{width:100%;padding:4px 6px}.tbl input.p{width:80px;text-align:right}
+.tbl .x{border:0;background:none;color:var(--muted)}
+#tCiclo td:first-child input{min-width:104px}#tCiclo input.p{width:64px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.bar .msg{font-size:13px;color:var(--muted)}
+.sim{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}.sim select,.sim input{width:100%}
+.res{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline}
+.res b{font:800 26px var(--display);color:var(--accent)}.res span{color:var(--muted);font-size:14px}
+.pend{border:1px dashed var(--line);border-radius:10px;padding:16px;color:var(--muted);font-size:14px}
+</style>
+<div class="top"><a class="back" href="../">← Ventas</a><span class="app">Comisiones</span><span class="who"><span id="uNombre"></span><button id="bSalir" type="button">Salir</button></span></div>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="cal" aria-selected="true">Comisiones</button>
+  <button role="tab" data-tab="por" aria-selected="false">Porcentajes</button>
+</nav>
+
+<section id="v-cal">
+  <div class="panel">
+    <h2>Ventas del mes</h2>
+    <div class="pend">La carga del archivo de Excel de ventas se habilita cuando esté definido el formato del archivo. Mientras tanto puede probar la fórmula con el simulador.</div>
+  </div>
+  <div class="panel">
+    <h2>Simulador de una venta</h2>
+    <p>Calcula la comisión de un ítem con los porcentajes vigentes.</p>
+    <div class="formula" id="formula"></div>
+    <div class="sim">
+      <div class="field"><label for="sCanal">Canal</label><select id="sCanal"></select></div>
+      <div class="field"><label for="sLinea">Línea</label><select id="sLinea"></select></div>
+      <div class="field"><label for="sPago">Forma de pago</label><select id="sPago"></select></div>
+      <div class="field"><label for="sPlat">Plataforma</label><select id="sPlat"></select></div>
+      <div class="field"><label for="sCompra">Número de compra del cliente</label><input id="sCompra" inputmode="numeric" value="1"></div>
+      <div class="field"><label for="sValor">Valor antes de IVA ($)</label><input id="sValor" inputmode="numeric" value="100.000"></div>
+    </div>
+    <div class="res"><div><span>Comisión</span><br><b id="rCom">$ 0</b></div><span id="rDet"></span></div>
+  </div>
+</section>
+
+<section id="v-por" hidden>
+  <div class="panel">
+    <h2>Porcentajes de comisión</h2>
+    <p id="porNota"></p>
+    <div class="formula">Comisión = valor antes de IVA × (canal + línea + forma de pago + ciclo) × plataforma. Si la línea no aplica, la comisión es 0.</div>
+    <div class="grid2">
+      <div><h3>Canal</h3><table class="tbl" id="tCanal"></table></div>
+      <div><h3>Línea</h3><table class="tbl" id="tLinea"></table></div>
+      <div><h3>Plataforma</h3><table class="tbl" id="tPlat"></table></div>
+      <div><h3>Ciclo del cliente</h3><table class="tbl" id="tCiclo"></table></div>
+      <div><h3>Forma de pago</h3><table class="tbl" id="tPago"></table></div>
+    </div>
+    <div class="bar" id="porBar"><button class="primary" id="porSave">Guardar porcentajes</button><span class="msg" id="m-por"></span></div>
+  </div>
+</section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,p,kids)=>{const e=document.createElement(t);if(p)for(const k in p){if(k==='text')e.textContent=p[k];else if(k in e)e[k]=p[k];else e.setAttribute(k,p[k]);}(kids||[]).forEach(c=>e.appendChild(typeof c==='string'?document.createTextNode(c):c));return e;};
+const sb=supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co','sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
+const show=id=>['login','app'].forEach(x=>$(x).hidden=x!==id);
+let USER=null;
+async function entrar(ses){
+  $('lErr').textContent='';
+  const a=await sb.rpc('cot_acceso');
+  if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revise la conexión.';show('login');return;}
+  if(!a.data){await sb.auth.signOut({scope:'local'});$('lErr').textContent='Su usuario no tiene acceso a Ventas. Pídalo al coordinador.';show('login');return;}
+  const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
+  const e=await sb.rpc('cot_edita');
+  USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,edita:!e.error&&!!e.data};
+  $('uNombre').textContent=USER.nombre;show('app');iniciar();
+}
+$('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
+  const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
+  if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
+$('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
+
+const num=v=>{const n=parseFloat(String(v==null?'':v).replace(/[^0-9,.\-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(n)?n:0;};
+const money=n=>'$ '+Math.round(n||0).toLocaleString('es-CO');
+const pctT=p=>(Math.round(p*1000)/1000).toLocaleString('es-CO',{maximumFractionDigits:3})+' %';
+const DEF={
+ canal:[{n:'B2C',p:0.4},{n:'B2B',p:2.6}],
+ linea:[{n:'Natural',p:0.4,a:true},{n:'Albóndigas',p:0.6,a:true},{n:'Rehidratable',p:1.5,a:true},{n:'Snacks',p:3,a:true},{n:'Combos',p:0,a:false},{n:'Maquila',p:0,a:false},{n:'Logística',p:0,a:false}],
+ pago:[['BANCO DE BOGOTA',0.15],['Efectivo (Caja PV)',0.15],['Bancolombia',0.15],['DAVIVIENDA',0.15],['Efectivo',0.15],['ADDI',0],['B2B',0],['Contraentrega',0],['Crédito',0],['Mercado Pago',0],['MIXTO',0],['Obsequios',0],['REDEBAN',0],['SALDO A FAVOR',0],['TRELLI',0],['Efectivo (Domicilio o punto de venta)',0.15],['CAJA SOCIAL',0.15],['Obsequios Marketing',0],['Rappi',0],['Contraentrega (Envío nacional)',0],['Wompi',0]].map(([n,p])=>({n,p})),
+ plat:[{n:'Directa',p:100},{n:'Shopify',p:25},{n:'Treli',p:35}],
+ ciclo:[{n:'Nuevo',d:1,h:3,p:0.9},{n:'Frecuente',d:4,h:7,p:0.4},{n:'Fidelizado',d:8,h:null,p:0.2}]
+};
+let T=JSON.parse(JSON.stringify(DEF));
+function cicloDe(k){k=Math.max(1,Math.round(num(k))||1);return T.ciclo.find(c=>k>=num(c.d)&&(c.h==null||c.h===''||k<=num(c.h)))||null;}
+/* comisión de un ítem: valor × (canal + línea + pago + ciclo) % × plataforma % */
+function comision(v){
+  const ca=T.canal.find(x=>x.n===v.canal),li=T.linea.find(x=>x.n===v.linea),pa=T.pago.find(x=>x.n===v.pago),pl=T.plat.find(x=>x.n===v.plat),ci=cicloDe(v.compra);
+  if(!li||!li.a)return{pct:0,com:0,ci,nota:'La línea no aplica para comisión.'};
+  const suma=num(ca&&ca.p)+num(li.p)+num(pa&&pa.p)+num(ci&&ci.p),pct=suma*num(pl?pl.p:100)/100;
+  return{pct,suma,com:num(v.valor)*pct/100,ci};
+}
+const fill=(id,list)=>{const s=$(id),v=s.value;s.textContent='';list.forEach(x=>s.appendChild(el('option',{value:x.n,text:x.n})));if([...s.options].some(o=>o.value===v))s.value=v;};
+function sim(){
+  const v={canal:$('sCanal').value,linea:$('sLinea').value,pago:$('sPago').value,plat:$('sPlat').value,compra:$('sCompra').value,valor:$('sValor').value};
+  const r=comision(v);$('rCom').textContent=money(r.com);
+  $('rDet').textContent=r.nota?r.nota:'('+pctT(num((T.canal.find(x=>x.n===v.canal)||{}).p))+' + '+pctT(num((T.linea.find(x=>x.n===v.linea)||{}).p))+' + '+pctT(num((T.pago.find(x=>x.n===v.pago)||{}).p))+' + '+pctT(num(r.ci&&r.ci.p))+' '+(r.ci?r.ci.n.toLowerCase():'')+') × '+pctT(num((T.plat.find(x=>x.n===v.plat)||{p:100}).p))+' = '+pctT(r.pct);
+}
+function simFill(){fill('sCanal',T.canal);fill('sLinea',T.linea);fill('sPago',T.pago);fill('sPlat',T.plat);sim();}
+['sCanal','sLinea','sPago','sPlat','sCompra','sValor'].forEach(i=>$(i).addEventListener('input',sim));
+/* tablas de porcentajes (editables solo por el coordinador) */
+function tabla(id,list,cols){
+  const t=$(id),ed=USER&&USER.edita;t.textContent='';
+  t.appendChild(el('thead',null,[el('tr',null,cols.map(c=>el('th',{className:c.num?'num':'',text:c.t})).concat(ed?[el('th')]:[]))]));
+  const tb=el('tbody');
+  list.forEach((r,i)=>tb.appendChild(el('tr',null,cols.map(c=>{
+    if(!ed)return el('td',{className:c.num?'num':'',text:c.k==='a'?(r.a?'Sí':'No'):c.k==='h'&&(r.h==null||r.h==='')?'o más':c.num&&c.k==='p'?pctT(num(r.p)):String(r[c.k]==null?'':r[c.k])});
+    if(c.k==='a'){const s=el('select');[['Sí',1],['No',0]].forEach(([t,v])=>s.appendChild(el('option',{value:v,text:t})));s.value=r.a?1:0;s.onchange=()=>{r.a=s.value==='1';simFill();};return el('td',null,[s]);}
+    const inp=el('input',{className:c.num?'p':'',value:r[c.k]==null?'':String(r[c.k]).replace('.',','),placeholder:c.k==='h'?'o más':''});
+    inp.oninput=()=>{r[c.k]=c.num?(c.k==='h'&&inp.value.trim()===''?null:num(inp.value)):inp.value;simFill();};return el('td',null,[inp]);
+  }).concat(ed?[el('td',null,[(()=>{const b=el('button',{className:'x',text:'×',title:'Quitar'});b.onclick=()=>{list.splice(i,1);porRender();simFill();};return b;})()])]:[]))));
+  t.appendChild(tb);
+  if(ed){const add=el('button',{type:'button',text:'+ Agregar'});add.onclick=()=>{list.push(cols.some(c=>c.k==='a')?{n:'',p:0,a:true}:cols.some(c=>c.k==='d')?{n:'',d:0,h:null,p:0}:{n:'',p:0});porRender();};
+    t.appendChild(el('tfoot',null,[el('tr',null,[el('td',{colSpan:cols.length+1},[add])])]));}
+}
+function porRender(){
+  tabla('tCanal',T.canal,[{k:'n',t:'Canal'},{k:'p',t:'%',num:1}]);
+  tabla('tLinea',T.linea,[{k:'n',t:'Línea'},{k:'p',t:'%',num:1},{k:'a',t:'Aplica'}]);
+  tabla('tPlat',T.plat,[{k:'n',t:'Plataforma'},{k:'p',t:'% de la comisión',num:1}]);
+  tabla('tCiclo',T.ciclo,[{k:'n',t:'Ciclo'},{k:'d',t:'Desde compra',num:1},{k:'h',t:'Hasta compra',num:1},{k:'p',t:'%',num:1}]);
+  tabla('tPago',T.pago,[{k:'n',t:'Forma de pago'},{k:'p',t:'%',num:1}]);
+  $('porBar').hidden=!USER.edita;
+  $('porNota').textContent=USER.edita?'Los cambios aplican a todos los cálculos desde que se guardan.':'Solo el coordinador puede cambiar los porcentajes.';
+}
+$('porSave').onclick=async()=>{$('m-por').textContent='Guardando…';
+  const r=await sb.from('cot_docs').upsert({clave:'com_tasas',data:T},{onConflict:'clave'});
+  $('m-por').textContent=r.error?'No se pudo guardar. Revise la conexión.':'Guardado.';};
+document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+  ['cal','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);});
+async function iniciar(){
+  const r=await sb.from('cot_docs').select('data').eq('clave','com_tasas').maybeSingle();
+  if(r.data&&r.data.data){const d=r.data.data;['canal','linea','pago','plat','ciclo'].forEach(k=>{if(Array.isArray(d[k]))T[k]=d[k];});}
+  $('formula').textContent='Comisión = valor antes de IVA × (canal + línea + forma de pago + ciclo) × plataforma';
+  porRender();simFill();
+}
+
+(async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
+</script>
+</body>
+</html>
