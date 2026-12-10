@@ -1512,7 +1512,10 @@ const nomPropio = t => { t = String(t || '').trim().replace(/\s+/g, ' '); if (!t
   return t.toLowerCase().replace(/[^\s-]+/g, (w, i) => i && MINUS_NOM.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)); };
 // Pago anticipado registrado por el asesor (pedidos en efectivo): lo que queda por cobrar al entregar
 const pagoAnt = p => Number(p && p.pago_valor) || 0;
-const porCobrar = p => /anticip|pagad|prepag/i.test(p.forma_pago || '') ? 0 : Math.max(0, Number(p.valor || 0) - pagoAnt(p));
+// Formas de pago de Respond (campo "Forma de pago"). En domicilios la contraentrega es "Efectivo".
+const FORMAS_PAGO = ['Anticipado', 'Efectivo', 'Saldo a favor', 'Mixto', 'Contraentrega'];
+const formasPago = nac => FORMAS_PAGO.filter(f => nac ? f !== 'Efectivo' : f !== 'Contraentrega').map(f => [f, f === 'Anticipado' ? 'Anticipado (ya pagado)' : f === 'Efectivo' ? 'Efectivo (contraentrega)' : f]);
+const porCobrar = p => /anticip|pagad|prepag|saldo a favor/i.test(p.forma_pago || '') ? 0 : Math.max(0, Number(p.valor || 0) - pagoAnt(p));
 const kgPed = p => p.peso_guia_g ? Math.max(1, Math.round(Number(p.peso_guia_g) / 1000)) : null;   // kg aproximado al más cercano
 const zonaDe = p => E.zonas.find(z => z.id === p.zona_id) || null;
 function zonaSugerida(p) {
@@ -1871,8 +1874,7 @@ async function accionEntregas(a, b) {
       { id:'direccion', label:'Dirección', required:true },
       nac ? { id:'ciudad', label:'Ciudad de destino', required:true, attrs:'list="munList" autocomplete="off" placeholder="Escribe y elige, por ejemplo: Medellín, ANT"' }
           : { id:'ciudad', label:'Ciudad', type:'select', options:[['Pereira, RIS', 'Pereira'], ['Dosquebradas, RIS', 'Dosquebradas']] },
-      { id:'forma_pago', label:'Forma de pago', type:'select', options:nac ? [['Contraentrega', 'Contraentrega'], ['Anticipado', 'Anticipado (ya pagado)']]
-          : [['Efectivo', 'Efectivo'], ['Transferencia', 'Transferencia'], ['Anticipado', 'Anticipado (ya pagado)']] },
+      { id:'forma_pago', label:'Forma de pago', type:'select', options:formasPago(nac) },
       { id:'valor', label:'Valor a cobrar', type:'number', attrs:'min="0" step="1"' }, { id:'peso_kg', label:'Peso aproximado (kg)', type:'number', attrs:'min="0" step="0.1"' },
       { id:'observacion', label:'Nota del cliente (opcional)' }, { id:'numero', label:'Número de pedido (opcional; si lo dejas vacío se asigna AD-01, AD-02…)' }], 'Crear');
     if (!r) return;
@@ -2102,7 +2104,7 @@ function dialogoJornada(entrada) {
   d.showModal();
 }
 // ---------- Reporte de entregas y recaudo por ruta (para cruzar con Contabilidad) ----------
-const prepago = fp => /anticip|pagad|prepag/i.test(fp || '');
+const prepago = fp => /anticip|pagad|prepag|saldo a favor/i.test(fp || '');
 // grupos: [{ ruta, dom, lista }] · cada pedido trae estado, forma_pago, valor, gestionado_en
 function htmlRecaudo(grupos, fecha, idT) {
   const zonaN = p => p.zona || (zonaDe(p) || {}).nombre || '';
@@ -2915,7 +2917,7 @@ async function accionNovedades(a, b) {
 const TAM_ROT = { '70x100':[70, 100], '60x90':[60, 90] };
 function htmlRotulo(x, tam) {
   const [w, h] = TAM_ROT[tam], k = w / 70, n = String(x.numero), fz = (n.length <= 6 ? 17 : n.length <= 9 ? 12 : n.length <= 13 ? 8.5 : 6.5) * k;
-  const pagado = /anticip|pagad|prepag/i.test(x.forma_pago || ''), valor = pagado ? 0 : x.valor;
+  const pagado = /anticip|pagad|prepag|saldo a favor/i.test(x.forma_pago || ''), valor = pagado ? 0 : x.valor;
   const cel = String(x.celular || '').replace(/\D/g, '').replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3') || x.celular;
   return `<div class="rot" style="--k:${k};width:${w}mm;height:${h - 0.3}mm">
     <div class="rt-top"><img src="${$('header h1 img').src}" alt="Tribu"><span>${esc(String(x.fecha || '').split('-').reverse().join('/'))}</span></div>
