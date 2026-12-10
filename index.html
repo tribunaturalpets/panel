@@ -279,9 +279,9 @@
   button.dit span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--gris); } button.dit.sel { background:var(--azulf); box-shadow:inset 4px 0 0 var(--azul); }
   .pk { list-style:none; margin:0; padding:0; } .pk li { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--borde); } .pk li:last-child { border-bottom:0; }
   .pkc { width:54px; height:54px; border-radius:12px; display:grid; place-items:center; color:#fff; font-size:30px; font-weight:700; flex:none; line-height:1; }
-  .pk-cam { background:#4F8A10; } .pk-sab { background:#8C2F39; } .pk-mar { background:#12808A; } .pk-otro { background:#5F5E5E; }
+  .pk-cam { background:#5BA012; } .pk-sab { background:#8C2F39; } .pk-mar { background:#12808A; } .pk-otro { background:#5F5E5E; }
   .pkn { min-width:0; } .pkn b { display:block; font-size:18px; font-weight:600; line-height:1.25; } .pkn small { color:var(--gris); font-size:13px; }
-  .pkq { margin-left:auto; font-size:30px; font-weight:700; white-space:nowrap; }
+  .pkq { font-size:30px; font-weight:700; white-space:nowrap; min-width:64px; text-align:right; }
   .pesos { display:grid; gap:8px; } .pesoL { display:flex; align-items:center; gap:10px; } .pesoL > span { width:62px; font-weight:500; flex:none; } .pesoL input { flex:1; min-width:0; max-width:220px; }
   .ptotal { font-size:18px; } .parc { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:14px; color:var(--gris); margin:4px 0 6px; } .pmot { display:block; margin-top:10px; } .pmot input { display:block; width:100%; margin-top:4px; }
   @media print { #impRot .rot { break-after:page; page-break-after:always; } #impRot .rot:last-child { break-after:auto; page-break-after:auto; } }
@@ -607,12 +607,11 @@ function detalle(p) {
   const sub = { dentro:'El peso coincide con lo esperado', fuera:'Revisa el peso y el empaque registrado',
                 sin_pesar: listo ? 'Falta registrar el peso' : 'Falta registrar el empaque usado' }[k.estado];
   // Paso 1: qué empacar
-  let h = `<div class="det"><div class="panel"><div class="ptit"><span class="nump">1</span>Qué empacar <span class="cont">${und} ${und === 1 ? 'unidad' : 'unidades'}</span></div>
-    <ul class="pk">${p.productos.map(x => `<li>${cuadroProd(x)}<span class="pkn"><b>${esc(nomProd(x.nombre))}</b><small>${esc(x.codigo)}${full ? ` · ${g(x.peso_unit_g)} c/u · tolerancia ${g(x.tolerancia_unit_g)} · total ${g(x.cantidad * x.peso_unit_g)}` : ''}</small></span>
-      <span class="pkq">× ${x.cantidad}</span></li>`).join('')}</ul></div>`;
+  let h = `<div class="det"><div class="panel">
+    <ul class="pk">${p.productos.map(x => `<li>${cuadroProd(x)}<span class="pkq">${x.cantidad} ×</span><span class="pkn"><b>${esc(nomProd(x.nombre))}</b><small>${esc(x.codigo)}${full ? ` · ${g(x.peso_unit_g)} c/u · tolerancia ${g(x.tolerancia_unit_g)} · total ${g(x.cantidad * x.peso_unit_g)}` : ''}</small></span></li>`).join('')}</ul></div>`;
 
   // Paso 2: empaque usado
-  h += `<div class="cols"><div class="panel"><div class="ptit"><span class="nump ${listo ? 'hecho' : ''}">${listo ? ico('check') : '2'}</span>Empaque usado</div>`;
+  h += `<div class="cols"><div class="panel">`;
   if (listo) h += `<ul class="items">` + p.insumos.map(i => `<li><span class="iico">${ico('caja')}</span>
       <span class="itx"><b>${esc(i.codigo)}</b><small>${esc(i.descripcion)}${full ? ' · ' + g(i.peso_unit_g) + ' c/u' : ''}</small></span><span class="cant">× ${i.cantidad}</span>
       ${ed ? `<button class="icb" data-a="cambiar-insumo" data-id="${i.insumo_id}" data-c="${esc(i.codigo)}" data-v="${i.cantidad}" title="Cambiar cantidad" aria-label="Cambiar cantidad de ${esc(i.codigo)}">${ico('lapiz')}</button>
@@ -625,7 +624,7 @@ function detalle(p) {
   h += `</div>`;
 
   // Paso 3: peso real (de 1 a 8 pesos que se suman; las correcciones quedan en el historial)
-  h += `<div class="panel"><div class="ptit"><span class="nump ${w ? 'hecho' : ''}">${w ? ico('check') : '3'}</span>Peso real del pedido</div>`;
+  h += `<div class="panel">`;
   if (w && !S.editPeso) {
     const ps = w.parciales || [];
     h += `<div class="pesoG">${g(w.peso_g)}</div>${ps.length > 1 ? `<div class="parc">${ps.map((x, i) => `<span>Peso ${i + 1}: <b>${g(x)}</b></span>`).join('')}</div>` : ''}
