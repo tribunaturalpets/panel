@@ -228,6 +228,15 @@
   button.ancho { width:100%; justify-content:center; padding:14px; font-size:16px; margin-bottom:14px; }
   .macc { grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); }
   .mias.reporte { max-width:760px; }
+  .mlay { display:grid; grid-template-columns:minmax(0, 1fr) 320px; gap:16px; align-items:start; } @media (max-width:960px) { .mlay { grid-template-columns:1fr; } }
+  #mapa { height:min(72vh, 680px); min-height:420px; border-radius:12px; z-index:0; }
+  .mlist h3 { margin:0 0 8px; } .mzrow { all:unset; box-sizing:border-box; cursor:pointer; position:relative; display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; padding:8px 6px 12px; border-bottom:1px solid var(--borde); }
+  .mzrow:hover { background:#FAFCF6; } .mzrow small { display:block; color:var(--gris); font-size:12px; } .mzrow .n { font-size:13px; white-space:nowrap; }
+  .mbar { position:absolute; left:6px; bottom:4px; height:4px; border-radius:4px; background:var(--verde2); } .mbar.dq { background:#2F8F83; } .mzrow.sinz b { color:var(--mal); }
+  .mzc { display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:50%; background:rgba(95,165,42,.85); color:#fff; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.3); line-height:1; }
+  .mzc.dq { background:rgba(47,143,131,.88); } .mzc b { font-size:15px; } .mzc small { font-size:10px; opacity:.9; } .mzc.vacia { background:#9AA39A; border-width:2px; }
+  .mzn { position:absolute; left:50%; top:100%; transform:translateX(-50%); margin-top:2px; white-space:nowrap; font-size:11px; font-weight:700; color:#1d2b14; text-shadow:0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; pointer-events:none; }
+  .mpop ul { margin:6px 0 0; padding-left:16px; max-height:180px; overflow:auto; } .mpop li { font-size:12px; margin:2px 0; }
   .rrcaja h2 { display:flex; align-items:center; gap:8px; } .rrec { border-top:2px solid var(--borde); padding-top:14px; margin-top:16px; break-inside:avoid; }
   .rrcab { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px; } .rrcab h3 { margin:0; display:flex; gap:8px; align-items:center; } .rrcab small { color:var(--gris); }
   .rrtot { text-align:right; } .rrtot small { display:block; color:var(--gris); font-size:12px; } .rrtot b { font-size:22px; }
@@ -465,7 +474,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' },
                admin:{ titulo:'Usuarios', desc:'Accesos y roles', ico:'usuarios' } };
 const NOMBRE_TAB = { pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-nac':'Nacionales', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Nacionales', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente' };
 // Permisos del usuario (los entrega la base de datos, que además los hace cumplir). Definen qué módulos y pestañas ve.
 const puede = p => S.perm.has(p);
@@ -477,7 +486,7 @@ function tabsDe(m = S.modulo) {
     return [ve && 'v-val', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
     (puede('validacion.consultar') || puede('validacion.gestionar') || puede('validacion.empaque')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
-  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-nac', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
+  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
     puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte
   if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
     .filter((t, i, l) => t !== 'productos' || l.includes('r-docs'));     // el catálogo solo acompaña a quien entra al módulo
@@ -531,7 +540,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-nac':'pin', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'pin', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -642,7 +651,7 @@ function ir(tab) {
     + tabsDe().map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'), usuarios: verUsuarios, permisos: verPermisos,
-     'e-pedidos': verEntregas, 'e-nac': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -954,6 +963,7 @@ $('#vista').addEventListener('click', async ev => {
   if (a === 'modulo') return entrar(b.dataset.m);
   if (a === 'ir-tab') return ir(b.dataset.t);
   if (a.startsWith('m-')) return accionMias(a, b);
+  if (a.startsWith('mp-')) return accionMapa(a, b);
   if (a.startsWith('r-')) return accionRecepcion(a, b);
   if (a.startsWith('i-')) return accionInventario(a, b);
   if (a.startsWith('nv-')) return accionNovedades(a, b);
@@ -1373,6 +1383,74 @@ const mapaGps = (lat, lng) => `https://www.google.com/maps?q=${lat},${lng}`;
 const nomDom = id => (E.doms.find(d => d.id === id) || {}).nombre || '';
 const nomRuta = id => (E.rutas.find(r => r.id === id) || {}).nombre || '';
 
+// ---------- Mapa por zonas: pedidos y kg de Pereira y Dosquebradas ----------
+let cargaLeaflet = null;
+function cargarLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (!cargaLeaflet) cargaLeaflet = new Promise((ok, mal) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    js.onload = ok; js.onerror = () => { cargaLeaflet = null; mal(new Error('No se pudo cargar el mapa. Revisa la conexión a internet.')); }; document.head.appendChild(js);
+  });
+  return cargaLeaflet;
+}
+async function verMapa() {
+  $('#vista').innerHTML = '<p class="nota">Cargando mapa…</p>';
+  await intentar(async () => { await cargarLeaflet(); await cargarEntregas(); });
+}
+const MAPA = { vista:'', met:'kg', ajustar:false, map:null };
+function datosMapa() {
+  const l = E.pedidos.filter(p => MAPA.vista !== 'pend' || p.estado !== 'entregado'), por = new Map();
+  l.forEach(p => { const k = p.zona_id || 0, x = por.get(k) || { pedidos:[], g:0 }; x.pedidos.push(p); x.g += Number(p.peso_guia_g) || 0; por.set(k, x); });
+  return { l, por };
+}
+function pintarMapa() {
+  if (MAPA.map) { MAPA.map.remove(); MAPA.map = null; }
+  const { l, por } = datosMapa(), kgT = Math.round(l.reduce((a, p) => a + (Number(p.peso_guia_g) || 0), 0) / 1000), sinZ = por.get(0);
+  const zs = E.zonas.filter(z => por.has(z.id)).map(z => ({ z, n:por.get(z.id).pedidos.length, kg:Math.round(por.get(z.id).g / 1000) }))
+    .sort((a, b) => MAPA.met === 'kg' ? b.kg - a.kg || b.n - a.n : b.n - a.n || b.kg - a.kg);
+  const ciu = c => { const x = l.filter(p => ciuCorta(p.ciudad) === c); return { n:x.length, kg:Math.round(x.reduce((a, p) => a + (Number(p.peso_guia_g) || 0), 0) / 1000) }; };
+  const pe = ciu('Pereira'), dq = ciu('Dosquebradas'), max = Math.max(1, ...zs.map(x => MAPA.met === 'kg' ? x.kg : x.n));
+  const seg = (k, opts) => `<span class="seg" role="group">${opts.map(([v, t]) => `<button class="${MAPA[k] === v ? 'act' : ''}" data-a="mp-${k}" data-e="${v}" aria-pressed="${MAPA[k] === v}">${t}</button>`).join('')}</span>`;
+  $('#vista').innerHTML = `<div class="barra"><label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
+      ${seg('vista', [['', 'Todos'], ['pend', 'Sin entregar']])}<span class="nota" style="margin:0">Tamaño del círculo por</span>${seg('met', [['kg', 'Kg'], ['n', 'Pedidos']])}
+      ${puede('entregas.zona') ? `<button class="${MAPA.ajustar ? 'pri' : ''}" data-a="mp-ajustar" title="Arrastra los puntos para corregir dónde queda cada zona">${ico('pin')} ${MAPA.ajustar ? 'Terminar ajuste' : 'Ajustar ubicaciones'}</button>` : ''}
+      <button data-a="e-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
+    <div class="tiles">${[['Pedidos', l.length, 'lista'], ['Kg', kgT + ' kg', 'caja'], ['Pereira', `${pe.n} · ${pe.kg} kg`, 'pin'], ['Dosquebradas', `${dq.n} · ${dq.kg} kg`, 'pin']]
+      .map(([t, v, i]) => `<div class="tile"><span class="tico">${ico(i)}</span><span><b>${v}</b><small>${t}</small></span></div>`).join('')}</div>
+    ${MAPA.ajustar ? `<div class="alerta" style="font-weight:normal;margin-bottom:12px">${ico('pin')} Arrastra cada punto al lugar real de la zona; se guarda al soltarlo. Los puntos grises son zonas sin pedidos.</div>` : ''}
+    <div class="mlay"><div class="caja sin"><div id="mapa" role="img" aria-label="Mapa de Pereira y Dosquebradas con los pedidos por zona"></div></div>
+      <aside class="caja mlist"><h3>Por zona</h3>
+        ${zs.length ? zs.map(x => `<button class="mzrow" data-a="mp-zona" data-id="${x.z.id}"><span><b>${esc(x.z.nombre)}</b><small>${esc(x.z.ciudad)}</small></span><span class="n"><b>${x.n}</b> ped · <b>${x.kg}</b> kg</span>
+          <i class="mbar ${norm(x.z.ciudad) === 'dosquebradas' ? 'dq' : ''}" style="width:${Math.round((MAPA.met === 'kg' ? x.kg : x.n) / max * 100)}%"></i></button>`).join('') : '<p class="nota">Ningún pedido tiene zona todavía.</p>'}
+        ${sinZ ? `<button class="mzrow sinz" data-a="mp-sinzona"><span><b>Sin zona</b><small>Asígnala en Pereira y Dosquebradas</small></span><span class="n"><b>${sinZ.pedidos.length}</b> ped · <b>${Math.round(sinZ.g / 1000)}</b> kg</span></button>` : ''}
+        <p class="nota" style="margin-top:10px">Las ubicaciones de las zonas son aproximadas${puede('entregas.zona') ? '; puedes corregirlas con "Ajustar ubicaciones"' : ''}. El peso es el real si el pedido ya se empacó y, si no, el estimado.</p></aside></div>`;
+  if (!window.L) return;
+  const map = MAPA.map = L.map('mapa', { zoomControl:true, scrollWheelZoom:true }).setView([4.815, -75.70], 13);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom:19, subdomains:'abcd', attribution:'© OpenStreetMap · © CARTO' }).addTo(map);
+  const pts = []; MAPA.mk = {};
+  E.zonas.filter(z => z.lat != null && (por.has(z.id) || MAPA.ajustar)).forEach(z => {
+    const d = por.get(z.id), n = d ? d.pedidos.length : 0, kg = d ? Math.round(d.g / 1000) : 0, v = MAPA.met === 'kg' ? kg : n;
+    const tam = d ? Math.round(34 + 50 * Math.sqrt(v / max)) : 14, dq = norm(z.ciudad) === 'dosquebradas';
+    const icon = L.divIcon({ className:'', iconSize:[tam, tam], iconAnchor:[tam / 2, tam / 2],
+      html:d ? `<div class="mzc ${dq ? 'dq' : ''}" style="width:${tam}px;height:${tam}px"><b>${MAPA.met === 'kg' ? kg : n}</b><small>${MAPA.met === 'kg' ? 'kg' : (n === 1 ? 'ped' : 'ped')}</small></div><span class="mzn">${esc(z.nombre)}</span>`
+        : `<div class="mzc vacia" style="width:${tam}px;height:${tam}px" title="${esc(z.nombre)}"></div>` });
+    const mk = L.marker([Number(z.lat), Number(z.lng)], { icon, draggable:MAPA.ajustar, title:z.nombre, riseOnHover:true }).addTo(map);
+    mk.bindPopup(`<div class="mpop"><b>${esc(z.nombre)}</b> · ${esc(z.ciudad)}<div>${n} pedido${n === 1 ? '' : 's'} · ${kg} kg</div>
+      ${d ? `<ul>${d.pedidos.map(p => `<li><b>${esc(p.numero)}</b> ${esc(p.cliente || '')} · ${kgPed(p) || '—'} kg · ${EST_ENT[p.estado]}${p.ruta_id ? ' · ' + esc(nomRuta(p.ruta_id)) : ''}</li>`).join('')}</ul>` : ''}</div>`, { maxWidth:320 });
+    mk.on('dragend', () => { const ll = mk.getLatLng();
+      intentar(async () => { await rpc('ent_zona_ubicar', { p_zona:z.id, p_lat:+ll.lat.toFixed(6), p_lng:+ll.lng.toFixed(6) }); z.lat = ll.lat; z.lng = ll.lng; aviso(`Ubicación de ${z.nombre} guardada.`, 'ok', 2500); }); });
+    MAPA.mk[z.id] = mk; if (d) pts.push([Number(z.lat), Number(z.lng)]);
+  });
+  if (pts.length > 1) map.fitBounds(pts, { padding:[50, 50], maxZoom:15 }); else if (pts.length) map.setView(pts[0], 14);
+}
+function accionMapa(a, b) {
+  if (a === 'mp-vista' || a === 'mp-met') { MAPA[a.slice(3)] = b.dataset.e; pintarMapa(); }
+  else if (a === 'mp-ajustar') { MAPA.ajustar = !MAPA.ajustar; pintarMapa(); }
+  else if (a === 'mp-zona') { const mk = (MAPA.mk || {})[+b.dataset.id]; if (mk && MAPA.map) { MAPA.map.setView(mk.getLatLng(), Math.max(MAPA.map.getZoom(), 15)); mk.openPopup(); } }
+  else if (a === 'mp-sinzona') { E.fZona = '-'; E.fCiu = ''; ir('e-pedidos'); }
+}
+
 // ---------- Gestión: pedidos del día y asignación ----------
 async function verEntregas() {
   $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
@@ -1394,7 +1472,7 @@ async function cargarEntregas() {
   E.rutaDia = {}; rd.data.forEach(x => E.rutaDia[x.ruta_id] = x.domiciliario_id);
   const vivos = new Set(E.pedidos.filter(x => x.estado !== 'entregado').map(x => x.id));
   E.sel = new Set([...E.sel].filter(id => vivos.has(id)));
-  if (S.tab === 'e-pedidos') pintarEntregas(); else if (S.tab === 'e-nac') pintarNacionales();
+  if (S.tab === 'e-pedidos') pintarEntregas(); else if (S.tab === 'e-nac') pintarNacionales(); else if (S.tab === 'e-mapa') pintarMapa();
 }
 function pintarEntregas() {
   const gest = puede('entregas.gestionar'), c = { pendiente:0, asignado:0, entregado:0, no_entregado:0 };
