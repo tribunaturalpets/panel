@@ -389,7 +389,7 @@
   @media (max-width:900px) { .nlay .nside { order:-1; } .nlay .nside .panel:nth-child(2), .nlay .nside > .nota { display:none; } .nlay .nfils { grid-template-columns:1fr 1fr; } } select.nsv.falta { border-color:var(--mal); color:var(--mal); } .selbar.nsel select { min-width:240px; }
   .palert { background:#FFF6F6; border:2px solid var(--mal); border-radius:14px; padding:14px 16px; margin-bottom:14px; display:grid; gap:10px; }
   .patit { color:var(--mal); font-size:17px; display:flex; align-items:center; gap:8px; } .patot { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; font-weight:500; }
-  .pacard { background:#fff; border-radius:10px; padding:10px 12px; border-left:5px solid var(--mal); } .pacard.restaurado { border-left-color:var(--amarillo); }
+  .pacard { background:#fff; border-radius:10px; padding:10px 12px; border-left:5px solid var(--mal); } .pacard.restaurado { border-left-color:var(--amarillo); } .pacard.modificado { border-left-color:var(--azul); } .pai.neg b { color:var(--mal); }
   .pahead { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; } .pahead small { display:block; color:var(--gris); font-size:13px; }
   .paits { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:8px; } .pai { display:inline-flex; align-items:center; gap:6px; } .pai b { font-size:18px; } .pai .pkc.sm { margin-right:0; }
   .pk { list-style:none; margin:0; padding:0; } .pk li { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--borde); } .pk li:last-child { border-bottom:0; }
@@ -623,6 +623,7 @@ function pedir(titulo, campos, textoOk = 'Guardar') {
     const d = $('#dlg');
     d.innerHTML = `<form method="dialog"><h3>${esc(titulo)}</h3>` + campos.map(c => {
       if (c.type === 'checkbox') return `<label class="chk"><input type="checkbox" name="${c.id}" ${c.value ? 'checked' : ''}> ${esc(c.label)}</label>`;
+      if (c.type === 'textarea') return `<label>${esc(c.label)}<textarea name="${c.id}" rows="${c.rows || 6}" ${c.required ? 'required' : ''} ${c.attrs || ''}>${esc(c.value ?? '')}</textarea></label>`;
       if (c.type === 'select') return `<label>${esc(c.label)}<select name="${c.id}">${c.options.map(([v, l]) => `<option value="${esc(v)}" ${String(c.value ?? '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
       const num = c.type === 'number' ? `step="${c.step || 'any'}" min="0" inputmode="decimal"` : '';
       return `<label>${esc(c.label)}<input name="${c.id}" type="${c.type || 'text'}" value="${esc(c.value ?? '')}" ${c.required ? 'required' : ''} ${num} ${c.attrs || ''}></label>`;
@@ -724,15 +725,16 @@ function bannerAlertasPrep() {
   const al = S.alertas || []; if (!al.length) return '';
   const atiende = puede('pesos.registrar') || puede('validacion.empaque'), tot = new Map();
   al.filter(a => a.tipo === 'eliminado').forEach(a => a.items.forEach(i => { const x = tot.get(i.codigo) || { ...i, cantidad:0 }; x.cantidad += Number(i.cantidad) || 0; tot.set(i.codigo, x); }));
-  const nEl = al.filter(a => a.tipo === 'eliminado').length, nRe = al.length - nEl;
+  const nEl = al.filter(a => a.tipo === 'eliminado').length, nRe = al.filter(a => a.tipo === 'restaurado').length;
   const todas = atiende ? [nEl > 1 && `<button class="pel" data-a="prep-alerta-todas" data-t="eliminado">${ico('check')} Ya retiré todas (${nEl})</button>`,
     nRe > 1 && `<button class="pri" data-a="prep-alerta-todas" data-t="restaurado">${ico('check')} Ya alisté todas (${nRe})</button>`].filter(Boolean).join('') : '';
   let h = `<div class="palert" role="alert"><div class="patit">${ico('alerta')} <b>${al.length === 1 ? 'Hay un cambio en los pedidos ya validados' : `Hay ${al.length} cambios en los pedidos ya validados`}</b>${todas ? `<span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${todas}</span>` : ''}</div>`;
   if (tot.size > 1 && al.filter(a => a.tipo === 'eliminado').length > 1) h += `<div class="patot"><span>En total, retira de lo alistado:</span>${[...tot.values()].sort(ordenProd).map(i => `<span class="pai">${cuadroProd(i, 'sm')}<b>−${und(i.cantidad)}</b> ${esc(nomProd(i.nombre))}</span>`).join('')}</div>`;
-  h += al.map(a => `<div class="pacard ${a.tipo}"><div class="pahead"><span>${a.tipo === 'eliminado' ? `<b>Pedido ${esc(a.numero)} eliminado</b>: retira sus unidades` : `<b>Pedido ${esc(a.numero)} restaurado</b>: vuelve a alistar sus unidades`}
+  h += al.map(a => `<div class="pacard ${a.tipo}"><div class="pahead"><span>${a.tipo === 'eliminado' ? `<b>Pedido ${esc(a.numero)} eliminado</b>: retira sus unidades` : `${a.tipo === 'modificado' ? `<b>Pedido ${esc(a.numero)} modificado</b>: retira (−) o agrega (+) estas unidades` : `<b>Pedido ${esc(a.numero)} restaurado</b>: vuelve a alistar sus unidades`}`}
         <small>${esc(a.cliente || '')}${a.motivo ? ' · ' + esc(a.motivo) : ''}${a.creado_por ? ' · ' + esc(a.creado_por) : ''} · ${esc(hora(a.creado_en))}</small></span>
-      ${atiende ? `<button class="${a.tipo === 'eliminado' ? 'pel' : 'pri'}" data-a="prep-alerta" data-id="${a.id}">${ico('check')} ${a.tipo === 'eliminado' ? 'Ya las retiré' : 'Ya las alisté'}</button>` : ''}</div>
-      <div class="paits">${a.items.map(i => `<span class="pai">${cuadroProd(i, 'sm')}<b>${a.tipo === 'eliminado' ? '−' : '+'}${und(i.cantidad)}</b> ${esc(nomProd(i.nombre))}</span>`).join('')}</div></div>`).join('');
+      ${atiende ? `<button class="${a.tipo === 'eliminado' ? 'pel' : 'pri'}" data-a="prep-alerta" data-id="${a.id}">${ico('check')} ${a.tipo === 'eliminado' ? 'Ya las retiré' : a.tipo === 'modificado' ? 'Ya lo ajusté' : 'Ya las alisté'}</button>` : ''}</div>
+      <div class="paits">${a.items.map(i => { const q = Number(i.cantidad), sg = a.tipo === 'eliminado' ? '−' : a.tipo === 'modificado' ? (q < 0 ? '−' : '+') : '+';
+        return `<span class="pai ${a.tipo === 'modificado' && q < 0 ? 'neg' : ''}">${cuadroProd(i, 'sm')}<b>${sg}${und(Math.abs(q))}</b> ${esc(nomProd(i.nombre))}</span>`; }).join('')}</div></div>`).join('');
   return h + `</div>`;
 }
 async function cargarPedidos() {
@@ -2822,7 +2824,7 @@ function ajustarColsItems(filas, ix, iSerie) {
   const esCod = x => /^[A-Za-z]{1,5}\d{1,4}[A-Za-z]?$/.test(x), esAlm = x => /^[A-Za-z]{1,4}$/.test(x);
   const largo = i => filas.reduce((t, f) => t + v(f, i).length, 0) / filas.length, ancho = Math.max(...filas.map(f => f.length));
   let movio = false;
-  if (cuota(ix.co, esCod) < 0.6) {
+  if (cuota(ix.co, x => /[A-Za-z]/.test(x) && !/^\d{4}-\d{2}-\d{2}/.test(x)) < 0.5) {   // la columna de código no trae letras (p. ej., fechas): los datos están corridos
     let mejor = -1, lg = 0;
     for (let i = 0; i < ancho - 1; i++) if (cuota(i, esCod) >= 0.6 && cuota(i + 1, x => /[A-Za-z]{3}/.test(x) && x.includes(' ')) >= 0.6 && largo(i + 1) > lg) { mejor = i; lg = largo(i + 1); }
     if (mejor >= 0) { const d = mejor - ix.co; ['co', 'ar', 'ca', 'im'].forEach(k => { if (ix[k] >= 0) ix[k] += d; }); movio = true; }
@@ -2832,6 +2834,31 @@ function ajustarColsItems(filas, ix, iSerie) {
     if (c.length) { ix.al = c[0]; movio = true; }
   }
   if (movio) setTimeout(() => aviso('En los ítems de Onyx las columnas venían corridas respecto a los títulos; las reconocí por su contenido. Revisa que códigos y cantidades se vean bien.', '', 9000), 0);
+}
+// Actualiza los productos de un pedido pegando sus líneas desde el ERP (sin subir un Excel)
+const CAB_ITEMS_ERP = ['Serie', 'Nº Pedido', 'Fecha Pedido', 'Cód. Cliente', 'Nombre Cliente', 'Representante', 'Pedido Por', 'Ref. Interna', 'Alm.', 'Linea', 'F. Entrega Prev. Interna', 'F. Entrega Prev. Cliente',
+  'Código Artículo', 'Artículo', 'Cód. Familia', 'Familia', 'Cantidad', 'Cantidad Entregada', 'Cantidad Pendiente', 'Precio Coste', 'Precio Venta', 'Dto1', 'Dto2', 'Dto3', 'Importe Total', 'Importe Moneda Base ()', 'Importe Pendiente', 'Importe Pendiente Moneda Base ()'];
+async function actualizarPedidoERP(numero) {
+  const r = await pedir(`Actualizar el pedido ${numero} desde el ERP`, [
+    { id:'txt', label:'Pega aquí las líneas del pedido copiadas del ERP (ítems de Onyx), con o sin la fila de títulos', type:'textarea', rows:9, required:true, attrs:'spellcheck="false" style="font-family:monospace;font-size:12px;white-space:pre;overflow:auto"' },
+    { id:'motivo', label:'Motivo del cambio', value:'No hay producto suficiente' }], 'Revisar');
+  if (!r) return;
+  let filas = r.txt.split(/\r?\n/).filter(l => l.trim()).map(l => l.split('\t').map(c => c.trim()));
+  if (!filas.some(f => f.some(c => /c[oó]digo art/i.test(c)))) filas = [CAB_ITEMS_ERP, ...filas];   // sin títulos: se asume el formato del ERP
+  const x = extraerValidacion(filas);
+  if (!x || x.tipo !== 'items' || !x.filas.length) return aviso('No reconozco el texto. Copia desde el ERP las filas del pedido (de "Serie" a "Importe Pendiente") y pégalas tal cual.', 'mal', 9000);
+  const otros = [...new Set(x.filas.map(f => String(f.pedido).trim()).filter(n => n !== String(numero)))];
+  if (otros.length) return aviso(`El texto trae líneas de otros pedidos (${otros.join(', ')}). Pega solo las del pedido ${numero}.`, 'mal', 9000);
+  const lin = x.filas.filter(f => f.codigo);
+  const ok = await pedir(`Pedido ${numero}: quedará con estos productos`, [{ id:'c', type:'checkbox', value:true,
+    label:lin.map(f => `${f.cantidad} × ${f.codigo} ${f.articulo || ''}`).join('  ·  ') + '. Se recalcula la validación y, si ya está en Preparación, se actualiza allí y se avisa qué unidades ajustar.' }], 'Actualizar pedido');
+  if (!ok || !ok.c) return;
+  await intentar(async () => {
+    const res = await rpc('val_actualizar_items', { p_numero:String(numero), p_items:lin, p_motivo:r.motivo || null });
+    const cam = (res.cambios || []).map(c => `${c.cantidad > 0 ? '+' : '−'}${Math.abs(c.cantidad)} ${nomProd(c.nombre || c.codigo)}`).join(', ');
+    aviso(`Pedido ${numero} actualizado${cam ? ': ' + cam : ''}.${res.estado === 'inconsistente' ? ' Quedó con inconsistencias (por ejemplo, el valor ya no coincide con Respond): revísalo y apruébalo si corresponde.' : ''}${res.en_preparacion ? ' Preparación ya tiene los productos nuevos.' : ''}`, res.estado === 'inconsistente' ? '' : 'ok', 12000);
+    if (S.tab === 'v-emp') await cargarEmpaque(); else await cargarValidacion();
+  });
 }
 // Reconoce cuál de los tres archivos es por sus títulos de columna y lo convierte en filas
 function extraerValidacion(m) {
@@ -2983,6 +3010,7 @@ function detalleValidacion(v) {
   h += `</div>`;
   const bts = [];
   if (v.fecha === S.hoy && puede('validacion.aprobar') && v.estado !== 'ok') bts.push(v.aprobado ? `<button data-a="v-desaprobar" data-id="${v.id}">Quitar aprobación</button>` : `<button class="pri" data-a="v-aprobar" data-id="${v.id}">${ico('check')} Aprobar con novedad</button>`);
+  if (v.fecha === S.hoy && puede('validacion.gestionar')) bts.push(`<button data-a="v-erp" data-n="${esc(v.numero)}">${ico('lapiz')} Actualizar productos desde el ERP</button>`);
   if (v.fecha === S.hoy && puede('validacion.eliminar')) bts.push(`<button class="pel" data-a="v-eliminar" data-id="${v.id}">${ico('x')} Eliminar de la validación</button>`);
   if (bts.length) h += `<div class="fila">${bts.join('')}</div>`;
   return h + `</div>`;
@@ -3118,7 +3146,7 @@ function pintarFaltantes() {
         const key = r.codigo + '|' + p.id, ab = V.faltAb === key;
         return `<tr class="vrow ${ab ? 'abierto' : ''}" data-a="v-falt-ver" data-key="${esc(key)}" tabindex="0"><td><b>${esc(p.numero)}</b></td><td>${esc(p.cliente || '')}</td><td>${esc(p.vendedor || '')}</td><td>${esc(p.ciudad || '')}</td>
           <td class="obsc">${esc(p.observacion || '')}</td><td class="n"><b style="font-size:18px">${und(p.cantidad)}</b></td><td class="n">${und(p.unidades_pedido)} und · ${p.referencias_pedido} ref.</td>
-          <td class="n nw">${p.creado ? '<span class="chip sin_pesar">En preparación</span> ' : ''}${d.puede_cancelar ? `<button class="pel mini" data-a="v-falt-cancelar" data-id="${p.id}" data-n="${esc(p.numero)}" data-k="${esc(r.codigo)}" data-c="${p.creado ? 1 : 0}">Cancelar despacho</button>` : ''}</td></tr>`
+          <td class="n nw">${p.creado ? '<span class="chip sin_pesar">En preparación</span> ' : ''}${puede('validacion.gestionar') && d.fecha === d.hoy ? `<button class="mini" data-a="v-erp" data-n="${esc(p.numero)}">${ico('lapiz')} Actualizar pedido</button> ` : ''}${d.puede_cancelar ? `<button class="pel mini" data-a="v-falt-cancelar" data-id="${p.id}" data-n="${esc(p.numero)}" data-k="${esc(r.codigo)}" data-c="${p.creado ? 1 : 0}">Cancelar despacho</button>` : ''}</td></tr>`
           + (ab ? `<tr class="vdet"><td colspan="8"><div class="vd"><div class="vdtit">${ico('lista')} Pedido ${esc(p.numero)} · ${esc(p.cliente || '')}</div>
             <div class="kv">${[['Forma de pago', p.forma_pago], ['Valor', p.valor != null && p.valor !== '' ? cop(p.valor) : ''], ['Transportadora', p.transportadora], ['Ciudad', p.ciudad], ['Observación', p.observacion]].filter(x => x[1]).map(([l, x]) => `<div><small>${l}</small><b>${l === 'Valor' ? x : esc(x)}</b></div>`).join('')}</div>
             <ul class="pk">${[...(p.items || [])].sort(ordenProd).map(i => `<li class="${i.codigo === r.codigo ? 'corto' : ''}">${cuadroProd(i)}<span class="pkq">${und(i.cantidad)} ×</span><span class="pkn"><b>${esc(nomProd(i.nombre))}</b><small>${esc(i.codigo)}${i.codigo === r.codigo ? ' · producto con faltante' : ''}</small></span></li>`).join('')}</ul></div></td></tr>` : ''); }).join('')}</table></div></div>`; });
@@ -3247,6 +3275,7 @@ async function accionValidacion(a, b) {
   else if (a === 'v-falt-orden') { const o = V.faltOrden; V.faltOrden = { k:b.dataset.k, d:o.k === b.dataset.k ? -o.d : 1 }; pintarFaltantes(); }
   else if (a === 'v-falt-ver') { V.faltAb = V.faltAb === b.dataset.key ? null : b.dataset.key; pintarFaltantes(); }
   else if (a === 'v-copiar') copiarTabla(b.dataset.t);
+  else if (a === 'v-erp') return actualizarPedidoERP(b.dataset.n);
   else if (a === 'v-falt-cancelar') {
     const r = await pedir(`Cancelar el despacho del pedido ${b.dataset.n}`, [{ id:'motivo', label:b.dataset.c === '1' ? 'Motivo (el pedido también sale de Preparación de pedidos y de Despachos)' : 'Motivo', value:`Sin disponibilidad de ${b.dataset.k}`, required:true }], 'Cancelar despacho');
     if (r) { await intentar(async () => { await rpc('val_eliminar', { p_id:id, p_motivo:r.motivo }); aviso(`Pedido ${b.dataset.n} cancelado: sale de la validación y queda en el historial.`, 'ok', 6000); }); await intentar(cargarEmpaque); } }
