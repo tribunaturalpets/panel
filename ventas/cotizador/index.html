@@ -428,7 +428,8 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 
 const S={kits:clone(DEF_KITS),vol:clone(DEF_VOL),tar:clone(DEF_TAR),empaque:0,cat:clone(DEF_CAT),lis:clone(DEF_LIS),logo:null,lisSel:'general',
   qs:[],qi:0,q:null};
-const NQ=4,NEWQ=()=>({gd:'',ge:'Perro',lista:'general',depto:'Risaralda',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false});
+const AHORRO_MIN=10000; /* el ahorro solo se menciona desde este valor */
+const NQ=4,NEWQ=()=>({gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false});
 for(let i=0;i<NQ;i++)S.qs.push(NEWQ());S.q=S.qs[0];
 
 /* ---------- borrador local de la cotización ---------- */
@@ -477,7 +478,7 @@ function calc(){
   if(manual)env=num(S.q.envManual);
   else if(kg===0||free)env=0;
   else if(t){const v=t.v[Math.min(kg,20)-1];if(v!=null&&v!=='')env=num(v);}
-  if(env===null)aviso='No hay tarifa para '+(S.q.depto||'este departamento')+' con '+kg+' kg. Escriba el valor en Envío manual.';
+  if(env===null)aviso=S.q.depto?'No hay tarifa para '+S.q.depto+' con '+kg+' kg. Escriba el valor en Envío manual.':'Elija el destino para calcular el envío.';
   else if(kg>20&&!manual&&!free)aviso='El pedido pesa más de 20 kg. Se usó la tarifa de 20 kg; confirme el valor con la transportadora.';
   return{rows,sub,bruto,ahorro:Math.max(0,bruto-sub+cup),peso,kg,cup,env,aviso,free,units,volPct,sus,zona:t&&t.z?t.z:'—',total:sub-cup+(env||0)};
 }
@@ -528,8 +529,8 @@ function fillKit(){
   if(!ks.length)box.appendChild(el('span',{className:'msg',text:'Sin cajas en este grupo.'}));
 }
 function fillParams(){
-  const d=$('depto');d.textContent='';S.tar.forEach(t=>d.appendChild(el('option',{value:t.d,text:t.d})));
-  if(!S.tar.some(t=>t.d===S.q.depto)&&S.tar[0])S.q.depto=S.tar[0].d;d.value=S.q.depto;
+  const d=$('depto');d.textContent='';d.appendChild(el('option',{value:'',text:'Elegir destino…'}));S.tar.forEach(t=>d.appendChild(el('option',{value:t.d,text:t.d})));
+  if(!S.tar.some(t=>t.d===S.q.depto))S.q.depto='';d.value=S.q.depto;
   fillKitGroups();
   const l=$('lista');l.textContent='';S.lis.forEach(x=>l.appendChild(el('option',{value:x.id,text:x.n})));
   if(!S.lis.some(x=>x.id===S.q.lista))S.q.lista='general';l.value=S.q.lista;
@@ -584,7 +585,7 @@ function update(){
   const te=$('tEnv');te.textContent='';
   if(c.free)te.appendChild(el('span',{className:'free',text:'Gratis'}));else te.textContent=c.env===null?'Por confirmar':money(c.env);
   $('tTot').textContent=money(c.total);
-  $('ahorro').hidden=!(c.ahorro>0);$('ahorroV').textContent=money(c.ahorro);
+  $('ahorro').hidden=!(c.ahorro>=AHORRO_MIN);$('ahorroV').textContent=money(c.ahorro);
   $('envLbl').textContent=c.peso>0?'Envío ('+kgTxt(c.peso)+')':'Envío';
   $('pesoQ').textContent=kgTxt(c.peso);
   $('susNote').hidden=!c.sus;$('susNote').textContent=c.sus?'Incluye '+pctTxt(c.sus)+' de descuento adicional por suscripción.':'';
@@ -673,7 +674,7 @@ function bindQuote(){
     if(c.cup>0)L.push('Cupón'+(S.q.cupNombre?' '+S.q.cupNombre:'')+': − '+money(c.cup));
     L.push('Envío ('+kgTxt(c.peso)+'): '+(c.free?'gratis':c.env===null?'por confirmar':money(c.env)));
     L.push('*Total: '+money(c.total)+'*');L.push('');
-    if(c.ahorro>0){L.push('Con los descuentos de esta cotización usted ahorra '+money(c.ahorro)+' (ya incluido en el total).');L.push('');}
+    if(c.ahorro>=AHORRO_MIN){L.push('Con los descuentos de esta cotización usted ahorra '+money(c.ahorro)+' (ya incluido en el total).');L.push('');}
     L.push('Peso del paquete: '+kgTxt(c.peso));
     if(c.sus)L.push('Incluye '+pctTxt(c.sus)+' de descuento adicional por suscripción.');
     L.push('');L.push('Alimentos Saludables Para Mascotas SAS · NIT 901583954');
