@@ -181,7 +181,7 @@
   .mod b { font-size:19px; color:var(--azul); font-weight:600; } .mod small { color:var(--gris); font-size:14px; }
 
   /* ---------- Entregas: gestión ---------- */
-  .chip.ruta { background:var(--moradof); color:var(--morado); } .chip.pago { background:var(--neuf); color:var(--texto); font-weight:500; }
+  .chip.ruta { background:var(--moradof); color:var(--morado); } .chip.pago { background:var(--neuf); color:var(--texto); font-weight:500; } .chip.poremp { background:#fff4dc; color:#8a5300; font-weight:600; }
   .selbar { position:sticky; top:8px; z-index:5; display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--azul); color:#fff; border-radius:14px; padding:10px 14px; margin-bottom:14px; box-shadow:0 6px 18px rgba(0,0,0,.2); }
   .selbar b { margin-right:6px; } .selbar select { min-width:150px; }
   .selbar button.pri { background:var(--verde); border-color:var(--verde); color:var(--texto); } .selbar .icb { color:#fff; margin-left:auto; }
@@ -390,7 +390,7 @@
   .ecab, .ecols { display:grid; grid-template-columns:80px 148px 84px minmax(110px, 1.1fr) minmax(150px, 1.9fr) 126px 104px; gap:4px 12px; align-items:center; }
   .ecols { padding:8px 14px; font-size:12px; font-weight:bold; color:var(--gris); text-transform:uppercase; letter-spacing:.03em; } .ecols .n, .c-val { text-align:right; }
   .erow.ehead { background:#F4F7EE; } .ehsp { width:18px; } .erow.ehead.solo .ehsp { width:0; }
-  .c-est { display:flex; flex-wrap:wrap; gap:2px 6px; align-items:center; } .c-est small { color:var(--gris); font-size:12px; white-space:nowrap; } .c-num b { font-size:16px; } .c-num small { display:block; color:var(--gris); font-size:12px; } .c-dir { color:var(--gris); font-size:14px; } .c-val { white-space:nowrap; }
+  .c-est { display:flex; flex-wrap:wrap; gap:2px 6px; align-items:center; } .c-est small { color:var(--gris); font-size:12px; white-space:nowrap; } .c-num b { font-size:16px; } .c-num small { display:block; color:var(--gris); font-size:12px; } .c-num .chip { display:flex; width:max-content; margin-top:3px; font-size:11px; padding:1px 7px; } .c-dir { color:var(--gris); font-size:14px; } .c-val { white-space:nowrap; }
   .c-cli, .c-dir { overflow-wrap:anywhere; }
   @media (max-width:860px) { .erow.ehead { display:none; } .ecab { grid-template-columns:1fr auto; } .c-cli, .c-dir { grid-column:1 / -1; } .c-val { text-align:right; } }
 
@@ -1423,7 +1423,7 @@ function filaEntrega(p, gest) {
   return `<div class="erow ${p.estado} ${ab ? 'abierto' : ''} ${gest ? '' : 'solo'}" data-id="${p.id}" data-est="${p.estado}" data-ruta="${p.ruta_id || ''}" data-txt="${esc(norm([p.numero, p.cliente, p.direccion, p.ciudad, p.celular].join(' ')))}">
     ${gest ? `<input type="checkbox" data-sel="${p.id}" ${E.sel.has(p.id) ? 'checked' : ''} ${cerr ? 'disabled' : ''} aria-label="Seleccionar pedido ${esc(p.numero)}">` : '<span></span>'}
     <button class="ecab" data-a="e-abrir" data-id="${p.id}" aria-expanded="${ab}">
-      <span class="c-num"><b>${esc(p.numero)}</b>${E.verAtrasados ? `<small>${esc(p.fecha)}</small>` : ''}</span>
+      <span class="c-num"><b>${esc(p.numero)}</b>${E.verAtrasados ? `<small>${esc(p.fecha)}</small>` : ''}${p.empacado === false ? `<span class="chip poremp">${ico('caja')} Por empacar</span>` : ''}</span>
       <span class="c-est"><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${EST_ENT[p.estado]}</span></span>
       <span class="c-hora">${p.gestionado_en ? esc(hora(p.gestionado_en)) : '—'}</span>
       <span class="c-cli">${esc(p.cliente || '—')}</span>
@@ -1632,7 +1632,7 @@ function pintarMias() {
   if (MIAS.length && !pend) h += `<button class="pri ancho" data-a="m-reporte">${ico('lista')} Generar reporte del día</button>`;
   if (!MIAS.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>${esHoy ? 'Aún no tienes pedidos asignados para hoy' : 'No tuviste pedidos asignados ese día'}</span></div></div>`;
   [...MIAS].sort((a, b) => orden[a.estado] - orden[b.estado]).forEach(p => {
-    h += `<article class="mcard ${p.estado}"><div class="mtop"><b class="mped">${esc(p.numero)}</b><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${p.estado === 'asignado' ? 'Por entregar' : EST_ENT[p.estado]}</span></div>
+    h += `<article class="mcard ${p.estado}"><div class="mtop"><b class="mped">${esc(p.numero)}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}</b><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${p.estado === 'asignado' ? 'Por entregar' : EST_ENT[p.estado]}</span></div>
       <div class="mlin">${ico('persona')} <span>${esc(p.cliente || 'Sin nombre')}</span></div>
       ${p.celular ? `<div class="mlin cel">${ico('telefono')} <span>${enlacesCel(p.celular)}</span></div>` : ''}
       <a class="mlin dir" href="${mapaDir(p)}" target="_blank" rel="noopener">${ico('pin')} <span>${esc([p.direccion, p.ciudad].filter(Boolean).join(' · ') || 'Sin dirección')}</span></a>
@@ -2054,8 +2054,8 @@ function pintarNacionales() {
     <div class="caja sin"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso', 'n')}<th>Transporte</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado';
       return `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora, p.plataforma].join(' ')))}">
       ${gest ? `<td class="c">${ed ? `<input type="checkbox" data-nk="${p.id}" ${NAC.sel.has(p.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(p.numero)}">` : ''}</td>` : ''}
-      <td><b>${esc(p.numero)}</b><small class="sub">${esc(p.cliente || '')}</small></td><td>${esc(p.ciudad || '')}</td>
-      <td class="n nw">${kgR ? `<b>${kgR} kg</b>${p.kg_guia && p.kg_guia !== kgR ? `<small class="sub">guía ${p.kg_guia} kg</small>` : ''}` : '—'}</td>
+      <td><b>${esc(p.numero)}</b>${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small></td><td>${esc(p.ciudad || '')}</td>
+      <td class="n nw">${kgR ? `<b>${kgR} kg</b>${p.peso_real === false ? '<small class="sub">estimado</small>' : ''}${p.kg_guia && p.kg_guia !== kgR ? `<small class="sub">guía ${p.kg_guia} kg</small>` : ''}` : '—'}</td>
       <td>${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
           : p.plataforma ? `<b>${esc(p.transportadora || '')}${p.servicio ? ' ' + esc(p.servicio) : ''}</b><small class="sub"><span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span></small>` : '<span class="chip fuera">Sin asignar</span>'}
         ${p.asign_manual ? '<small class="sub">Fijado a mano</small>' : p.asign_nota ? `<small class="sub nnota">${esc(p.asign_nota)}</small>` : ''}</td></tr>`; }).join('')}</table></div>
