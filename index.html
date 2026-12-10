@@ -183,12 +183,25 @@
   /* ---------- Inicio (módulos) ---------- */
   body.en-inicio { background-color:var(--fondo, #F4F7EE); background-image:radial-gradient(rgba(63, 98, 18, .09) 1.1px, transparent 1.4px), radial-gradient(rgba(63, 98, 18, .05) 1.1px, transparent 1.4px);
     background-size:22px 22px, 22px 22px; background-position:0 0, 11px 11px; background-attachment:fixed; }
-  .home { max-width:880px; margin:4vh auto 0; text-align:center; } .home h2 { justify-content:center; font-size:24px; }
-  .mods { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px; margin-top:20px; }
-  .mod { flex-direction:column; gap:10px; padding:30px 18px; border-radius:18px; border:2px solid transparent; box-shadow:var(--sombra); background:#fff; text-align:center; }
-  .mod:hover { border-color:var(--verde); }
-  .mod { align-items:center; justify-content:flex-start; } .mod .mico { width:78px; height:78px; border-radius:22px; background:var(--ok); color:#fff; display:grid; place-items:center; font-size:38px; margin:0 auto; } .mod .mico .ico { stroke-width:2.2; }
-  .mod b { font-size:19px; color:var(--azul); font-weight:600; } .mod small { color:var(--gris); font-size:14px; }
+  .home { max-width:1040px; margin:3vh auto 0; padding:0 4px; }
+  .hero { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px 28px; background:#fff; border-radius:20px; box-shadow:var(--sombra); padding:22px 28px; margin-bottom:16px; border-left:6px solid var(--verde); }
+  .hero h2 { margin:0; font-size:26px; color:var(--azul); } .hfecha { margin:4px 0 0; color:var(--gris); font-size:15px; }
+  .hstats { display:flex; gap:26px; flex-wrap:wrap; } .hst { display:flex; flex-direction:column; align-items:flex-start; } .hst b { font-size:28px; line-height:1.1; color:var(--azul); font-weight:700; } .hst small { color:var(--gris); font-size:13px; }
+  .hst.mal b { color:var(--mal); }
+  .bento { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-auto-flow:dense; gap:14px; }
+  .mod { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:10px; padding:20px; border-radius:18px; border:2px solid transparent; box-shadow:var(--sombra); background:#fff; text-align:left; min-height:150px; transition:transform .15s ease, border-color .15s ease; }
+  .mod:hover { border-color:var(--verde); transform:translateY(-2px); }
+  .mod .mico { width:48px; height:48px; border-radius:14px; background:var(--okf); color:var(--ok); display:grid; place-items:center; font-size:24px; flex:none; } .mod .mico .ico { stroke-width:2.2; }
+  .mod .mtxt { display:flex; flex-direction:column; gap:2px; } .mod b { font-size:17px; color:var(--azul); font-weight:600; } .mod small { color:var(--gris); font-size:13px; } .mod .mdesc { display:none; }
+  .mod .mest { margin-top:auto; width:100%; display:flex; flex-direction:column; gap:6px; min-height:20px; }
+  .hbar { display:block; height:6px; border-radius:6px; background:var(--neuf); overflow:hidden; width:100%; } .hbar i { display:block; height:100%; background:var(--ok); border-radius:6px; }
+  .mtag { align-self:flex-start; background:var(--okf); color:var(--azul); font-size:13px; font-weight:600; padding:3px 10px; border-radius:999px; } .mtag.mal { background:var(--malf); color:var(--mal); }
+  .mod.ancho { grid-column:span 2; min-height:0; flex-direction:row; align-items:center; } .mod.ancho .mest { margin:0 0 0 auto; width:auto; align-items:flex-end; }
+  .mod.big { grid-column:span 2; grid-row:span 2; background:var(--azul); padding:26px; } .mod.big:hover { border-color:var(--verde); }
+  .mod.big .mico { width:64px; height:64px; font-size:32px; border-radius:18px; background:var(--verde); color:var(--azul); } .mod.big b { color:#fff; font-size:24px; } .mod.big small { color:#DDEFC0; } .mod.big .mdesc { display:block; font-size:14px; }
+  .mod.big .mest { gap:14px; } .mod.big .mlin { display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:4px 10px; color:#fff; } .mod.big .mlin > span { font-size:15px; } .mod.big .mlin b { color:var(--verde); font-size:30px; font-weight:700; }
+  .mod.big .mlin .hbar { grid-column:1 / -1; background:rgba(255,255,255,.18); } .mod.big .hbar i { background:var(--verde); } .mod.big .mtag { background:rgba(255,255,255,.14); color:#fff; }
+  @media (max-width:760px) { .bento { grid-template-columns:repeat(2, minmax(0, 1fr)); } .mod.big { grid-row:span 1; } .hero { padding:18px; } .hstats { gap:18px; } }
 
   /* ---------- Entregas: gestión ---------- */
   .chip.ep-conf { background:#EEF0EA; color:#4b5242; } .chip.ep-prep { background:#E3EEFB; color:#1d4f91; } .chip.ep-emp { background:#C8E79A; color:#2c4a0b; }
@@ -718,9 +731,33 @@ $('#bSalir').addEventListener('click', async () => { await sb.auth.signOut({ sco
 function verInicio() {
   S.modulo = 'inicio'; S.tab = ''; $('#nav').innerHTML = ''; $('#hTitulo').textContent = 'Logística';
   document.body.classList.add('en-inicio');
-  $('#vista').innerHTML = `<div class="home"><h2>Hola, ${esc((S.perfil.nombre || '').split(/[\s@]/)[0])}</h2>
-    <div class="mods">${modulosDe().map(m => `<button class="mod ${m}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}"><span class="mico">${ico(MODS[m].ico)}</span>
-      <b>${MODS[m].titulo}</b></button>`).join('')}</div></div>`;
+  const mods = modulosDe(), grande = mods.includes('entregas') ? 'entregas' : mods[0];
+  const hoyTxt = new Date().toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long', timeZone:'America/Bogota' });
+  $('#vista').innerHTML = `<div class="home"><section class="hero"><div><h2>Hola, ${esc((S.perfil.nombre || '').split(/[\s@]/)[0])}</h2>
+      <p class="hfecha">${esc(hoyTxt.charAt(0).toUpperCase() + hoyTxt.slice(1))}<span id="hTotal"></span></p></div><div class="hstats" id="hStats"></div></section>
+    <div class="bento">${[grande, ...mods.filter(m => m !== grande)].map(m => `<button class="mod ${m} ${m === grande ? 'big' : ''} ${m === 'novedades' || m === 'admin' ? 'ancho' : ''}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}">
+      <span class="mico">${ico(MODS[m].ico)}</span><span class="mtxt"><b>${MODS[m].titulo}</b><small class="mdesc">${esc(MODS[m].desc)}</small></span><span class="mest" data-m="${m}"></span></button>`).join('')}</div></div>`;
+  rpc('resumen_inicio').then(pintarResumenInicio).catch(() => {});
+}
+function pintarResumenInicio(r) {
+  if (S.modulo !== 'inicio' || !r) return;
+  const n = x => Number(x) || 0, v = r.validacion || {}, p = r.pesos || {}, e = r.entregas || {};
+  const barra = (a, b) => `<span class="hbar"><i style="width:${b ? Math.round(100 * a / b) : 0}%"></i></span>`;
+  const est = {
+    validacion: n(v.por_validar) ? `<span class="mtag mal">${n(v.por_validar)} por validar</span>` : n(v.dir) ? `<span class="mtag mal">${n(v.dir)} direcciones por confirmar</span>`
+      : n(v.activos) ? `${barra(n(v.enviados), n(v.activos))}<small>${n(v.enviados)} de ${n(v.activos)} en preparación</small>` : '<small>Sin pedidos hoy</small>',
+    pesos: n(p.pedidos) ? `${barra(n(p.empacados), n(p.pedidos))}<small>${n(p.empacados)} de ${n(p.pedidos)} empacados</small>` : '<small>Sin pedidos hoy</small>',
+    entregas: `<span class="mlin"><span><b>${n(e.entregados)}</b> de ${n(e.domicilios)}</span><small>domicilios entregados</small>${barra(n(e.entregados), n(e.domicilios))}</span>
+      <span class="mlin"><span><b>${n(e.envios)}</b></span><small>envíos nacionales${n(e.sin_transporte) ? ` · ${n(e.sin_transporte)} sin transporte` : ''}</small></span>${n(e.sin_ruta) ? `<span class="mtag">${n(e.sin_ruta)} domicilios sin ruta</span>` : ''}`,
+    recepcion: n(r.recepcion) ? `<span class="mtag">${n(r.recepcion)} en curso</span>` : '<small>Sin recepciones abiertas</small>',
+    inventario: n(r.inventario) ? `<span class="mtag">${n(r.inventario)} conteo${n(r.inventario) === 1 ? '' : 's'} en curso</span>` : '<small>Sin conteos abiertos</small>',
+    novedades: n(r.novedades) ? `<span class="mtag mal">${n(r.novedades)} abierta${n(r.novedades) === 1 ? '' : 's'}</span>` : '<small>Sin novedades abiertas</small>',
+    admin: `<small>${n(r.usuarios)} usuarios activos</small>` };
+  document.querySelectorAll('.bento .mest').forEach(el => { el.innerHTML = est[el.dataset.m] || ''; });
+  const tot = Math.max(n(v.activos), n(p.pedidos), n(e.domicilios) + n(e.envios));
+  if ($('#hTotal')) $('#hTotal').textContent = tot ? ` · ${tot} pedidos hoy` : '';
+  const st = (x, l, cls = '') => `<span class="hst ${cls}"><b>${x}</b><small>${l}</small></span>`;
+  if ($('#hStats')) $('#hStats').innerHTML = st(n(p.empacados), 'empacados') + st(n(e.entregados), 'entregados') + st(n(e.envios), 'envíos') + (n(r.novedades) ? st(n(r.novedades), n(r.novedades) === 1 ? 'novedad' : 'novedades', 'mal') : '');
 }
 function entrar(m) { S.modulo = m; ir(tabsDe()[0]); }
 function ir(tab) {
@@ -3064,7 +3101,7 @@ async function editarPedidoVal(v) {
     <div class="scroll"><table class="lst"><thead><tr><th>Artículo</th><th>Cantidad</th><th>Precio unitario (sin IVA)</th><th class="n">Importe</th><th></th></tr></thead><tbody id="edFilas"></tbody></table></div>
     <button type="button" id="edAdd">${ico('mas')} Agregar artículo</button><p class="nota" id="edTot" style="margin:10px 0"></p>
     <label>Motivo del cambio<input id="edMot" value="Pedido editado" required></label>
-    <p class="nota" style="margin:6px 0 0">Al guardar, el pedido queda <b>Reconfirmado</b>: se valida de nuevo y se reenvía a Preparación con "Enviar a preparación".</p>
+    <p class="nota" style="margin:6px 0 0">Al guardar, el pedido queda <b>Reconfirmado</b>: se valida de nuevo y, con la dirección confirmada, vuelve solo a Preparación.</p>
     <div class="acc"><button type="button" id="dlgNo">Cancelar</button><button class="pri" value="ok">Guardar y reconfirmar</button></div></form>`;
   pintar();
   const tb = d.querySelector('#edFilas');
@@ -3106,7 +3143,7 @@ async function actualizarPedidoERP(numero) {
   if (otros.length) return aviso(`El texto trae líneas de otros pedidos (${otros.join(', ')}). Pega solo las del pedido ${numero}.`, 'mal', 9000);
   const lin = x.filas.filter(f => f.codigo);
   const ok = await pedir(`Pedido ${numero}: quedará con estos productos`, [{ id:'c', type:'checkbox', value:true,
-    label:lin.map(f => `${f.cantidad} × ${f.codigo} ${f.articulo || ''}`).join('  ·  ') + '. El pedido queda Reconfirmado: se valida de nuevo y se reenvía a Preparación con "Enviar a preparación".' }], 'Actualizar pedido');
+    label:lin.map(f => `${f.cantidad} × ${f.codigo} ${f.articulo || ''}`).join('  ·  ') + '. El pedido queda Reconfirmado: se valida de nuevo y, con la dirección confirmada, vuelve solo a Preparación.' }], 'Actualizar pedido');
   if (!ok || !ok.c) return;
   await intentar(async () => {
     const res = await rpc('val_actualizar_items', { p_numero:String(numero), p_items:lin, p_motivo:r.motivo || null });
@@ -3213,7 +3250,7 @@ function pintarValidacion() {
         ${V.chkDir ? fil(res.dir, 'Direcciones por confirmar', 'dir', res.dir ? 'fuera' : '') : ''}${fil(n.env, 'Enviados a preparación', 'env')}</div></div>
     ${f.length ? `<div class="panel"><div class="racc">
       ${res.completa ? `<span class="chip dentro" style="justify-self:start">${ico('check')} Validación finalizada</span>` : f.length ? `<p class="nota" style="margin:0">Falta: ${faltaVal(res)}.</p>` : ''}
-      ${gest && f.length ? `<button class="pri" data-a="v-enviar" ${n.listos ? '' : 'disabled'}>${ico('balanza')} Enviar a preparación (${n.listos})</button>` : ''}
+      ${f.length ? `<p class="nota" style="margin:0">${ico('caja')} Cada pedido validado y con la dirección confirmada pasa solo a Preparación de pedidos y a Despachos.</p>` : ''}
       ${V.chkDir && f.length ? `<button data-a="v-ir" data-t="v-dir">${ico('pin')} Confirmar direcciones${res.dir ? ` (${res.dir})` : ''}</button>` : ''}
       ${f.length ? `<button data-a="v-ir" data-t="v-emp" ${empOk ? '' : 'disabled'}>${ico('caja')} Lista de empaque</button>` : ''}${V.nFalt ? `<button class="pel" data-a="v-ir-falt">${ico('alerta')} Productos que no alcanzan (${V.nFalt})</button>` : ''}
       ${gest && f.length ? `<button data-a="v-subir" aria-expanded="${verSubir}">${ico('subir')} Subir archivos</button><button data-a="v-revalidar">${ico('refrescar')} Revalidar</button>` : ''}</div></div>` : ''}
@@ -3303,10 +3340,7 @@ function pintarDirecciones() {
   let h = selGrupoVal() + `<div class="cabv"><h2>${ico('pin')} Direcciones <span class="chip ${f.length && n.ok === f.length ? 'dentro' : 'sin_pesar'}">${n.ok} de ${f.length} confirmadas</span>${n.corr ? ` <span class="chip fuera">${n.corr} por corregir</span>` : ''}</h2>
       <div class="acc2"><label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"></label>
       <button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button>
-      ${(() => { // enviar a preparación desde aquí: los pedidos listos del grupo (validados y con dirección confirmada)
-        if (!hoy || !puede('validacion.gestionar')) return '';
-        const listos = f.filter(v => listoVal(v) && v.pendiente_envio && (!V.chkDir || v.dir_ok)).length;
-        return `<button class="pri" data-a="v-enviar" ${listos ? '' : 'disabled'} title="${listos ? 'Envía a Preparación los pedidos listos de ' + esc(GRUPOS[V.grupo].toLowerCase()) : 'No hay pedidos listos: deben estar validados y con la dirección confirmada'}">${ico('caja')} Enviar a preparación (${listos})</button>`; })()}</div></div>`;
+</div></div>`;
   if (!f.length) { $('#vista').innerHTML = h + `<div class="caja"><div class="vacio">${ico('pin')}<span>No hay pedidos en la validación de esta fecha</span></div></div>`; return; }
   h += `<div class="dgrid"><div>`;
   if (sel) { const r = sel.respond || {}, dir = sel.dir_corregida || r.direccion, ciu = sel.dir_ciudad_corr || r.ciudad, ab = sel.dir_ticket === 'abierto';
@@ -3558,11 +3592,6 @@ async function accionValidacion(a, b) {
     await cargarValidacion();
   });
   else if (a === 'v-revalidar') intentar(async () => { await rpc('val_revalidar'); aviso('Validación actualizada.', 'ok'); await cargarValidacion(); });
-  else if (a === 'v-enviar') intentar(async () => {
-    const r = await rpc('val_enviar', { p_grupo:V.grupo });
-    aviso(`${r.enviados} pedido${r.enviados === 1 ? '' : 's'} enviado${r.enviados === 1 ? '' : 's'} a Preparación de pedidos. Pasan a Despachos cuando se empaquen.` + (r.omitidos ? ` ${r.omitidos} no se pudieron enviar: revisa que sus artículos estén en el catálogo y con cantidades enteras.` : ''), r.omitidos ? 'mal' : 'ok', 9000);
-    await cargarValidacion();
-  });
   else if (a === 'v-aprobar') {
     const r = await pedir(`Aprobar el pedido ${v.numero} con novedad`, [{ id:'motivo', label:'Motivo de la aprobación', required:true }], 'Aprobar');
     if (r) intentar(async () => { await rpc('val_aprobar', { p_id:id, p_motivo:r.motivo }); aviso('Pedido aprobado con novedad.', 'ok'); await cargarValidacion(); });
