@@ -326,6 +326,11 @@
   .racc { display:grid; gap:8px; } .rform { display:grid; gap:8px; margin-bottom:10px; } .rform input { width:100%; }
   .rlist { list-style:none; padding:0; margin:0; display:grid; gap:2px; } .rlist li { display:flex; align-items:center; gap:8px; padding:7px 0; border-top:1px solid var(--borde); } .rlist li > span:not(.chip):not(.pkc):not(.rnum) { flex:1; min-width:0; }
   .rlist b { display:block; font-size:14px; } .rlist small { color:var(--gris); font-size:12px; } .rlist .pkc.sm { margin-right:0; } .rnum { color:var(--gris); font-size:12px; width:28px; }
+  .nside .panel { display:grid; gap:10px; } .nbus { width:100%; } .nbus input { width:100%; } .nfils { display:grid; gap:4px; }
+  button.nfil { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left; background:#fff; border:1px solid var(--borde); border-radius:10px; padding:9px 12px; font-weight:500; }
+  button.nfil b { font-size:18px; } button.nfil.act { background:var(--azul); border-color:var(--azul); color:#fff; } button.nfil.fuera:not(.act) b { color:var(--mal); }
+  button.nfil.ruta:not(.act) { border-left:4px solid var(--morado); } button.nfil.dentro:not(.act) { border-left:4px solid var(--ok); }
+  .rmain > .caja:first-child, .rmain > .selbar:first-child + .caja { margin-top:0; }
   .rbig2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .rbig2 b { display:block; font-size:28px; line-height:1.1; } .rbig2 small { color:var(--gris); }
   .rcl { list-style:none; margin:0; padding:0; } .rcl li { display:flex; align-items:center; gap:12px; padding:10px 6px; border-top:1px solid var(--borde); } .rcl li:first-child { border-top:0; }
   .rcl li.mal { background:#FFF6F6; } .rcl li.nueva { background:var(--azulf); box-shadow:inset 4px 0 0 var(--azul); }
@@ -337,7 +342,8 @@
   table.rres tr.tot td { border-top:2px solid var(--borde); }
   @media (max-width:900px) { .rlay { grid-template-columns:1fr; } .raside { position:static; } }
   @media print { .rlay { grid-template-columns:1fr; } .raside { position:static; } .soloimp { display:block; } details.panel { display:none; } }
-  select.nsv { max-width:100%; font-weight:600; } select.nsv.falta { border-color:var(--mal); color:var(--mal); } .selbar.nsel select { min-width:240px; }
+  select.nsv { width:100%; min-width:0; max-width:100%; font-weight:600; text-overflow:ellipsis; } table.ntab th:last-child, table.ntab td:last-child { width:45%; }
+  @media (max-width:900px) { .nlay .nside { order:-1; } .nlay .nside .panel:nth-child(2), .nlay .nside > .nota { display:none; } .nlay .nfils { grid-template-columns:1fr 1fr; } } select.nsv.falta { border-color:var(--mal); color:var(--mal); } .selbar.nsel select { min-width:240px; }
   .pk { list-style:none; margin:0; padding:0; } .pk li { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--borde); } .pk li:last-child { border-bottom:0; }
   .pkc { width:54px; height:54px; border-radius:12px; display:grid; place-items:center; color:#fff; font-size:32px; font-weight:800; flex:none; line-height:1; text-shadow:0 1px 2px rgba(0,0,0,.5), 0 0 1px rgba(0,0,0,.5); }
   .pk-cam { background:#82B927; } .pk-sab { background:#8C2F39; } .pk-mar { background:#12808A; } .pk-otro { background:#5F5E5E; } .pk-mix { background:#4B358B; } .pk-syc { background:#C2570C; } .pk-alb { background:#E0AD00; }
@@ -1974,12 +1980,15 @@ function pintarNacionales() {
   const o = NAC.orden, ver = l.filter(p => NAC.fPlat === '-' ? !p.plataforma : !NAC.fPlat || p.plataforma === NAC.fPlat)
     .sort((a, b) => (o.k === 'peso' ? (Number(a.peso_guia_g) || 0) - (Number(b.peso_guia_g) || 0) : o.k === 'ciudad' ? String(a.ciudad || '').localeCompare(String(b.ciudad || ''), 'es') : 0) * o.d || String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
   const th = (k, l, cls = '') => `<th class="${cls}"><button class="ord" data-a="e-nac-orden" data-k="${k}">${l}${o.k === k ? (o.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
-  const tile = (n, label, icono, k, cls) => `<button class="tile ${cls} ${NAC.fPlat === k ? 'act' : ''}" data-a="e-nac-plat" data-e="${esc(k)}" aria-pressed="${NAC.fPlat === k}"><span class="tico">${ico(icono)}</span><span><b>${n}</b><small>${esc(label)}</small></span></button>`;
-  let h = `<div class="barra"><label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
-      <span class="busca">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Buscar pedido, cliente o ciudad" aria-label="Buscar"></span>
-      <button data-a="e-nac-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
-    <div class="tiles vt">${tile(l.length, 'Pedidos nacionales', 'lista', '', '')}${plats.map(p => tile(l.filter(x => x.plataforma === p).length, p, 'camion', p, 'dentro')).join('')}${tile(sin, 'Sin asignar', 'alerta', '-', sin ? 'fuera' : '')}</div>`;
-  if (plats.length) h += `<div class="barra">${plats.map(p => `<button class="pri" data-a="e-nac-excel" data-e="${esc(p)}">${ico('descargar')} Excel de guías · ${esc(p)} (${l.filter(x => x.plataforma === p).length})</button>`).join('')}</div>`;
+  const fil = (n, label, k, cls = '') => `<button class="nfil ${cls} ${NAC.fPlat === k ? 'act' : ''}" data-a="e-nac-plat" data-e="${esc(k)}" aria-pressed="${NAC.fPlat === k}"><span>${esc(label)}</span><b>${n}</b></button>`;
+  // Barra derecha: fecha, búsqueda, contadores que filtran y descargas
+  const lado = `<aside class="raside nside"><div class="panel">
+      <div class="fila" style="margin:0;flex-wrap:nowrap"><input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha" style="flex:1;min-width:0"><button data-a="e-nac-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
+      <span class="busca nbus">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Pedido, cliente o ciudad" aria-label="Buscar"></span>
+      <div class="nfils">${fil(l.length, 'Todos los nacionales', '')}${plats.map(p => fil(l.filter(x => x.plataforma === p).length, p, p, platCls(p))).join('')}${fil(sin, 'Sin asignar', '-', sin ? 'fuera' : '')}</div></div>
+    ${plats.length ? `<div class="panel"><div class="ptit">${ico('descargar')} Excel de guías</div><div class="racc">${plats.map(p => `<button class="pri" data-a="e-nac-excel" data-e="${esc(p)}">${esc(p)} (${l.filter(x => x.plataforma === p).length})</button>`).join('')}</div></div>` : ''}
+    <p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (peso real al empacar). Para la guía los kilos se redondean hacia arriba; si difieren del peso mostrado, aparecen debajo.</p></aside>`;
+  let h = `<div class="rlay nlay"><div class="rmain">`;
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
   else h += `${gest ? `<div class="selbar nsel" id="nBar" ${NAC.sel.size ? '' : 'hidden'}><b id="nCnt">${NAC.sel.size} seleccionados</b>
       <select id="nServ" aria-label="Transporte para los seleccionados">${opcTransporte('')}</select><button class="pri" data-a="e-nac-bloque">${ico('check')} Asignar</button><button data-a="e-nac-limpiar">Quitar selección</button></div>` : ''}
@@ -1991,8 +2000,8 @@ function pintarNacionales() {
       <td>${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
           : p.plataforma ? `<b>${esc(p.transportadora || '')}${p.servicio ? ' ' + esc(p.servicio) : ''}</b><small class="sub"><span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span></small>` : '<span class="chip fuera">Sin asignar</span>'}
         ${p.asign_manual ? '<small class="sub">Fijado a mano</small>' : p.asign_nota ? `<small class="sub nnota">${esc(p.asign_nota)}</small>` : ''}</td></tr>`; }).join('')}</table></div>
-    <p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (el peso real registrado al empacar). Para la guía los kilos se redondean hacia arriba; si difieren del peso mostrado, aparecen debajo.</p>`;
-  $('#vista').innerHTML = h;
+`;
+  $('#vista').innerHTML = h + `</div>${lado}</div>`;
 }
 // Excel de guías por plataforma. Formato provisional hasta tener la plantilla de carga masiva de cada plataforma.
 function excelGuias(plat) {
