@@ -146,6 +146,7 @@ tr.filt th{background:#fff;padding:6px 12px;text-transform:none;letter-spacing:0
 .chk label.on{background:var(--azulf);border-color:var(--verde3);color:var(--azul);font-weight:600}.chk input{accent-color:var(--azul);margin:0}
 .glog{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.15;font-weight:600}.glog small{font-weight:500;font-size:11px;color:var(--gris)}
 .ovl{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}.ovl li::marker{color:var(--mal)}
+.rng{display:inline-flex;gap:4px;align-items:center}.rng input[type=number]{width:70px;text-align:right}
 .cfg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
 .ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;margin-right:10px;flex:none;background:var(--neuf);color:var(--neu)}.ava.edit{background:var(--verde2);color:var(--texto)}.ava.view{background:var(--moradof);color:var(--morado)}
 .pchip{background:var(--neuf);color:var(--texto);padding:3px 4px 3px 4px;gap:2px}.pchip .pkc.sm{width:22px;height:22px;font-size:13px;border-radius:6px;margin-right:6px}
@@ -298,7 +299,7 @@ function pendByPid(){const dl=delivered(),m={};rows().forEach(r=>{m[r.pid]=(m[r.
 
 /* ---------- interfaz: estado local ---------- */
 const w0_=monday(today());
-const ui={ps:{k:'ref',dir:1},pf:{ref:'',name:'',line:'',ch:''},pcfg:false,accq:'',fch:'',capv:'ch',nm:{},imf:w0_,imt:addD(w0_,6),imv:'dia',acc:null,month:today().slice(0,7),tab:'programacion',week:monday(today()),year:new Date().getFullYear(),chan:'b',confirm:null,draft:{},np:{},dl:{date:today()},cfgOpen:false};
+const ui={is:{k:'c',dir:1},if:{st:'',q:'',line:'',min:'',max:'',hasta:''},ps:{k:'ref',dir:1},pf:{ref:'',name:'',line:'',ch:''},pcfg:false,accq:'',fch:'',capv:'ch',nm:{},imf:w0_,imt:addD(w0_,6),imv:'dia',acc:null,month:today().slice(0,7),tab:'programacion',week:monday(today()),year:new Date().getFullYear(),chan:'b',confirm:null,draft:{},np:{},dl:{date:today()},cfgOpen:false};
 let imp=null,dirtyId=null,rq=0;
 function route(){const h=location.hash.slice(1);if(h==='acceso'||TABS.some(t=>t[0]===h))ui.tab=h}
 addEventListener('hashchange',()=>{route();render()});
@@ -513,16 +514,31 @@ function fmtFile(){const aoa=[['Código','Nombre','Cantidad']];prods().forEach(p
   return new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
 function bajar(bytes,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 /* ---------- 3. Inventario ---------- */
-function vInventario(){const i=inv(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.fch));
+const fdw=s=>{const d=pd(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+', '+DOW[d.getDay()]};
+const sortTh=(act,so,k,t,n)=>`<th class="${n?'n ':''}ord" aria-sort="${so.k===k?(so.dir>0?'ascending':'descending'):'none'}"><button data-act="${act}" data-v="${k}" id="${act}-${k}">${t}<span aria-hidden="true">${so.k===k?(so.dir>0?' ▲':' ▼'):''}</span></button></th>`;
+function vInventario(){const i=inv(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.fch)),f=ui.if,so=ui.is;
   let h=`<div class="cabv"><h2>Inventario actual</h2><div class="acc2">${fchSeg()}${i?`<span class="chip sel">Corte: ${fdl(i.date)}</span>`:''}${fmtBtn('inventory')}${impBtn('inventory','Importar inventario')}</div></div>${impPanel('inventory')}`;
   if(!i)return h+(imp?'':`<div class="caja vacio">Aún no hay inventario.</div>`);
-  const list=ps.map(p=>{const q=invQty(p.id),c=cover(p.id,q,i.date);return{p,q,c,e:estado(c)}}).sort((a,b)=>(a.c==null?1e9:a.c)-(b.c==null?1e9:b.c));
-  const cnt=k=>list.filter(x=>x.e[0]===k).length,age=Math.round((pd(today())-pd(i.date))/864e5);
+  const all=ps.map(p=>{const q=invQty(p.id),c=cover(p.id,q,i.date),r=rate(p.id,pd(i.date));return{p,q,c,r,e:estado(c),out:c==null||c===Infinity?null:addD(i.date,Math.floor(c))}});
+  const cnt=k=>all.filter(x=>x.e[0]===k).length,age=Math.round((pd(today())-pd(i.date))/864e5),cv=x=>x.c==null?1e12:x.c===Infinity?1e11:x.c;
+  const mn=num(f.min),mx=num(f.max),q=fold(f.q);
+  const list=all.filter(x=>(!f.st||(f.st==='-'?!x.e[0]:x.e[0]===f.st))&&(!q||fold(x.p.ref).includes(q)||fold(x.p.name).includes(q))&&(!f.line||(f.line==='-'?!x.p.line:x.p.line===f.line))
+      &&(mn==null||x.q>=mn)&&(mx==null||x.q<=mx)&&(!f.hasta||(x.out&&x.out<=f.hasta)))
+    .sort((a,b)=>{const v=x=>so.k==='st'||so.k==='c'?cv(x):so.k==='p'?String(x.p.name||x.p.ref):so.k==='line'?(LN[x.p.line]||'~'):so.k==='q'?x.q:so.k==='r'?(x.r==null?-1:x.r):(x.out||'9999');
+      const A=v(a),B=v(b);return (typeof A==='number'?A-B:String(A).localeCompare(String(B),'es',{numeric:true}))*so.dir||cv(a)-cv(b)});
+  const any=f.st||f.q||f.line||f.min||f.max||f.hasta;
   h+=`<div class="tiles">${tile('urg','!',cnt('urg'),'Urgente · &lt; '+URG+' días')}${tile('crit','!',cnt('crit'),'Crítico · &lt; '+CRIT+' días')}${tile('ok','✓',cnt('ok'),'Suficiente')}${cnt('')?tile('neu','?',cnt(''),'Sin plan de ventas'):''}</div>`;
   if(age>2)h+=`<div class="aviso">El inventario tiene ${age} días.</div>`;
-  h+=`<div class="caja sin"><div class="scroll"><table><thead><tr><th>Estado</th><th>Producto</th><th class="n">Existencias</th><th class="n">Venta diaria</th><th class="n">Días</th><th>Se agota</th></tr></thead><tbody>`;
-  list.forEach(x=>{const r=rate(x.p.id,pd(i.date));h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td class="n">${N(x.q)}</td><td class="n">${r==null?'—':N1(r)}</td>
-   <td class="n"><b>${fDays(x.c)}</b></td><td>${x.c==null||x.c===Infinity?'—':fd(addD(i.date,Math.floor(x.c)))}</td></tr>`});
+  h+=`<div class="caja sin"><div class="scroll"><table><thead><tr>${sortTh('isort',so,'st','Estado')}${sortTh('isort',so,'p','Producto')}${sortTh('isort',so,'line','Línea')}${sortTh('isort',so,'q','Existencias',1)}${sortTh('isort',so,'r','Venta diaria',1)}${sortTh('isort',so,'c','Días',1)}${sortTh('isort',so,'out','Se agota')}</tr>
+   <tr class="filt"><th><select id="if-st" data-f="if" data-k="st" aria-label="Filtrar por estado"><option value="">Todos</option>${opts([['urg','Urgente'],['crit','Crítico'],['ok','Suficiente'],['-','Sin plan de ventas']],f.st)}</select></th>
+   <th><input type="search" id="if-q" data-f="if" data-k="q" value="${esc(f.q)}" placeholder="Código o nombre" style="min-width:170px" aria-label="Filtrar por producto"></th>
+   <th><select id="if-line" data-f="if" data-k="line" aria-label="Filtrar por línea"><option value="">Todas</option>${opts(LINES,f.line)}<option value="-"${f.line==='-'?' selected':''}>Sin línea</option></select></th>
+   <th class="n"><span class="rng"><input type="number" min="0" id="if-min" data-f="if" data-k="min" value="${esc(f.min)}" placeholder="Mín" aria-label="Existencias desde"><input type="number" min="0" id="if-max" data-f="if" data-k="max" value="${esc(f.max)}" placeholder="Máx" aria-label="Existencias hasta"></span></th>
+   <th colspan="2" class="n" style="text-transform:none;letter-spacing:0;font-weight:500;white-space:nowrap">${list.length} de ${all.length}${any?' <button class="btn mini" data-act="ifclear" id="if-clear">Quitar</button>':''}</th>
+   <th><span class="rng"><label class="nota" for="if-hasta" style="white-space:nowrap">Antes del</label><input type="date" id="if-hasta" data-f="if" data-k="hasta" value="${esc(f.hasta)}" aria-label="Se agota antes del"></span></th></tr></thead><tbody>`;
+  list.forEach(x=>{h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td>${x.p.line&&LN[x.p.line]?`<span class="chip">${esc(LN[x.p.line])}</span>`:'<span class="nota">—</span>'}</td><td class="n">${N(x.q)}</td><td class="n">${x.r==null?'—':N1(x.r)}</td>
+   <td class="n"><b>${fDays(x.c)}</b></td><td>${x.c===Infinity?'Sin agotado':x.out?fdw(x.out):'—'}</td></tr>`});
+  if(!list.length)h+=`<tr><td colspan="7" class="vacio">Ningún producto coincide con el filtro.</td></tr>`;
   return h+`</tbody></table></div></div>`}
 
 /* ---------- 4. Capacidad: matriz del mes ---------- */
@@ -705,7 +721,7 @@ function addRow(date){const dr=ui.draft[date]||{},p=D.products[dr.pid];let b=num
   if(put('schedule',uid(),{date,pid:dr.pid,ch,due,batches:b,upb:+p.upb||0,status:'programado',at:new Date().toISOString()}))delete ui.draft[date];render()}
 
 const view=$('#view');
-view.addEventListener('input',e=>{const t=e.target;if(t.id)dirtyId=t.id;if(t.dataset.f==='pf'){ui.pf[t.dataset.k]=t.value;render()}else if(t.dataset.f==='accq'){ui.accq=t.value;render()}});
+view.addEventListener('input',e=>{const t=e.target;if(t.id)dirtyId=t.id;if(t.dataset.f==='pf'){ui.pf[t.dataset.k]=t.value;render()}else if(t.dataset.f==='if'){ui.if[t.dataset.k]=t.value;render()}else if(t.dataset.f==='accq'){ui.accq=t.value;render()}});
 view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;if(!f)return;if(dirtyId===t.id)dirtyId=null;
   switch(f){
   case 'p':{const p=D.products[d.id];if(!p)break;const n=Object.assign({},p);
@@ -733,6 +749,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'impas':if(imp)imp.assign[d.k]=v;render();break;
   case 'nm':ui.nm[d.k]=v;break;
   case 'pf':ui.pf[d.k]=v;render();break;
+  case 'if':ui.if[d.k]=v;render();break;
   case 'pch':{const p=D.products[d.id];if(!p)break;const cs=new Set(chansOf(p));t.checked?cs.add(d.c):cs.delete(d.c);
     const n=Object.assign({},p,{chs:CH.map(c=>c[0]).filter(c=>cs.has(c))});delete n.ch;put('products',d.id,n);if(!n.chs.length)toast(`${p.ref} quedó sin canales: no aparecerá en el plan de ventas ni se podrá programar.`);break}
   case 'npch':{const cs=new Set(ui.np.chs||CH.map(c=>c[0]));t.checked?cs.add(d.c):cs.delete(d.c);ui.np.chs=CH.map(c=>c[0]).filter(c=>cs.has(c));render();break}
@@ -780,6 +797,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
       if(r.error)toast('No se pudo cambiar el acceso.');else{if(v==='none')ui.acc.map.delete(id);else ui.acc.map.set(id,v==='edit');toast('Acceso actualizado.')}render()});break}
   case 'accreload':ui.acc=null;render();break;
   case 'psort':ui.ps=ui.ps.k===d.v?{k:d.v,dir:-ui.ps.dir}:{k:d.v,dir:1};render();break;
+  case 'isort':ui.is=ui.is.k===d.v?{k:d.v,dir:-ui.is.dir}:{k:d.v,dir:1};render();break;
+  case 'ifclear':ui.if={st:'',q:'',line:'',min:'',max:'',hasta:''};render();break;
   case 'pfclear':ui.pf={ref:'',name:'',line:'',ch:''};render();break;
   case 'pcfg':ui.pcfg=!ui.pcfg;render();break;
   case 'addline':put('config','main',Object.assign({},D.config.main,{lines:cfgLines().concat([{id:'l'+uid(),name:'Línea nueva',letter:'L'}])}));break;
