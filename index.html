@@ -763,7 +763,7 @@ async function pesar() {
   await intentar(async () => {
     const k = await rpc('guardar_pesos', { p_pedido:S.abierto, p_pesos:vals, p_motivo:motivo });
     const era = S.editPeso; S.pesos = []; S.editPeso = false;
-    await trasCambio(k, era ? 'Peso corregido.' : vals.length > 1 ? `Peso registrado: ${vals.length} pesos sumados.` : 'Peso registrado.');
+    await trasCambio(k, era ? 'Peso corregido.' : (vals.length > 1 ? `Pedido empacado: ${vals.length} pesos sumados.` : 'Pedido empacado.') + ' Ya está en Despachos.');
   });
 }
 // Rótulos de todos los pedidos del día, para imprimirlos al iniciar
@@ -1275,7 +1275,7 @@ function pintarEntregas() {
       ${tile(c.asignado, 'En ruta', 'camion', 'asignado', '')}${tile(c.entregado, 'Entregados', 'ok', 'entregado', 'dentro')}${tile(c.no_entregado, 'No entregados', 'alerta', 'no_entregado', 'fuera')}</div>
     <div id="eSel"></div>`;
   if (!E.pedidos.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>${E.verAtrasados ? 'No hay pedidos pendientes de días anteriores' : 'No hay pedidos para esta fecha'}</span>
-    ${E.verAtrasados ? '' : '<small>Aquí van los pedidos de Pereira y Dosquebradas; los demás están en Nacionales</small>'}</div></div>`;
+    ${E.verAtrasados ? '' : '<small>Los pedidos de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small>'}</div></div>`;
   // Grupos: sin ruta primero, luego cada ruta
   const grupos = [[null, E.pedidos.filter(p => !p.ruta_id)], ...E.rutas.map(r => [r, E.pedidos.filter(p => p.ruta_id === r.id)])].filter(([, l]) => l.length);
   grupos.forEach(([r, lista]) => {
@@ -1948,12 +1948,12 @@ function pintarNacionales() {
       <button data-a="e-nac-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
     <div class="tiles vt">${tile(l.length, 'Pedidos nacionales', 'lista', '', '')}${plats.map(p => tile(l.filter(x => x.plataforma === p).length, p, 'camion', p, 'dentro')).join('')}${tile(sin, 'Sin asignar', 'alerta', '-', sin ? 'fuera' : '')}</div>`;
   if (plats.length) h += `<div class="barra">${plats.map(p => `<button class="pri" data-a="e-nac-excel" data-e="${esc(p)}">${ico('descargar')} Excel de guías · ${esc(p)} (${l.filter(x => x.plataforma === p).length})</button>`).join('')}</div>`;
-  if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Son los pedidos con destino distinto de Pereira y Dosquebradas</small></div></div>`;
+  if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
   else h += `<div class="caja sin"><div class="scroll"><table class="vtab"><tr><th>Pedido</th><th>Cliente</th><th>Ciudad</th><th class="n">Peso</th><th class="n">Kilos de guía</th><th>Plataforma</th><th>Transportadora</th><th>Servicio</th><th>Nota</th><th></th></tr>${ver.map(p => `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora].join(' ')))}">
       <td><b>${esc(p.numero)}</b></td><td>${esc(p.cliente || '')}</td><td>${esc(p.ciudad || '')}</td><td class="n nw">${p.peso_guia_g ? g(p.peso_guia_g) + (p.peso_real ? '' : ' <small>estimado</small>') : '—'}</td><td class="n"><b>${p.kg_guia ?? '—'}</b></td>
       <td>${p.plataforma ? `<span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span>` : '<span class="chip fuera">Sin asignar</span>'}</td><td><b>${esc(p.transportadora || '')}</b></td><td>${esc(p.servicio || '')}</td>
       <td class="obsc">${esc(p.asign_nota || '')}</td><td class="n">${gest && p.estado !== 'entregado' ? `<button class="mini" data-a="e-nac-cambiar" data-id="${p.id}">${ico('lapiz')} Cambiar</button>` : ''}</td></tr>`).join('')}</table></div></div>
-    <p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (el peso real si ya se empacó; si no, el estimado). Los kilos se redondean hacia arriba.</p>`;
+    <p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido (el peso real registrado al empacar). Los kilos se redondean hacia arriba.</p>`;
   $('#vista').innerHTML = h;
 }
 // Excel de guías por plataforma. Formato provisional hasta tener la plantilla de carga masiva de cada plataforma.
@@ -2755,7 +2755,7 @@ async function accionValidacion(a, b) {
   else if (a === 'v-revalidar') intentar(async () => { await rpc('val_revalidar'); aviso('Validación actualizada.', 'ok'); await cargarValidacion(); });
   else if (a === 'v-enviar') intentar(async () => {
     const r = await rpc('val_enviar');
-    aviso(`${r.enviados} pedido${r.enviados === 1 ? '' : 's'} enviado${r.enviados === 1 ? '' : 's'} a Preparación de pedidos y Despachos.` + (r.omitidos ? ` ${r.omitidos} no se pudieron enviar: revisa que sus artículos estén en el catálogo y con cantidades enteras.` : ''), r.omitidos ? 'mal' : 'ok', 9000);
+    aviso(`${r.enviados} pedido${r.enviados === 1 ? '' : 's'} enviado${r.enviados === 1 ? '' : 's'} a Preparación de pedidos. Pasan a Despachos cuando se empaquen.` + (r.omitidos ? ` ${r.omitidos} no se pudieron enviar: revisa que sus artículos estén en el catálogo y con cantidades enteras.` : ''), r.omitidos ? 'mal' : 'ok', 9000);
     await cargarValidacion();
   });
   else if (a === 'v-aprobar') {
