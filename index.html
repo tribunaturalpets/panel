@@ -168,7 +168,7 @@
   dialog label.chk { display:flex; gap:8px; align-items:center; color:var(--texto); }
   dialog .acc { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
 
-  #avisos { position:fixed; right:16px; bottom:16px; display:flex; flex-direction:column; gap:8px; z-index:50; max-width:min(420px, 92vw); }
+  #avisos { pointer-events:none; position:fixed; right:16px; bottom:16px; display:flex; flex-direction:column; gap:8px; z-index:50; max-width:min(420px, 92vw); }
   .aviso { background:var(--texto); color:#fff; padding:12px 16px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,.25); font-size:15px; }
   .aviso.ok { background:var(--verde); color:var(--texto); font-weight:500; } .aviso.mal { background:var(--mal); font-weight:bold; }
 
@@ -326,7 +326,7 @@
   .racc { display:grid; gap:8px; } .rform { display:grid; gap:8px; margin-bottom:10px; } .rform input { width:100%; }
   .rlist { list-style:none; padding:0; margin:0; display:grid; gap:2px; } .rlist li { display:flex; align-items:center; gap:8px; padding:7px 0; border-top:1px solid var(--borde); } .rlist li > span:not(.chip):not(.pkc):not(.rnum) { flex:1; min-width:0; }
   .rlist b { display:block; font-size:14px; } .rlist small { color:var(--gris); font-size:12px; } .rlist .pkc.sm { margin-right:0; } .rnum { color:var(--gris); font-size:12px; width:28px; }
-  .nside .panel { display:grid; gap:10px; } .nbus { width:100%; } .nbus input { width:100%; } .nfils { display:grid; gap:4px; }
+  .nside .panel { display:grid; gap:10px; } .vlay { grid-template-columns:minmax(0, 1fr) 270px; } .vck { cursor:default; } .vlay .vtab th.c, .vlay .vtab td.c { padding-left:3px; padding-right:3px; } .vlay .vtab th.c { font-size:10px; max-width:62px; white-space:normal; } .vlay .vtab small.sub { display:block; color:var(--gris); font-size:12px; } .vck input { width:18px; height:18px; } .nbus { width:100%; } .nbus input { width:100%; } .nfils { display:grid; gap:4px; }
   button.nfil { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left; background:#fff; border:1px solid var(--borde); border-radius:10px; padding:9px 12px; font-weight:500; }
   button.nfil b { font-size:18px; } button.nfil.act { background:var(--azul); border-color:var(--azul); color:#fff; } button.nfil.fuera:not(.act) b { color:var(--mal); }
   button.nfil.ruta:not(.act) { border-left:4px solid var(--morado); } button.nfil.dentro:not(.act) { border-left:4px solid var(--ok); }
@@ -856,8 +856,10 @@ $('#vista').addEventListener('change', ev => {
     if (t.checked) { V.empFalt.add(k); pintarEmpaque(); const el = $('#ef-' + k); if (el) el.focus(); }
     else { V.empFalt.delete(k); if (x && x.disponible != null) intentar(async () => { await rpc('val_faltante', { p_codigo:k, p_disponible:null }); aviso('Reporte de faltante retirado.', 'ok'); await cargarEmpaque(); }); else pintarEmpaque(); } }
   if (t.dataset.vc) { if (t.dataset.t === 'bool') guardarConfigVal(t.dataset.vc, t.checked, t); else if (t.value !== '' && Number(t.value) >= 0) guardarConfigVal(t.dataset.vc, Number(t.value)); else aviso('Escribe un número mayor o igual a cero.', 'mal'); }
-  if (t.id === 'vFecha' && t.value) { V.fecha = t.value; V.abierto = null; V.dirSel = null; intentar(S.tab === 'v-emp' ? cargarEmpaque : S.tab === 'v-hist' ? verHistVal : cargarValidacion); }
+  if (t.id === 'vFecha' && t.value) { V.fecha = t.value; V.abierto = null; V.dirSel = null; V.sel.clear(); intentar(S.tab === 'v-emp' ? cargarEmpaque : S.tab === 'v-hist' ? verHistVal : cargarValidacion); }
   if (t.id === 'vVend') { V.vend = t.value; filtrarValidacion(); }
+  if (t.dataset.vk) { if (t.checked) V.sel.add(t.dataset.vk); else V.sel.delete(t.dataset.vk); valBarra(); }
+  if (t.id === 'vkAll') { document.querySelectorAll('[data-vk]').forEach(x => { if (x.closest('tr').hidden) return; x.checked = t.checked; if (t.checked) V.sel.add(x.dataset.vk); else V.sel.delete(x.dataset.vk); }); valBarra(); }
   if (t.dataset.sel) { t.checked ? E.sel.add(t.dataset.sel) : E.sel.delete(t.dataset.sel); pintarSeleccion(); }
   if (t.id === 'eRuta') { E.selRuta = t.value; if (E.rutaDia[t.value]) { E.selDom = E.rutaDia[t.value]; $('#eDom').value = E.selDom; } }
   if (t.id === 'eDom') { E.selDom = t.value; const rt = Object.keys(E.rutaDia).find(k => E.rutaDia[k] === t.value); if (rt && !E.selRuta && $('#eRuta')) { E.selRuta = rt; $('#eRuta').value = rt; } }
@@ -872,6 +874,7 @@ $('#vista').addEventListener('change', ev => {
   });
 });
 $('#vista').addEventListener('click', async ev => {
+  if (ev.target.closest('.vck')) return;     // casilla de selección dentro de una fila que se abre al tocarla
   const b = ev.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, id = b.dataset.id;
   // Inicio y módulo de entregas
@@ -2410,7 +2413,7 @@ async function borrarProducto(id) {
 
 // ====================== MÓDULO: VALIDACIÓN (Respond contra Onyx) ======================
 // Se suben tres archivos del día. La base cruza los pedidos y marca las inconsistencias.
-const V = { fecha:null, filas:[], filtro:'', buscar:'', vend:'', abierto:null, arch:{}, chkDir:true, dirFiltro:'pend', dirSel:null, dirEdit:null, dirIni:false, subir:false, empVista:'', empFalt:new Set(), falt:null, nFalt:0, faltOrden:{ k:'numero', d:1 }, faltAb:null, emp:null, ignorados:0 };
+const V = { fecha:null, filas:[], filtro:'', buscar:'', vend:'', abierto:null, arch:{}, chkDir:true, dirFiltro:'pend', dirSel:null, dirEdit:null, dirIni:false, sel:new Set(), subir:false, empVista:'', empFalt:new Set(), falt:null, nFalt:0, faltOrden:{ k:'numero', d:1 }, faltAb:null, emp:null, ignorados:0 };
 const CHK = [['cruce', 'Respond y Onyx'], ['cliente', 'Cliente'], ['valor', 'Valor'], ['bodega', 'Bodega DP'], ['vendedor', 'Vendedor'], ['items', 'Ítems'], ['catalogo', 'Catálogo']];
 const ARCH = { respond:'Pedidos de Respond', onyx:'Pedidos de Onyx', items:'Ítems de Onyx' };
 // Envío, Domicilio, Combo y Caja no son producto físico: la base los marca con fisico = false y no se despachan
@@ -2494,36 +2497,41 @@ function pintarValidacion() {
       ${cargados.length ? `<div class="fila centro"><button class="pri" data-a="v-cargar">${ico('check')} Validar ${cargados.length === 3 ? 'los 3 archivos' : cargados.length + ' archivo' + (cargados.length === 1 ? '' : 's')}</button>
         <button data-a="v-descartar">Descartar</button>${cargados.length < 3 ? `<span class="nota" style="margin:0">Faltan: ${Object.keys(ARCH).filter(k => !V.arch[k]).map(k => ARCH[k]).join(', ')}. Lo que no subas se conserva como está.</span>` : ''}</div>` : ''}</div>`;
   }
-  h += `<div class="barra"><label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"></label>
-    <select id="vVend" aria-label="Filtrar por vendedor"><option value="">Todos los vendedores</option>${vends.map(x => `<option ${V.vend === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
-    <span class="busca">${ico('buscar')}<input id="vBuscar" type="search" placeholder="Buscar pedido o cliente" value="${esc(V.buscar)}" aria-label="Buscar"></span>
-    <button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
-    <div class="tiles vt">${tile(f.length, 'Pedidos', 'lista', '', '')}${tile(n.ok, 'Correctos', 'ok', 'ok', 'dentro')}${tile(n.mal, 'Con inconsistencias', 'alerta', 'mal', 'fuera')}
-      ${tile(n.apr, 'Aprobados con novedad', 'check', 'apr', '')}${V.chkDir ? tile(res.dir, 'Direcciones por confirmar', 'pin', 'dir', res.dir ? 'fuera' : 'dentro') : ''}${tile(n.env, 'Enviados a preparación', 'balanza', 'env', '')}</div>`;
-  const empOk = res.activos > 0 && !res.mal;
-  if (f.length) h += `<div class="barra">${gest ? `<button data-a="v-subir" aria-expanded="${verSubir}">${ico('subir')} Subir archivos</button><button data-a="v-revalidar">${ico('refrescar')} Revalidar</button>` : ''}
-    <button data-a="v-ir" data-t="v-emp" ${empOk ? '' : 'disabled'}>${ico('caja')} Lista de empaque</button>${V.nFalt ? `<button class="pel" data-a="v-ir-falt">${ico('alerta')} Productos que no alcanzan (${V.nFalt})</button>` : ''}
-    ${V.chkDir ? `<button data-a="v-ir" data-t="v-dir">${ico('pin')} Confirmar direcciones${res.dir ? ` (${res.dir})` : ''}</button>` : ''}
-    ${gest ? `<button class="pri" data-a="v-enviar" ${n.listos ? '' : 'disabled'}>${ico('balanza')} Enviar a preparación (${n.listos})</button>` : ''}
-    ${res.completa ? `<span class="chip dentro">${ico('check')} Validación finalizada</span>` : `<span class="nota" style="margin:0">Falta: ${faltaVal(res)}.</span>`}</div>`;
+  const fil = (num, label, est, cls = '') => `<button class="nfil ${cls} ${V.filtro === est ? 'act' : ''}" data-a="v-filtro" data-e="${est}" aria-pressed="${V.filtro === est}"><span>${label}</span><b>${num}</b></button>`;
+  const empOk = res.activos > 0 && !res.mal, masivo = hoy && S.perfil.rol === 'coordinador';
+  // Barra derecha: fecha, búsqueda, filtros y acciones
+  const lado = `<aside class="raside nside"><div class="panel">
+      <div class="fila" style="margin:0;flex-wrap:nowrap"><input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha" style="flex:1;min-width:0"><button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
+      <span class="busca nbus">${ico('buscar')}<input id="vBuscar" type="search" placeholder="Pedido o cliente" value="${esc(V.buscar)}" aria-label="Buscar"></span>
+      <select id="vVend" aria-label="Filtrar por vendedor"><option value="">Todos los vendedores</option>${vends.map(x => `<option ${V.vend === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+      <div class="nfils">${fil(f.length, 'Todos', '')}${fil(n.ok, 'Correctos', 'ok', 'dentro')}${fil(n.mal, 'Con inconsistencias', 'mal', n.mal ? 'fuera' : '')}${fil(n.apr, 'Aprobados con novedad', 'apr')}
+        ${V.chkDir ? fil(res.dir, 'Direcciones por confirmar', 'dir', res.dir ? 'fuera' : '') : ''}${fil(n.env, 'Enviados a preparación', 'env')}</div></div>
+    ${f.length || gest ? `<div class="panel"><div class="racc">
+      ${res.completa ? `<span class="chip dentro" style="justify-self:start">${ico('check')} Validación finalizada</span>` : f.length ? `<p class="nota" style="margin:0">Falta: ${faltaVal(res)}.</p>` : ''}
+      ${gest && f.length ? `<button class="pri" data-a="v-enviar" ${n.listos ? '' : 'disabled'}>${ico('balanza')} Enviar a preparación (${n.listos})</button>` : ''}
+      ${V.chkDir && f.length ? `<button data-a="v-ir" data-t="v-dir">${ico('pin')} Confirmar direcciones${res.dir ? ` (${res.dir})` : ''}</button>` : ''}
+      ${f.length ? `<button data-a="v-ir" data-t="v-emp" ${empOk ? '' : 'disabled'}>${ico('caja')} Lista de empaque</button>` : ''}${V.nFalt ? `<button class="pel" data-a="v-ir-falt">${ico('alerta')} Productos que no alcanzan (${V.nFalt})</button>` : ''}
+      ${gest && f.length ? `<button data-a="v-subir" aria-expanded="${verSubir}">${ico('subir')} Subir archivos</button><button data-a="v-revalidar">${ico('refrescar')} Revalidar</button>` : ''}</div></div>` : ''}
+    ${V.ignorados ? `<p class="nota">${V.ignorados === 1 ? '1 pedido no se tuvo en cuenta porque solo está' : V.ignorados + ' pedidos no se tuvieron en cuenta porque solo están'} en los ítems de Onyx.</p>` : ''}</aside>`;
+  h += `<div class="rlay nlay vlay"><div class="rmain">`;
+  if (masivo && f.length) h += `<div class="selbar" id="vBar" ${V.sel.size ? '' : 'hidden'}><b id="vCnt">${V.sel.size} seleccionados</b><button class="pel" data-a="v-borrar-sel">${ico('basura')} Eliminar seleccionados</button><button data-a="v-limpiar-sel">Quitar selección</button></div>`;
   h += subir;
-  if (V.ignorados) h += `<p class="nota">${V.ignorados === 1 ? '1 pedido no se tuvo en cuenta porque solo está' : V.ignorados + ' pedidos no se tuvieron en cuenta porque solo están'} en los ítems de Onyx (no en Respond ni en los pedidos de Onyx).</p>`;
   if (!f.length) h += `<div class="caja"><div class="vacio">${ico('ok')}<span>${hoy ? 'Aún no se han subido los pedidos de hoy' : 'No hay validación para esta fecha'}</span></div></div>`;
   else {
-    h += `<div class="caja sin"><div class="scroll"><table class="vtab"><tr><th>Pedido</th><th>Cliente</th><th>Vendedor</th><th class="n">Valor</th>${CHK.map(([, l]) => `<th class="c">${l}</th>`).join('')}${V.chkDir ? '<th class="c">Dirección</th>' : ''}<th>Estado</th><th>Preparación</th></tr>`;
+    h += `<div class="caja sin"><div class="scroll"><table class="vtab"><tr>${masivo ? `<th class="c"><input type="checkbox" id="vkAll" aria-label="Seleccionar todos los visibles"></th>` : ''}<th>Pedido</th><th>Cliente y vendedor</th><th class="n">Valor</th>${CHK.map(([, l]) => `<th class="c">${l}</th>`).join('')}${V.chkDir ? '<th class="c">Dirección</th>' : ''}<th>Estado</th></tr>`;
     [...f].sort((a, b) => (a.estado === 'ok') - (b.estado === 'ok') || a.numero.localeCompare(b.numero, 'es', { numeric:true })).forEach(v => {
       const r = v.respond || {}, o = v.onyx || {}, [cls, et] = estadoVal(v), ab = V.abierto === v.id, vend = r.vendedor || o.representante || '';
       const grupo = v.estado === 'ok' ? 'ok' : v.aprobado ? 'apr' : 'mal';
       h += `<tr class="vrow ${ab ? 'abierto' : ''}" data-a="v-abrir" data-id="${v.id}" data-g="${grupo}" data-env="${v.enviado ? 1 : 0}" data-dir="${!activoVal(v) || v.dir_ok ? 1 : 0}" data-vend="${esc(vend)}" data-txt="${esc(norm([v.numero, r.nombre, o.cliente].join(' ')))}" tabindex="0">
-        <td><b>${esc(v.numero)}</b></td><td>${esc(r.nombre || o.cliente || '')}</td><td>${esc(vend)}</td><td class="n">${r.valor != null ? cop(r.valor) : '—'}</td>
+        ${masivo ? `<td class="c vck"><input type="checkbox" data-vk="${v.id}" ${V.sel.has(v.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(v.numero)}"></td>` : ''}<td><b>${esc(v.numero)}</b></td><td>${esc(r.nombre || o.cliente || '')}<small class="sub">${esc(vend)}</small></td><td class="n nw">${r.valor != null ? cop(r.valor) : '—'}</td>
         ${CHK.map(([k, l]) => { const c = v.checks[k]; return `<td class="c">${!c ? '<span class="vchk">—</span>' : c.ok ? `<span class="vchk ok" title="${l}: correcto">${ico('check')}</span>` : `<span class="vchk mal" title="${esc(l + ': ' + (c.d || ''))}">${ico('x')}</span>`}</td>`; }).join('')}
         ${V.chkDir ? `<td class="c">${v.dir_ok ? `<span class="vchk ok" title="Dirección confirmada">${ico('check')}</span>` : `<span class="vchk" title="Dirección por confirmar">${ico('reloj')}</span>`}</td>` : ''}
-        <td><span class="chip ${cls}">${et}</span></td><td>${v.enviado ? `<span class="chip dentro">${v.pendiente_envio ? 'Enviado · hay cambios' : 'Enviado'}</span>` : listoVal(v) && (!V.chkDir || v.dir_ok) ? '<span class="chip sin_pesar">Listo</span>' : '—'}</td></tr>`;
-      if (ab) h += `<tr class="vdet"><td colspan="${CHK.length + 6 + (V.chkDir ? 1 : 0)}">${detalleValidacion(v)}</td></tr>`;
+        <td class="nw"><span class="chip ${cls}">${et}</span>${v.enviado ? `<small class="sub">${v.pendiente_envio ? 'En preparación · hay cambios' : 'En preparación'}</small>` : listoVal(v) && (!V.chkDir || v.dir_ok) ? '<small class="sub">Listo para enviar</small>' : ''}</td></tr>`;
+      if (ab) h += `<tr class="vdet"><td colspan="${CHK.length + 4 + (V.chkDir ? 1 : 0) + (masivo ? 1 : 0)}">${detalleValidacion(v)}</td></tr>`;
     });
     h += `</table></div></div>`;
   }
-  $('#vista').innerHTML = h; filtrarValidacion();
+  $('#vista').innerHTML = h + `</div>${lado}</div>`; filtrarValidacion();
 }
 function detalleValidacion(v) {
   const r = v.respond, o = v.onyx, fallas = CHK.filter(([k]) => v.checks[k] && !v.checks[k].ok), t = x => x == null || x === '' ? '<span class="vac">—</span>' : esc(x);
@@ -2553,6 +2561,7 @@ function detalleValidacion(v) {
   if (bts.length) h += `<div class="fila">${bts.join('')}</div>`;
   return h + `</div>`;
 }
+function valBarra() { const b = $('#vBar'); if (!b) return; b.hidden = !V.sel.size; $('#vCnt').textContent = `${V.sel.size} seleccionado${V.sel.size === 1 ? '' : 's'}`; }
 function filtrarValidacion() {
   const q = norm(V.buscar);
   document.querySelectorAll('.vrow').forEach(el => {
@@ -2755,7 +2764,13 @@ async function accionValidacion(a, b) {
   const id = b.dataset.id, v = V.filas.find(x => x.id === id);
   if (a === 'v-formato') return descargarFormatoVal(b.dataset.t);
   if (a === 'v-abrir') { V.abierto = V.abierto === id ? null : id; pintarValidacion(); }
-  else if (a === 'v-filtro') { V.filtro = V.filtro === b.dataset.e ? '' : b.dataset.e; pintarValidacion(); }
+  else if (a === 'v-filtro') { V.filtro = b.dataset.e; pintarValidacion(); }
+  else if (a === 'v-limpiar-sel') { V.sel.clear(); pintarValidacion(); }
+  else if (a === 'v-borrar-sel') { const ids = [...V.sel]; if (!ids.length) return;
+    const r = await pedir(`Eliminar ${ids.length} pedido${ids.length === 1 ? '' : 's'} de la validación`, [{ id:'motivo', label:'Motivo (los que ya se enviaron también salen de Preparación de pedidos y de Despachos)', required:true }], 'Eliminar');
+    if (r) await intentar(async () => { const x = await rpc('val_eliminar_varios', { p_ids:ids, p_motivo:r.motivo }); V.sel.clear(); V.abierto = null;
+      aviso(`${x.eliminados} pedido${x.eliminados === 1 ? '' : 's'} eliminado${x.eliminados === 1 ? '' : 's'}. Quedan en el historial.` + (x.fallas.length ? ` No se pudieron eliminar: ${x.fallas.map(f => f.numero + ' (' + f.error + ')').join(', ')}.` : ''), x.fallas.length ? 'mal' : 'ok', 8000);
+      await cargarValidacion(); }); }
   else if (a === 'v-recargar') intentar(cargarValidacion);
   else if (a === 'v-descartar') { V.arch = {}; V.subir = false; pintarValidacion(); }
   else if (a === 'v-subir') { V.subir = !V.subir; pintarValidacion(); }
