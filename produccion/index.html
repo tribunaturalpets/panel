@@ -619,7 +619,7 @@ function vProg(){const w0=ui.week,dl=delivered(),all=rows(),ps=prods(),td=today(
          <td><select id="r-st-${r.id}" data-f="row" data-id="${r.id}" data-k="status">${opts(ST,r.status)}</select></td><td>${delBtn('r'+r.id,'delrow',r.id)}</td></tr>`});
       h+=`<tr><td colspan="3" class="nota">Total del día</td><td class="n"><b>${N(tu)}</b></td><td colspan="4"></td></tr></tbody></table></div>`}
     if(di.working)h+=`<div class="addrow"><input type="search" list="plist" id="np-${d}" data-f="draft" data-date="${d}" data-k="q" value="${esc(dr.q!=null?dr.q:dr.pid&&D.products[dr.pid]?pLabel(D.products[dr.pid]):'')}" placeholder="Buscar producto por código o nombre" autocomplete="off" class="psearch${dr.q&&!dr.pid?' bad':''}" aria-label="Producto a programar el ${fd(d)}">
-      <select id="nc-${d}" data-f="draft" data-date="${d}" data-k="ch" aria-label="Canal" style="flex:none;min-width:0">${opts(CH,dr.ch||(D.products[dr.pid]?chansOf(D.products[dr.pid])[0]:'')||CH[0][0])}</select>
+      <select id="nc-${d}" data-f="draft" data-date="${d}" data-k="ch" aria-label="Canal" style="flex:none;min-width:0">${opts(CH,dr.ch||chFor(D.products[dr.pid]))}</select>
       <input type="number" min="0" step="0.5" class="n" id="nb-${d}" data-f="draft" data-date="${d}" data-k="b" value="${esc(dr.b)}" placeholder="Baches" aria-label="Baches">
       <label class="nota">Entrega <input type="date" id="nd-${d}" data-f="draft" data-date="${d}" data-k="due" value="${esc(dr.due||'')}" min="${d}" aria-label="Fecha de entrega"></label>
       <button class="btn pri" data-act="addrow" data-date="${d}" id="add-${d}">Agregar</button></div>`;
@@ -731,13 +731,14 @@ function vAcceso(){if(!sb)return '';if(!ui.acc){if(!ui.accL)loadAcc();return `<d
   const all=ui.acc.ps.filter(p=>p.activo),off=ui.acc.ps.length-all.length,cnt=k=>all.filter(p=>accLvl(p)===k).length,rk={edit:0,view:1,none:2},q=fold(ui.accq);
   const list=all.filter(p=>!q||fold(p.nombre).includes(q)||fold(p.email).includes(q)||fold(p.rol).includes(q)).sort((a,b)=>(a.rol==='coordinador'?-1:0)-(b.rol==='coordinador'?-1:0)||rk[accLvl(a)]-rk[accLvl(b)]||String(a.nombre).localeCompare(String(b.nombre),'es'));
   h+=`<div class="tiles">${tile('ok','✎',cnt('edit'),'Pueden editar')}${tile('','◉',cnt('view'),'Solo consulta')}${tile('neu','–',cnt('none'),'Sin acceso')}</div>
-  <div class="caja sin"><div class="scroll"><table><thead><tr><th>Usuario</th><th>Rol en Logística</th><th>Acceso a Producción</th></tr></thead><tbody>`;
+  <div class="caja sin"><div class="scroll"><table><thead><tr><th>Usuario</th><th>Rol en Logística</th><th>Acceso a Producción</th><th>Canal por defecto</th></tr></thead><tbody>`;
   list.forEach(p=>{const lv=accLvl(p),ini=(String(p.nombre||p.email||'?').trim()[0]||'?').toUpperCase();
     h+=`<tr><td><div class="pc"><span class="ava ${lv}" aria-hidden="true">${esc(ini)}</span><span><b>${esc(p.nombre||'(sin nombre)')}</b><small>${esc(p.email||'')}</small></span></div></td>
      <td><span class="chip" style="text-transform:capitalize">${esc(p.rol||'sin rol')}</span></td>
-     <td>${p.rol==='coordinador'?'<span class="chip ok">Edición · siempre</span>':`<div class="seg" role="group" aria-label="Acceso de ${esc(p.nombre||'')}">${[['none','Sin acceso'],['view','Consulta'],['edit','Edición']].map(o=>`<button data-act="acc" data-id="${esc(p.id)}" data-v="${o[0]}" id="acc-${esc(p.id)}-${o[0]}" aria-pressed="${lv===o[0]}">${o[1]}</button>`).join('')}</div>`}</td></tr>`});
-  if(!list.length)h+=`<tr><td colspan="3" class="vacio">Ningún usuario coincide con la búsqueda.</td></tr>`;
-  return h+`</tbody></table></div></div><p class="nota">Los usuarios se crean en Logística.${off?` ${off} ${off===1?'usuario inactivo no aparece':'usuarios inactivos no aparecen'} en la lista.`:''}</p>`}
+     <td>${p.rol==='coordinador'?'<span class="chip ok">Edición · siempre</span>':`<div class="seg" role="group" aria-label="Acceso de ${esc(p.nombre||'')}">${[['none','Sin acceso'],['view','Consulta'],['edit','Edición']].map(o=>`<button data-act="acc" data-id="${esc(p.id)}" data-v="${o[0]}" id="acc-${esc(p.id)}-${o[0]}" aria-pressed="${lv===o[0]}">${o[1]}</button>`).join('')}</div>`}</td>
+     <td>${lv==='none'?'<span class="nota">—</span>':`<select id="uch-${esc(p.id)}" data-f="uch" data-id="${esc(p.id)}" aria-label="Canal por defecto de ${esc(p.nombre||'')}">${opts(CH,defChOf(p.id,p.rol))}</select>`}</td></tr>`});
+  if(!list.length)h+=`<tr><td colspan="4" class="vacio">Ningún usuario coincide con la búsqueda.</td></tr>`;
+  return h+`</tbody></table></div></div><p class="nota">El canal por defecto es el que aparece al programar. Si no se cambia, el coordinador usa TRIBU y los demás ASPM. Los usuarios se crean en Logística.${off?` ${off} ${off===1?'usuario inactivo no aparece':'usuarios inactivos no aparecen'} en la lista.`:''}</p>`}
 
 function vMaterias(){const ms=mats(),nm=ui.nm;
   let h=`<div class="cabv"><h2>Materias primas</h2><div class="acc2">${impBtn('materials','Importar materias primas')}</div></div>${impPanel('materials')}<div class="caja sin"><div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th></th></tr></thead><tbody>`;
@@ -755,12 +756,16 @@ const VIEWS={materias:vMaterias,productos:vProductos,recetas:vRecetas,ventas:vVe
 /* ---------- acciones ---------- */
 function setFc(pid,mk,ch,v){const f=JSON.parse(JSON.stringify(D.forecast[pid]||{m:{}}));f.m=f.m||{};const x=f.m[mk]||{};if(v==null)delete x[ch];else x[ch]=v;
   if(!Object.keys(x).length)delete f.m[mk];else f.m[mk]=x;return f}
+const chByName=n=>{const c=cfgChans().find(c=>fold(c.name)===n||fold(c.short||'')===n);return c?c.id:null};
+const defChOf=(uid,rol)=>{const m=((D.config&&D.config.userch)||{})[uid];if(m&&CHN[m])return m;return (rol==='coordinador'?chByName('tribu'):chByName('aspm'))||CH[0][0]};
+const defCh=()=>defChOf(me&&me.id,me&&me.rol);
+const chFor=(p,want)=>{const w=want||defCh();if(!p)return w;const cs=chansOf(p);return cs.includes(w)?w:(cs[0]||w)};
 function findProd(txt){const t=fold(txt).trim();if(!t)return{pid:'',n:0};const ok=prods().filter(p=>p.line&&p.upb);
   let m=ok.filter(p=>fold(pLabel(p))===t||fold(p.ref)===t);if(m.length===1)return{pid:m[0].id,n:1};
   const ws=t.split(/\s+/);m=ok.filter(p=>{const h=fold(p.ref+' '+p.name);return ws.every(w=>h.includes(w))});return m.length===1?{pid:m[0].id,n:1}:{pid:'',n:m.length}}
 function addRow(date){const dr=ui.draft[date]||{},p=D.products[dr.pid];let b=num(dr.b);
   if(!p)return toast('Elige el producto a programar.');if(!b)return toast('Indica cuántos baches.');
-  const ch=dr.ch||chansOf(p)[0]||CH[0][0],due=dr.due;if(!inCh(p,ch))return toast(chansOf(p).length?`${p.ref} solo está habilitado para ${chList(p)}. Cambia el canal o habilítalo en Productos.`:`${p.ref} no tiene canales habilitados. Habilítalos en Productos.`);
+  const ch=dr.ch||chFor(p),due=dr.due;if(!inCh(p,ch))return toast(chansOf(p).length?`${p.ref} solo está habilitado para ${chList(p)}. Cambia el canal o habilítalo en Productos.`:`${p.ref} no tiene canales habilitados. Habilítalos en Productos.`);
   if(!due)return toast('Indica la fecha de entrega.');if(due<date)return toast('La fecha de entrega no puede ser anterior al día de producción.');
   const mx=dayInfo(date).max(p.line,ch),used=usedB(date,p.line,ch),LC=LN[p.line]+' '+CHN[ch];
   if(mx===0)return toast(`${LC} no produce el ${fd(date)}. Se cambia en Capacidad.`);
@@ -788,7 +793,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'cfgmax':{const c=cfg(),m=Object.assign({},c.max),n=num(v);if(n==null)delete m[d.l];else m[d.l]=n;put('config','main',Object.assign({},D.config.main,{wd:c.wd,max:m}));break}
   case 'daymax':{const o=Object.assign({},D.days[d.date]),m=Object.assign({},o.max),n=num(v);if(n==null)delete m[d.l];else m[d.l]=n;o.max=m;delete o.w;
     if(Object.keys(m).length)put('days',d.date,o);else if(D.days[d.date])del('days',d.date);else render();break}
-  case 'draft':{const dr=ui.draft[d.date]=ui.draft[d.date]||{};dr[d.k]=v;if(d.k==='q'){const r=findProd(v);dr.pid=r.pid||'';if(r.pid)dr.q=pLabel(D.products[r.pid]);if(!v.trim())delete dr.q;render()}if(d.k==='pid'||d.k==='q'){const p=D.products[dr.pid];if(p){const cs=chansOf(p);if(cs.length&&!cs.includes(dr.ch)){dr.ch=cs[0];render()}}}break}
+  case 'draft':{const dr=ui.draft[d.date]=ui.draft[d.date]||{};dr[d.k]=v;if(d.k==='q'){const r=findProd(v);dr.pid=r.pid||'';if(r.pid)dr.q=pLabel(D.products[r.pid]);if(!v.trim())delete dr.q;render()}if(d.k==='pid'||d.k==='q'){const p=D.products[dr.pid];if(p){const c=chFor(p,dr.chSet?dr.ch:null);if(c!==dr.ch){dr.ch=c;render()}}}if(d.k==='ch')dr.chSet=true;break}
   case 'row':{const r=D.schedule[d.id];if(!r)break;const n=Object.assign({},r);
     if(d.k==='batches'){let b=num(v)||0;const p=D.products[r.pid],l=p&&p.line,c=r.ch||CH[0][0],mx=l?dayInfo(r.date).max(l,c):null,used=l?usedB(r.date,l,c,d.id):0;
       if(mx!=null&&used+b>mx){b=Math.max(0,mx-used);toast(`El límite de ${LN[l]} ${CHN[c]} el ${fd(r.date)} es ${N1(mx)} baches. Se ajustó a ${N1(b)}.`)}n.batches=b}
@@ -802,6 +807,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'impas':if(imp)imp.assign[d.k]=v;render();break;
   case 'nm':ui.nm[d.k]=v;break;
   case 'pf':ui.pf[d.k]=v;render();break;
+  case 'uch':{const m=Object.assign({},(D.config&&D.config.userch)||{});m[d.id]=v;if(put('config','userch',m))toast('Canal por defecto actualizado.');break}
   case 'ms':{const a=new Set(msSel(d.g,d.k));t.checked?a.add(d.v):a.delete(d.v);ui[d.g][d.k]=[...a];ui.msOpen=d.g+'-'+d.k;render();break}
   case 'if':ui.if[d.k]=v;render();break;
   case 'df':ui.df[d.k]=v;render();break;
