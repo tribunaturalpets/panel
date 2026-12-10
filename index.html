@@ -503,6 +503,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                admin:{ titulo:'Usuarios', desc:'Accesos y roles', ico:'usuarios' } };
 const NOMBRE_TAB = { pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
                      'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Nacionales', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales' };
 const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente' };
 // Permisos del usuario (los entrega la base de datos, que además los hace cumplir). Definen qué módulos y pestañas ve.
 const puede = p => S.perm.has(p);
@@ -2881,13 +2882,25 @@ async function verValidacion() {
 async function cargarValidacion() {
   if (!S.hoy) S.hoy = await rpc('hoy');
   V.fecha = V.fecha || S.hoy;
-  const [{ data, error }, cf, ft] = await Promise.all([sb.from('val_pedidos').select('*').eq('fecha', V.fecha).order('numero').limit(5000), sb.from('val_config').select('clave,valor'), sb.from('val_faltantes').select('codigo').eq('fecha', V.fecha)]);
+  const [{ data, error }, cf, ft] = await Promise.all([sb.from('val_pedidos').select('*').eq('fecha', V.fecha).order('numero').limit(5000), sb.from('val_config').select('clave,valor'), sb.from('val_faltantes').select('codigo,grupo').eq('fecha', V.fecha)]);
   if (error) throw error;
   const cd = (cf.data || []).find(c => c.clave === 'chk_direccion'); V.chkDir = cd ? cd.valor === true : true; V.nFalt = (ft.data || []).length;
-  const ign = data.filter(v => v.estado === 'ignorado'); V.soloOnyx = ign.filter(v => v.onyx); V.ignorados = ign.length - V.soloOnyx.length;
-  V.filas = data.filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
+  V.datos = data; V.faltCods = ft.data || [];
+  // La validación va por grupo: domicilios mañana, domicilios tarde y envíos nacionales
+  const act = data.filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
+  V.nGrupo = {}; act.forEach(v => V.nGrupo[v.grupo] = (V.nGrupo[v.grupo] || 0) + 1);
+  if (!V.grupo || (!V.grupoElegido && !V.nGrupo[V.grupo])) V.grupo = Object.keys(GRUPOS).find(k => V.nGrupo[k]) || V.grupo || 'manana';
+  filtrarGrupoVal();
   if (S.tab === 'v-val') pintarValidacion(); else if (S.tab === 'v-dir') pintarDirecciones();
 }
+function filtrarGrupoVal() {
+  const data = (V.datos || []).filter(v => v.grupo === V.grupo);
+  const ign = data.filter(v => v.estado === 'ignorado'); V.soloOnyx = ign.filter(v => v.onyx); V.ignorados = ign.length - V.soloOnyx.length;
+  V.filas = data.filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
+  V.nFalt = (V.faltCods || []).filter(x => x.grupo === V.grupo).length;
+}
+const selGrupoVal = () => `<div class="tiles vt noprint egrp">${Object.entries(GRUPOS).map(([k, l]) => `<button class="tile ${V.grupo === k ? 'act' : ''}" data-a="v-grupo" data-e="${k}" aria-pressed="${V.grupo === k}">
+  <span class="tico">${ico(k === 'nacional' ? 'camion' : 'pin')}</span><span><b>${V.nGrupo && V.nGrupo[k] || 0}</b><small>${l}</small></span></button>`).join('')}</div>`;
 function pintarValidacion() {
   const hoy = V.fecha === S.hoy, gest = hoy && puede('validacion.gestionar'), f = V.filas;
   const n = { ok:f.filter(v => v.estado === 'ok').length, mal:f.filter(v => v.estado !== 'ok' && !v.aprobado).length, apr:f.filter(v => v.estado !== 'ok' && v.aprobado).length,
@@ -2896,14 +2909,14 @@ function pintarValidacion() {
   const tile = (num, label, icono, est, cls) => `<button class="tile ${cls} ${V.filtro === est ? 'act' : ''}" data-a="v-filtro" data-e="${est}" aria-pressed="${V.filtro === est}">
     <span class="tico">${ico(icono)}</span><span><b>${num}</b><small>${label}</small></span></button>`;
   const vends = [...new Set(f.map(v => (v.respond && v.respond.vendedor) || (v.onyx && v.onyx.representante) || '').filter(Boolean))].sort();
-  let h = '', subir = '';
+  let h = selGrupoVal(), subir = '';
   const cargados = Object.keys(V.arch), verSubir = gest && (V.subir || cargados.length > 0 || !f.length);
   if (verSubir) {
     subir += `<div class="caja"><input type="file" id="vArch" accept=".xlsx,.xls,.csv" multiple class="oculto">
-      <label class="drop" for="vArch">${ico('subir')}<b>Seleccionar los archivos del día</b>
+      <label class="drop" for="vArch">${ico('subir')}<b>Seleccionar los archivos de ${esc(GRUPOS[V.grupo].toLowerCase())}</b>
         <span class="cols3" style="flex-wrap:wrap;justify-content:center">${Object.entries(ARCH).map(([k, l]) => `<i class="${V.arch[k] ? 'listo' : ''}">${V.arch[k] ? '✓ ' : ''}${l}${V.arch[k] ? ` · ${V.arch[k].partes ? Object.entries(V.arch[k].partes).map(([t, x]) => `${x.filas.length} ${t === 'local' ? 'locales' : 'nacionales'}`).join(' y ') : V.arch[k].filas.length + ' filas'}` : ''}</i>`).join('')}</span></label>
       <div class="fila centro"><span class="nota" style="margin:0">Descargar formatos:</span>${[['respond', 'Respond nacionales'], ['respondLocal', 'Respond locales'], ['onyx', ARCH.onyx], ['items', ARCH.items]].map(([k, l]) => `<button class="mini" data-a="v-formato" data-t="${k}">${ico('descargar')} ${l}</button>`).join('')}</div>
-      <p class="nota centro" style="margin:4px 0 0">Sube un grupo a la vez: Respond nacionales con su Onyx, o Respond locales con su Onyx. En nacionales todo pedido de Onyx debe estar en Respond; en locales solo se valida lo que está en Respond.</p>
+      <p class="nota centro" style="margin:4px 0 0">${V.grupo === 'nacional' ? 'Sube aquí los Respond nacionales con su Onyx: todo pedido de Onyx debe estar en Respond.' : `Sube aquí los Respond locales de ${esc(GRUPOS[V.grupo].toLowerCase())} con su Onyx: solo se valida lo que está en Respond.`} Cada grupo se valida, se envía a preparación y tiene su lista de empaque por separado.</p>
       ${cargados.length ? `<div class="fila centro"><button class="pri" data-a="v-cargar">${ico('check')} Validar ${cargados.length === 3 ? 'los 3 archivos' : cargados.length + ' archivo' + (cargados.length === 1 ? '' : 's')}</button>
         <button data-a="v-descartar">Descartar</button>${cargados.length < 3 ? `<span class="nota" style="margin:0">Faltan: ${Object.keys(ARCH).filter(k => !V.arch[k]).map(k => ARCH[k]).join(', ')}. Lo que no subas se conserva como está.</span>` : ''}</div>` : ''}</div>`;
   }
@@ -2916,7 +2929,7 @@ function pintarValidacion() {
       <select id="vVend" aria-label="Filtrar por vendedor"><option value="">Todos los vendedores</option>${vends.map(x => `<option ${V.vend === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
       <div class="nfils">${fil(f.length, 'Todos', '')}${fil(n.ok, 'Correctos', 'ok', 'dentro')}${fil(n.mal, 'Con inconsistencias', 'mal', n.mal ? 'fuera' : '')}${fil(n.apr, 'Aprobados con novedad', 'apr')}
         ${V.chkDir ? fil(res.dir, 'Direcciones por confirmar', 'dir', res.dir ? 'fuera' : '') : ''}${fil(n.env, 'Enviados a preparación', 'env')}</div></div>
-    ${f.length || gest ? `<div class="panel"><div class="racc">
+    ${f.length ? `<div class="panel"><div class="racc">
       ${res.completa ? `<span class="chip dentro" style="justify-self:start">${ico('check')} Validación finalizada</span>` : f.length ? `<p class="nota" style="margin:0">Falta: ${faltaVal(res)}.</p>` : ''}
       ${gest && f.length ? `<button class="pri" data-a="v-enviar" ${n.listos ? '' : 'disabled'}>${ico('balanza')} Enviar a preparación (${n.listos})</button>` : ''}
       ${V.chkDir && f.length ? `<button data-a="v-ir" data-t="v-dir">${ico('pin')} Confirmar direcciones${res.dir ? ` (${res.dir})` : ''}</button>` : ''}
@@ -2929,7 +2942,7 @@ function pintarValidacion() {
   h += `<div class="rlay nlay vlay"><div class="rmain">`;
   if (masivo && f.length) h += `<div class="selbar" id="vBar" ${V.sel.size ? '' : 'hidden'}><b id="vCnt">${V.sel.size} seleccionados</b><button class="pel" data-a="v-borrar-sel">${ico('basura')} Eliminar seleccionados</button><button data-a="v-limpiar-sel">Quitar selección</button></div>`;
   h += subir;
-  if (!f.length) h += `<div class="caja"><div class="vacio">${ico('ok')}<span>${hoy ? 'Aún no se han subido los pedidos de hoy' : 'No hay validación para esta fecha'}</span></div></div>`;
+  if (!f.length) h += `<div class="caja"><div class="vacio">${ico('ok')}<span>${hoy ? `Aún no se han subido los pedidos de ${esc(GRUPOS[V.grupo].toLowerCase())}` : `No hay validación de ${esc(GRUPOS[V.grupo].toLowerCase())} para esta fecha`}</span></div></div>`;
   else {
     h += `<div class="caja sin"><div class="scroll"><table class="vtab"><tr>${masivo ? `<th class="c"><input type="checkbox" id="vkAll" aria-label="Seleccionar todos los visibles"></th>` : ''}<th>Pedido</th><th>Cliente y vendedor</th>${CHK.map(([, l]) => `<th class="c">${l}</th>`).join('')}${V.chkDir ? '<th class="c">Dirección</th>' : ''}<th>Estado</th></tr>`;
     [...f].sort((a, b) => (a.estado === 'ok') - (b.estado === 'ok') || a.numero.localeCompare(b.numero, 'es', { numeric:true })).forEach(v => {
@@ -3003,7 +3016,7 @@ function pintarDirecciones() {
   const enVista = v => V.dirFiltro === 'pend' ? porConfirmar(v) : V.dirFiltro === 'corr' ? v.dir_ticket === 'abierto' : V.dirFiltro === 'ok' ? v.dir_ok : true;
   const ver = f.filter(enVista);
   let sel = f.find(v => v.id === V.dirSel) || ver[0] || null; V.dirSel = sel ? sel.id : null;
-  let h = `<div class="cabv"><h2>${ico('pin')} Direcciones <span class="chip ${f.length && n.ok === f.length ? 'dentro' : 'sin_pesar'}">${n.ok} de ${f.length} confirmadas</span>${n.corr ? ` <span class="chip fuera">${n.corr} por corregir</span>` : ''}</h2>
+  let h = selGrupoVal() + `<div class="cabv"><h2>${ico('pin')} Direcciones <span class="chip ${f.length && n.ok === f.length ? 'dentro' : 'sin_pesar'}">${n.ok} de ${f.length} confirmadas</span>${n.corr ? ` <span class="chip fuera">${n.corr} por corregir</span>` : ''}</h2>
       <div class="acc2"><label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"></label>
       <button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div></div>`;
   if (!f.length) { $('#vista').innerHTML = h + `<div class="caja"><div class="vacio">${ico('pin')}<span>No hay pedidos en la validación de esta fecha</span></div></div>`; return; }
@@ -3043,7 +3056,6 @@ const LINEAS = ['Natural', 'Deshidratado', 'Albóndigas', 'Otros'];
 const und = n => Number(n).toLocaleString('es-CO');
 async function verEmpaque() { $('#vista').innerHTML = '<p class="nota">Cargando…</p>'; await intentar(cargarEmpaque); }
 // La lista de empaque va por grupo de despacho: domicilios mañana, domicilios tarde y envíos nacionales
-const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales' };
 async function cargarEmpaque() {
   if (!S.hoy) S.hoy = await rpc('hoy');
   V.empGrupo = V.empGrupo || 'manana';
@@ -3203,7 +3215,9 @@ async function accionValidacion(a, b) {
   else if (a === 'v-recargar') intentar(cargarValidacion);
   else if (a === 'v-descartar') { V.arch = {}; V.subir = false; pintarValidacion(); }
   else if (a === 'v-subir') { V.subir = !V.subir; pintarValidacion(); }
-  else if (a === 'v-ir') ir(b.dataset.t);
+  else if (a === 'v-ir') { if (b.dataset.t === 'v-emp') { V.empGrupo = V.grupo; V.empElegido = true; } ir(b.dataset.t); }
+  else if (a === 'v-grupo') { V.grupo = b.dataset.e; V.grupoElegido = true; V.abierto = null; V.sel = new Set(); V.dirSel = null; V.arch = {}; V.subir = false; V.filtro = '';
+    filtrarGrupoVal(); if (S.tab === 'v-dir') pintarDirecciones(); else pintarValidacion(); }
   else if (a === 'v-emp-recargar') intentar(cargarEmpaque);
   else if (a === 'v-emp-chk') { b.disabled = true; await intentar(() => rpc('val_empaque_marcar', { p_codigo:b.dataset.k, p_marcar:b.dataset.m === '1', p_grupo:V.empGrupo })); await intentar(cargarEmpaque); }
   else if (a === 'v-dir-filtro') { V.dirFiltro = b.dataset.e; V.dirSel = null; V.dirEdit = null; pintarDirecciones(); }
@@ -3246,15 +3260,10 @@ async function accionValidacion(a, b) {
     // Cada carga es de un grupo de despacho: domicilios mañana, domicilios tarde o envíos nacionales (lista de empaque aparte).
     // Onyx e ítems toman el grupo del archivo de Respond que se sube con ellos.
     // En nacionales todo pedido de Onyx debe estar en Respond; en locales solo se valida lo que está en Respond.
-    const fr = Object.keys((V.arch.respond || {}).partes || {}), conOnyx = !!(V.arch.onyx || V.arch.items), campos = [];
-    if (fr.includes('local')) campos.push({ id:'turno', label:'Los pedidos locales de Respond son de', type:'select', options:[['manana', 'Domicilios mañana'], ['tarde', 'Domicilios tarde']] });
-    if (conOnyx && fr.length !== 1) campos.push({ id:'g', label:fr.length ? 'Subiste Respond nacionales y locales: ¿a qué grupo corresponden los archivos de Onyx?' : 'No subiste Respond con estos archivos: ¿de qué grupo son los de Onyx?',
-      type:'select', options:[['manana', 'Domicilios mañana'], ['tarde', 'Domicilios tarde'], ['nacional', 'Envíos nacionales']] });
-    let e = {};
-    if (campos.length) { e = await pedir('¿Qué validación es?', campos, 'Validar'); if (!e) return; }
-    const gOnyx = conOnyx ? (e.g || (fr[0] === 'local' ? e.turno : 'nacional')) : null;
-    const q = k => !V.arch[k] ? null : k === 'respond' ? V.arch[k].filas.map(x => ({ ...x, grupo:x.formato === 'local' ? e.turno : 'nacional' }))
-      : V.arch[k].filas.map(x => ({ ...x, grupo:gOnyx, formato:gOnyx === 'nacional' ? 'nacional' : 'local' }));
+    const fr = Object.keys((V.arch.respond || {}).partes || {}), g = V.grupo, esperado = g === 'nacional' ? 'nacional' : 'local';
+    const otro = fr.find(x => x !== esperado);
+    if (otro) return aviso(`Estás en ${GRUPOS[g]} y el archivo de Respond es de pedidos ${otro === 'local' ? 'locales' : 'nacionales'}. Cámbiate a ${otro === 'local' ? 'Domicilios mañana o tarde' : 'Envíos nacionales'} y súbelo allí.`, 'mal', 9000);
+    const q = k => !V.arch[k] ? null : V.arch[k].filas.map(x => ({ ...x, grupo:g, formato:esperado }));
     const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items') });
     V.arch = {}; V.subir = false; V.abierto = null;
     aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido en Respond, no se validan)` : ''}.${r.restaurados ? ` ${r.restaurados === 1 ? '1 pedido que estaba eliminado volvió' : r.restaurados + ' pedidos que estaban eliminados volvieron'} con la información nueva.` : ''}`, r.inconsistentes ? '' : 'ok', 9000);
@@ -3262,7 +3271,7 @@ async function accionValidacion(a, b) {
   });
   else if (a === 'v-revalidar') intentar(async () => { await rpc('val_revalidar'); aviso('Validación actualizada.', 'ok'); await cargarValidacion(); });
   else if (a === 'v-enviar') intentar(async () => {
-    const r = await rpc('val_enviar');
+    const r = await rpc('val_enviar', { p_grupo:V.grupo });
     aviso(`${r.enviados} pedido${r.enviados === 1 ? '' : 's'} enviado${r.enviados === 1 ? '' : 's'} a Preparación de pedidos. Pasan a Despachos cuando se empaquen.` + (r.omitidos ? ` ${r.omitidos} no se pudieron enviar: revisa que sus artículos estén en el catálogo y con cantidades enteras.` : ''), r.omitidos ? 'mal' : 'ok', 9000);
     await cargarValidacion();
   });
