@@ -2458,7 +2458,7 @@ async function borrarProducto(id) {
 
 // ====================== MÓDULO: VALIDACIÓN (Respond contra Onyx) ======================
 // Se suben tres archivos del día. La base cruza los pedidos y marca las inconsistencias.
-const V = { fecha:null, filas:[], filtro:'', buscar:'', vend:'', abierto:null, arch:{}, chkDir:true, dirFiltro:'pend', dirSel:null, dirEdit:null, dirIni:false, sel:new Set(), subir:false, empVista:'', empFalt:new Set(), falt:null, nFalt:0, faltOrden:{ k:'numero', d:1 }, faltAb:null, emp:null, ignorados:0 };
+const V = { fecha:null, filas:[], filtro:'', buscar:'', vend:'', abierto:null, arch:{}, chkDir:true, dirFiltro:'pend', dirSel:null, dirEdit:null, dirIni:false, sel:new Set(), subir:false, empVista:'', empFalt:new Set(), falt:null, nFalt:0, faltOrden:{ k:'numero', d:1 }, faltAb:null, emp:null, ignorados:0, soloOnyx:[] };
 const CHK = [['cruce', 'Respond y Onyx'], ['cliente', 'Cliente'], ['valor', 'Valor'], ['bodega', 'Bodega DP'], ['vendedor', 'Vendedor'], ['items', 'Ítems'], ['catalogo', 'Catálogo']];
 const ARCH = { respond:'Pedidos de Respond', onyx:'Pedidos de Onyx', items:'Ítems de Onyx' };
 // Envío, Domicilio, Combo y Caja no son producto físico: la base los marca con fisico = false y no se despachan
@@ -2526,7 +2526,7 @@ async function cargarValidacion() {
   const [{ data, error }, cf, ft] = await Promise.all([sb.from('val_pedidos').select('*').eq('fecha', V.fecha).order('numero').limit(5000), sb.from('val_config').select('clave,valor'), sb.from('val_faltantes').select('codigo').eq('fecha', V.fecha)]);
   if (error) throw error;
   const cd = (cf.data || []).find(c => c.clave === 'chk_direccion'); V.chkDir = cd ? cd.valor === true : true; V.nFalt = (ft.data || []).length;
-  V.ignorados = data.filter(v => v.estado === 'ignorado').length;
+  const ign = data.filter(v => v.estado === 'ignorado'); V.soloOnyx = ign.filter(v => v.onyx); V.ignorados = ign.length - V.soloOnyx.length;
   V.filas = data.filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
   if (S.tab === 'v-val') pintarValidacion(); else if (S.tab === 'v-dir') pintarDirecciones();
 }
@@ -2564,7 +2564,10 @@ function pintarValidacion() {
       ${V.chkDir && f.length ? `<button data-a="v-ir" data-t="v-dir">${ico('pin')} Confirmar direcciones${res.dir ? ` (${res.dir})` : ''}</button>` : ''}
       ${f.length ? `<button data-a="v-ir" data-t="v-emp" ${empOk ? '' : 'disabled'}>${ico('caja')} Lista de empaque</button>` : ''}${V.nFalt ? `<button class="pel" data-a="v-ir-falt">${ico('alerta')} Productos que no alcanzan (${V.nFalt})</button>` : ''}
       ${gest && f.length ? `<button data-a="v-subir" aria-expanded="${verSubir}">${ico('subir')} Subir archivos</button><button data-a="v-revalidar">${ico('refrescar')} Revalidar</button>` : ''}</div></div>` : ''}
-    ${V.ignorados ? `<p class="nota">${V.ignorados === 1 ? '1 pedido no se tuvo en cuenta porque solo está' : V.ignorados + ' pedidos no se tuvieron en cuenta porque solo están'} en los ítems de Onyx.</p>` : ''}</aside>`;
+    ${V.ignorados ? `<p class="nota">${V.ignorados === 1 ? '1 pedido no se tuvo en cuenta porque solo está' : V.ignorados + ' pedidos no se tuvieron en cuenta porque solo están'} en los ítems de Onyx.</p>` : ''}
+    ${(V.soloOnyx || []).length ? `<details class="nota"><summary>${V.soloOnyx.length === 1 ? '1 pedido de Onyx no está' : V.soloOnyx.length + ' pedidos de Onyx no están'} en Respond y no se validan</summary>
+      <p style="margin:6px 0">La validación parte de Respond: estos pedidos no pasan a Preparación. Si alguno sí debía ir, regístralo en Respond y vuelve a subir el archivo.</p>
+      <div class="scroll" style="max-height:220px"><table class="lst"><tr><th>Pedido</th><th>Cliente</th><th>Representante</th></tr>${V.soloOnyx.map(v => `<tr><td>${esc(v.numero)}</td><td>${esc(nomProd(v.onyx.cliente || ''))}</td><td>${esc(v.onyx.representante || '')}</td></tr>`).join('')}</table></div></details>` : ''}</aside>`;
   h += `<div class="rlay nlay vlay"><div class="rmain">`;
   if (masivo && f.length) h += `<div class="selbar" id="vBar" ${V.sel.size ? '' : 'hidden'}><b id="vCnt">${V.sel.size} seleccionados</b><button class="pel" data-a="v-borrar-sel">${ico('basura')} Eliminar seleccionados</button><button data-a="v-limpiar-sel">Quitar selección</button></div>`;
   h += subir;
@@ -2871,7 +2874,7 @@ async function accionValidacion(a, b) {
   else if (a === 'v-cargar') intentar(async () => {
     const q = k => V.arch[k] ? V.arch[k].filas : null;
     const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items') });
-    V.arch = {}; V.subir = false; V.abierto = null; aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} solo en ítems, sin tener en cuenta)` : ''}.`, r.inconsistentes ? '' : 'ok', 8000);
+    V.arch = {}; V.subir = false; V.abierto = null; aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} sin pedido en Respond, no se validan)` : ''}.`, r.inconsistentes ? '' : 'ok', 8000);
     await cargarValidacion();
   });
   else if (a === 'v-revalidar') intentar(async () => { await rpc('val_revalidar'); aviso('Validación actualizada.', 'ok'); await cargarValidacion(); });
