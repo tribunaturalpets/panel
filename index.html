@@ -304,7 +304,7 @@ function tabsDe(m = S.modulo) {
   const gest = puede('entregas.gestionar');
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos', puede('pesos.importar') && 'importar',
     puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
-  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', gest && 'e-importar', gest && 'e-rutas', gest && 'e-doms',
+  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', gest && 'e-rutas', gest && 'e-doms',
     puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte
   if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
     .filter((t, i, l) => t !== 'productos' || l.includes('r-docs'));     // el catálogo solo acompaña a quien entra al módulo
@@ -701,15 +701,15 @@ function verImportar() {
   $('#vista').innerHTML = `<div class="caja">
       <input type="file" id="fArchivo" accept=".xlsx,.xls,.csv" class="oculto">
       <label class="drop" for="fArchivo">${ico('subir')}<b>Seleccionar archivo Excel</b>
-        <span class="cols3"><i>Pedido</i><i>Código</i><i>Cantidad</i></span></label>
+        <span class="cols3" style="flex-wrap:wrap;justify-content:center"><i>Pedido</i><i>Código</i><i>Cantidad</i><i>Nombre del cliente</i><i>Celular</i><i>Dirección de entrega</i><i>Ciudad</i><i>Forma de pago</i><i>Valor del pedido</i><i>Observación</i></span></label>
       <div class="fila centro"><button data-a="formato">${ico('descargar')} Formato</button>
         <input id="tPedido" placeholder="N.º de pedido (si el archivo no lo trae)" style="width:310px"
           aria-label="Número de pedido, solo si el archivo no trae la columna Pedido"></div>
     </div><div id="previa"></div>`;
 }
 function descargarFormato() {
-  const ws = XLSX.utils.aoa_to_sheet([['Pedido', 'Código', 'Cantidad']]);
-  ws['!cols'] = [{ wch:18 }, { wch:18 }, { wch:12 }];
+  const ws = XLSX.utils.aoa_to_sheet([['Pedido', 'Código', 'Cantidad', 'Nombre del cliente', 'Celular', 'Dirección de entrega', 'Ciudad', 'Forma de pago', 'Valor del pedido', 'Observación']]);
+  ws['!cols'] = [{ wch:14 }, { wch:16 }, { wch:10 }, { wch:28 }, { wch:14 }, { wch:36 }, { wch:16 }, { wch:16 }, { wch:16 }, { wch:36 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Pedidos');
   XLSX.writeFile(wb, 'Formato importacion pedidos.xlsx');
 }
@@ -718,7 +718,13 @@ function extraerFilas(m, pedidoManual) {
   let hi = -1, ix = null;
   for (let r = 0; r < Math.min(m.length, 15); r++) {
     const cab = (m[r] || []).map(norm), f = k => cab.findIndex(c => COLS[k].includes(c));
-    if (f('codigo') >= 0 && f('cantidad') >= 0) { hi = r; ix = { pedido:f('pedido'), codigo:f('codigo'), cantidad:f('cantidad') }; break; }
+    if (f('codigo') >= 0 && f('cantidad') >= 0) { hi = r; ix = { pedido:f('pedido'), codigo:f('codigo'), cantidad:f('cantidad') };
+      // Columnas de entrega (opcionales): con ellas cada pedido se crea también en Control de entregas con sus datos
+      const p = pred => cab.findIndex(pred), esCel = x => /celular|telefono|whatsapp|movil/.test(x);
+      ix.ent = { celular:p(esCel), cliente:p(x => !esCel(x) && (x.includes('cliente') || x.startsWith('nombre'))), direccion:p(x => x.startsWith('direccion')),
+        ciudad:p(x => x.startsWith('ciudad') || x.startsWith('municipio')), forma_pago:p(x => x.includes('pago')),
+        valor:p(x => x.startsWith('valor') || x.startsWith('total')), observacion:p(x => x.startsWith('observ') || x.startsWith('nota')) };
+      break; }
   }
   if (hi < 0) throw new Error('No se encontraron las columnas "Código" y "Cantidad". Usa el formato de importación.');
   if (ix.pedido < 0 && !pedidoManual) throw new Error('El archivo no trae la columna "Pedido". Escribe el número de pedido en la casilla y vuelve a seleccionar el archivo.');
@@ -726,9 +732,15 @@ function extraerFilas(m, pedidoManual) {
   for (let r = hi + 1; r < m.length; r++) {
     const row = m[r] || [], ped = ix.pedido >= 0 ? txt(row[ix.pedido]) : pedidoManual, cod = txt(row[ix.codigo]), can = txt(row[ix.cantidad]);
     if (!cod && !can && (ix.pedido < 0 || !ped)) continue;            // fila vacía
-    filas.push({ fila: r + 1, pedido: ped, codigo: cod, cantidad: can });
+    const f = { fila: r + 1, pedido: ped, codigo: cod, cantidad: can };
+    for (const k in ix.ent) f[k] = ix.ent[k] >= 0 && k !== 'valor' ? txt(row[ix.ent[k]]) : '';
+    const vraw = ix.ent.valor >= 0 ? row[ix.ent.valor] : '';
+    f.valor = null;
+    if (txt(vraw) !== '') { const v = typeof vraw === 'number' ? vraw : num(String(vraw).replace(/[$\s]|cop/gi, '')); if (v >= 0) f.valor = v; else f.valorMalo = true; }
+    filas.push(f);
   }
   if (!filas.length) throw new Error('El archivo no tiene filas con datos.');
+  filas.conEntrega = Object.values(ix.ent).some(i => i >= 0);
   return filas;
 }
 async function leerArchivo() {
@@ -739,7 +751,7 @@ async function leerArchivo() {
     const m = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, raw:true, defval:'' });
     const filas = extraerFilas(m, $('#tPedido').value.trim());
     const res = await rpc('validar_importacion', { p_filas: filas.map(({ pedido, codigo, cantidad }) => ({ pedido, codigo, cantidad })) });
-    S.imp = { filas, res, archivo: f.name };
+    S.imp = { filas, res, archivo: f.name, conEntrega: filas.conEntrega };
     pintarPrevia();
   } catch (e) { S.imp = null; $('#previa').innerHTML = `<div class="caja"><div class="alerta">${esc(traducir(e))}</div></div>`; }
   $('#fArchivo').value = '';
@@ -748,7 +760,8 @@ function pintarPrevia() {
   const { filas, res, archivo } = S.imp, existe = new Set(res.existentes), grupos = new Map();
   filas.forEach((f, i) => {
     const err = res.filas[i].error, k = f.pedido || '(sin pedido)';
-    const gq = grupos.get(k) || { lineas:0, und:0, err:0 }; gq.lineas++; gq.und += err ? 0 : Number(f.cantidad); if (err) gq.err++;
+    const gq = grupos.get(k) || { lineas:0, und:0, err:0, cliente:'', direccion:'', valorMalo:false }; gq.lineas++; gq.und += err ? 0 : Number(f.cantidad); if (err) gq.err++;
+    gq.cliente = gq.cliente || f.cliente; gq.direccion = gq.direccion || [f.direccion, f.ciudad].filter(Boolean).join(' · '); if (f.valorMalo) gq.valorMalo = true;
     grupos.set(k, gq); f.error = err;
   });
   const lista = [...grupos], ok = lista.filter(([, v]) => !v.err), mal = lista.filter(([, v]) => v.err);
@@ -759,14 +772,17 @@ function pintarPrevia() {
       <span class="chip sin_pesar">${rep.length} ya importados hoy (se reemplazan)</span>
       <span class="chip fuera">${mal.length} con errores (no se importan)</span></div>`;
   if (rep.length) h += `<p class="nota"><b>Ya importados hoy:</b> ${esc(rep.map(([k]) => k).join(', '))}. Se reemplazan sus productos; el peso y las cajas se conservan.</p>`;
+  const sinDir = ok.filter(([, v]) => !v.direccion).length, valMal = ok.filter(([, v]) => v.valorMalo).map(([k]) => k);
+  h += `<p class="nota">${ico('camion')} Cada pedido importado se crea también en <b>Control de entregas</b>.${!S.imp.conEntrega ? ' <b>Este archivo no trae datos del cliente</b> (nombre, dirección, celular…), así que llegarán solo con el número.'
+    : sinDir ? ` <b>${sinDir} pedido${sinDir === 1 ? '' : 's'} sin dirección de entrega.</b>` : ''}${valMal.length ? ` <b>Valor inválido en: ${esc(valMal.join(', '))}</b> (quedará vacío).` : ''}</p>`;
   if (errores.length) {
     h += `<h3>Filas con errores</h3><p class="nota">El pedido completo no se importa hasta corregirlas.</p>
       <div class="scroll"><table><tr><th>Fila Excel</th><th>Pedido</th><th>Código</th><th>Cantidad</th><th>Error</th></tr>`;
     errores.forEach(f => h += `<tr class="err"><td>${f.fila}</td><td>${esc(f.pedido)}</td><td>${esc(f.codigo)}</td><td>${esc(f.cantidad)}</td><td>${esc(f.error)}</td></tr>`);
     h += `</table></div>`;
   }
-  h += `<h3>Pedidos del archivo</h3><div class="scroll"><table><tr><th>Pedido</th><th class="n">Líneas</th><th class="n">Unidades</th><th>Acción</th></tr>`;
-  lista.forEach(([k, v]) => h += `<tr class="${v.err ? 'err' : ''}"><td>${esc(k)}</td><td class="n">${v.lineas}</td><td class="n">${v.err ? '—' : v.und}</td>
+  h += `<h3>Pedidos del archivo</h3><div class="scroll"><table><tr><th>Pedido</th><th class="n">Líneas</th><th class="n">Unidades</th><th>Cliente</th><th>Dirección</th><th>Acción</th></tr>`;
+  lista.forEach(([k, v]) => h += `<tr class="${v.err ? 'err' : ''}"><td>${esc(k)}</td><td class="n">${v.lineas}</td><td class="n">${v.err ? '—' : v.und}</td><td>${esc(v.cliente)}</td><td>${esc(v.direccion) || '<span class="chip sin_pesar">Sin dirección</span>'}</td>
     <td>${v.err ? 'No se importa (tiene errores)' : existe.has(k) ? 'Reemplaza el importado hoy' : 'Nuevo'}</td></tr>`);
   h += `</table></div><div class="fila"><button class="pri" data-a="confirmar-imp" ${ok.length ? '' : 'disabled'}>${ico('check')} Confirmar importación de ${ok.length} pedido${ok.length === 1 ? '' : 's'}</button></div></div>`;
   $('#previa').innerHTML = h;
@@ -774,8 +790,8 @@ function pintarPrevia() {
 async function confirmarImportacion() {
   if (!S.imp) return;
   await intentar(async () => {
-    const r = await rpc('importar_pedidos', { p_filas: S.imp.filas.map(({ pedido, codigo, cantidad }) => ({ pedido, codigo, cantidad })) });
-    aviso(`Importación lista: ${r.importados} nuevos, ${r.reemplazados} reemplazados, ${r.omitidos} omitidos por errores.`, 'ok', 7000);
+    const r = await rpc('importar_pedidos', { p_filas: S.imp.filas.map(({ pedido, codigo, cantidad, cliente, celular, direccion, ciudad, forma_pago, valor, observacion }) => ({ pedido, codigo, cantidad, cliente, celular, direccion, ciudad, forma_pago, valor, observacion })) });
+    aviso(`Importación lista: ${r.importados} nuevos, ${r.reemplazados} reemplazados, ${r.omitidos} omitidos por errores. También quedaron en Control de entregas.`, 'ok', 8000);
     S.imp = null; S.fecha = null; ir('pedidos');
   });
 }
@@ -1063,7 +1079,7 @@ function pintarEntregas() {
       ${tile(c.asignado, 'En ruta', 'camion', 'asignado', '')}${tile(c.entregado, 'Entregados', 'ok', 'entregado', 'dentro')}${tile(c.no_entregado, 'No entregados', 'alerta', 'no_entregado', 'fuera')}</div>
     <div id="eSel"></div>`;
   if (!E.pedidos.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>${E.verAtrasados ? 'No hay pedidos pendientes de días anteriores' : 'No hay pedidos para esta fecha'}</span>
-    ${E.verAtrasados || !gest ? '' : `<button class="pri" data-a="ir-tab" data-t="e-importar">${ico('subir')} Importar Excel</button>`}</div></div>`;
+    ${E.verAtrasados ? '' : '<small>Los pedidos llegan solos al importar el Excel en Control de pesos</small>'}</div></div>`;
   // Grupos: sin ruta primero, luego cada ruta
   const grupos = [[null, E.pedidos.filter(p => !p.ruta_id)], ...E.rutas.map(r => [r, E.pedidos.filter(p => p.ruta_id === r.id)])].filter(([, l]) => l.length);
   grupos.forEach(([r, lista]) => {
