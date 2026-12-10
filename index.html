@@ -2518,16 +2518,16 @@ function pintarValidacion() {
   h += subir;
   if (!f.length) h += `<div class="caja"><div class="vacio">${ico('ok')}<span>${hoy ? 'Aún no se han subido los pedidos de hoy' : 'No hay validación para esta fecha'}</span></div></div>`;
   else {
-    h += `<div class="caja sin"><div class="scroll"><table class="vtab"><tr>${masivo ? `<th class="c"><input type="checkbox" id="vkAll" aria-label="Seleccionar todos los visibles"></th>` : ''}<th>Pedido</th><th>Cliente y vendedor</th><th class="n">Valor</th>${CHK.map(([, l]) => `<th class="c">${l}</th>`).join('')}${V.chkDir ? '<th class="c">Dirección</th>' : ''}<th>Estado</th></tr>`;
+    h += `<div class="caja sin"><div class="scroll"><table class="vtab"><tr>${masivo ? `<th class="c"><input type="checkbox" id="vkAll" aria-label="Seleccionar todos los visibles"></th>` : ''}<th>Pedido</th><th>Cliente y vendedor</th>${CHK.map(([, l]) => `<th class="c">${l}</th>`).join('')}${V.chkDir ? '<th class="c">Dirección</th>' : ''}<th>Estado</th></tr>`;
     [...f].sort((a, b) => (a.estado === 'ok') - (b.estado === 'ok') || a.numero.localeCompare(b.numero, 'es', { numeric:true })).forEach(v => {
       const r = v.respond || {}, o = v.onyx || {}, [cls, et] = estadoVal(v), ab = V.abierto === v.id, vend = r.vendedor || o.representante || '';
       const grupo = v.estado === 'ok' ? 'ok' : v.aprobado ? 'apr' : 'mal';
       h += `<tr class="vrow ${ab ? 'abierto' : ''}" data-a="v-abrir" data-id="${v.id}" data-g="${grupo}" data-env="${v.enviado ? 1 : 0}" data-dir="${!activoVal(v) || v.dir_ok ? 1 : 0}" data-vend="${esc(vend)}" data-txt="${esc(norm([v.numero, r.nombre, o.cliente].join(' ')))}" tabindex="0">
-        ${masivo ? `<td class="c vck"><input type="checkbox" data-vk="${v.id}" ${V.sel.has(v.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(v.numero)}"></td>` : ''}<td><b>${esc(v.numero)}</b></td><td>${esc(r.nombre || o.cliente || '')}<small class="sub">${esc(vend)}</small></td><td class="n nw">${r.valor != null ? cop(r.valor) : '—'}</td>
+        ${masivo ? `<td class="c vck"><input type="checkbox" data-vk="${v.id}" ${V.sel.has(v.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(v.numero)}"></td>` : ''}<td><b>${esc(v.numero)}</b></td><td>${esc(r.nombre || o.cliente || '')}<small class="sub">${esc(vend)}</small></td>
         ${CHK.map(([k, l]) => { const c = v.checks[k]; return `<td class="c">${!c ? '<span class="vchk">—</span>' : c.ok ? `<span class="vchk ok" title="${l}: correcto">${ico('check')}</span>` : `<span class="vchk mal" title="${esc(l + ': ' + (c.d || ''))}">${ico('x')}</span>`}</td>`; }).join('')}
         ${V.chkDir ? `<td class="c">${v.dir_ok ? `<span class="vchk ok" title="Dirección confirmada">${ico('check')}</span>` : `<span class="vchk" title="Dirección por confirmar">${ico('reloj')}</span>`}</td>` : ''}
         <td class="nw"><span class="chip ${cls}">${et}</span>${v.enviado ? `<small class="sub">${v.pendiente_envio ? 'En preparación · hay cambios' : 'En preparación'}</small>` : listoVal(v) && (!V.chkDir || v.dir_ok) ? '<small class="sub">Listo para enviar</small>' : ''}</td></tr>`;
-      if (ab) h += `<tr class="vdet"><td colspan="${CHK.length + 4 + (V.chkDir ? 1 : 0) + (masivo ? 1 : 0)}">${detalleValidacion(v)}</td></tr>`;
+      if (ab) h += `<tr class="vdet"><td colspan="${CHK.length + 3 + (V.chkDir ? 1 : 0) + (masivo ? 1 : 0)}">${detalleValidacion(v)}</td></tr>`;
     });
     h += `</table></div></div>`;
   }
