@@ -2663,6 +2663,11 @@ function sigDireccion(desde) {      // siguiente pedido por confirmar después d
   const x = [...f.slice(i + 1), ...f.slice(0, i + 1)].find(v => porConfirmar(v) && v.id !== desde);
   return x ? x.id : null;
 }
+// Copia al portapapeles el número del pedido que pasa a mostrarse (para buscarlo en Respond u Onyx)
+function copiarPedidoDir(id) {
+  const x = id && V.filas.find(f => f.id === id); if (!x || !navigator.clipboard) return;
+  navigator.clipboard.writeText(String(x.numero)).then(() => aviso(`Pedido ${x.numero} copiado`, 'ok', 2000), () => {});
+}
 function pintarDirecciones() {
   const hoy = V.fecha === S.hoy, ed = hoy && puede('validacion.direccion'), corr = hoy && puede('validacion.corregir_direccion'), f = V.filas;
   const n = { ok:f.filter(v => v.dir_ok).length, corr:f.filter(v => v.dir_ticket === 'abierto').length, pend:f.filter(porConfirmar).length };
@@ -2867,14 +2872,15 @@ async function accionValidacion(a, b) {
   else if (a === 'v-emp-recargar') intentar(cargarEmpaque);
   else if (a === 'v-emp-chk') { b.disabled = true; await intentar(() => rpc('val_empaque_marcar', { p_codigo:b.dataset.k, p_marcar:b.dataset.m === '1' })); await intentar(cargarEmpaque); }
   else if (a === 'v-dir-filtro') { V.dirFiltro = b.dataset.e; V.dirSel = null; V.dirEdit = null; pintarDirecciones(); }
-  else if (a === 'v-dir-sel') { V.dirSel = id; V.dirEdit = null; pintarDirecciones(); window.scrollTo({ top:0, behavior:'smooth' }); }
-  else if (a === 'v-dir-sig') { V.dirSel = sigDireccion(V.dirSel) || V.dirSel; pintarDirecciones(); }
-  else if (a === 'v-dir-ok') { b.disabled = true; const ok = !v.dir_ok;
-    if (await intentar(async () => { await rpc('val_direccion', { p_id:id, p_ok:ok }); return true; }) && ok) V.dirSel = sigDireccion(id);
+  else if (a === 'v-dir-sel') { V.dirSel = id; V.dirEdit = null; copiarPedidoDir(id); pintarDirecciones(); window.scrollTo({ top:0, behavior:'smooth' }); }
+  else if (a === 'v-dir-sig') { V.dirSel = sigDireccion(V.dirSel) || V.dirSel; copiarPedidoDir(V.dirSel); pintarDirecciones(); }
+  else if (a === 'v-dir-ok') { b.disabled = true; const ok = !v.dir_ok, sig = ok ? sigDireccion(id) : null;
+    if (sig) copiarPedidoDir(sig);   // se copia en el mismo clic para que el navegador lo permita
+    if (await intentar(async () => { await rpc('val_direccion', { p_id:id, p_ok:ok }); return true; }) && ok) V.dirSel = sig;
     await intentar(cargarValidacion); }
   else if (a === 'v-dir-error') {
     const r = await pedir(`Dirección errónea del pedido ${v.numero}`, [{ id:'nota', label:'¿Qué está mal? (lo verá el asesor que la corrige)', value:v.dir_ticket === 'abierto' ? v.dir_error_nota : '', required:true }], 'Enviar a corrección');
-    if (r) { if (await intentar(async () => { await rpc('val_dir_error', { p_id:id, p_nota:r.nota }); return true; })) { aviso('Se creó el ticket de corrección. Queda en “Por corregir”.', 'ok', 5000); V.dirSel = sigDireccion(id); }
+    if (r) { if (await intentar(async () => { await rpc('val_dir_error', { p_id:id, p_nota:r.nota }); return true; })) { aviso('Se creó el ticket de corrección. Queda en “Por corregir”.', 'ok', 5000); V.dirSel = sigDireccion(id); copiarPedidoDir(V.dirSel); }
       await intentar(cargarValidacion); } }
   else if (a === 'v-dir-editar') { V.dirEdit = id || null; pintarDirecciones(); const el = $('#dcDir'); if (el) el.focus(); }
   else if (a === 'v-dir-corregir') { const dir = $('#dcDir').value.trim(), res = $('#dcRes').checked, onx = $('#dcOnx').checked, ciu = ciudadCanon($('#dcCiu').value);
