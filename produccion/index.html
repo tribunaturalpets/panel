@@ -158,6 +158,7 @@ tr.filt th{background:#fff;padding:6px 12px;text-transform:none;letter-spacing:0
 .sbox .btn{justify-content:center;width:100%}.sbox label.btn{box-sizing:border-box}
 .seg.vert{display:grid;width:100%}.seg.vert button{text-align:left;padding:8px 12px;border-top:1px solid var(--borde)}.seg.vert button:first-child{border-top:0}
 .ago{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.2}.ago small{font-size:12.5px;color:var(--gris)}
+.tc th,.tc td{padding-left:8px;padding-right:8px}.tc th:first-child,.tc td:first-child{padding-left:12px}.tc .pc{min-width:150px}.tc th.ord button{padding:9px 8px}.tc .ms summary{min-width:96px}.tc .rng input[type=number]{width:62px}
 .tile.st{border:2px solid transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}.tile.st:hover{border-color:var(--verde3)}.tile.st.act{border-color:var(--azul)}
 .ms{position:relative;display:inline-block}.ms summary{list-style:none;cursor:pointer;border:1px solid var(--borde);border-radius:8px;padding:5px 26px 5px 9px;background:#fff;font-size:13.5px;font-weight:400;min-width:110px;white-space:nowrap;position:relative}
 .ms summary::-webkit-details-marker{display:none}.ms summary::after{content:'▾';position:absolute;right:9px;color:var(--gris)}
@@ -316,7 +317,7 @@ function pendByPid(){const dl=delivered(),m={};rows().forEach(r=>{m[r.pid]=(m[r.
 
 /* ---------- interfaz: estado local ---------- */
 const w0_=monday(today());
-const ui={msOpen:null,dst:[],is:{k:'c',dir:1},if:{st:[],q:'',line:[],min:'',max:'',hasta:''},ps:{k:'ref',dir:1},pf:{ref:'',name:'',line:[],ch:[]},pcfg:false,accq:'',fch:'',capv:'ch',nm:{},imf:w0_,imt:addD(w0_,6),imv:'dia',acc:null,month:today().slice(0,7),tab:'programacion',week:monday(today()),year:new Date().getFullYear(),chan:'b',confirm:null,draft:{},np:{},dl:{date:today()},cfgOpen:false};
+const ui={msOpen:null,ds:{k:'c',dir:1},df:{st:[],q:'',line:[],min:'',max:'',hasta:'',ped:false},is:{k:'c',dir:1},if:{st:[],q:'',line:[],min:'',max:'',hasta:''},ps:{k:'ref',dir:1},pf:{ref:'',name:'',line:[],ch:[]},pcfg:false,accq:'',fch:'',capv:'ch',nm:{},imf:w0_,imt:addD(w0_,6),imv:'dia',acc:null,month:today().slice(0,7),tab:'programacion',week:monday(today()),year:new Date().getFullYear(),chan:'b',confirm:null,draft:{},np:{},dl:{date:today()},cfgOpen:false};
 let imp=null,dirtyId=null,rq=0;
 function route(){const h=location.hash.slice(1);if(h==='acceso'||TABS.some(t=>t[0]===h))ui.tab=h}
 addEventListener('hashchange',()=>{route();render()});
@@ -657,13 +658,27 @@ function vProy(){const i=inv(),o=ords(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.
   const acts=sbox('Datos',`<span class="sinfo">${o?`Pedidos pendientes al <b>${fdl(o.date)}</b>`:'Sin pedidos pendientes cargados'}</span>${i?`<span class="sinfo">Inventario del <b>${fdl(i.date)}</b></span>`:''}${impBtn('orders','Importar pedidos')}${fmtBtn('orders')}`);
   if(!o)return h+`<div class="lay"><div class="caja vacio">Sube los pedidos pendientes de entregar para ver la disponibilidad.<br><br><label class="btn pri" for="file-orders">Importar pedidos</label></div><aside class="side">${acts}</aside></div>`;
   if(!ps.length)return h+`<div class="lay"><div class="caja vacio">Aún no hay productos.</div><aside class="side">${fchSide()}${acts}</aside></div>`;
-  const list=ps.map(p=>{const a=invQty(p.id)||0,c=(post[p.id]||0)+(pend[p.id]||0),d=(o&&o.qty&&o.qty[p.id])||0,pr=a+c-d,cv=cover(p.id,pr,td);
-    return{p,a,c,d,pr,cv,e:pr<0?['urg','Faltante']:estado(cv)}}).sort((x,y)=>(x.pr<0?-1:x.cv==null?1e9:x.cv)-(y.pr<0?-1:y.cv==null?1e9:y.cv));
-  const cnt=k=>list.filter(x=>(x.e[0]||'-')===k).length,ds=ui.dst,shown=list.filter(x=>!ds.length||ds.includes(x.e[0]||'-'));
+  const all=ps.map(p=>{const a=invQty(p.id)||0,c=(post[p.id]||0)+(pend[p.id]||0),d=(o&&o.qty&&o.qty[p.id])||0,pr=a+c-d,cv=pr<0?null:cover(p.id,pr,td);
+    return{p,a,c,d,pr,cv,e:pr<0?['urg','Faltante']:estado(cv),out:cv==null||cv===Infinity?null:addD(td,Math.floor(cv))}});
+  const f=ui.df,so=ui.ds,fst=msSel('df','st'),fln=msSel('df','line'),q=fold(f.q),mn=num(f.min),mx=num(f.max);
+  const cvk=x=>x.pr<0?-1e9+x.pr:x.cv==null?1e12:x.cv===Infinity?1e11:x.cv;
+  const list=all.filter(x=>(!fst.length||fst.includes(x.e[0]||'-'))&&(!q||fold(x.p.ref).includes(q)||fold(x.p.name).includes(q))&&(!fln.length||fln.includes(x.p.line&&LN[x.p.line]?x.p.line:'-'))
+      &&(mn==null||x.pr>=mn)&&(mx==null||x.pr<=mx)&&(!f.ped||x.d>0)&&(!f.hasta||x.pr<0||(x.out&&x.out<=f.hasta)))
+    .sort((a,b)=>{const v=x=>so.k==='p'?String(x.p.name||x.p.ref):so.k==='line'?(LN[x.p.line]||'~'):so.k==='a'?x.a:so.k==='c2'?x.c:so.k==='d'?x.d:so.k==='pr'?x.pr:cvk(x);
+      const A=v(a),B=v(b);return (typeof A==='number'?A-B:String(A).localeCompare(String(B),'es',{numeric:true}))*so.dir||cvk(a)-cvk(b)});
+  const cnt=k=>all.filter(x=>(x.e[0]||'-')===k).length,any=fst.length||f.q||fln.length||f.min||f.max||f.hasta||f.ped;
   if(!i)h+=`<div class="aviso">Sin inventario importado: existencias en cero.</div>`;
-  const side=`<aside class="side">${fchSide()}${stile('d','urg','!',cnt('urg'),'Urgente o faltante','',ds)}${stile('d','crit','!',cnt('crit'),'Crítico','',ds)}${stile('d','ok','✓',cnt('ok'),'Suficiente','',ds)}${cnt('-')?stile('d','-','?',cnt('-'),'Sin plan de ventas','',ds):''}${ds.length?'<button class="btn mini" data-act="dclr" id="d-clr">Mostrar todos</button>':''}${acts}</aside>`;
-  h+=`<div class="lay"><div class="caja sin"><div class="scroll"><table><thead><tr><th>Estado</th><th>Producto</th><th class="n">Existencias</th><th class="n">+ Producción</th><th class="n">− Pedidos</th><th class="n">Disponible</th><th class="n">Días</th></tr></thead><tbody>`;
-  shown.forEach(x=>{h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td class="n">${N(x.a)}</td><td class="n">${x.c?N(x.c):'—'}</td><td class="n">${x.d?N(x.d):'—'}</td><td class="n ${x.pr<0?'neg':''}"><b>${N(x.pr)}</b></td><td class="n">${x.pr<0?'—':fDays(x.cv)}</td></tr>`});
+  const side=`<aside class="side">${fchSide()}${stile('df','urg','!',cnt('urg'),'Urgente o faltante','',fst)}${stile('df','crit','!',cnt('crit'),'Crítico','',fst)}${stile('df','ok','✓',cnt('ok'),'Suficiente','',fst)}${cnt('-')?stile('df','-','?',cnt('-'),'Sin plan de ventas','',fst):''}${sbox('Filtros',`<label class="sinfo" style="display:flex;gap:8px;align-items:center;cursor:pointer;color:var(--texto)"><input type="checkbox" id="df-ped" data-f="dfped"${f.ped?' checked':''} style="accent-color:var(--azul)"> Solo con pedidos pendientes</label><span class="sinfo">Mostrando <b>${list.length} de ${all.length}</b></span>${any?'<button class="btn mini" data-act="dfclear" id="df-clear">Quitar filtros</button>':''}`)}${acts}</aside>`;
+  h+=`<div class="lay"><div class="caja sin"><div class="scroll"><table class="tc"><thead><tr>${sortTh('dsort',so,'st','Estado')}${sortTh('dsort',so,'p','Producto')}${sortTh('dsort',so,'line','Línea')}${sortTh('dsort',so,'a','Existencias',1)}${sortTh('dsort',so,'c2','+ Producción',1)}${sortTh('dsort',so,'d','− Pedidos',1)}${sortTh('dsort',so,'pr','Disponible',1)}${sortTh('dsort',so,'c','Se agota',1)}</tr>
+   <tr class="filt"><th>${ms('df','st',[['urg','Urgente o faltante'],['crit','Crítico'],['ok','Suficiente'],['-','Sin plan de ventas']],'Todos','Filtrar por estado')}</th>
+   <th><input type="search" id="df-q" data-f="df" data-k="q" value="${esc(f.q)}" placeholder="Código o nombre" style="width:100%;min-width:120px" aria-label="Filtrar por producto"></th>
+   <th>${ms('df','line',LINES.concat([['-','Sin línea']]),'Todas','Filtrar por línea')}</th>
+   <th colspan="3"></th>
+   <th class="n"><span class="rng"><input type="number" id="df-min" data-f="df" data-k="min" value="${esc(f.min)}" placeholder="Mín" aria-label="Disponible desde"><input type="number" id="df-max" data-f="df" data-k="max" value="${esc(f.max)}" placeholder="Máx" aria-label="Disponible hasta"></span></th>
+   <th class="n"><input type="date" id="df-hasta" data-f="df" data-k="hasta" value="${esc(f.hasta)}" title="Se agota antes de esta fecha" aria-label="Se agota antes del" style="width:128px;padding:5px 4px"></th></tr></thead><tbody>`;
+  list.forEach(x=>{h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td>${x.p.line&&LN[x.p.line]?`<span class="chip">${esc(LN[x.p.line])}</span>`:'<span class="nota">—</span>'}</td><td class="n">${N(x.a)}</td><td class="n">${x.c?N(x.c):'—'}</td><td class="n">${x.d?N(x.d):'—'}</td><td class="n ${x.pr<0?'neg':''}"><b>${N(x.pr)}</b></td>
+   <td class="n">${x.pr<0?'<span class="neg">Faltan '+N(-x.pr)+'</span>':x.cv===Infinity?'<span class="nota">No se agota</span>':x.cv==null?'—':`<span class="ago"><b>${fDays(x.cv)} ${Math.floor(x.cv*10)/10===1?'día':'días'}</b><small>${fdw(x.out)}</small></span>`}</td></tr>`});
+  if(!list.length)h+=`<tr><td colspan="8" class="vacio">Ningún producto coincide con el filtro.</td></tr>`;
   return h+`</tbody></table></div></div>${side}</div>`}
 
 /* ---------- Recetas y materias primas ---------- */
@@ -754,7 +769,7 @@ function placeMs(){const d=document.querySelector('details.ms[open]');if(!d)retu
   pp.style.top=Math.min(r.bottom+4,innerHeight-pp.offsetHeight-8)+'px';pp.style.left=Math.max(8,Math.min(r.left,innerWidth-pp.offsetWidth-8))+'px'}
 addEventListener('scroll',placeMs,true);addEventListener('resize',placeMs);
 view.addEventListener('toggle',e=>{const t=e.target;if(t.matches&&t.matches('details.ms')){if(t.open){ui.msOpen=t.dataset.ms;placeMs()}else if(ui.msOpen===t.dataset.ms)ui.msOpen=null}},true);
-view.addEventListener('input',e=>{const t=e.target;if(t.id)dirtyId=t.id;if(t.dataset.f==='pf'){ui.pf[t.dataset.k]=t.value;render()}else if(t.dataset.f==='if'){ui.if[t.dataset.k]=t.value;render()}else if(t.dataset.f==='accq'){ui.accq=t.value;render()}});
+view.addEventListener('input',e=>{const t=e.target;if(t.id)dirtyId=t.id;if(t.dataset.f==='pf'){ui.pf[t.dataset.k]=t.value;render()}else if(t.dataset.f==='if'||t.dataset.f==='df'){ui[t.dataset.f][t.dataset.k]=t.value;render()}else if(t.dataset.f==='accq'){ui.accq=t.value;render()}});
 view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;if(!f)return;if(dirtyId===t.id)dirtyId=null;
   switch(f){
   case 'p':{const p=D.products[d.id];if(!p)break;const n=Object.assign({},p);
@@ -784,6 +799,8 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'pf':ui.pf[d.k]=v;render();break;
   case 'ms':{const a=new Set(msSel(d.g,d.k));t.checked?a.add(d.v):a.delete(d.v);ui[d.g][d.k]=[...a];ui.msOpen=d.g+'-'+d.k;render();break}
   case 'if':ui.if[d.k]=v;render();break;
+  case 'df':ui.df[d.k]=v;render();break;
+  case 'dfped':ui.df.ped=t.checked;render();break;
   case 'pch':{const p=D.products[d.id];if(!p)break;const cs=new Set(chansOf(p));t.checked?cs.add(d.c):cs.delete(d.c);
     const n=Object.assign({},p,{chs:CH.map(c=>c[0]).filter(c=>cs.has(c))});delete n.ch;put('products',d.id,n);if(!n.chs.length)toast(`${p.ref} quedó sin canales: no aparecerá en el plan de ventas ni se podrá programar.`);break}
   case 'npch':{const cs=new Set(ui.np.chs||CH.map(c=>c[0]));t.checked?cs.add(d.c):cs.delete(d.c);ui.np.chs=CH.map(c=>c[0]).filter(c=>cs.has(c));render();break}
@@ -831,9 +848,10 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
       if(r.error)toast('No se pudo cambiar el acceso.');else{if(v==='none')ui.acc.map.delete(id);else ui.acc.map.set(id,v==='edit');toast('Acceso actualizado.')}render()});break}
   case 'accreload':ui.acc=null;render();break;
   case 'psort':ui.ps=ui.ps.k===d.v?{k:d.v,dir:-ui.ps.dir}:{k:d.v,dir:1};render();break;
-  case 'dclr':ui.dst=[];render();break;
+  case 'dsort':ui.ds=ui.ds.k===d.v?{k:d.v,dir:-ui.ds.dir}:{k:d.v,dir:1};render();break;
+  case 'dfclear':ui.df={st:[],q:'',line:[],min:'',max:'',hasta:'',ped:false};ui.msOpen=null;render();break;
   case 'msclr':ui[d.g][d.k]=[];ui.msOpen=null;render();break;
-  case 'stile':{if(d.g==='if'){const a=new Set(ui.if.st);a.has(d.v)?a.delete(d.v):a.add(d.v);ui.if.st=[...a]}else{const a=new Set(ui.dst);a.has(d.v)?a.delete(d.v):a.add(d.v);ui.dst=[...a]}render();break}
+  case 'stile':{const a=new Set(ui[d.g].st);a.has(d.v)?a.delete(d.v):a.add(d.v);ui[d.g].st=[...a];render();break}
   case 'isort':ui.is=ui.is.k===d.v?{k:d.v,dir:-ui.is.dir}:{k:d.v,dir:1};render();break;
   case 'ifclear':ui.if={st:[],q:'',line:[],min:'',max:'',hasta:''};ui.msOpen=null;render();break;
   case 'pfclear':ui.pf={ref:'',name:'',line:[],ch:[]};ui.msOpen=null;render();break;
