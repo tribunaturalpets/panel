@@ -279,7 +279,7 @@
   button.dit span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--gris); } button.dit.sel { background:var(--azulf); box-shadow:inset 4px 0 0 var(--azul); }
   .pk { list-style:none; margin:0; padding:0; } .pk li { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--borde); } .pk li:last-child { border-bottom:0; }
   .pkc { width:54px; height:54px; border-radius:12px; display:grid; place-items:center; color:#fff; font-size:30px; font-weight:700; flex:none; line-height:1; }
-  .pk-cam { background:#5BA012; } .pk-sab { background:#8C2F39; } .pk-mar { background:#12808A; } .pk-otro { background:#5F5E5E; }
+  .pk-cam { background:#5BA012; } .pk-sab { background:#8C2F39; } .pk-mar { background:#12808A; } .pk-otro { background:#5F5E5E; } .pk-mix { background:#4B358B; } .pk-syc { background:#C2570C; } .pk-alb { background:#A67C00; }
   .pkn { min-width:0; } .pkn b { display:block; font-size:18px; font-weight:600; line-height:1.25; } .pkn small { color:var(--gris); font-size:13px; }
   .pkq { font-size:30px; font-weight:700; white-space:nowrap; min-width:64px; text-align:right; }
   .pesos { display:grid; gap:8px; } .pesoL { display:flex; align-items:center; gap:10px; } .pesoL > span { width:62px; font-weight:500; flex:none; } .pesoL input { flex:1; min-width:0; max-width:220px; }
@@ -595,10 +595,10 @@ function medidor(k) {
     <span class="ml" style="left:${a}%">${g(e - t)}</span><span class="ml" style="left:${b}%">${g(e + t)}</span></div>`;
 }
 // Cuadro de color con la letra de la línea: N Natural, D Deshidratado, A Albóndigas.
-// Color por sabor: Mar o Salmón aguamarina, La Sabana o Carnes vinotinto, Campo o Pollo verde.
+// Color: Albóndigas amarillo oscuro, Mix morado oscuro, Salmón y Carnes naranja, Mar o Salmón aguamarina, La Sabana o Carnes vinotinto, Campo o Pollo verde.
 const LETRA = { Natural:'N', Deshidratado:'D', 'Albóndigas':'A' };
 const lineaJs = n => { const t = norm(n); return t.includes('deshidrat') ? 'Deshidratado' : t.includes('albondiga') ? 'Albóndigas' : t.includes('natural') ? 'Natural' : 'Otros'; };
-const colorProd = n => { const t = ' ' + norm(n) + ' '; return /salmon| mar /.test(t) ? 'mar' : / sabana |carne/.test(t) ? 'sab' : / campo | pollo /.test(t) ? 'cam' : 'otro'; };
+const colorProd = n => { const t = ' ' + norm(n) + ' '; return t.includes('albondiga') ? 'alb' : / mix /.test(t) ? 'mix' : /salmon/.test(t) && /carne/.test(t) ? 'syc' : /salmon| mar /.test(t) ? 'mar' : / sabana |carne/.test(t) ? 'sab' : / campo | pollo /.test(t) ? 'cam' : 'otro'; };
 const cuadroProd = x => `<span class="pkc pk-${colorProd(x.nombre)}" aria-hidden="true">${LETRA[x.linea || lineaJs(x.nombre)] || '·'}</span>`;
 const totalPesos = () => S.pesos.reduce((a, v) => a + (parseFloat(v) > 0 ? parseFloat(v) : 0), 0);
 function detalle(p) {
