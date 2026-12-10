@@ -184,6 +184,8 @@
   .mod b { font-size:19px; color:var(--azul); font-weight:600; } .mod small { color:var(--gris); font-size:14px; }
 
   /* ---------- Entregas: gestión ---------- */
+  .chip.ep-conf { background:#EEF0EA; color:#4b5242; } .chip.ep-prep { background:#E3EEFB; color:#1d4f91; } .chip.ep-emp { background:#C8E79A; color:#2c4a0b; }
+  .chip.ep-sinex { background:#FDE2E2; color:#9b1c1c; } .chip.ep-reconf { background:#EEE7FB; color:#4B2C8F; } .vproc { display:block; margin-top:3px; } .vproc .sub { display:inline; margin-left:4px; }
   .chip.ruta { background:var(--moradof); color:var(--morado); } .chip.pago { background:var(--neuf); color:var(--texto); font-weight:500; } .chip.poremp { background:#fff4dc; color:#8a5300; font-weight:600; }
   .selbar { position:sticky; top:8px; z-index:5; display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--azul); color:#fff; border-radius:14px; padding:10px 14px; margin-bottom:14px; box-shadow:0 6px 18px rgba(0,0,0,.2); }
   .selbar b { margin-right:6px; } .selbar select { min-width:150px; }
@@ -394,6 +396,8 @@
   .palert { background:#FFF6F6; border:2px solid var(--mal); border-radius:14px; padding:14px 16px; margin-bottom:14px; display:grid; gap:10px; }
   .patit { color:var(--mal); font-size:17px; display:flex; align-items:center; gap:8px; } .patot { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; font-weight:500; }
   .pacard { background:#fff; border-radius:10px; padding:10px 12px; border-left:5px solid var(--mal); } .pacard.restaurado { border-left-color:var(--amarillo); } .pacard.modificado { border-left-color:var(--azul); }
+  dialog.ancho { width:min(880px, 94vw); } dialog .edped { width:100%; } .edped table input { width:100%; min-width:0; padding:6px 8px; } .edped td { vertical-align:top; } .edped .ecod { width:150px; } .edped .ecan { width:80px; } .edped .epre { width:120px; }
+  .edped .enom { display:block; color:var(--gris); font-size:12px; margin-top:3px; } #edAdd { margin-top:8px; }
   .pamod { display:grid; gap:8px; margin-top:6px; } .pamod > div { display:grid; grid-template-columns:130px 1fr; gap:8px; align-items:start; } .palab { display:flex; align-items:center; gap:5px; font-weight:700; font-size:13px; padding-top:4px; }
   .pano .palab { color:var(--mal); } .pano .pai b { color:var(--mal); } .pamas .palab { color:#8a5300; } .pasi .palab { color:var(--azul); } .pasi .pai b { color:var(--azul); }
   @media (max-width:600px) { .pamod > div { grid-template-columns:1fr; } }
@@ -531,7 +535,10 @@ function tabsDe(m = S.modulo) {
 }
 const modulosDe = () => ['validacion', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades', 'admin'].filter(m => tabsDe(m).length);
 const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Pendiente de preparar' };
-const ESTADO_PREP = { dentro:'Empacado', fuera:'Empacado · fuera de tolerancia', sin_pesar:'Pendiente de preparar' };
+const ESTADO_PREP = { dentro:'Empacado', fuera:'Empacado · fuera de tolerancia', sin_pesar:'En preparación' };
+// Estado del pedido en el proceso
+const EST_PED = { confirmado:['Confirmado', 'ep-conf'], en_preparacion:['En preparación', 'ep-prep'], empacado:['Empacado', 'ep-emp'], sin_existencias:['Sin existencias', 'ep-sinex'], reconfirmado:['Reconfirmado', 'ep-reconf'] };
+const chipPed = e => EST_PED[e] ? `<span class="chip ${EST_PED[e][1]}">${EST_PED[e][0]}</span>` : '';
 
 const S = { pesos:[], editPeso:false, perfil:null, perm:new Set(), modulo:'inicio', tab:'pedidos', fecha:null, hoy:null, pedidos:[], abierto:null, insumos:[], buscar:'',
             imp:null, impProd:null, fechaHist:null, histNum:'', filtro:'' };
@@ -774,7 +781,7 @@ function pintarPedidos() {
       <div class="fila" style="margin:0;flex-wrap:nowrap">${veTodo() ? `<input type="date" id="fFecha" value="${esc(S.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha" style="flex:1;min-width:0">`
         : `<span class="hoyp" style="flex:1">${ico('calendario')} ${esc(fechaLarga(S.hoy))}</span>`}<button data-a="recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
       <span class="busca nbus">${ico('buscar')}<input id="fBuscar" type="search" placeholder="Pedido, cliente o ciudad" value="${esc(S.buscar)}" aria-label="Buscar pedido"></span>
-      <div class="nfils">${fil(enG.length, 'Todos', '')}${fil(c.sin_pesar, 'Pendientes de preparar', 'sin_pesar')}${fil(c.dentro + c.fuera, 'Empacados', 'emp', 'dentro')}${fil(c.fuera, 'Fuera de tolerancia', 'fuera', c.fuera ? 'fuera' : '')}</div></div>
+      <div class="nfils">${fil(enG.length, 'Todos', '')}${fil(c.sin_pesar, 'En preparación', 'sin_pesar')}${fil(c.dentro + c.fuera, 'Empacados', 'emp', 'dentro')}${fil(c.fuera, 'Fuera de tolerancia', 'fuera', c.fuera ? 'fuera' : '')}</div></div>
     ${S.pedidos.length ? `<div class="panel"><div class="racc"><button class="pri" data-a="rotulos-todos">${ico('etiqueta')} Imprimir rótulos</button>
       ${tabsDe().includes('v-emp') ? `<button data-a="prep-emp">${ico('caja')} Lista de empaque${S.grupoP ? ' · ' + esc(GRUPOS[S.grupoP].toLowerCase()) : ''}</button>` : ''}</div></div>` : ''}</aside>`;
   const html = [pestanasPrep(nG), `<div class="rlay nlay play"><div class="rmain">`, bannerAlertasPrep()];
@@ -803,9 +810,9 @@ function pintarHistoricoPedidos() {
     S.hist = await rpc('buscar_pedidos', { p_q:S.histQ.q || null, p_desde:S.histQ.desde || null, p_hasta:S.histQ.hasta || null, p_limite:200 });
     const el = $('#hRes'); if (!el) return;
     const est = r => r.calculo.n_pesajes ? (r.calculo.estado === 'fuera' ? '<span class="chip fuera">Empacado · fuera de tolerancia</span>' : '<span class="chip dentro">Empacado</span>') : '<span class="chip sin_pesar">Pendiente de preparar</span>';
-    el.innerHTML = S.hist.length ? `<div class="scroll"><table class="lst htab"><tr><th>Fecha</th><th>Pedido</th><th>Cliente</th><th>Ciudad</th><th>Grupo</th><th class="n">Und</th><th class="n">Peso</th><th>Preparación</th><th>Despacho</th></tr>
+    el.innerHTML = S.hist.length ? `<div class="scroll"><table class="lst htab"><tr><th>Fecha</th><th>Pedido</th><th>Cliente</th><th>Ciudad</th><th>Grupo</th><th class="n">Und</th><th class="n">Peso</th><th>Estado del pedido</th><th>Despacho</th></tr>
       ${S.hist.map(r => `<tr class="hfila" data-a="prep-hist-abrir" data-id="${r.id}" tabindex="0" title="Abrir el pedido"><td class="nw">${esc(new Date(r.fecha + 'T12:00:00').toLocaleDateString('es-CO', { day:'numeric', month:'short', year:'numeric' }))}</td><td><b>${esc(r.numero)}</b></td><td>${esc(r.cliente || '')}</td><td>${esc(ciuCorta(r.ciudad))}</td>
-        <td><small>${esc(GRUPOS[r.grupo] || r.grupo || '')}</small></td><td class="n">${und(r.unidades)}</td><td class="n nw">${r.calculo.n_pesajes ? g(r.calculo.peso_final_g) : '—'}</td><td>${est(r)}</td><td>${r.entrega ? esc(EST_ENT[r.entrega] || r.entrega) : '—'}</td></tr>`).join('')}</table></div>
+        <td><small>${esc(GRUPOS[r.grupo] || r.grupo || '')}</small></td><td class="n">${und(r.unidades)}</td><td class="n nw">${r.calculo.n_pesajes ? g(r.calculo.peso_final_g) : '—'}</td><td>${r.estado_pedido ? chipPed(r.estado_pedido) + (r.calculo.estado === 'fuera' ? ' <span class="chip fuera">fuera de tolerancia</span>' : '') : est(r)}</td><td>${r.entrega ? esc(EST_ENT[r.entrega] || r.entrega) : '—'}</td></tr>`).join('')}</table></div>
       <p class="nota" style="padding:8px 14px">${S.hist.length >= 200 ? 'Se muestran los 200 más recientes; afina la búsqueda o las fechas para ver otros.' : `${S.hist.length} pedido${S.hist.length === 1 ? '' : 's'}.`} Toca un pedido para abrirlo.</p>`
       : `<div class="vacio">${ico('buscar')}<span>No se encontraron pedidos</span></div>`;
   }), 300); };
@@ -849,7 +856,8 @@ function tarjeta(p) {
         return ` · <b class="pdif ${k.estado}" title="Diferencia contra el peso esperado (${g(k.esperado_g)})">${d > 0 ? '+' : d < 0 ? '−' : '±'}${g(Math.abs(d))}</b>`; })() : ''}</span>
       <span class="pasos"><span class="paso ${p.insumos.length ? 'hecho' : ''}" title="Cajas y bolsas ${p.insumos.length ? 'registradas' : 'pendientes'}">${ico('caja')}</span>
         <span class="paso ${k.n_pesajes ? 'hecho' : ''}" title="Peso ${k.n_pesajes ? 'registrado' : 'pendiente'}">${ico('balanza')}</span></span>
-      <span class="chip ${k.estado}">${ESTADO_PREP[k.estado]}</span>
+      ${p.estado_pedido === 'reconfirmado' || p.estado_pedido === 'sin_existencias' ? `<span class="chip ${EST_PED[p.estado_pedido][1]}" title="${p.estado_pedido === 'reconfirmado' ? 'Se editó: espera validarse y enviarse de nuevo' : 'Falta producto para este pedido en la lista de empaque'}">${EST_PED[p.estado_pedido][0]}</span>`
+        : `<span class="chip ${k.estado}">${ESTADO_PREP[k.estado]}</span>`}
     </button>${ab ? detalle(p) : ''}</section>`;
 }
 // Barra visual: zona verde = rango permitido, marca = peso registrado
@@ -2896,6 +2904,50 @@ function ajustarColsItems(filas, ix, iSerie) {
   }
   if (movio) setTimeout(() => aviso('En los ítems de Onyx las columnas venían corridas respecto a los títulos; las reconocí por su contenido. Revisa que códigos y cantidades se vean bien.', '', 9000), 0);
 }
+// Editar un pedido: artículos, cantidades y precios (el pedido queda Reconfirmado)
+async function editarPedidoVal(v) {
+  if (!V.cat) { const { data } = await sb.from('productos').select('codigo,nombre,linea').eq('activo', true).order('codigo'); V.cat = data || []; }
+  const iva = (V.iva ?? 5) / 100, nomDe = c => { const x = V.cat.find(p => p.codigo.toUpperCase() === String(c || '').trim().toUpperCase()); return x ? x.nombre : null; };
+  let lin = (v.items || []).map(i => { const q = Number(i.cantidad) || 0, im = Number(i.importe) || 0; return { codigo:i.codigo || '', articulo:i.articulo || '', cantidad:q, precio:q ? Math.round(im / q * 100) / 100 : 0 }; });
+  if (!lin.length) lin = [{ codigo:'', articulo:'', cantidad:1, precio:0 }];
+  const d = $('#dlg'), resp = v.respond && v.respond.valor != null ? Number(v.respond.valor) : null;
+  const totales = () => { const sub = lin.reduce((a, l) => a + l.cantidad * l.precio, 0), tot = Math.round(sub * (1 + iva));
+    return `Subtotal sin IVA <b>${cop(sub)}</b> · IVA ${Math.round(iva * 100)} % <b>${cop(sub * iva)}</b> · Total <b>${cop(tot)}</b>${resp != null ? ` · Valor en Respond <b>${cop(resp)}</b> ${Math.abs(resp - tot) > 10 ? '<span class="chip fuera">no coincide</span>' : '<span class="chip dentro">coincide</span>'}` : ''}`; };
+  const fila = (l, i) => `<tr data-i="${i}"><td><input class="ecod" list="catEd" value="${esc(l.codigo)}" placeholder="Código" aria-label="Código del artículo" autocomplete="off"><small class="enom">${esc(nomDe(l.codigo) || l.articulo || '')}</small></td>
+    <td><input class="ecan" type="number" min="0" step="1" value="${l.cantidad}" aria-label="Cantidad"></td><td><input class="epre" type="number" min="0" step="any" value="${l.precio}" aria-label="Precio unitario sin IVA"></td>
+    <td class="n eimp">${cop(l.cantidad * l.precio)}</td><td><button type="button" class="pel mini equi" data-i="${i}" title="Quitar artículo" aria-label="Quitar artículo">${ico('x')}</button></td></tr>`;
+  const pintar = () => { d.querySelector('#edFilas').innerHTML = lin.map(fila).join(''); d.querySelector('#edTot').innerHTML = totales(); };
+  d.innerHTML = `<form method="dialog" class="edped"><h3>Editar pedido ${esc(v.numero)} · ${esc((v.respond && v.respond.nombre) || (v.onyx && v.onyx.cliente) || '')}</h3>
+    <datalist id="catEd">${V.cat.map(p => `<option value="${esc(p.codigo)}">${esc(p.nombre)}</option>`).join('')}</datalist>
+    <div class="scroll"><table class="lst"><thead><tr><th>Artículo</th><th>Cantidad</th><th>Precio unitario (sin IVA)</th><th class="n">Importe</th><th></th></tr></thead><tbody id="edFilas"></tbody></table></div>
+    <button type="button" id="edAdd">${ico('mas')} Agregar artículo</button><p class="nota" id="edTot" style="margin:10px 0"></p>
+    <label>Motivo del cambio<input id="edMot" value="Pedido editado" required></label>
+    <p class="nota" style="margin:6px 0 0">Al guardar, el pedido queda <b>Reconfirmado</b>: se valida de nuevo y se reenvía a Preparación con "Enviar a preparación".</p>
+    <div class="acc"><button type="button" id="dlgNo">Cancelar</button><button class="pri" value="ok">Guardar y reconfirmar</button></div></form>`;
+  pintar();
+  const tb = d.querySelector('#edFilas');
+  tb.addEventListener('input', ev => { const tr = ev.target.closest('tr'), l = lin[+tr.dataset.i];
+    if (ev.target.classList.contains('ecod')) { l.codigo = ev.target.value.trim().toUpperCase(); const n = nomDe(l.codigo); if (n) l.articulo = n; tr.querySelector('.enom').textContent = n || l.articulo || 'Código fuera del catálogo'; }
+    if (ev.target.classList.contains('ecan')) l.cantidad = Number(ev.target.value) || 0;
+    if (ev.target.classList.contains('epre')) l.precio = Number(ev.target.value) || 0;
+    tr.querySelector('.eimp').textContent = cop(l.cantidad * l.precio); d.querySelector('#edTot').innerHTML = totales(); });
+  tb.addEventListener('click', ev => { const q = ev.target.closest('.equi'); if (!q) return; lin.splice(+q.dataset.i, 1); if (!lin.length) lin.push({ codigo:'', articulo:'', cantidad:1, precio:0 }); pintar(); });
+  d.querySelector('#edAdd').onclick = () => { lin.push({ codigo:'', articulo:'', cantidad:1, precio:0 }); pintar(); const c = d.querySelectorAll('.ecod'); c[c.length - 1].focus(); };
+  d.returnValue = ''; d.querySelector('#dlgNo').onclick = () => d.close(''); d.classList.add('ancho');
+  d.onclose = () => {
+    d.classList.remove('ancho');
+    if (d.returnValue !== 'ok') return;
+    const items = lin.filter(l => l.codigo && l.cantidad > 0).map(l => ({ pedido:String(v.numero), codigo:l.codigo, articulo:nomDe(l.codigo) || l.articulo || l.codigo, cantidad:l.cantidad,
+      importe:Math.round(l.cantidad * l.precio * 100) / 100, almacen:'DP' }));
+    if (!items.length) return aviso('El pedido debe tener al menos un artículo con cantidad.', 'mal');
+    const mot = d.querySelector('#edMot').value.trim() || 'Pedido editado';
+    intentar(async () => { const res = await rpc('val_actualizar_items', { p_numero:String(v.numero), p_items:items, p_motivo:mot });
+      const cam = (res.cambios || []).map(c => `${c.cantidad > 0 ? '+' : '−'}${Math.abs(c.cantidad)} ${nomProd(c.nombre || c.codigo)}`).join(', ');
+      aviso(`Pedido ${v.numero} editado y Reconfirmado${cam ? ': ' + cam : ''}.${res.estado === 'inconsistente' ? ' Quedó con inconsistencias: revísalo y apruébalo si corresponde.' : ''} Envíalo de nuevo a Preparación cuando esté listo.`, res.estado === 'inconsistente' ? '' : 'ok', 12000);
+      await cargarValidacion(); });
+  };
+  d.showModal();
+}
 // Actualiza los productos de un pedido pegando sus líneas desde el ERP (sin subir un Excel)
 const CAB_ITEMS_ERP = ['Serie', 'Nº Pedido', 'Fecha Pedido', 'Cód. Cliente', 'Nombre Cliente', 'Representante', 'Pedido Por', 'Ref. Interna', 'Alm.', 'Linea', 'F. Entrega Prev. Interna', 'F. Entrega Prev. Cliente',
   'Código Artículo', 'Artículo', 'Cód. Familia', 'Familia', 'Cantidad', 'Cantidad Entregada', 'Cantidad Pendiente', 'Precio Coste', 'Precio Venta', 'Dto1', 'Dto2', 'Dto3', 'Importe Total', 'Importe Moneda Base ()', 'Importe Pendiente', 'Importe Pendiente Moneda Base ()'];
@@ -2912,12 +2964,12 @@ async function actualizarPedidoERP(numero) {
   if (otros.length) return aviso(`El texto trae líneas de otros pedidos (${otros.join(', ')}). Pega solo las del pedido ${numero}.`, 'mal', 9000);
   const lin = x.filas.filter(f => f.codigo);
   const ok = await pedir(`Pedido ${numero}: quedará con estos productos`, [{ id:'c', type:'checkbox', value:true,
-    label:lin.map(f => `${f.cantidad} × ${f.codigo} ${f.articulo || ''}`).join('  ·  ') + '. Se recalcula la validación y, si ya está en Preparación, se actualiza allí y se avisa qué unidades ajustar.' }], 'Actualizar pedido');
+    label:lin.map(f => `${f.cantidad} × ${f.codigo} ${f.articulo || ''}`).join('  ·  ') + '. El pedido queda Reconfirmado: se valida de nuevo y se reenvía a Preparación con "Enviar a preparación".' }], 'Actualizar pedido');
   if (!ok || !ok.c) return;
   await intentar(async () => {
     const res = await rpc('val_actualizar_items', { p_numero:String(numero), p_items:lin, p_motivo:r.motivo || null });
     const cam = (res.cambios || []).map(c => `${c.cantidad > 0 ? '+' : '−'}${Math.abs(c.cantidad)} ${nomProd(c.nombre || c.codigo)}`).join(', ');
-    aviso(`Pedido ${numero} actualizado${cam ? ': ' + cam : ''}.${res.estado === 'inconsistente' ? ' Quedó con inconsistencias (por ejemplo, el valor ya no coincide con Respond): revísalo y apruébalo si corresponde.' : ''}${res.en_preparacion ? ' Preparación ya tiene los productos nuevos.' : ''}`, res.estado === 'inconsistente' ? '' : 'ok', 12000);
+    aviso(`Pedido ${numero} actualizado y Reconfirmado${cam ? ': ' + cam : ''}.${res.estado === 'inconsistente' ? ' Quedó con inconsistencias (por ejemplo, el valor ya no coincide con Respond): revísalo y apruébalo si corresponde.' : ''} Envíalo de nuevo a Preparación cuando esté listo.${res.en_preparacion ? ' Preparación ya recibió el aviso de qué ajustar.' : ''}`, res.estado === 'inconsistente' ? '' : 'ok', 12000);
     if (S.tab === 'v-emp') await cargarEmpaque(); else await cargarValidacion();
   });
 }
@@ -2970,9 +3022,10 @@ async function verValidacion() {
 async function cargarValidacion() {
   if (!S.hoy) S.hoy = await rpc('hoy');
   V.fecha = V.fecha || S.hoy;
-  const [{ data, error }, cf, ft] = await Promise.all([sb.from('val_pedidos').select('*').eq('fecha', V.fecha).order('numero').limit(5000), sb.from('val_config').select('clave,valor'), sb.from('val_faltantes').select('codigo,grupo').eq('fecha', V.fecha)]);
+  const [{ data, error }, cf, ft] = await Promise.all([sb.from('val_pedidos').select('*,estado_pedido').eq('fecha', V.fecha).order('numero').limit(5000), sb.from('val_config').select('clave,valor'), sb.from('val_faltantes').select('codigo,grupo').eq('fecha', V.fecha)]);
   if (error) throw error;
-  const cd = (cf.data || []).find(c => c.clave === 'chk_direccion'); V.chkDir = cd ? cd.valor === true : true; V.nFalt = (ft.data || []).length;
+  const cd = (cf.data || []).find(c => c.clave === 'chk_direccion'); V.chkDir = cd ? cd.valor === true : true;
+  const ci = (cf.data || []).find(c => c.clave === 'valor_iva_pct'); V.iva = ci ? Number(ci.valor) : 5; V.nFalt = (ft.data || []).length;
   V.datos = data; V.faltCods = ft.data || [];
   // La validación va por grupo: domicilios mañana, domicilios tarde y envíos nacionales
   const act = data.filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
@@ -3040,7 +3093,7 @@ function pintarValidacion() {
         ${masivo ? `<td class="c vck"><input type="checkbox" data-vk="${v.id}" ${V.sel.has(v.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(v.numero)}"></td>` : ''}<td><b>${esc(v.numero)}</b></td><td>${esc(r.nombre || o.cliente || '')}<small class="sub">${esc(vend)}</small></td>
         ${CHK.map(([k, l]) => { const c = v.checks[k]; return `<td class="c">${!c ? '<span class="vchk">—</span>' : c.ok ? `<span class="vchk ok" title="${l}: correcto">${ico('check')}</span>` : `<span class="vchk mal" title="${esc(l + ': ' + (c.d || ''))}">${ico('x')}</span>`}</td>`; }).join('')}
         ${V.chkDir ? `<td class="c">${v.dir_ok ? `<span class="vchk ok" title="Dirección confirmada">${ico('check')}</span>` : `<span class="vchk" title="Dirección por confirmar">${ico('reloj')}</span>`}</td>` : ''}
-        <td class="nw"><span class="chip ${cls}">${et}</span>${v.enviado ? `<small class="sub">${v.pendiente_envio ? 'En preparación · hay cambios' : 'En preparación'}</small>` : listoVal(v) && (!V.chkDir || v.dir_ok) ? '<small class="sub">Listo para enviar</small>' : ''}</td></tr>`;
+        <td class="nw"><span class="chip ${cls}">${et}</span><span class="vproc">${chipPed(v.estado_pedido)}${v.estado_pedido === 'confirmado' && listoVal(v) && (!V.chkDir || v.dir_ok) ? '<small class="sub">Listo para enviar</small>' : v.estado_pedido === 'reconfirmado' && listoVal(v) && (!V.chkDir || v.dir_ok) ? '<small class="sub">Listo para reenviar</small>' : ''}</span></td></tr>`;
       if (ab) h += `<tr class="vdet"><td colspan="${CHK.length + 3 + (V.chkDir ? 1 : 0) + (masivo ? 1 : 0)}">${detalleValidacion(v)}</td></tr>`;
     });
     h += `</table></div></div>`;
@@ -3071,7 +3124,8 @@ function detalleValidacion(v) {
   h += `</div>`;
   const bts = [];
   if (v.fecha === S.hoy && puede('validacion.aprobar') && v.estado !== 'ok') bts.push(v.aprobado ? `<button data-a="v-desaprobar" data-id="${v.id}">Quitar aprobación</button>` : `<button class="pri" data-a="v-aprobar" data-id="${v.id}">${ico('check')} Aprobar con novedad</button>`);
-  if (v.fecha === S.hoy && puede('validacion.gestionar')) bts.push(`<button data-a="v-erp" data-n="${esc(v.numero)}">${ico('lapiz')} Actualizar productos desde el ERP</button>`);
+  if (v.fecha === S.hoy && puede('validacion.gestionar') && v.estado_pedido !== 'empacado') bts.push(`<button data-a="v-editar" data-id="${v.id}">${ico('lapiz')} Editar pedido</button>`);
+  if (v.fecha === S.hoy && puede('validacion.gestionar')) bts.push(`<button data-a="v-erp" data-n="${esc(v.numero)}">${ico('lista')} Pegar productos desde el ERP</button>`);
   if (v.fecha === S.hoy && puede('validacion.eliminar')) bts.push(`<button class="pel" data-a="v-eliminar" data-id="${v.id}">${ico('x')} Eliminar de la validación</button>`);
   if (bts.length) h += `<div class="fila">${bts.join('')}</div>`;
   return h + `</div>`;
@@ -3341,6 +3395,7 @@ async function accionValidacion(a, b) {
   else if (a === 'v-falt-ver') { V.faltAb = V.faltAb === b.dataset.key ? null : b.dataset.key; pintarFaltantes(); }
   else if (a === 'v-copiar') copiarTabla(b.dataset.t);
   else if (a === 'v-erp') return actualizarPedidoERP(b.dataset.n);
+  else if (a === 'v-editar') return editarPedidoVal(v);
   else if (a === 'v-falt-cancelar') {
     const r = await pedir(`Cancelar el despacho del pedido ${b.dataset.n}`, [{ id:'motivo', label:b.dataset.c === '1' ? 'Motivo (el pedido también sale de Preparación de pedidos y de Despachos)' : 'Motivo', value:`Sin disponibilidad de ${b.dataset.k}`, required:true }], 'Cancelar despacho');
     if (r) { await intentar(async () => { await rpc('val_eliminar', { p_id:id, p_motivo:r.motivo }); aviso(`Pedido ${b.dataset.n} cancelado: sale de la validación y queda en el historial.`, 'ok', 6000); }); await intentar(cargarEmpaque); } }
