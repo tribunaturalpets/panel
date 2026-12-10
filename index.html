@@ -344,6 +344,11 @@
   @media print { .rlay { grid-template-columns:1fr; } .raside { position:static; } .soloimp { display:block; } details.panel { display:none; } }
   select.nsv { width:100%; min-width:0; max-width:100%; font-weight:600; text-overflow:ellipsis; } table.ntab th:last-child, table.ntab td:last-child { width:45%; }
   @media (max-width:900px) { .nlay .nside { order:-1; } .nlay .nside .panel:nth-child(2), .nlay .nside > .nota { display:none; } .nlay .nfils { grid-template-columns:1fr 1fr; } } select.nsv.falta { border-color:var(--mal); color:var(--mal); } .selbar.nsel select { min-width:240px; }
+  .palert { background:#FFF6F6; border:2px solid var(--mal); border-radius:14px; padding:14px 16px; margin-bottom:14px; display:grid; gap:10px; }
+  .patit { color:var(--mal); font-size:17px; display:flex; align-items:center; gap:8px; } .patot { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; font-weight:500; }
+  .pacard { background:#fff; border-radius:10px; padding:10px 12px; border-left:5px solid var(--mal); } .pacard.restaurado { border-left-color:var(--amarillo); }
+  .pahead { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; } .pahead small { display:block; color:var(--gris); font-size:13px; }
+  .paits { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:8px; } .pai { display:inline-flex; align-items:center; gap:6px; } .pai b { font-size:18px; } .pai .pkc.sm { margin-right:0; }
   .pk { list-style:none; margin:0; padding:0; } .pk li { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--borde); } .pk li:last-child { border-bottom:0; }
   .pkc { width:54px; height:54px; border-radius:12px; display:grid; place-items:center; color:#fff; font-size:32px; font-weight:800; flex:none; line-height:1; text-shadow:0 1px 2px rgba(0,0,0,.5), 0 0 1px rgba(0,0,0,.5); }
   .pk-cam { background:#82B927; } .pk-sab { background:#8C2F39; } .pk-mar { background:#12808A; } .pk-otro { background:#5F5E5E; } .pk-mix { background:#4B358B; } .pk-syc { background:#C2570C; } .pk-alb { background:#E0AD00; }
@@ -615,9 +620,27 @@ async function verPedidos() {
     await cargarPedidos();
   });
 }
+// Avisos de Preparación: pedidos eliminados (o restaurados) después de entrar a la lista de empaque
+async function cargarAlertasPrep(fecha) {
+  S.alertas = []; if (fecha && S.hoy && fecha !== S.hoy) return;
+  try { S.alertas = await rpc('prep_alertas_pendientes', { p_fecha:null }) || []; } catch (e) { S.alertas = []; }
+}
+function bannerAlertasPrep() {
+  const al = S.alertas || []; if (!al.length) return '';
+  const atiende = puede('pesos.registrar') || puede('validacion.empaque'), tot = new Map();
+  al.filter(a => a.tipo === 'eliminado').forEach(a => a.items.forEach(i => { const x = tot.get(i.codigo) || { ...i, cantidad:0 }; x.cantidad += Number(i.cantidad) || 0; tot.set(i.codigo, x); }));
+  let h = `<div class="palert" role="alert"><div class="patit">${ico('alerta')} <b>${al.length === 1 ? 'Hay un cambio en los pedidos ya validados' : `Hay ${al.length} cambios en los pedidos ya validados`}</b></div>`;
+  if (tot.size > 1 && al.filter(a => a.tipo === 'eliminado').length > 1) h += `<div class="patot"><span>En total, retira de lo alistado:</span>${[...tot.values()].sort(ordenProd).map(i => `<span class="pai">${cuadroProd(i, 'sm')}<b>−${und(i.cantidad)}</b> ${esc(nomProd(i.nombre))}</span>`).join('')}</div>`;
+  h += al.map(a => `<div class="pacard ${a.tipo}"><div class="pahead"><span>${a.tipo === 'eliminado' ? `<b>Pedido ${esc(a.numero)} eliminado</b>: retira sus unidades` : `<b>Pedido ${esc(a.numero)} restaurado</b>: vuelve a alistar sus unidades`}
+        <small>${esc(a.cliente || '')}${a.motivo ? ' · ' + esc(a.motivo) : ''}${a.creado_por ? ' · ' + esc(a.creado_por) : ''} · ${esc(hora(a.creado_en))}</small></span>
+      ${atiende ? `<button class="${a.tipo === 'eliminado' ? 'pel' : 'pri'}" data-a="prep-alerta" data-id="${a.id}">${ico('check')} ${a.tipo === 'eliminado' ? 'Ya las retiré' : 'Ya las alisté'}</button>` : ''}</div>
+      <div class="paits">${a.items.map(i => `<span class="pai">${cuadroProd(i, 'sm')}<b>${a.tipo === 'eliminado' ? '−' : '+'}${und(i.cantidad)}</b> ${esc(nomProd(i.nombre))}</span>`).join('')}</div></div>`).join('');
+  return h + `</div>`;
+}
 async function cargarPedidos() {
   const d = await rpc('obtener_pedidos', { p_fecha: S.fecha });
   S.fecha = d.fecha; S.hoy = d.hoy; S.pedidos = d.pedidos;
+  await cargarAlertasPrep(S.fecha);
   if (S.tab === 'pedidos') pintarPedidos();
 }
 function pintarPedidos() {
@@ -633,6 +656,7 @@ function pintarPedidos() {
     S.pedidos.length ? `<button class="pri" data-a="rotulos-todos">${ico('etiqueta')} Imprimir rótulos</button></div>` : `</div>`,
     `<div class="tiles vt">${tile(S.pedidos.length, 'Todos', 'lista', '')}${tile(c.sin_pesar, 'Pendientes de preparar', 'reloj', 'sin_pesar')}
        ${tile(c.dentro + c.fuera, 'Empacados', 'ok', 'emp')}${tile(c.fuera, 'Fuera de tolerancia', 'alerta', 'fuera')}</div>`];
+  html.push(bannerAlertasPrep());
   if (!S.pedidos.length) html.push(`<div class="caja"><div class="vacio">${ico('lista')}<span>No hay pedidos para esta fecha</span>
     ${tabsDe().includes('importar') ? `<button class="pri" data-a="ir-importar">${ico('subir')} Importar Excel</button>` : ''}</div></div>`);
   html.push(`<div class="lpe ${S.pedidos.some(p => p.id === S.abierto) ? 'conab' : ''}">${S.pedidos.map(tarjeta).join('')}</div><div class="caja" id="lpeVacio" hidden><div class="vacio">${ico('ok')}<span>No hay pedidos en este estado</span></div></div>`);
@@ -899,6 +923,8 @@ $('#vista').addEventListener('click', async ev => {
   if (a === 'e-editar-dom') return fichaDomiciliario(id);
   if (a.startsWith('e-nac-') || a.startsWith('e-mat-') || a.startsWith('e-serv-')) return accionNacionales(a, b);
   if (a.startsWith('e-')) return accionEntregas(a, b);
+  if (a === 'prep-alerta') { b.disabled = true; return intentar(async () => { await rpc('prep_alerta_atendida', { p_id:+b.dataset.id }); aviso('Listo, aviso atendido.', 'ok');
+    if (S.tab === 'v-emp') await cargarEmpaque(); else await cargarPedidos(); }); }
   if (a === 'rotulos-todos') return rotulosDia();
   if (a === 'abrir') { S.abierto = S.abierto === id ? null : id; S.pesos = []; S.editPeso = false; pintarPedidos(); const n = $('#nPeso'); if (n && !n.disabled) n.focus(); }
   else if (a === 'recargar') intentar(cargarPedidos);
@@ -2630,6 +2656,7 @@ async function cargarEmpaque() {
   const f = { p_fecha: veVal() ? (V.fecha || null) : null };
   if (V.empVista === 'falt') { V.falt = await rpc('val_faltantes_pedidos', f); if (S.tab === 'v-emp') pintarFaltantes(); return; }
   V.emp = await rpc('val_empaque', f);
+  S.hoy = S.hoy || V.emp.hoy; await cargarAlertasPrep(V.emp.fecha);
   if (S.tab === 'v-emp') pintarEmpaque();
 }
 function pintarEmpaque() {
@@ -2641,6 +2668,7 @@ function pintarEmpaque() {
     h += `<div class="caja"><div class="vacio">${ico('candado')}<span><b>La lista de empaque aún no está disponible</b><br>${e.activos || falta ? `Se habilita cuando no queden inconsistencias. Falta: ${falta}.` : 'Todavía no hay pedidos validados para esta fecha.'}</span></div></div>`;
     return $('#vista').innerHTML = h;
   }
+  h += `<div class="noprint">${bannerAlertasPrep()}</div>`;
   if (cortos.length) h += `<div class="res fuera noprint" role="alert"><span class="rico">${ico('alerta')}</span><div class="rtx"><b>${cortos.length === 1 ? 'Hay 1 producto que no alcanza' : `Hay ${cortos.length} productos que no alcanzan`}</b>
       <span>Hay que definir qué pedidos no se despachan.</span></div><button class="pri" data-a="v-emp-vista" data-e="falt">Ver pedidos afectados</button></div>`;
   h += `<div class="caja empq"><div class="cabv"><h2>${ico('caja')} Lista de empaque</h2><span class="chip ${hechos === req.length ? 'dentro' : 'sin_pesar'} emprog">${hechos} de ${req.length} productos alistados</span></div>
