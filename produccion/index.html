@@ -43,6 +43,7 @@ header .usr{font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wr
 .error{color:var(--mal);font-size:14px;min-height:18px;margin-top:10px}
 nav{background:#fff;border-bottom:1px solid var(--borde);padding:0 12px;display:flex;flex-wrap:wrap}
 nav button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 14px;background:none;color:var(--gris);cursor:pointer}
+nav .tsep{width:1px;background:var(--borde);margin:12px 6px}
 nav button[aria-selected="true"]{color:var(--azul);border-bottom-color:var(--verde);font-weight:500}
 </style>
 <div id="login" hidden>
@@ -193,8 +194,8 @@ const cfgLines=()=>{const m=(D.config&&D.config.main)||{};return Array.isArray(m
 function loadLists(){const ls=cfgLines(),cs=cfgChans();LINES=ls.map(l=>[l.id,l.name]);LN=Object.fromEntries(LINES);LET=Object.fromEntries(ls.map(l=>[l.id,(l.letter||String(l.name||'·')[0]||'·').toUpperCase()]));
   CH=cs.map(c=>[c.id,c.name]);CHN=Object.fromEntries(cs.map(c=>[c.id,c.short||c.name]));CHP=[['',cs.length===2?'Ambos':'Todos']].concat(CH)}
 const ST=[['programado','Programado'],['proceso','En proceso'],['completado','Completado'],['cancelado','Cancelado']];
-const TABS=[['productos','Productos'],['recetas','Recetas'],['ventas','Ventas'],['inventario','Inventario'],['capacidad','Capacidad'],['programacion','Programación'],['implosion','Materia prima'],['entregas','Entregas'],['proyeccion','Proyección']];
-const tabs=()=>me&&me.rol==='coordinador'&&mode==='db'?TABS.concat([['acceso','Acceso']]):TABS;
+const TABS=[['productos','Productos',1],['recetas','Recetas',1],['ventas','Ventas',2],['inventario','Inventario',2],['proyeccion','Proyección',2],['capacidad','Capacidad',3],['programacion','Programación',3],['implosion','Materia prima',3],['entregas','Entregas',4]],GRP={1:'Datos',2:'Análisis',3:'Planeación',4:'Seguimiento'};
+const tabs=()=>me&&me.rol==='coordinador'&&mode==='db'?TABS.concat([['acceso','Acceso',5]]):TABS;
 const chansOf=p=>Array.isArray(p.chs)?p.chs.filter(c=>CHN[c]):p.ch&&CHN[p.ch]?[p.ch]:CH.map(c=>c[0]),inCh=(p,ch)=>chansOf(p).includes(ch),chList=p=>chansOf(p).map(c=>CHN[c]).join(', '),chOf=t=>{t=fold(t).trim();if(!t)return '';const c=cfgChans().find(c=>fold(c.name)===t||fold(c.short||'')===t)||cfgChans().find(c=>t.includes(fold(c.name)));if(c)return c.id;return CHN.b&&/b2b|distrib|mayor/.test(t)?'b':CHN.e&&/eco|web|b2c|tienda/.test(t)?'e':''};
 const URG=7,CRIT=21;
 
@@ -304,7 +305,7 @@ addEventListener('hashchange',()=>{route();render()});
 function render(){if(rq)return;rq=setTimeout(()=>{rq=0;draw()},0)}
 function draw(){rateCache={};loadLists();
   if(!tabs().some(t=>t[0]===ui.tab))ui.tab='programacion';
-  $('#tabs').innerHTML=tabs().map((t,i)=>`<button role="tab" id="tab-${t[0]}" aria-selected="${ui.tab===t[0]}" data-act="tab" data-v="${t[0]}">${t[1]}</button>`).join('');
+  $('#tabs').innerHTML=tabs().map((t,i,a)=>`${i&&a[i-1][2]!==t[2]?'<span class="tsep" aria-hidden="true"></span>':''}<button role="tab" id="tab-${t[0]}" aria-selected="${ui.tab===t[0]}" data-act="tab" data-v="${t[0]}" title="${GRP[t[2]]||''}">${t[1]}</button>`).join('');
   const a=document.activeElement,aid=a&&a.id&&$('#view').contains(a)?a.id:null,av=aid?a.value:null;let s0,s1;try{s0=a.selectionStart;s1=a.selectionEnd}catch(e){}
   $('#view').innerHTML=VIEWS[ui.tab]();
   if(aid){const n=document.getElementById(aid);if(n){n.focus();if(dirtyId===aid&&av!=null)n.value=av;try{if(s0!=null)n.setSelectionRange(s0,s1)}catch(e){}}}}
