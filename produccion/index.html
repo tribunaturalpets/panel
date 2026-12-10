@@ -33,6 +33,13 @@ header h1 span{border-left:2px solid var(--verde3);padding-left:14px}
 #status{font-size:12px;font-weight:700;border-radius:99px;padding:4px 11px;background:var(--neuf);color:var(--neu)}
 #status.ok{background:var(--azulf);color:var(--azul)}#status.warn{background:var(--amarillof);color:var(--ambar)}#status.bad{background:var(--malf);color:var(--mal)}
 header .usr{font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header nav.apps{display:flex;gap:6px;padding:0 12px 0 0;margin:0;background:none;border:0;border-right:1px solid var(--borde);box-shadow:none;position:static}
+header .usr .ico{width:1.2em;height:1.2em;vertical-align:-.22em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#bCuenta span{white-space:nowrap}
+header nav.apps a{display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--azul);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--azulf);border:1px solid transparent}
+header nav.apps a:hover{border-color:var(--verde);background:#fff}
+#bCuenta{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:6px 8px;color:var(--texto);font-weight:500;text-decoration:none}#bCuenta:hover{background:var(--azulf)}
+@media (max-width:700px){header nav.apps{border:0;padding:0}}
 #login{max-width:360px;margin:9vh auto;background:#fff;border-radius:16px;padding:30px;box-shadow:var(--sombra);text-align:center}
 #login .logo{height:54px;width:auto;margin:4px 0 14px}
 #login h1{font-size:20px;color:var(--azul);margin:0 0 18px}
@@ -59,7 +66,11 @@ nav button[aria-selected="true"]{color:var(--azul);border-bottom-color:var(--ver
 <div id="app" hidden>
 <header>
   <h1><img src="logo.png" alt="Tribu"><span>Producción</span></h1>
-  <div class="usr"><span id="status"><span id="statusT">Conectando…</span></span><span id="uNombre"></span><button class="btn mini" id="bSalir">Salir</button></div>
+  <div class="usr"><nav class="apps" aria-label="Apps de Tribu">
+    <a href="../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Apps</a>
+    <a href="../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a>
+    <a href="../ventas/" title="Ir a la app de Ventas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg> Ventas</a>
+    <a href="../usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/></svg> Usuarios</a></nav><span id="status"><span id="statusT">Conectando…</span></span><a id="bCuenta" href="../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><button class="btn mini" id="bSalir">Salir</button></div>
 </header>
 <nav id="tabs" role="tablist" aria-label="Secciones"></nav>
 
@@ -215,7 +226,7 @@ function loadLists(){const ls=cfgLines(),cs=cfgChans();LINES=ls.map(l=>[l.id,l.n
   CH=cs.map(c=>[c.id,c.name]);CHN=Object.fromEntries(cs.map(c=>[c.id,c.short||c.name]));CHP=[['',cs.length===2?'Ambos':'Todos']].concat(CH)}
 const ST=[['programado','Programado'],['proceso','En proceso'],['completado','Completado'],['cancelado','Cancelado']];
 const TABS=[['productos','Productos',1],['ventas','Plan de ventas',1],['inventario','Inventario actual',1],['proyeccion','Disponibilidad',1],['capacidad','Capacidad',1],['programacion','Programación',1],['entregas','Entregas',1],['materias','Materias primas',2],['recetas','Recetas',2],['implosion','Requerimiento',2]],GRP={1:'Planeación de producción',2:'Materiales'};
-const tabs=()=>me&&me.rol==='coordinador'&&mode==='db'?TABS.concat([['acceso','Acceso',5]]):TABS;
+const tabs=()=>TABS;   // usuarios y accesos: app aparte ../usuarios/
 const chansOf=p=>Array.isArray(p.chs)?p.chs.filter(c=>CHN[c]):p.ch&&CHN[p.ch]?[p.ch]:CH.map(c=>c[0]),inCh=(p,ch)=>chansOf(p).includes(ch),chList=p=>chansOf(p).map(c=>CHN[c]).join(', '),chOf=t=>{t=fold(t).trim();if(!t)return '';const c=cfgChans().find(c=>fold(c.name)===t||fold(c.short||'')===t)||cfgChans().find(c=>t.includes(fold(c.name)));if(c)return c.id;return CHN.b&&/b2b|distrib|mayor/.test(t)?'b':CHN.e&&/eco|web|b2c|tienda/.test(t)?'e':''};
 const URG=7,CRIT=21;
 
@@ -320,7 +331,7 @@ function pendByPid(){const dl=delivered(),m={};rows().forEach(r=>{m[r.pid]=(m[r.
 const w0_=monday(today());
 const ui={pg:{ch:'',line:[]},msOpen:null,ds:{k:'c',dir:1},df:{st:[],q:'',line:[],min:'',max:'',hasta:'',ped:false},is:{k:'c',dir:1},if:{st:[],q:'',line:[],min:'',max:'',hasta:''},ps:{k:'ref',dir:1},pf:{ref:'',name:'',line:[],ch:[]},pcfg:false,accq:'',fch:'',capv:'ch',nm:{},imf:w0_,imt:addD(w0_,6),imv:'dia',acc:null,month:today().slice(0,7),tab:'programacion',week:monday(today()),year:new Date().getFullYear(),chan:'b',confirm:null,draft:{},np:{},dl:{date:today()},cfgOpen:false};
 let imp=null,dirtyId=null,rq=0;
-function route(){const h=location.hash.slice(1);if(h==='acceso'||TABS.some(t=>t[0]===h))ui.tab=h}
+function route(){const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))ui.tab=h}
 addEventListener('hashchange',()=>{route();render()});
 function render(){if(rq)return;rq=setTimeout(()=>{rq=0;draw()},0)}
 function draw(){rateCache={};loadLists();
@@ -724,25 +735,6 @@ function vImplosion(){const f=ui.imf,t=ui.imt<ui.imf?ui.imf:ui.imt,R=impList(f,t
   R.list.forEach(x=>{h+=`<tr><td style="white-space:normal;min-width:160px"><b>${esc(x.m.name)}</b>${x.m.ref?` <small>${esc(x.m.ref)}</small>`:''}</td>${days.map(d=>`<td class="n">${x.d[d]?N2(x.d[d]):'<span class="nota">·</span>'}</td>`).join('')}<td class="n"><b>${N2(x.tot)}</b></td><td>${esc(x.m.unit)}</td></tr>`});
   return h+`</tbody></table></div></div>`}
 
-/* ---------- Acceso (solo coordinador) ---------- */
-async function loadAcc(){ui.accL=true;const r=await Promise.all([sb.from('perfiles').select('id,nombre,email,rol,activo').order('nombre'),sb.from('prod_usuarios').select('usuario_id,puede_editar')]);
-  ui.acc={err:!!(r[0].error||r[1].error),ps:r[0].data||[],map:new Map((r[1].data||[]).map(x=>[x.usuario_id,!!x.puede_editar]))};ui.accL=false;render()}
-const accLvl=p=>p.rol==='coordinador'?'edit':!ui.acc.map.has(p.id)?'none':ui.acc.map.get(p.id)?'edit':'view';
-function vAcceso(){if(!sb)return '';if(!ui.acc){if(!ui.accL)loadAcc();return `<div class="caja vacio">Cargando…</div>`}
-  let h=`<div class="cabv"><h2>Acceso a Producción</h2><div class="acc2"><input type="search" id="acc-q" data-f="accq" value="${esc(ui.accq)}" placeholder="Buscar usuario" aria-label="Buscar usuario" style="width:220px"><button class="btn" data-act="accreload" id="acc-re">Actualizar</button></div></div>`;
-  if(ui.acc.err)return h+`<div class="aviso">No se pudo leer la lista de usuarios.</div>`;
-  const all=ui.acc.ps.filter(p=>p.activo),off=ui.acc.ps.length-all.length,cnt=k=>all.filter(p=>accLvl(p)===k).length,rk={edit:0,view:1,none:2},q=fold(ui.accq);
-  const list=all.filter(p=>!q||fold(p.nombre).includes(q)||fold(p.email).includes(q)||fold(p.rol).includes(q)).sort((a,b)=>(a.rol==='coordinador'?-1:0)-(b.rol==='coordinador'?-1:0)||rk[accLvl(a)]-rk[accLvl(b)]||String(a.nombre).localeCompare(String(b.nombre),'es'));
-  h+=`<div class="tiles">${tile('ok','✎',cnt('edit'),'Pueden editar')}${tile('','◉',cnt('view'),'Solo consulta')}${tile('neu','–',cnt('none'),'Sin acceso')}</div>
-  <div class="caja sin"><div class="scroll"><table><thead><tr><th>Usuario</th><th>Rol en Logística</th><th>Acceso a Producción</th><th>Canal por defecto</th></tr></thead><tbody>`;
-  list.forEach(p=>{const lv=accLvl(p),ini=(String(p.nombre||p.email||'?').trim()[0]||'?').toUpperCase();
-    h+=`<tr><td><div class="pc"><span class="ava ${lv}" aria-hidden="true">${esc(ini)}</span><span><b>${esc(p.nombre||'(sin nombre)')}</b><small>${esc(p.email||'')}</small></span></div></td>
-     <td><span class="chip" style="text-transform:capitalize">${esc(p.rol||'sin rol')}</span></td>
-     <td>${p.rol==='coordinador'?'<span class="chip ok">Edición · siempre</span>':`<div class="seg" role="group" aria-label="Acceso de ${esc(p.nombre||'')}">${[['none','Sin acceso'],['view','Consulta'],['edit','Edición']].map(o=>`<button data-act="acc" data-id="${esc(p.id)}" data-v="${o[0]}" id="acc-${esc(p.id)}-${o[0]}" aria-pressed="${lv===o[0]}">${o[1]}</button>`).join('')}</div>`}</td>
-     <td>${lv==='none'?'<span class="nota">—</span>':`<select id="uch-${esc(p.id)}" data-f="uch" data-id="${esc(p.id)}" aria-label="Canal por defecto de ${esc(p.nombre||'')}">${opts(CH,defChOf(p.id,p.rol))}</select>`}</td></tr>`});
-  if(!list.length)h+=`<tr><td colspan="4" class="vacio">Ningún usuario coincide con la búsqueda.</td></tr>`;
-  return h+`</tbody></table></div></div><p class="nota">El canal por defecto es el que aparece al programar. Si no se cambia, el coordinador usa TRIBU y los demás ASPM. Los usuarios se crean en Logística.${off?` ${off} ${off===1?'usuario inactivo no aparece':'usuarios inactivos no aparecen'} en la lista.`:''}</p>`}
-
 function vMaterias(){const ms=mats(),nm=ui.nm;
   let h=`<div class="cabv"><h2>Materias primas</h2><div class="acc2">${impBtn('materials','Importar materias primas')}</div></div>${impPanel('materials')}<div class="caja sin"><div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th></th></tr></thead><tbody>`;
   ms.forEach(m=>{h+=`<tr><td><input type="text" id="m-ref-${m.id}" data-f="mat" data-id="${m.id}" data-k="ref" value="${esc(m.ref)}" style="width:130px" aria-label="Código"></td>
@@ -754,7 +746,7 @@ function vMaterias(){const ms=mats(),nm=ui.nm;
    <td><button class="btn pri mini" data-act="addmat" id="nm-add">Agregar</button></td></tr></tbody></table></div></div>`;
   return h}
 
-const VIEWS={materias:vMaterias,productos:vProductos,recetas:vRecetas,ventas:vVentas,inventario:vInventario,capacidad:vCapacidad,programacion:vProg,implosion:vImplosion,entregas:vEntregas,proyeccion:vProy,acceso:vAcceso};
+const VIEWS={materias:vMaterias,productos:vProductos,recetas:vRecetas,ventas:vVentas,inventario:vInventario,capacidad:vCapacidad,programacion:vProg,implosion:vImplosion,entregas:vEntregas,proyeccion:vProy};
 
 /* ---------- acciones ---------- */
 function setFc(pid,mk,ch,v){const f=JSON.parse(JSON.stringify(D.forecast[pid]||{m:{}}));f.m=f.m||{};const x=f.m[mk]||{};if(v==null)delete x[ch];else x[ch]=v;
@@ -810,7 +802,6 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'impas':if(imp)imp.assign[d.k]=v;render();break;
   case 'nm':ui.nm[d.k]=v;break;
   case 'pf':ui.pf[d.k]=v;render();break;
-  case 'uch':{const m=Object.assign({},(D.config&&D.config.userch)||{});m[d.id]=v;if(put('config','userch',m))toast('Canal por defecto actualizado.');break}
   case 'ms':{const a=new Set(msSel(d.g,d.k));t.checked?a.add(d.v):a.delete(d.v);ui[d.g][d.k]=[...a];ui.msOpen=d.g+'-'+d.k;render();break}
   case 'if':ui.if[d.k]=v;render();break;
   case 'df':ui.df[d.k]=v;render();break;
@@ -859,9 +850,6 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
   case 'cancelimp':imp=null;render();break;
   case 'fch':ui.fch=d.v;render();break;
   case 'gowk':ui.week=monday(d.v);ui.tab='programacion';try{location.hash='programacion'}catch(e){}render();break;
-  case 'acc':{const id=d.id,v=d.v;(v==='none'?sb.from('prod_usuarios').delete().eq('usuario_id',id):sb.from('prod_usuarios').upsert({usuario_id:id,puede_editar:v==='edit'},{onConflict:'usuario_id'})).then(r=>{
-      if(r.error)toast('No se pudo cambiar el acceso.');else{if(v==='none')ui.acc.map.delete(id);else ui.acc.map.set(id,v==='edit');toast('Acceso actualizado.')}render()});break}
-  case 'accreload':ui.acc=null;render();break;
   case 'psort':ui.ps=ui.ps.k===d.v?{k:d.v,dir:-ui.ps.dir}:{k:d.v,dir:1};render();break;
   case 'pgch':ui.pg.ch=d.v;ui.draft={};render();break;
   case 'dsort':ui.ds=ui.ds.k===d.v?{k:d.v,dir:-ui.ds.dir}:{k:d.v,dir:1};render();break;

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribu · Usuarios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  /* Misma línea gráfica de la app Logística (verde Tribu, Inter) */
+  :root { --azul:#3F6212; --azul2:#4A7313; --azulf:#EAF6D5; --fondo:#F6F8F2; --borde:#E3E6DD; --texto:#313030; --gris:#676565;
+          --verde:#94D32C; --verde3:#C9E996; --morado:#4B358B; --moradof:#E0DAF1; --ok:#5B8C1A; --okf:#EAF6D5; --mal:#B00C19; --malf:#FCCFD3; --neuf:#EEEDED; --amar:#8a5a00; --amarf:#fff4d6;
+          --sombra:0 1px 2px rgba(16,24,40,.06), 0 2px 8px rgba(16,24,40,.05); }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; -webkit-font-smoothing:antialiased; color:var(--texto); background:var(--fondo); font-size:16px; }
+  [hidden] { display:none !important; }
+  .ico { width:1.2em; height:1.2em; vertical-align:-.22em; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  button, input, select { font:inherit; }
+  button { cursor:pointer; border:1px solid var(--borde); background:#fff; border-radius:8px; padding:8px 14px; color:var(--texto); display:inline-flex; align-items:center; gap:7px; }
+  button:hover { border-color:var(--azul2); }
+  button.pri { background:var(--azul); border-color:var(--azul); color:#fff; font-weight:500; } button.pri:hover { background:var(--azul2); }
+  button.mini { padding:5px 10px; font-size:14px; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  input, select { border:1px solid var(--borde); border-radius:8px; padding:9px 11px; background:#fff; color:var(--texto); min-width:0; }
+  input:focus, select:focus, button:focus-visible, a:focus-visible { outline:2px solid var(--azul2); outline-offset:1px; }
+  #login { max-width:360px; margin:9vh auto; background:#fff; border-radius:16px; padding:30px; box-shadow:var(--sombra); text-align:center; }
+  #login .logo { height:54px; width:auto; margin:4px 0 14px; } #login h1 { font-size:20px; color:var(--azul); margin:0 0 18px; }
+  #login form { text-align:left; } #login label { display:block; margin-bottom:12px; font-size:14px; color:var(--gris); } #login input { display:block; width:100%; margin-top:4px; }
+  #login button { width:100%; justify-content:center; padding:11px; margin-top:6px; } .error { color:var(--mal); font-size:14px; min-height:18px; margin-top:10px; }
+  header { background:#fff; border-bottom:4px solid var(--verde); padding:10px 20px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+  header h1 { font-size:17px; font-weight:600; margin:0; display:flex; align-items:center; gap:14px; color:var(--azul); }
+  header h1 img { height:30px; width:auto; display:block; } header h1 span { border-left:2px solid var(--verde3); padding-left:14px; }
+  header .usr { font-size:14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header nav.apps { display:flex; gap:6px; padding-right:12px; border-right:1px solid var(--borde); }
+  header nav.apps a { display:flex; align-items:center; gap:6px; text-decoration:none; color:var(--azul); font-weight:600; font-size:13px; padding:6px 12px; border-radius:999px; background:var(--azulf); border:1px solid transparent; }
+  header nav.apps a:hover { border-color:var(--verde); background:#fff; }
+  header .rolp { background:var(--azulf); color:var(--azul); border-radius:99px; padding:3px 10px; font-size:12px; font-weight:bold; }
+  header #bSalir { color:var(--gris); padding:6px 10px; }
+  #nav { background:#fff; border-bottom:1px solid var(--borde); padding:0 12px; display:flex; flex-wrap:wrap; }
+  #nav button { border:0; border-bottom:3px solid transparent; border-radius:0; padding:13px 14px; background:none; color:var(--gris); }
+  #nav button.act { color:var(--azul); border-bottom-color:var(--verde); font-weight:500; }
+  main { max-width:1180px; margin:0 auto; padding:20px 16px 60px; }
+  .cabv { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .cabv h2 { margin:0; font-size:20px; color:var(--azul); display:flex; gap:10px; align-items:center; }
+  .barra { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+  .busca { position:relative; display:inline-flex; align-items:center; } .busca .ico { position:absolute; left:10px; color:var(--gris); } .busca input { padding-left:34px; width:240px; }
+  .nota { color:var(--gris); font-size:13px; margin:6px 0 12px; }
+  .caja { background:#fff; border-radius:14px; padding:18px; margin-bottom:14px; box-shadow:var(--sombra); } .caja.sin { padding:0; overflow:hidden; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:14px; background:#fff; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--borde); vertical-align:middle; }
+  tr:last-child td { border-bottom:0; }
+  th { color:var(--gris); font-weight:bold; font-size:12px; background:#F4F7EE; text-transform:uppercase; letter-spacing:.03em; }
+  td.c, th.c { text-align:center; }
+  tr.off td { color:var(--gris); background:#FAFAF8; }
+  .chip { display:inline-flex; align-items:center; gap:5px; border-radius:99px; padding:3px 10px; font-size:12.5px; font-weight:600; white-space:nowrap; background:var(--neuf); color:var(--gris); }
+  .chip.ok { background:var(--okf); color:var(--azul); } .chip.ed { background:var(--azul); color:#fff; } .chip.mal { background:var(--malf); color:var(--mal); } .chip.mor { background:var(--moradof); color:var(--morado); } .chip.am { background:var(--amarf); color:var(--amar); }
+  .pc { display:flex; align-items:center; gap:10px; } .pc small { display:block; color:var(--gris); font-size:12.5px; }
+  .ava { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:700; background:var(--azulf); color:var(--azul); flex:none; }
+  .ava.co { background:var(--azul); color:#fff; } tr.off .ava { background:var(--neuf); color:var(--gris); }
+  td input.nom { width:100%; min-width:150px; border-color:transparent; background:transparent; padding:5px 7px; font-weight:600; }
+  td input.nom:hover, td input.nom:focus { border-color:var(--borde); background:#fff; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:14px; }
+  .tile { background:#fff; border-radius:14px; padding:14px 16px; box-shadow:var(--sombra); display:flex; flex-direction:column; gap:2px; }
+  .tile b { font-size:24px; color:var(--azul); } .tile small { color:var(--gris); font-size:13px; }
+  table.matriz th:not(:first-child), table.matriz td:not(:first-child) { text-align:center; width:110px; }
+  table.matriz tr.app td { background:var(--azul); color:#fff; font-weight:600; font-size:14px; }
+  table.matriz tr.sep td { background:var(--azulf); color:var(--azul); font-weight:600; font-size:13px; }
+  table.matriz input[type=checkbox] { width:18px; height:18px; accent-color:var(--azul); }
+  .seg { display:inline-flex; border:1px solid var(--borde); border-radius:999px; overflow:hidden; flex-wrap:wrap; }
+  .seg button { border:0; border-radius:0; padding:6px 12px; font-size:13.5px; background:#fff; } .seg button + button { border-left:1px solid var(--borde); }
+  .seg button[aria-pressed=true] { background:var(--azul); color:#fff; font-weight:600; }
+  dialog { border:0; border-radius:16px; padding:0; width:min(640px, 94vw); max-height:90vh; box-shadow:0 20px 50px rgba(16,24,40,.3); }
+  dialog::backdrop { background:rgba(16,24,40,.45); }
+  dialog form { padding:22px 24px; } dialog h3 { margin:0 0 4px; color:var(--azul); font-size:19px; }
+  dialog label.fl { display:block; font-size:14px; color:var(--gris); margin:10px 0; } dialog label.fl input, dialog label.fl select { display:block; width:100%; margin-top:4px; color:var(--texto); }
+  .acc { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+  .gr { border:1px solid var(--borde); border-radius:12px; padding:12px 14px; margin-top:12px; }
+  .gr h4 { margin:0 0 8px; font-size:14px; color:var(--azul); display:flex; align-items:center; gap:8px; }
+  .pfila { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--neuf); font-size:14px; }
+  .pfila:first-of-type { border-top:0; } .pfila select { max-width:200px; font-size:13.5px; padding:6px 8px; }
+  .pfila select.permitir { border-color:var(--ok); color:var(--azul); font-weight:600; } .pfila select.negar { border-color:var(--mal); color:var(--mal); font-weight:600; }
+  .psub { font-size:12px; font-weight:700; color:var(--gris); text-transform:uppercase; letter-spacing:.03em; margin:12px 0 2px; }
+  .tipo { display:flex; gap:8px; margin:10px 0 4px; } .tipo label { flex:1; border:1px solid var(--borde); border-radius:10px; padding:10px; font-size:14px; cursor:pointer; display:flex; gap:8px; align-items:flex-start; }
+  .tipo label:has(input:checked) { border-color:var(--azul); background:var(--azulf); } .tipo small { display:block; color:var(--gris); font-size:12.5px; }
+  .cuenta { max-width:560px; } .cuenta .caja h3 { margin:0 0 10px; font-size:16px; color:var(--azul); } .cuenta label { display:block; font-size:14px; color:var(--gris); margin:8px 0; }
+  .cuenta label input { display:block; width:100%; margin-top:4px; color:var(--texto); } .fila { display:flex; gap:8px; }
+  #avisos { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; z-index:20; }
+  .aviso { background:var(--texto); color:#fff; padding:12px 16px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,.25); font-size:15px; } .aviso.mal { background:var(--mal); } .aviso.ok { background:var(--azul); }
+  @media (max-width:700px) { header nav.apps { border:0; padding:0; } .busca input { width:100%; } }
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <img class="logo" src="logo.png" alt="Tribu">
+  <h1>Usuarios</h1>
+  <form id="lForm">
+    <label for="lUser">Correo o usuario<input id="lUser" autocomplete="username" required></label>
+    <label for="lPass" id="lPassL">Contraseña<input id="lPass" type="password" autocomplete="current-password"></label>
+    <button class="pri" type="submit">Ingresar</button>
+  </form>
+  <div class="error" id="lErr" role="alert"></div>
+</div>
+<div id="app" hidden>
+  <header>
+    <h1><img src="logo.png" alt="Tribu"><span>Usuarios</span></h1>
+    <div class="usr"><nav class="apps" aria-label="Apps de Tribu">
+      <a href="../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Apps</a>
+      <a href="../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a>
+      <a href="../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a>
+      <a href="../ventas/" title="Ir a la app de Ventas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg> Ventas</a></nav>
+      <span id="uNombre"></span><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div>
+  </header>
+  <nav id="nav"></nav>
+  <main id="vista"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="avisos" aria-live="polite"></div>
+<script>
+const sb = supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co', 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const norm = v => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const IC = { persona:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>', usuarios:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/>',
+  candado:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/>', mas:'<path d="M12 5v14M5 12h14"/>', buscar:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  camion:'<path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>', fabrica:'<path d="M3 21V10l6 4V10l6 4V5h6v16z"/>',
+  ventas:'<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>', llave:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>' };
+const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
+const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente' };
+const ROLES_CONF = ['logistica', 'despachos', 'domiciliario', 'asesor', 'servicio'];
+// Apps y módulos a los que pertenece cada permiso (columna "modulo" de la tabla permisos)
+const APPS = [['logistica', 'Logística', 'camion', ['validacion', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades']], ['produccion', 'Producción', 'fabrica', ['produccion']],
+  ['ventas', 'Ventas', 'ventas', ['ventas']], ['usuarios', 'Usuarios', 'usuarios', ['usuarios']]];
+const NOMBRE_MOD = { validacion:'Validación', pesos:'Preparación de pedidos', entregas:'Despachos', recepcion:'Recepción de producto', inventario:'Inventario de producto', novedades:'Novedades' };
+const S = { yo:null, admin:false, tab:'', users:[], perms:[], rolp:new Set(), exc:{}, prod:{ chans:[], userch:{} }, q:'', fRol:'', fEst:'1' };
+
+function aviso(t, tipo = '', ms = 3500) { const d = document.createElement('div'); d.className = 'aviso ' + tipo; d.textContent = t; $('#avisos').appendChild(d); setTimeout(() => d.remove(), ms); }
+function traducir(e) {
+  const m = (e && e.message) || String(e);
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'Sin conexión con el servidor. Revisa el internet e intenta de nuevo.';
+  if (/permission denied|row-level security/i.test(m)) return 'No tienes permiso para esta acción.';
+  return m;
+}
+async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; }
+async function intentar(f) { try { return await f(); } catch (e) { aviso(traducir(e), 'mal', 6000); } }
+async function invocarFn(nombre, body) {
+  const llamar = async () => { const { data: { session } } = await sb.auth.getSession(); if (!session) return { status:401, error:'Sesión no válida' };
+    const { data, error } = await sb.functions.invoke(nombre, { body, headers:{ Authorization:'Bearer ' + session.access_token } });
+    if (!error) return { data }; let m; try { m = (await error.context.json()).error; } catch (_) {} return { status:error.context && error.context.status, error:m || error.message }; };
+  let r = await llamar();
+  if (r.status === 401) { const { error:e2 } = await sb.auth.refreshSession(); if (!e2) r = await llamar(); if (e2 || r.status === 401) { await sb.auth.signOut({ scope:'local' }); location.reload(); throw new Error('Tu sesión se cerró. Vuelve a ingresar.'); } }
+  if (r.error) throw new Error(r.error); return r.data;
+}
+
+// ---------------- Ingreso (correo y contraseña, o solo usuario para domiciliarios) ----------------
+$('#lUser').addEventListener('input', () => { $('#lPassL').hidden = !!$('#lUser').value && !$('#lUser').value.includes('@'); });
+$('#lForm').addEventListener('submit', async ev => {
+  ev.preventDefault(); $('#lErr').textContent = ''; const quien = $('#lUser').value.trim(), btn = ev.target.querySelector('button'); btn.disabled = true;
+  try {
+    if (!quien.includes('@')) {
+      const { data, error } = await sb.functions.invoke('ingreso-usuario', { body:{ usuario:quien } });
+      let m = data && data.error; if (error) { try { m = (await error.context.json()).error; } catch (_) { m = 'No se pudo ingresar. Revisa la conexión.'; } }
+      if (m) { $('#lErr').textContent = m; return; }
+      const v = await sb.auth.verifyOtp({ token_hash:data.token_hash, type:'magiclink' }); if (v.error) { $('#lErr').textContent = traducir(v.error); return; }
+    } else {
+      if (!$('#lPass').value) { $('#lErr').textContent = 'Escribe tu contraseña.'; return; }
+      const { error } = await sb.auth.signInWithPassword({ email:quien, password:$('#lPass').value });
+      if (error) { $('#lErr').textContent = /Invalid login/i.test(error.message) ? 'Correo o contraseña incorrectos.' : traducir(error); return; }
+      $('#lPass').value = '';
+    }
+    iniciar();
+  } finally { btn.disabled = false; }
+});
+$('#bSalir').onclick = async () => { try { await sb.auth.signOut({ scope:'local' }); } catch (_) {} location.reload(); };
+
+async function iniciar() {
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) { $('#app').hidden = true; $('#login').hidden = false; return; }
+  const p = await sb.from('perfiles').select('*').eq('id', session.user.id).maybeSingle();
+  if (p.error || !p.data || !p.data.activo) { await sb.auth.signOut({ scope:'local' }); $('#lErr').textContent = p.error ? traducir(p.error) : 'Tu usuario está inactivo. Pídele acceso al coordinador.'; $('#login').hidden = false; $('#app').hidden = true; return; }
+  S.yo = { ...p.data, email:session.user.email };
+  S.admin = !!(await sb.rpc('tiene', { p_permiso:'usuarios.administrar' })).data;
+  $('#uNombre').textContent = S.yo.nombre || S.yo.email; $('#uRol').textContent = NOMBRE_ROL[S.yo.rol] || ''; $('#uRol').hidden = !S.yo.rol;
+  $('#login').hidden = true; $('#app').hidden = false;
+  ir(location.hash.slice(1));
+}
+const TABS = () => S.admin ? [['usuarios', 'Usuarios', 'usuarios'], ['permisos', 'Roles y permisos', 'candado'], ['cuenta', 'Mi cuenta', 'persona']] : [['cuenta', 'Mi cuenta', 'persona']];
+function ir(t) {
+  const ts = TABS(); if (!ts.some(x => x[0] === t)) t = ts[0][0]; S.tab = t; if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t);
+  $('#nav').innerHTML = ts.map(([k, l, i]) => `<button data-tab="${k}" class="${k === t ? 'act' : ''}">${ico(i)} ${l}</button>`).join('');
+  if (t === 'cuenta') verCuenta(); else cargarAdmin().then(() => t === 'usuarios' ? pintarUsuarios() : pintarPermisos());
+}
+$('#nav').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (b) ir(b.dataset.tab); });
+window.addEventListener('hashchange', () => { if (S.yo && location.hash.slice(1) !== S.tab) ir(location.hash.slice(1)); });
+
+// ---------------- Datos de administración ----------------
+async function cargarAdmin() {
+  $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  await intentar(async () => {
+    const [u, p, r, pu, pd] = await Promise.all([sb.from('perfiles').select('*').order('nombre'), sb.from('permisos').select('*').order('orden'), sb.from('permisos_rol').select('*'),
+      sb.from('permisos_usuario').select('*'), sb.from('prod_docs').select('id,data').eq('col', 'config').in('id', ['main', 'userch'])]);
+    for (const x of [u, p, r, pu]) if (x.error) throw x.error;
+    S.users = u.data; S.perms = p.data; S.rolp = new Set(r.data.map(x => x.rol + '|' + x.permiso)); S.exc = {};
+    pu.data.forEach(x => { (S.exc[x.usuario_id] = S.exc[x.usuario_id] || {})[x.permiso] = x.permitido; });
+    const main = ((pd.data || []).find(x => x.id === 'main') || {}).data || {}, uc = ((pd.data || []).find(x => x.id === 'userch') || {}).data || {};
+    S.prod = { chans:Array.isArray(main.chans) && main.chans.length ? main.chans : [{ id:'b', name:'B2B' }, { id:'e', name:'Ecommerce' }], userch:uc, ok:!pd.error };
+  });
+}
+const delRol = (u, k) => S.rolp.has(u.rol + '|' + k);
+const ef = (u, k) => !u.activo || !u.rol ? false : u.rol === 'coordinador' ? true : (S.exc[u.id] && k in S.exc[u.id] ? S.exc[u.id][k] : delRol(u, k));
+const nivelProd = u => ef(u, 'produccion.editar') ? 'edit' : ef(u, 'produccion.acceso') ? 'view' : 'none';
+const modsLog = u => APPS[0][3].filter(m => S.perms.some(x => x.modulo === m && ef(u, x.clave)));
+const nExc = u => Object.keys(S.exc[u.id] || {}).length;
+const chipProd = u => ({ edit:'<span class="chip ed">Edición</span>', view:'<span class="chip ok">Consulta</span>', none:'<span class="chip">Sin acceso</span>' })[nivelProd(u)];
+const chipSi = v => v ? '<span class="chip ok">Con acceso</span>' : '<span class="chip">Sin acceso</span>';
+
+// ---------------- Usuarios ----------------
+function pintarUsuarios() {
+  const q = norm(S.q), act = S.users.filter(u => u.activo);
+  const l = S.users.filter(u => (!q || norm([u.nombre, u.email, u.usuario, NOMBRE_ROL[u.rol]].join(' ')).includes(q)) && (!S.fRol || (u.rol || '-') === S.fRol) && (S.fEst === '' || String(+!!u.activo) === S.fEst))
+    .sort((a, b) => (b.rol === 'coordinador') - (a.rol === 'coordinador') || String(a.nombre || a.email).localeCompare(String(b.nombre || b.email), 'es'));
+  const tile = (n, t) => `<div class="tile"><b>${n}</b><small>${t}</small></div>`;
+  let h = `<div class="cabv"><h2>${ico('usuarios')} Usuarios</h2><button class="pri" data-a="nuevo">${ico('mas')} Nuevo usuario</button></div>
+    <div class="tiles">${tile(act.length, 'usuarios activos')}${tile(act.filter(u => modsLog(u).length).length, 'con acceso a Logística')}${tile(act.filter(u => nivelProd(u) !== 'none').length, 'con acceso a Producción')}${tile(act.filter(u => ef(u, 'ventas.acceso')).length, 'con acceso a Ventas')}</div>
+    <div class="barra"><span class="busca">${ico('buscar')}<input id="fQ" type="search" placeholder="Buscar nombre, correo o usuario" value="${esc(S.q)}" aria-label="Buscar usuario"></span>
+      <select id="fRol" aria-label="Filtrar por rol"><option value="">Todos los roles</option>${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${S.fRol === k ? 'selected' : ''}>${v}</option>`).join('')}<option value="-" ${S.fRol === '-' ? 'selected' : ''}>Sin rol</option></select>
+      <select id="fEst" aria-label="Filtrar por estado"><option value="1" ${S.fEst === '1' ? 'selected' : ''}>Activos</option><option value="0" ${S.fEst === '0' ? 'selected' : ''}>Inactivos</option><option value="" ${S.fEst === '' ? 'selected' : ''}>Activos e inactivos</option></select></div>
+    <div class="caja sin"><div class="scroll"><table><tr><th>Usuario</th><th>Rol</th><th>Logística</th><th>Producción</th><th>Ventas</th><th class="c">Activo</th><th></th></tr>`;
+  l.forEach(u => { const yo = u.id === S.yo.id, co = u.rol === 'coordinador', ms = modsLog(u), ex = nExc(u), ini = (String(u.nombre || u.email || '?').trim()[0] || '?').toUpperCase();
+    h += `<tr class="${u.activo ? '' : 'off'}"><td><div class="pc"><span class="ava ${co ? 'co' : ''}" aria-hidden="true">${esc(ini)}</span><span style="flex:1"><input class="nom" data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}" placeholder="Nombre" aria-label="Nombre de ${esc(u.email)}">
+        <small>${u.sin_clave ? `Usuario: <b>${esc(u.usuario)}</b> · ingresa sin contraseña` : esc(u.email)}</small></span></div></td>
+      <td><select data-u="${u.id}" data-c="rol" ${yo ? 'disabled' : ''} aria-label="Rol de ${esc(u.nombre || u.email)}"><option value="">Sin rol</option>${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+      <td>${co ? '<span class="chip ed">Todo</span>' : ms.length ? `<span class="chip ok" title="${esc(ms.map(m => NOMBRE_MOD[m]).join(', '))}">${ms.length} módulo${ms.length === 1 ? '' : 's'}</span>` : '<span class="chip">Sin acceso</span>'}</td>
+      <td>${chipProd(u)}</td><td>${chipSi(ef(u, 'ventas.acceso'))}</td>
+      <td class="c"><input type="checkbox" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${yo ? 'disabled' : ''} aria-label="Activo"></td>
+      <td><button class="mini" data-a="permisos-usuario" data-id="${u.id}">${ico('llave')} Permisos${ex ? ` <span class="chip mor">${ex}</span>` : ''}</button></td></tr>`; });
+  if (!l.length) h += `<tr><td colspan="7" class="nota">Ningún usuario coincide con los filtros.</td></tr>`;
+  $('#vista').innerHTML = h + `</table></div></div><p class="nota">El rol define los permisos por defecto (pestaña Roles y permisos). Con el botón Permisos ajustas lo que debe ser distinto para una persona. Los cambios aplican cuando la persona vuelve a entrar a la app.</p>`;
+}
+async function cambiarUsuario(el) {
+  const c = el.dataset.c, v = c === 'activo' ? el.checked : c === 'rol' ? (el.value || null) : el.value.trim(), u = S.users.find(x => x.id === el.dataset.u);
+  const r = await intentar(async () => { const { error } = await sb.from('perfiles').update({ [c]:v }).eq('id', el.dataset.u); if (error) throw error; return true; });
+  if (!r) { pintarUsuarios(); return; }
+  u[c] = v; aviso(c === 'rol' ? 'Rol actualizado. Aplica cuando esa persona vuelva a ingresar.' : c === 'activo' ? (v ? 'Usuario activado.' : 'Usuario desactivado: ya no puede entrar a ninguna app.') : 'Nombre actualizado.', 'ok');
+  if (c !== 'nombre') pintarUsuarios();
+}
+async function nuevoUsuario() {
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog" id="fNuevo"><h3>${ico('mas')} Nuevo usuario</h3>
+    <div class="tipo"><label><input type="radio" name="tipo" value="correo" checked><span><b>Con correo</b><small>Ingresa con correo y contraseña</small></span></label>
+      <label><input type="radio" name="tipo" value="usuario"><span><b>Solo usuario</b><small>Domiciliarios: ingresan escribiendo su usuario, sin contraseña</small></span></label></div>
+    <label class="fl">Nombre<input name="nombre" required autocomplete="off"></label>
+    <div id="nCorreo"><label class="fl">Correo<input name="email" type="email" autocomplete="off"></label>
+      <label class="fl">Contraseña (mínimo 8 caracteres)<input name="password" type="password" minlength="8" autocomplete="new-password"></label>
+      <label class="fl">Rol<select name="rol">${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${k === 'asesor' ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+    <div id="nUsuario" hidden><label class="fl">Usuario (letras sin tildes, números, punto o guion)<input name="usuario" autocomplete="off"></label><p class="nota">Se crea con el rol Domiciliario.</p></div>
+    <div class="error" id="nErr" role="alert"></div>
+    <div class="acc"><button type="button" value="" id="nNo">Cancelar</button><button class="pri" type="submit">Crear usuario</button></div></form>`;
+  const f = $('#fNuevo'), tipo = () => f.tipo.value;
+  f.querySelectorAll('[name=tipo]').forEach(x => x.onchange = () => { $('#nCorreo').hidden = tipo() !== 'correo'; $('#nUsuario').hidden = tipo() !== 'usuario'; });
+  $('#nNo').onclick = () => d.close();
+  f.onsubmit = async ev => { ev.preventDefault(); $('#nErr').textContent = '';
+    const body = tipo() === 'usuario' ? { nombre:f.nombre.value.trim(), usuario:f.usuario.value.trim().toLowerCase(), rol:'domiciliario' } : { nombre:f.nombre.value.trim(), email:f.email.value.trim().toLowerCase(), password:f.password.value, rol:f.rol.value };
+    if (tipo() === 'correo' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { $('#nErr').textContent = 'Escribe un correo válido.'; return; }
+    if (tipo() === 'correo' && body.password.length < 8) { $('#nErr').textContent = 'La contraseña debe tener al menos 8 caracteres.'; return; }
+    if (tipo() === 'usuario' && !/^[a-z0-9._-]{3,30}$/.test(body.usuario)) { $('#nErr').textContent = 'El usuario debe tener de 3 a 30 caracteres: letras sin tildes, números, punto o guion.'; return; }
+    const btn = f.querySelector('button.pri'); btn.disabled = true;
+    try { await invocarFn('crear-usuario', body); d.close(); aviso(`Usuario ${body.email || body.usuario} creado.`, 'ok', 6000); await cargarAdmin(); pintarUsuarios(); }
+    catch (e) { $('#nErr').textContent = traducir(e); } finally { btn.disabled = false; } };
+  d.showModal(); f.nombre.focus();
+}
+
+// ---------------- Permisos de una persona (todas las apps) ----------------
+function permisosUsuario(id) {
+  const u = S.users.find(x => x.id === id); if (!u) return;
+  const d = $('#dlg'), co = u.rol === 'coordinador', exc = S.exc[u.id] || {};
+  const sel = x => { const v = x.clave in exc ? (exc[x.clave] ? 'permitir' : 'negar') : 'heredar';
+    return `<label class="pfila"><span>${esc(x.nombre)}</span><select data-pu="${x.clave}" class="${v}"><option value="heredar" ${v === 'heredar' ? 'selected' : ''}>Según su rol (${delRol(u, x.clave) ? 'Sí' : 'No'})</option>
+      <option value="permitir" ${v === 'permitir' ? 'selected' : ''}>Permitir</option><option value="negar" ${v === 'negar' ? 'selected' : ''}>Negar</option></select></label>`; };
+  let h = `<form method="dialog"><h3>${ico('llave')} Permisos de ${esc(u.nombre || u.email)}</h3><p class="nota" style="margin-top:0">Rol: <b>${esc(NOMBRE_ROL[u.rol] || 'Sin rol')}</b>. Cambia solo lo que deba ser distinto a su rol.</p>`;
+  if (co || !u.rol) h += `<div class="gr">${ico('candado')} ${co ? 'El Coordinador siempre tiene todos los permisos en todas las apps.' : 'Primero asígnale un rol.'}</div>`;
+  else {
+    const pv = 'produccion.acceso' in exc || 'produccion.editar' in exc ? nivelProd(u) : 'rol', nRol = delRol(u, 'produccion.editar') ? 'Edición' : delRol(u, 'produccion.acceso') ? 'Consulta' : 'Sin acceso';
+    const uc = S.prod.userch[u.id] || '';
+    h += `<div class="gr"><h4>${ico('fabrica')} Producción</h4><div class="seg" role="group" aria-label="Acceso a Producción">${[['rol', `Según su rol (${nRol})`], ['none', 'Sin acceso'], ['view', 'Consulta'], ['edit', 'Edición']].map(([k, l]) =>
+        `<button type="button" data-pn="${k}" aria-pressed="${pv === k}">${l}</button>`).join('')}</div>
+      <label class="pfila" style="margin-top:8px" ${nivelProd(u) === 'none' ? 'hidden' : ''} id="pCanal"><span>Canal por defecto al programar</span><select id="pCh"><option value="">Automático (${u.rol === 'coordinador' ? 'TRIBU' : 'ASPM'} si existe)</option>${S.prod.chans.map(c => `<option value="${esc(c.id)}" ${uc === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label></div>
+      <div class="gr"><h4>${ico('ventas')} Ventas</h4>${S.perms.filter(x => x.modulo === 'ventas').map(sel).join('')}</div>
+      <div class="gr"><h4>${ico('camion')} Logística</h4>${APPS[0][3].map(m => { const ps = S.perms.filter(x => x.modulo === m); return ps.length ? `<div class="psub">${NOMBRE_MOD[m]}</div>${ps.map(sel).join('')}` : ''; }).join('')}</div>
+      <div class="gr"><h4>${ico('usuarios')} Usuarios</h4>${S.perms.filter(x => x.modulo === 'usuarios').map(sel).join('')}</div>`;
+  }
+  d.innerHTML = h + `<div class="acc"><button type="button" class="pri" id="pListo">Listo</button></div></form>`;
+  $('#pListo').onclick = () => { d.close(); pintarUsuarios(); };
+  const fijar = async (k, v) => { await rpc('fijar_permiso_usuario', { p_usuario:u.id, p_permiso:k, p_valor:v }); const e = S.exc[u.id] = S.exc[u.id] || {}; if (v === 'heredar') delete e[k]; else e[k] = v === 'permitir'; };
+  d.querySelectorAll('[data-pu]').forEach(s => s.onchange = () => intentar(async () => { await fijar(s.dataset.pu, s.value); s.className = s.value; aviso('Permiso actualizado.', 'ok', 2000); }));
+  d.querySelectorAll('[data-pn]').forEach(b => b.onclick = () => intentar(async () => {
+    const k = b.dataset.pn, val = { rol:['heredar', 'heredar'], none:['negar', 'negar'], view:['permitir', 'negar'], edit:['permitir', 'permitir'] }[k];
+    await fijar('produccion.acceso', val[0]); await fijar('produccion.editar', val[1]);
+    d.querySelectorAll('[data-pn]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#pCanal').hidden = nivelProd(u) === 'none'; aviso('Acceso a Producción actualizado.', 'ok', 2000); }));
+  const ch = $('#pCh'); if (ch) ch.onchange = () => intentar(async () => {
+    const m = Object.assign({}, S.prod.userch); if (ch.value) m[u.id] = ch.value; else delete m[u.id];
+    const { error } = await sb.from('prod_docs').upsert({ col:'config', id:'userch', data:m }, { onConflict:'col,id' }); if (error) throw error;
+    S.prod.userch = m; aviso('Canal por defecto actualizado.', 'ok', 2000); });
+  d.showModal();
+}
+
+// ---------------- Roles y permisos (matriz por app) ----------------
+function pintarPermisos() {
+  let h = `<div class="cabv"><h2>${ico('candado')} Roles y permisos</h2></div>
+    <p class="nota">Marca lo que puede hacer cada rol en cada app. El Coordinador siempre tiene todo. Para una persona en particular, usa el botón Permisos en la lista de usuarios.</p>
+    <div class="caja sin"><div class="scroll"><table class="matriz"><tr><th>Permiso</th><th>Coordinador</th>${ROLES_CONF.map(r => `<th>${NOMBRE_ROL[r]}</th>`).join('')}</tr>`;
+  APPS.forEach(([, nom, ic, mods]) => {
+    const ps = S.perms.filter(x => mods.includes(x.modulo)); if (!ps.length) return;
+    h += `<tr class="app"><td colspan="${ROLES_CONF.length + 2}">${ico(ic)} ${nom}</td></tr>`;
+    mods.forEach(m => { const pm = ps.filter(x => x.modulo === m); if (!pm.length) return;
+      if (mods.length > 1) h += `<tr class="sep"><td colspan="${ROLES_CONF.length + 2}">${NOMBRE_MOD[m] || m}</td></tr>`;
+      pm.forEach(x => h += `<tr><td>${esc(x.nombre)}</td><td><input type="checkbox" checked disabled aria-label="Coordinador: ${esc(x.nombre)}"></td>
+        ${ROLES_CONF.map(r => `<td><input type="checkbox" data-pr="${r}" data-pp="${x.clave}" ${S.rolp.has(r + '|' + x.clave) ? 'checked' : ''} aria-label="${NOMBRE_ROL[r]}: ${esc(x.nombre)}"></td>`).join('')}</tr>`); });
+  });
+  $('#vista').innerHTML = h + `</table></div></div>`;
+}
+async function cambiarPermisoRol(el) {
+  try { await rpc('fijar_permiso_rol', { p_rol:el.dataset.pr, p_permiso:el.dataset.pp, p_permitido:el.checked }); const k = el.dataset.pr + '|' + el.dataset.pp; el.checked ? S.rolp.add(k) : S.rolp.delete(k); aviso('Permiso actualizado.', 'ok', 2000); }
+  catch (e) { el.checked = !el.checked; aviso(traducir(e), 'mal'); }
+}
+
+// ---------------- Mi cuenta (todos los usuarios) ----------------
+function verCuenta() {
+  const y = S.yo;
+  $('#vista').innerHTML = `<div class="cuenta"><div class="cabv"><h2>${ico('persona')} Mi cuenta</h2></div>
+    <div class="caja"><h3>Nombre a mostrar</h3><div class="fila"><input id="cNombre" value="${esc(y.nombre || '')}" aria-label="Nombre a mostrar" style="flex:1"><button id="cGNombre">Guardar</button></div></div>
+    ${y.sin_clave ? `<div class="caja"><h3>Ingreso</h3><p class="nota" style="margin:0">Ingresas escribiendo tu usuario <b>${esc(y.usuario)}</b>, sin contraseña. Si necesitas cambiarlo, pídeselo al coordinador.</p></div>` : `
+    <div class="caja"><h3>Correo de ingreso</h3><label>Correo nuevo<input id="cEmail" type="email" value="${esc(y.email)}" autocomplete="username"></label>
+      <label>Contraseña actual<input id="cPassE" type="password" autocomplete="current-password"></label><button id="cGEmail">Cambiar correo</button></div>
+    <div class="caja"><h3>Contraseña</h3><label>Contraseña actual<input id="cPassA" type="password" autocomplete="current-password"></label>
+      <label>Contraseña nueva (mínimo 8 caracteres)<input id="cPassN" type="password" autocomplete="new-password"></label>
+      <label>Repite la contraseña nueva<input id="cPassR" type="password" autocomplete="new-password"></label><button id="cGPass">Cambiar contraseña</button></div>`}
+    <div class="error" id="cErr" role="alert"></div></div>`;
+  const con = async (b, f) => { $('#cErr').textContent = ''; b.disabled = true; try { await f(); } catch (e) { $('#cErr').textContent = traducir(e); } b.disabled = false; };
+  $('#cGNombre').onclick = ev => con(ev.currentTarget, async () => { const v = $('#cNombre').value.trim(); if (!v) throw new Error('Escribe tu nombre.');
+    await rpc('actualizar_mi_nombre', { p_nombre:v }); y.nombre = v; $('#uNombre').textContent = v; aviso('Nombre actualizado.', 'ok'); });
+  if (y.sin_clave) return;
+  $('#cGEmail').onclick = ev => con(ev.currentTarget, async () => { const nuevo = $('#cEmail').value.trim().toLowerCase(), pass = $('#cPassE').value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevo)) throw new Error('Escribe un correo válido.'); if (!pass) throw new Error('Escribe tu contraseña actual para cambiar el correo.');
+    await invocarFn('mi-cuenta', { email:nuevo, password:pass }); await sb.auth.refreshSession(); y.email = nuevo; $('#cPassE').value = ''; aviso('Correo actualizado. Desde ahora ingresas con ' + nuevo + '.', 'ok', 7000); });
+  $('#cGPass').onclick = ev => con(ev.currentTarget, async () => { const a = $('#cPassA').value, n = $('#cPassN').value, r = $('#cPassR').value;
+    if (!a) throw new Error('Escribe tu contraseña actual.'); if (n.length < 8) throw new Error('La contraseña nueva debe tener al menos 8 caracteres.'); if (n !== r) throw new Error('Las dos contraseñas nuevas no coinciden.');
+    const v = await sb.auth.signInWithPassword({ email:y.email, password:a }); if (v.error) throw new Error('La contraseña actual no es correcta.');
+    const u = await sb.auth.updateUser({ password:n }); if (u.error) throw u.error; ['cPassA', 'cPassN', 'cPassR'].forEach(i => $('#' + i).value = ''); aviso('Contraseña actualizada.', 'ok'); });
+}
+
+// ---------------- Eventos ----------------
+$('#vista').addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b) return;
+  if (b.dataset.a === 'nuevo') nuevoUsuario(); else if (b.dataset.a === 'permisos-usuario') permisosUsuario(b.dataset.id); });
+$('#vista').addEventListener('change', ev => { const t = ev.target;
+  if (t.dataset.pr) return cambiarPermisoRol(t);
+  if (t.dataset.u) return cambiarUsuario(t);
+  if (t.id === 'fRol') { S.fRol = t.value; pintarUsuarios(); } if (t.id === 'fEst') { S.fEst = t.value; pintarUsuarios(); } });
+$('#vista').addEventListener('input', ev => { if (ev.target.id === 'fQ') { S.q = ev.target.value; const pos = ev.target.selectionStart; pintarUsuarios(); const i = $('#fQ'); i.focus(); i.setSelectionRange(pos, pos); } });
+iniciar();
+</script>
+</body>
+</html>

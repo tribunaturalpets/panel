@@ -196,7 +196,7 @@
   .mod .mest { margin-top:auto; width:100%; display:flex; flex-direction:column; gap:6px; min-height:20px; }
   .hbar { display:block; height:6px; border-radius:6px; background:var(--neuf); overflow:hidden; width:100%; } .hbar i { display:block; height:100%; background:var(--ok); border-radius:6px; }
   .mtag { align-self:flex-start; background:var(--okf); color:var(--azul); font-size:13px; font-weight:600; padding:3px 10px; border-radius:999px; } .mtag.mal { background:var(--malf); color:var(--mal); }
-  .mod.ancho { grid-column:span 2; min-height:0; flex-direction:row; align-items:center; } .mod.ancho .mest { margin:0 0 0 auto; width:auto; align-items:flex-end; }
+  .mod.ancho { grid-column:1 / -1; min-height:0; flex-direction:row; align-items:center; } .mod.ancho .mest { margin:0 0 0 auto; width:auto; align-items:flex-end; }
   .mod.big { grid-column:span 2; grid-row:span 2; background:var(--azul); padding:26px; } .mod.big:hover { border-color:var(--verde); }
   .mod.big .mico { width:64px; height:64px; font-size:32px; border-radius:18px; background:var(--verde); color:var(--azul); } .mod.big b { color:#fff; font-size:24px; } .mod.big small { color:#DDEFC0; } .mod.big .mdesc { display:block; font-size:14px; }
   .mod.big .mest { gap:14px; } .mod.big .mlin { display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:4px 10px; color:#fff; } .mod.big .mlin > span { font-size:15px; } .mod.big .mlin b { color:var(--verde); font-size:30px; font-weight:700; }
@@ -304,7 +304,7 @@
   .rpanel .nump { font-size:15px; } div.tile { display:flex; align-items:center; }
 
   /* ---------- Mi cuenta y rótulo ---------- */
-  #bCuenta { border-color:transparent; padding:6px 8px; color:var(--texto); font-weight:500; } #bCuenta:hover { background:var(--azulf); }
+  #bCuenta { display:inline-flex; align-items:center; gap:6px; border-radius:8px; padding:6px 8px; color:var(--texto); font-weight:500; text-decoration:none; } #bCuenta:hover { background:var(--azulf); }
   .pform > button { margin-bottom:4px; }
   .rotprev { display:grid; place-items:center; background:var(--neuf); border-radius:10px; padding:12px; overflow:auto; }
   /* Rótulo: clases rt-* propias para que ningún otro estilo de la app las afecte */
@@ -516,7 +516,7 @@
     <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu">
       <a href="../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Apps</a>
       <a href="../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a>
-      <a href="../ventas/" title="Ir a la app de Ventas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg> Ventas</a></nav><button id="bCuenta" title="Mi cuenta" aria-label="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></button><span class="rolp" id="uRol"></span><button id="bSalir" title="Salir" aria-label="Salir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg></button></div>
+      <a href="../ventas/" title="Ir a la app de Ventas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg> Ventas</a><a href="../usuarios/" title="Usuarios, roles y permisos" class="usrapp"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/></svg> Usuarios</a></nav><a id="bCuenta" href="../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol"></span><button id="bSalir" title="Salir" aria-label="Salir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg></button></div>
   </header>
   <nav id="nav"></nav>
   <main id="vista"></main>
@@ -537,8 +537,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                recepcion:{ titulo:'Recepción de producto', desc:'Canastas que llegan de planta', ico:'caja' },
                entregas:{ titulo:'Despachos', desc:'Rutas, domiciliarios y evidencias', ico:'camion' },
                inventario:{ titulo:'Inventario de producto', desc:'Conteo por peso y cruce con el ERP', ico:'lista' },
-               novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' },
-               admin:{ titulo:'Usuarios', desc:'Accesos y roles', ico:'usuarios' } };
+               novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' } };
 const NOMBRE_TAB = { pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
                      'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Envíos nacionales', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales' };
@@ -557,14 +556,13 @@ function tabsDe(m = S.modulo) {
     puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte
   if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
     .filter((t, i, l) => t !== 'productos' || l.includes('r-docs'));     // el catálogo solo acompaña a quien entra al módulo
-  if (m === 'admin') return puede('usuarios.administrar') ? ['usuarios', 'permisos'] : [];
   return [];
 }
 // Módulos divididos en partes, cada una con sus secciones
 const PARTES = { entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-matriz']]] };
 const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
 const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
-const modulosDe = () => ['validacion', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades', 'admin'].filter(m => tabsDe(m).length);
+const modulosDe = () => ['validacion', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades'].filter(m => tabsDe(m).length);
 const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Pendiente de preparar' };
 const ESTADO_PREP = { dentro:'Empacado', fuera:'Empacado · fuera de tolerancia', sin_pesar:'En preparación' };
 // Estado del pedido en el proceso
@@ -736,7 +734,7 @@ function verInicio() {
   const hoyTxt = new Date().toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long', timeZone:'America/Bogota' });
   $('#vista').innerHTML = `<div class="home"><section class="hero"><div><h2>Hola, ${esc((S.perfil.nombre || '').split(/[\s@]/)[0])}</h2>
       <p class="hfecha">${esc(hoyTxt.charAt(0).toUpperCase() + hoyTxt.slice(1))}<span id="hTotal"></span></p></div><div class="hstats" id="hStats"></div></section>
-    <div class="bento">${[grande, ...mods.filter(m => m !== grande)].map(m => `<button class="mod ${m} ${m === grande ? 'big' : ''} ${m === 'novedades' || m === 'admin' ? 'ancho' : ''}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}">
+    <div class="bento">${[grande, ...mods.filter(m => m !== grande)].map(m => `<button class="mod ${m} ${m === grande ? 'big' : ''} ${m === 'novedades' ? 'ancho' : ''}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}">
       <span class="mico">${ico(MODS[m].ico)}</span><span class="mtxt"><b>${MODS[m].titulo}</b><small class="mdesc">${esc(MODS[m].desc)}</small></span><span class="mest" data-m="${m}"></span></button>`).join('')}</div></div>`;
   rpc('resumen_inicio').then(pintarResumenInicio).catch(() => {});
 }
@@ -753,7 +751,7 @@ function pintarResumenInicio(r) {
     recepcion: n(r.recepcion) ? `<span class="mtag">${n(r.recepcion)} en curso</span>` : '<small>Sin recepciones abiertas</small>',
     inventario: n(r.inventario) ? `<span class="mtag">${n(r.inventario)} conteo${n(r.inventario) === 1 ? '' : 's'} en curso</span>` : '<small>Sin conteos abiertos</small>',
     novedades: n(r.novedades) ? `<span class="mtag mal">${n(r.novedades)} abierta${n(r.novedades) === 1 ? '' : 's'}</span>` : '<small>Sin novedades abiertas</small>',
-    admin: `<small>${n(r.usuarios)} usuarios activos</small>` };
+ };
   document.querySelectorAll('.bento .mest').forEach(el => { el.innerHTML = est[el.dataset.m] || ''; });
   const tot = Math.max(n(v.activos), n(p.pedidos), n(e.domicilios) + n(e.envios));
   if ($('#hTotal')) $('#hTotal').textContent = tot ? ` · ${tot} pedidos hoy` : '';
@@ -770,7 +768,7 @@ function ir(tab) {
     + (partes.length > 1 ? `<span class="npartes" role="group" aria-label="Parte del módulo">${partes.map(([k, l, i, ts]) => `<button data-parte="${k}" data-t="${ts[0]}" class="${k === parte ? 'act' : ''}" aria-pressed="${k === parte}">${ico(i)} ${l}</button>`).join('')}</span>` : '')
     + visibles.map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
-     productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'), usuarios: verUsuarios, permisos: verPermisos,
+     productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
@@ -1101,7 +1099,6 @@ $('#vista').addEventListener('change', ev => {
   if (t.id === 'fHist' && t.value) { S.fechaHist = t.value; S.histNum = ''; verHistorial(); }
   if (t.id === 'fArchivo') leerArchivo();
   if (t.id === 'fProd') leerProductos();
-  if (t.dataset.u) cambiarUsuario(t);
   // Entregas
   if (t.id === 'eFecha' && t.value) { NAC.sel.clear(); E.fecha = t.value; E.sel.clear(); E.abierto = null; E.fRuta = E.fDom = ''; intentar(S.tab === 'e-nac' ? verNacionales : cargarEntregas); }
   if (t.id === 'eArchivo') leerEntregas();
@@ -1112,7 +1109,6 @@ $('#vista').addEventListener('change', ev => {
   if (t.dataset.ez) intentar(async () => { await rpc('ent_fijar_zona', { p_pedidos:[t.dataset.ez], p_zona:t.value ? +t.value : null }); const p = E.pedidos.find(x => x.id === t.dataset.ez); if (p) p.zona_id = t.value ? +t.value : null;
     aviso(t.value ? `Zona ${zonaDe(p).nombre} asignada.` : 'Zona quitada.', 'ok', 2500); pintarEntregas(); });
   if (t.id === 'mFecha' && t.value) { MI.fecha = t.value; intentar(cargarMias); }
-  if (t.dataset.pr) cambiarPermisoRol(t);
   if (t.id === 'vArch') leerArchivosVal(t);
   if (t.dataset.ef) { const k = t.dataset.ef, x = (V.emp.lineas || []).find(l => l.codigo === k);
     if (t.checked) { V.empFalt.add(k); pintarEmpaque(); const el = $('#ef-' + k); if (el) el.focus(); }
@@ -1168,7 +1164,6 @@ $('#vista').addEventListener('click', async ev => {
   if (a === 'tara') return cambiarTara();
   if (a === 'borrar-prod') return borrarProducto(id);
   if (a === 'rotulo') return abrirRotulo();
-  if (a === 'permisos-usuario') return permisosUsuario(id);
   if (a === 'e-formato') return descargarFormatoEnt();
   if (a === 'e-confirmar-imp') return confirmarEntregas();
   if (a === 'e-nueva-ruta') return fichaRuta(null);
@@ -1217,7 +1212,6 @@ $('#vista').addEventListener('click', async ev => {
   else if (a === 'imp-prod') $('#fProd').click();
   else if (a === 'formato-prod') descargarFormatoProd();
   else if (a === 'confirmar-prod') confirmarProductos();
-  else if (a === 'nuevo-usuario') nuevoUsuario();
   else if (a === 'nuevo-cat') fichaCatalogo(b.dataset.t, null);
   else if (a === 'editar-cat') fichaCatalogo(b.dataset.t, id);
   else if (a === 'cat-orden') { const o = CATV.orden, k = b.dataset.k; CATV.orden = o.k !== k ? { k, d:1 } : o.d > 0 ? { k, d:-1 } : { k:'', d:1 }; pintarTablaCat(b.dataset.t); }
@@ -1495,92 +1489,7 @@ async function confirmarProductos() {
   });
 }
 
-// ====================== USUARIOS (solo Coordinación) ======================
-async function verUsuarios() {
-  await intentar(async () => {
-    const { data, error } = await sb.from('perfiles').select('*').order('email');
-    if (error) throw error;
-    let h = `<div class="cabv"><h2>${ico('usuarios')} Usuarios <span class="chip sin_pesar">${data.length}</span></h2>
-      <button class="pri" data-a="nuevo-usuario">${ico('mas')} Nuevo usuario</button></div><div class="caja sin"><div class="scroll"><table><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Activo</th><th>Permisos</th></tr>`;
-    data.forEach(u => { const yo = u.id === S.perfil.id;
-      h += `<tr><td>${esc(u.email)}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre)}" aria-label="Nombre"></td>
-        <td><select data-u="${u.id}" data-c="rol" ${yo ? 'disabled' : ''} aria-label="Rol"><option value="">Sin acceso</option>
-          ${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
-        <td><input type="checkbox" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${yo ? 'disabled' : ''} aria-label="Activo"></td>
-        <td><button class="mini" data-a="permisos-usuario" data-id="${u.id}">${ico('candado')} Permisos</button></td></tr>`; });
-    $('#vista').innerHTML = h + `</table></div></div>`;
-  });
-}
-async function nuevoUsuario() {
-  const r = await pedir('Nuevo usuario', [{ id:'email', label:'Correo', type:'email', required:true }, { id:'nombre', label:'Nombre' },
-    { id:'password', label:'Contraseña (mínimo 8 caracteres)', type:'password', required:true, attrs:'minlength="8" autocomplete="new-password"' },
-    { id:'rol', label:'Rol', type:'select', options:[['despachos', 'Despachos'], ['domiciliario', 'Domiciliario'], ['asesor', 'Asesor comercial'], ['logistica', 'Logística'], ['servicio', 'Servicio al Cliente'], ['coordinador', 'Coordinador']] }], 'Crear usuario');
-  if (!r) return;
-  await intentar(async () => {
-    await invocarFn('crear-usuario', r);
-    aviso(`Usuario ${r.email} creado.`, 'ok', 6000); verUsuarios();
-  });
-}
-// ---------- Permisos por rol y por usuario ----------
-const ROLES_CONF = ['logistica', 'despachos', 'domiciliario', 'asesor', 'servicio'];
-const NOMBRE_MOD = { validacion:'Validación', pesos:'Preparación de pedidos', recepcion:'Recepción de producto', inventario:'Inventario de producto', novedades:'Novedades', entregas:'Despachos', usuarios:'Usuarios' };
-async function verPermisos() {
-  await intentar(async () => {
-    const [p, r] = await Promise.all([sb.from('permisos').select('*').order('orden'), sb.from('permisos_rol').select('*')]);
-    if (p.error) throw p.error; if (r.error) throw r.error;
-    const tiene = new Set(r.data.map(x => x.rol + '|' + x.permiso));
-    let h = `<div class="cabv"><h2>${ico('candado')} Permisos por rol</h2></div>
-      <p class="nota">Marca lo que puede hacer cada rol en cada módulo. El Coordinador siempre tiene todo. Para una persona en particular, usa el botón de permisos en la lista de usuarios.</p>
-      <div class="caja sin"><div class="scroll"><table class="matriz"><tr><th>Permiso</th><th>Coordinador</th>${ROLES_CONF.map(x => `<th>${NOMBRE_ROL[x]}</th>`).join('')}</tr>`;
-    let mod = '';
-    p.data.forEach(x => {
-      if (x.modulo !== mod) { mod = x.modulo; h += `<tr class="sep"><td colspan="${ROLES_CONF.length + 2}">${ico(MODS[mod === 'usuarios' ? 'admin' : mod].ico)} ${NOMBRE_MOD[mod]}</td></tr>`; }
-      h += `<tr><td>${esc(x.nombre)}</td><td class="c"><input type="checkbox" checked disabled aria-label="Coordinador: ${esc(x.nombre)}"></td>
-        ${ROLES_CONF.map(rl => `<td class="c"><input type="checkbox" data-pr="${rl}" data-pp="${x.clave}" ${tiene.has(rl + '|' + x.clave) ? 'checked' : ''} aria-label="${NOMBRE_ROL[rl]}: ${esc(x.nombre)}"></td>`).join('')}</tr>`;
-    });
-    $('#vista').innerHTML = h + `</table></div></div>`;
-  });
-}
-async function cambiarPermisoRol(el) {
-  try { await rpc('fijar_permiso_rol', { p_rol:el.dataset.pr, p_permiso:el.dataset.pp, p_permitido:el.checked }); aviso('Permiso actualizado.', 'ok', 2000); }
-  catch (e) { el.checked = !el.checked; aviso(traducir(e), 'mal'); }
-}
-// Excepciones para un usuario: Según su rol / Permitir / Negar
-async function permisosUsuario(id) {
-  await intentar(async () => {
-    const [u, p, r, pu] = await Promise.all([sb.from('perfiles').select('*').eq('id', id).maybeSingle(), sb.from('permisos').select('*').order('orden'),
-      sb.from('permisos_rol').select('*'), sb.from('permisos_usuario').select('*').eq('usuario_id', id)]);
-    for (const x of [u, p, r, pu]) if (x.error) throw x.error;
-    const us = u.data, delRol = new Set(r.data.filter(x => x.rol === us.rol).map(x => x.permiso)), exc = {}; pu.data.forEach(x => exc[x.permiso] = x.permitido);
-    const d = $('#dlg'); let mod = '';
-    let h = `<form method="dialog" class="pform"><h3>Permisos de ${esc(us.nombre || us.email)}</h3><p class="nota" style="margin-top:-6px">Rol: ${esc(NOMBRE_ROL[us.rol] || 'Sin rol')}. Cambia solo lo que deba ser distinto a su rol.</p>`;
-    if (us.rol === 'coordinador' || !us.rol) h += `<div class="candado">${ico('candado')} ${us.rol ? 'El Coordinador siempre tiene todos los permisos.' : 'Primero asígnale un rol.'}</div>`;
-    else p.data.forEach(x => {
-      if (x.modulo !== mod) { mod = x.modulo; h += `<div class="psep">${NOMBRE_MOD[mod]}</div>`; }
-      const v = x.clave in exc ? (exc[x.clave] ? 'permitir' : 'negar') : 'heredar';
-      h += `<label class="pfila"><span>${esc(x.nombre)}</span><select data-pu="${x.clave}" class="${v}">
-        <option value="heredar" ${v === 'heredar' ? 'selected' : ''}>Según su rol (${delRol.has(x.clave) ? 'Sí' : 'No'})</option>
-        <option value="permitir" ${v === 'permitir' ? 'selected' : ''}>Permitir</option><option value="negar" ${v === 'negar' ? 'selected' : ''}>Negar</option></select></label>`;
-    });
-    d.innerHTML = h + `<div class="acc"><button type="button" id="dlgNo" class="pri">Listo</button></div></form>`;
-    $('#dlgNo').onclick = () => d.close(''); d.onclose = null;
-    d.querySelectorAll('[data-pu]').forEach(sel => sel.onchange = async () => {
-      try { await rpc('fijar_permiso_usuario', { p_usuario:id, p_permiso:sel.dataset.pu, p_valor:sel.value }); sel.className = sel.value; aviso('Permiso actualizado.', 'ok', 2000); }
-      catch (e) { aviso(traducir(e), 'mal'); }
-    });
-    d.showModal();
-  });
-}
-
-async function cambiarUsuario(el) {
-  const c = el.dataset.c, v = c === 'activo' ? el.checked : c === 'rol' ? (el.value || null) : el.value.trim();
-  await intentar(async () => {
-    const { error } = await sb.from('perfiles').update({ [c]: v }).eq('id', el.dataset.u);
-    if (error) throw error;
-    aviso(c === 'rol' ? 'Rol actualizado. Aplica cuando esa persona vuelva a ingresar.' : 'Usuario actualizado.', 'ok');
-    if (el.dataset.u === S.perfil.id && c === 'nombre') { S.perfil.nombre = v; $('#uNombre').textContent = v || S.perfil.email; }
-  });
-}
+// Usuarios, roles, permisos y cuentas se gestionan en la app aparte usuarios/ (enlace en el encabezado)
 
 // ====================== MÓDULO: CONTROL DE ENTREGAS ======================
 const E = { nac:[], fecha:null, pedidos:[], rutas:[], rutaDia:{}, doms:[], sel:new Set(), selRuta:'', selDom:'', filtro:'', buscar:'', abierto:null, atrasados:0, verAtrasados:false, imp:null, jornadas:{}, fRuta:'', fDom:'', fCiu:'', fZona:'', zonas:[], vista:'', orden:{ c:'numero', d:1 } };
@@ -2940,54 +2849,6 @@ async function accionNovedades(a, b) {
     await intentar(async () => { await rpc('nov_nota', { p_id:id, p_nota:v }); await verNovedades(); }); }
 }
 
-// ====================== MI CUENTA (todos los usuarios) ======================
-async function miCuenta() {
-  const { data: { session } } = await sb.auth.getSession(); if (!session) return;
-  const d = $('#dlg'), correo = session.user.email, nombre = (S.perfil && S.perfil.nombre) || '';
-  d.innerHTML = `<form method="dialog" class="pform"><h3>${ico('persona')} Mi cuenta</h3>
-    <div class="psep">Nombre a mostrar</div>
-    <div class="fila" style="margin-top:0"><input id="cNombre" value="${esc(nombre)}" aria-label="Nombre a mostrar" style="flex:1"><button type="button" id="cGNombre">Guardar</button></div>
-    <div class="psep">Correo de ingreso</div>
-    <label>Correo nuevo<input id="cEmail" type="email" value="${esc(correo)}" autocomplete="username"></label>
-    <label>Contraseña actual<input id="cPassE" type="password" autocomplete="current-password"></label>
-    <button type="button" id="cGEmail">Cambiar correo</button>
-    <div class="psep">Contraseña</div>
-    <label>Contraseña actual<input id="cPassA" type="password" autocomplete="current-password"></label>
-    <label>Contraseña nueva (mínimo 8 caracteres)<input id="cPassN" type="password" autocomplete="new-password"></label>
-    <label>Repite la contraseña nueva<input id="cPassR" type="password" autocomplete="new-password"></label>
-    <button type="button" id="cGPass">Cambiar contraseña</button>
-    <div class="error" id="cErr" role="alert"></div>
-    <div class="acc"><button type="button" id="dlgNo" class="pri">Cerrar</button></div></form>`;
-  const err = m => { $('#cErr').textContent = m || ''; };
-  const con = async (boton, f) => { err(''); boton.disabled = true; try { await f(); } catch (e) { err(traducir(e)); } boton.disabled = false; };
-  $('#dlgNo').onclick = () => d.close(''); d.onclose = null;
-  $('#cGNombre').onclick = ev => con(ev.currentTarget, async () => {
-    const v = $('#cNombre').value.trim(); if (!v) throw new Error('Escribe tu nombre.');
-    await rpc('actualizar_mi_nombre', { p_nombre:v });
-    if (S.perfil) S.perfil.nombre = v; $('#uNombre').textContent = v; aviso('Nombre actualizado.', 'ok');
-  });
-  $('#cGEmail').onclick = ev => con(ev.currentTarget, async () => {
-    const nuevo = $('#cEmail').value.trim().toLowerCase(), pass = $('#cPassE').value;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevo)) throw new Error('Escribe un correo válido.');
-    if (!pass) throw new Error('Escribe tu contraseña actual para cambiar el correo.');
-    await invocarFn('mi-cuenta', { email:nuevo, password:pass });
-    await sb.auth.refreshSession(); if (S.perfil) S.perfil.email = nuevo; $('#cPassE').value = '';
-    aviso('Correo actualizado. Desde ahora ingresas con ' + nuevo + '.', 'ok', 7000);
-  });
-  $('#cGPass').onclick = ev => con(ev.currentTarget, async () => {
-    const a = $('#cPassA').value, n = $('#cPassN').value, r = $('#cPassR').value;
-    if (!a) throw new Error('Escribe tu contraseña actual.');
-    if (n.length < 8) throw new Error('La contraseña nueva debe tener al menos 8 caracteres.');
-    if (n !== r) throw new Error('Las dos contraseñas nuevas no coinciden.');
-    const ses = (await sb.auth.getSession()).data.session;
-    const v = await sb.auth.signInWithPassword({ email:ses.user.email, password:a });
-    if (v.error) throw new Error('La contraseña actual no es correcta.');
-    const u = await sb.auth.updateUser({ password:n }); if (u.error) throw u.error;
-    ['cPassA', 'cPassN', 'cPassR'].forEach(i => $('#' + i).value = ''); aviso('Contraseña actualizada.', 'ok');
-  });
-  d.showModal();
-}
-$('#bCuenta').addEventListener('click', miCuenta);
 
 // ====================== RÓTULO DEL PAQUETE (7 × 10 cm o 6 × 9 cm) ======================
 const TAM_ROT = { '70x100':[70, 100], '60x90':[60, 90] };
