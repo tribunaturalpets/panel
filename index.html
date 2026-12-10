@@ -89,7 +89,8 @@
   .pedido.dentro { border-top-color:var(--ok); } .pedido.fuera { border-top-color:var(--mal); }
   .pedido.abierto { grid-column:1 / -1; }
   .pedido .cab { width:100%; border:0; border-radius:0; background:none; display:grid; grid-template-columns:auto 1fr auto; gap:10px 12px; align-items:center; padding:14px; text-align:left; }
-  .pedido .cab:hover { background:#FAFCF6; }
+  .pedido .cab:hover { background:#FAFCF6; } .pdif { font-weight:700; white-space:nowrap; } .pdif.fuera { color:var(--mal); } .pdif.dentro { color:var(--verde1, #3F6212); }
+  .lpe .pedido.abierto > .cab .pdif { color:#fff; }
   .estico { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; font-size:21px; background:var(--neuf); color:var(--neu); }
   .dentro .estico { background:var(--verde2); color:var(--texto); } .fuera .estico { background:var(--malf); color:var(--mal); }
   .pedido .num { display:block; font-weight:600; font-size:18px; overflow-wrap:anywhere; }
@@ -236,7 +237,10 @@
   .mzc { display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:50%; background:rgba(95,165,42,.85); color:#fff; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.3); line-height:1; }
   .mzc.dq { background:rgba(47,143,131,.88); } .mzc b { font-size:15px; } .mzc small { font-size:10px; opacity:.9; } .mzc.vacia { background:#9AA39A; border-width:2px; }
   .mzn { position:absolute; left:50%; top:100%; transform:translateX(-50%); margin-top:2px; white-space:nowrap; font-size:11px; font-weight:700; color:#1d2b14; text-shadow:0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; pointer-events:none; }
-  .mpop ul { margin:6px 0 0; padding-left:16px; max-height:180px; overflow:auto; } .mpop li { font-size:12px; margin:2px 0; }
+  .mpop { font-family:inherit; } .mptit b { font-size:15px; } .mptit small { display:block; color:var(--gris); }
+  .mplis { list-style:none; margin:8px 0 0; padding:0; max-height:240px; overflow:auto; } .mplis li { display:flex; gap:8px; align-items:flex-start; font-size:13px; padding:5px 0; border-top:1px solid var(--borde); }
+  .mplis li small { display:block; color:var(--gris); font-size:11.5px; } .mplis input { margin-top:3px; accent-color:var(--azul); }
+  .mpasig { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; padding-top:8px; border-top:2px solid var(--borde); } .mpasig select { flex:1 1 120px; padding:5px 6px; font-size:13px; }
   .rrcaja h2 { display:flex; align-items:center; gap:8px; } .rrec { margin-top:16px; color:#000; }
   .rrhead { border:2px solid #000; border-radius:8px; padding:10px 12px; } .rrtit { display:flex; align-items:center; gap:12px; border-bottom:1px solid #000; padding-bottom:6px; margin-bottom:8px; }
   .rrtit img { height:22px; filter:brightness(0); } .rrtit b { font-size:15px; letter-spacing:.06em; }
@@ -784,7 +788,8 @@ function tarjeta(p) {
     <button class="cab" data-a="abrir" data-id="${p.id}" aria-expanded="${ab}">
       <span class="estico">${ico(ICO_EST[k.estado])}</span>
       <span class="pid"><span class="num">${esc(p.numero)}</span><span class="inf">${esc([p.cliente, p.ciudad].filter(Boolean).join(' · ') || ' ')}</span></span>
-      <span class="pmet">${und} und · ${k.n_pesajes ? g(k.peso_final_g) : 'sin peso'}</span>
+      <span class="pmet">${und} und · ${k.n_pesajes ? g(k.peso_final_g) : 'sin peso'}${veTodo() && k.n_pesajes && k.esperado_g != null ? (() => { const d = Math.round(Number(k.peso_final_g) - Number(k.esperado_g));
+        return ` · <b class="pdif ${k.estado}" title="Diferencia contra el peso esperado (${g(k.esperado_g)})">${d > 0 ? '+' : d < 0 ? '−' : '±'}${g(Math.abs(d))}</b>`; })() : ''}</span>
       <span class="pasos"><span class="paso ${p.insumos.length ? 'hecho' : ''}" title="Cajas y bolsas ${p.insumos.length ? 'registradas' : 'pendientes'}">${ico('caja')}</span>
         <span class="paso ${k.n_pesajes ? 'hecho' : ''}" title="Peso ${k.n_pesajes ? 'registrado' : 'pendiente'}">${ico('balanza')}</span></span>
       <span class="chip ${k.estado}">${ESTADO_PREP[k.estado]}</span>
@@ -1440,14 +1445,14 @@ async function verMapa() {
   $('#vista').innerHTML = '<p class="nota">Cargando mapa…</p>';
   await intentar(async () => { await cargarLeaflet(); await cargarEntregas(); });
 }
-const MAPA = { vista:'', met:'kg', ajustar:false, map:null };
+const MAPA = { vista:'', met:'kg', ruta:'', ajustar:false, map:null, reabrir:null };
 function datosMapa() {
-  const l = E.pedidos.filter(p => MAPA.vista !== 'pend' || p.estado !== 'entregado'), por = new Map();
+  const l = E.pedidos.filter(p => (MAPA.vista !== 'pend' || p.estado !== 'entregado') && (!MAPA.ruta || (MAPA.ruta === '-' ? !p.ruta_id : p.ruta_id === MAPA.ruta))), por = new Map();
   l.forEach(p => { const k = p.zona_id || 0, x = por.get(k) || { pedidos:[], g:0 }; x.pedidos.push(p); x.g += Number(p.peso_guia_g) || 0; por.set(k, x); });
   return { l, por };
 }
 function pintarMapa() {
-  if (MAPA.map) { MAPA.map.remove(); MAPA.map = null; }
+  if (MAPA.map) { try { MAPA.map.off(); MAPA.map.stop(); MAPA.map.closePopup(); MAPA.map.remove(); } catch (e) {} MAPA.map = null; }
   const { l, por } = datosMapa(), kgT = Math.round(l.reduce((a, p) => a + (Number(p.peso_guia_g) || 0), 0) / 1000), sinZ = por.get(0);
   const zs = E.zonas.filter(z => por.has(z.id)).map(z => ({ z, n:por.get(z.id).pedidos.length, kg:Math.round(por.get(z.id).g / 1000) }))
     .sort((a, b) => MAPA.met === 'kg' ? b.kg - a.kg || b.n - a.n : b.n - a.n || b.kg - a.kg);
@@ -1455,6 +1460,8 @@ function pintarMapa() {
   const pe = ciu('Pereira'), dq = ciu('Dosquebradas'), max = Math.max(1, ...zs.map(x => MAPA.met === 'kg' ? x.kg : x.n));
   const seg = (k, opts) => `<span class="seg" role="group">${opts.map(([v, t]) => `<button class="${MAPA[k] === v ? 'act' : ''}" data-a="mp-${k}" data-e="${v}" aria-pressed="${MAPA[k] === v}">${t}</button>`).join('')}</span>`;
   $('#vista').innerHTML = `<div class="barra"><label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
+      <select id="mpRuta" aria-label="Filtrar por ruta"><option value="">Todas las rutas</option><option value="-" ${MAPA.ruta === '-' ? 'selected' : ''}>Sin ruta (${E.pedidos.filter(p => !p.ruta_id).length})</option>
+        ${E.rutas.filter(r => E.pedidos.some(p => p.ruta_id === r.id)).map(r => `<option value="${r.id}" ${MAPA.ruta === r.id ? 'selected' : ''}>${esc(r.nombre)}${E.rutaDia[r.id] ? ' · ' + esc(nomDom(E.rutaDia[r.id])) : ''} (${E.pedidos.filter(p => p.ruta_id === r.id).length})</option>`).join('')}</select>
       ${seg('vista', [['', 'Todos'], ['pend', 'Sin entregar']])}<span class="nota" style="margin:0">Tamaño del círculo por</span>${seg('met', [['kg', 'Kg'], ['n', 'Pedidos']])}
       ${puede('entregas.zona') ? `<button class="${MAPA.ajustar ? 'pri' : ''}" data-a="mp-ajustar" title="Arrastra los puntos para corregir dónde queda cada zona">${ico('pin')} ${MAPA.ajustar ? 'Terminar ajuste' : 'Ajustar ubicaciones'}</button>` : ''}
       <button data-a="e-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
@@ -1485,18 +1492,49 @@ function pintarMapa() {
       html:d ? `<div class="mzc ${dq ? 'dq' : ''}" style="width:${tam}px;height:${tam}px"><b>${MAPA.met === 'kg' ? kg : n}</b><small>${MAPA.met === 'kg' ? 'kg' : (n === 1 ? 'ped' : 'ped')}</small></div><span class="mzn">${esc(z.nombre)}</span>`
         : `<div class="mzc vacia" style="width:${tam}px;height:${tam}px" title="${esc(z.nombre)}"></div>` });
     const mk = L.marker([Number(z.lat), Number(z.lng)], { icon, draggable:MAPA.ajustar, title:z.nombre, riseOnHover:true }).addTo(map);
-    mk.bindPopup(`<div class="mpop"><b>${esc(z.nombre)}</b> · ${esc(z.ciudad)}<div>${n} pedido${n === 1 ? '' : 's'} · ${kg} kg</div>
-      ${d ? `<ul>${d.pedidos.map(p => `<li><b>${esc(p.numero)}</b> ${esc(p.cliente || '')} · ${kgPed(p) || '—'} kg · ${EST_ENT[p.estado]}${p.ruta_id ? ' · ' + esc(nomRuta(p.ruta_id)) : ''}</li>`).join('')}</ul>` : ''}</div>`, { maxWidth:320 });
+    mk.bindPopup(() => popupZona(z, d), { maxWidth:420, minWidth:300 });
+    mk.zonaId = z.id;
     mk.on('dragend', () => { const ll = mk.getLatLng();
       intentar(async () => { await rpc('ent_zona_ubicar', { p_zona:z.id, p_lat:+ll.lat.toFixed(6), p_lng:+ll.lng.toFixed(6) }); z.lat = ll.lat; z.lng = ll.lng; aviso(`Ubicación de ${z.nombre} guardada.`, 'ok', 2500); }); });
     MAPA.mk[z.id] = mk; if (d) pts.push([Number(z.lat), Number(z.lng)]);
   });
   if (pts.length > 1) map.fitBounds(pts, { padding:[50, 50], maxZoom:15 }); else if (pts.length) map.setView(pts[0], 14);
+  map.on('popupopen', ev => enlazarPopupZona(ev.popup.getElement()));
+  $('#mpRuta').onchange = ev => { MAPA.ruta = ev.target.value; pintarMapa(); };
+  if (MAPA.reabrir && MAPA.mk[MAPA.reabrir]) { const mk = MAPA.mk[MAPA.reabrir]; MAPA.reabrir = null; setTimeout(() => { if (mk._map) mk.openPopup(); }, 50); } else MAPA.reabrir = null;
+}
+// Ventana de una zona: sus pedidos en texto y, para quien gestiona, asignar o cambiar ruta y domiciliario
+function popupZona(z, d) {
+  const l = d ? d.pedidos : [], gest = puede('entregas.gestionar') && !E.verAtrasados, kg = Math.round(l.reduce((a, p) => a + (Number(p.peso_guia_g) || 0), 0) / 1000);
+  const rutaTxt = p => p.ruta_id ? `${esc(nomRuta(p.ruta_id))}${E.rutaDia[p.ruta_id] ? ' · ' + esc(nomDom(E.rutaDia[p.ruta_id])) : ''}` : '<i>Sin ruta</i>';
+  return `<div class="mpop" data-zona="${z.id}"><div class="mptit"><b>${esc(z.nombre)}</b> · ${esc(z.ciudad)}<small>${l.length} pedido${l.length === 1 ? '' : 's'} · ${kg} kg</small></div>
+    ${l.length ? `<ul class="mplis">${[...l].sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true })).map(p => { const cerr = p.estado === 'entregado';
+      return `<li>${gest ? `<input type="checkbox" class="mpck" value="${p.id}" ${cerr ? 'disabled' : 'checked'} aria-label="Incluir el pedido ${esc(p.numero)}">` : ''}
+        <span><b>${esc(p.numero)}</b> ${esc(p.cliente || '')} · ${kgPed(p) || '—'} kg<small>${esc(p.direccion || '')}</small><small>${rutaTxt(p)}${p.estado === 'entregado' || p.estado === 'no_entregado' ? ' · ' + EST_ENT[p.estado] : ''}</small></span></li>`; }).join('')}</ul>` : '<p>Sin pedidos</p>'}
+    ${gest && l.some(p => p.estado !== 'entregado') ? `<div class="mpasig"><select class="mpruta" aria-label="Ruta"><option value="">Ruta…</option>${E.rutas.filter(r => r.activo).map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join('')}</select>
+      <select class="mpdom" aria-label="Domiciliario"><option value="">Domiciliario…</option>${E.doms.filter(x => x.activo).map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('')}</select>
+      <button class="pri mini mpok">${ico('camion')} Asignar</button><button class="mini mpquitar">Quitar de ruta</button></div>` : ''}</div>`;
+}
+function enlazarPopupZona(el) {
+  const box = el && el.querySelector('.mpop'); if (!box || !box.querySelector('.mpasig')) return;
+  const zona = +box.dataset.zona, ruta = box.querySelector('.mpruta'), dom = box.querySelector('.mpdom'), sel = () => [...box.querySelectorAll('.mpck:checked')].map(x => x.value);
+  ruta.onchange = () => { dom.value = E.rutaDia[ruta.value] || ''; };
+  box.querySelector('.mpok').onclick = () => {
+    const ids = sel(); if (!ids.length) return aviso('Marca al menos un pedido.', 'mal');
+    if (!ruta.value) return aviso('Elige la ruta.', 'mal');
+    if (!dom.value && !E.rutaDia[ruta.value]) return aviso('Elige el domiciliario que llevará esa ruta.', 'mal');
+    intentar(async () => { const n = await rpc('ent_asignar', { p_fecha:E.fecha, p_pedidos:ids, p_ruta:ruta.value, p_domiciliario:dom.value || null });
+      aviso(`${n} pedido${n === 1 ? '' : 's'} en ${nomRuta(ruta.value)}${dom.value ? ' · ' + nomDom(dom.value) : ''}.`, 'ok'); MAPA.reabrir = zona; await cargarEntregas(); });
+  };
+  box.querySelector('.mpquitar').onclick = () => {
+    const ids = sel(); if (!ids.length) return aviso('Marca al menos un pedido.', 'mal');
+    intentar(async () => { const n = await rpc('ent_asignar', { p_fecha:E.fecha, p_pedidos:ids, p_ruta:null }); aviso(`${n} pedido${n === 1 ? '' : 's'} sin ruta.`, 'ok'); MAPA.reabrir = zona; await cargarEntregas(); });
+  };
 }
 function accionMapa(a, b) {
   if (a === 'mp-vista' || a === 'mp-met') { MAPA[a.slice(3)] = b.dataset.e; pintarMapa(); }
   else if (a === 'mp-ajustar') { MAPA.ajustar = !MAPA.ajustar; pintarMapa(); }
-  else if (a === 'mp-zona') { const mk = (MAPA.mk || {})[+b.dataset.id]; if (mk && MAPA.map) { MAPA.map.setView(mk.getLatLng(), Math.max(MAPA.map.getZoom(), 15)); mk.openPopup(); } }
+  else if (a === 'mp-zona') { const mk = (MAPA.mk || {})[+b.dataset.id]; if (mk && MAPA.map) { MAPA.map.setView(mk.getLatLng(), Math.max(MAPA.map.getZoom(), 15), { animate:false }); mk.openPopup(); } }
   else if (a === 'mp-sinzona') { E.fZona = '-'; E.fCiu = ''; ir('e-pedidos'); }
 }
 
