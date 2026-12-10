@@ -2903,20 +2903,9 @@ async function accionValidacion(a, b) {
         if (!e) return; fmt = e.f; }
     }
     const q = k => !V.arch[k] ? null : k === 'respond' ? V.arch[k].filas : V.arch[k].filas.map(x => ({ ...x, formato:fmt }));
-    const nums = [...new Set(['respond', 'onyx'].flatMap(k => (V.arch[k] || { filas:[] }).filas.map(x => String(x.pedido).trim())))];
     const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items') });
     V.arch = {}; V.subir = false; V.abierto = null;
-    aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido en Respond, no se validan)` : ''}.`, r.inconsistentes ? '' : 'ok', 8000);
-    // Pedidos del archivo que se eliminaron hoy: siguen eliminados hasta que alguien los restaure
-    const { data:elim } = nums.length ? await sb.from('val_pedidos').select('numero').eq('fecha', S.hoy).eq('estado', 'eliminado').in('numero', nums) : { data:[] };
-    if ((elim || []).length) {
-      const n = elim.length, txtN = n === 1 ? '1 pedido de estos archivos fue eliminado hoy' : n + ' pedidos de estos archivos fueron eliminados hoy';
-      if (puede('validacion.eliminar')) {
-        const e = await pedir(txtN, [{ id:'r', label:'Siguen eliminados y no aparecen en la validación. ¿Qué hago con ellos?', type:'select',
-          options:[['si', `Restaurarlos y validarlos (${n})`], ['no', 'Dejarlos eliminados']] }], 'Continuar');
-        if (e && e.r === 'si') { const k = await rpc('val_restaurar_varios', { p_numeros:elim.map(x => x.numero) }); aviso(`${k === 1 ? '1 pedido restaurado' : k + ' pedidos restaurados'}.`, 'ok', 5000); }
-      } else aviso(`${txtN}; siguen eliminados. Pídele a Coordinación que los restaure si deben validarse.`, 'mal', 9000);
-    }
+    aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido en Respond, no se validan)` : ''}.${r.restaurados ? ` ${r.restaurados === 1 ? '1 pedido que estaba eliminado volvió' : r.restaurados + ' pedidos que estaban eliminados volvieron'} con la información nueva.` : ''}`, r.inconsistentes ? '' : 'ok', 9000);
     await cargarValidacion();
   });
   else if (a === 'v-revalidar') intentar(async () => { await rpc('val_revalidar'); aviso('Validación actualizada.', 'ok'); await cargarValidacion(); });
