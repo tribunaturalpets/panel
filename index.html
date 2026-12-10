@@ -1059,8 +1059,24 @@ $('#vista').addEventListener('change', ev => {
   if (t.id === 'eRuta') { E.selRuta = t.value; if (E.rutaDia[t.value]) { E.selDom = E.rutaDia[t.value]; $('#eDom').value = E.selDom; } }
   if (t.id === 'eDom') { E.selDom = t.value; const rt = Object.keys(E.rutaDia).find(k => E.rutaDia[k] === t.value); if (rt && !E.selRuta && $('#eRuta')) { E.selRuta = rt; $('#eRuta').value = rt; } }
   if (t.id === 'eMat') leerMatriz(t);
-  if (t.dataset.nt) { const cod = t.value; t.disabled = true;
-    intentar(async () => { await rpc('ent_fijar_transporte', { p_pedido:t.dataset.nt, p_servicio_codigo:cod || null, p_kg:null }); aviso(cod ? 'Transporte asignado.' : 'El pedido vuelve a la asignación de la matriz.', 'ok'); await verNacionales(); }); }
+  if (t.dataset.nt) { const cod = t.value, sinMatriz = t.dataset.sin === '1'; t.disabled = true;
+    intentar(async () => {
+      await rpc('ent_fijar_transporte', { p_pedido:t.dataset.nt, p_servicio_codigo:cod || null, p_kg:null });
+      aviso(cod ? 'Transporte asignado.' : 'El pedido vuelve a la asignación de la matriz.', 'ok');
+      // Si la matriz no tenía transporte para este destino y peso, ofrece dejarlo guardado
+      const p = E.nac.find(x => x.id === t.dataset.nt), sv = NAC.servicios.find(x => x.codigo === cod);
+      const kgM = p && (p.kg_guia || (Number(p.peso_guia_g) > 0 ? Math.max(1, Math.ceil(Number(p.peso_guia_g) / 1000)) : null));
+      if (cod && sinMatriz && p && sv && puede('entregas.matriz') && kgM && kgM <= 50) {
+        const r = await pedir('¿Seguir usando esta transportadora?', [{ id:'m', type:'select', label:`Para ${ciuCorta(p.ciudad)} con ${kgM} kg, la matriz no tenía transporte. Elegiste ${etServ(sv)}.`,
+          options:[['no', 'No, solo para este pedido'], ['si', `Sí, usarla siempre para ${ciuCorta(p.ciudad)} con ${kgM} kg`]] }], 'Continuar');
+        if (r && r.m === 'si') {
+          const ok = await pedir('¿Estás seguro?', [{ id:'c', type:'checkbox', label:`La matriz de transporte quedará así: ${p.ciudad} · ${kgM} kg → ${etServ(sv)}. Los próximos pedidos con ese destino y peso usarán esa transportadora.` }], 'Sí, guardar en la matriz');
+          if (ok && ok.c) { const x = await rpc('ent_transporte_a_matriz', { p_pedido:p.id, p_servicio_codigo:cod });
+            aviso(`Matriz actualizada: ${x.destino} · ${x.kg} kg → ${etServ(sv)}.`, 'ok', 7000); }
+          else if (ok) aviso('No se guardó en la matriz: marca la casilla para confirmar.', 'mal');
+        }
+      }
+      await verNacionales(); }); }
   if (t.dataset.nk) { if (t.checked) NAC.sel.add(t.dataset.nk); else NAC.sel.delete(t.dataset.nk); nacBarra(); }
   if (t.id === 'nkAll') { document.querySelectorAll('[data-nk]').forEach(x => { if (x.closest('tr').hidden) return; x.checked = t.checked; if (t.checked) NAC.sel.add(x.dataset.nk); else NAC.sel.delete(x.dataset.nk); }); nacBarra(); }
   if (t.dataset.rd) intentar(async () => {
@@ -1617,7 +1633,7 @@ async function verEntregas() {
 async function cargarEntregas() {
   if (!S.hoy) S.hoy = await rpc('hoy');
   E.fecha = E.fecha || S.hoy;
-  let qp = sb.from('ent_pedidos').select('*').order('numero').limit(2000);
+  let qp = sb.from('ent_pedidos').select('*,estado_pedido').order('numero').limit(2000);
   qp = E.verAtrasados ? qp.lt('fecha', S.hoy).neq('estado', 'entregado') : qp.eq('fecha', E.fecha);
   const [p, r, rd, d, at, jo] = await Promise.all([qp, sb.from('ent_rutas').select('*').order('nombre'),
     sb.from('ent_ruta_dia').select('*').eq('fecha', E.fecha), sb.rpc('lista_domiciliarios'),
@@ -2422,7 +2438,7 @@ async function verNacionales() {
 function pintarNacionales() {
   const gest = puede('entregas.gestionar') && E.fecha === S.hoy, l = E.nac, plats = [...new Set(l.map(p => p.plataforma).filter(Boolean))].sort(), sin = l.filter(p => !p.plataforma).length;
   const o = NAC.orden, ver = l.filter(p => NAC.fPlat === '-' ? !p.plataforma : !NAC.fPlat || p.plataforma === NAC.fPlat)
-    .sort((a, b) => (o.k === 'peso' ? (Number(a.peso_guia_g) || 0) - (Number(b.peso_guia_g) || 0) : o.k === 'ciudad' ? String(a.ciudad || '').localeCompare(String(b.ciudad || ''), 'es') : 0) * o.d || String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
+    .sort((a, b) => (o.k === 'peso' ? (Number(a.peso_guia_g) || 0) - (Number(b.peso_guia_g) || 0) : o.k === 'valor' ? (Number(a.valor) || 0) - (Number(b.valor) || 0) : o.k === 'ciudad' ? String(a.ciudad || '').localeCompare(String(b.ciudad || ''), 'es') : 0) * o.d || String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
   const th = (k, l, cls = '') => `<th class="${cls}"><button class="ord" data-a="e-nac-orden" data-k="${k}">${l}${o.k === k ? (o.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
   const fil = (n, label, k, cls = '') => `<button class="nfil ${cls} ${NAC.fPlat === k ? 'act' : ''}" data-a="e-nac-plat" data-e="${esc(k)}" aria-pressed="${NAC.fPlat === k}"><span>${esc(label)}</span><b>${n}</b></button>`;
   // Barra derecha: fecha, búsqueda, contadores que filtran y descargas
@@ -2437,14 +2453,16 @@ function pintarNacionales() {
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
   else h += `${gest ? `<div class="selbar nsel" id="nBar" ${NAC.sel.size ? '' : 'hidden'}><b id="nCnt">${NAC.sel.size} seleccionados</b>
       <select id="nServ" aria-label="Transporte para los seleccionados">${opcTransporte('')}</select><button class="pri" data-a="e-nac-bloque">${ico('check')} Asignar</button><button data-a="e-nac-limpiar">Quitar selección</button></div>` : ''}
-    <div class="caja sin"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso', 'n')}<th>Transporte</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado';
+    <div class="caja sin"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso', 'n')}${th('valor', 'Valor', 'n')}<th>Transporte</th><th>Estado del pedido</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado';
       return `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora, p.plataforma].join(' ')))}">
       ${gest ? `<td class="c">${ed ? `<input type="checkbox" data-nk="${p.id}" ${NAC.sel.has(p.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(p.numero)}">` : ''}</td>` : ''}
       <td><b>${esc(p.numero)}</b>${p.adicional ? ' <span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small></td><td>${esc(p.ciudad || '')}</td>
       <td class="n nw">${kgR ? `<b>${kgR} kg</b>${p.peso_real === false ? '<small class="sub">estimado</small>' : ''}${p.kg_guia && p.kg_guia !== kgR ? `<small class="sub">guía ${p.kg_guia} kg</small>` : ''}` : '—'}</td>
-      <td>${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
+      <td class="n nw"><b>${p.valor != null ? cop(p.valor) : '—'}</b>${p.forma_pago ? `<small class="sub">${esc(p.forma_pago)}</small>` : ''}</td>
+      <td>${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" data-sin="${p.plataforma ? 0 : 1}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
           : p.plataforma ? `<b>${esc(p.transportadora || '')}${p.servicio ? ' ' + esc(p.servicio) : ''}</b><small class="sub"><span class="chip ${platCls(p.plataforma)}">${esc(p.plataforma)}</span></small>` : '<span class="chip fuera">Sin asignar</span>'}
-        ${p.asign_manual ? '<small class="sub">Fijado a mano</small>' : p.asign_nota ? `<small class="sub nnota">${esc(p.asign_nota)}</small>` : ''}</td></tr>`; }).join('')}</table></div>
+        ${p.asign_manual ? '<small class="sub">Fijado a mano</small>' : p.asign_nota ? `<small class="sub nnota">${esc(p.asign_nota)}</small>` : ''}</td>
+      <td>${p.estado_pedido === 'adicional' ? '<span class="chip adic">Adicional</span>' : chipPed(p.estado_pedido)}</td></tr>`; }).join('')}</table></div>
 `;
   $('#vista').innerHTML = h + `</div>${lado}</div>`;
 }
