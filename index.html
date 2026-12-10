@@ -362,7 +362,7 @@
   .pmet { color:var(--gris); font-size:14px; white-space:nowrap; }
   @media (max-width:640px) { .lpe .pedido .cab, .lpe .pedido.abierto .cab { grid-template-columns:auto minmax(0, 1fr) auto; } .lpe .pasos { display:none; } .lpe .pedido .cab .chip { grid-column:2 / -1; justify-self:start; } }
   .rtop { display:flex; align-items:center; gap:12px; margin-bottom:14px; } .rtop h2 { flex:1; margin:0; font-size:20px; } .soloimp { display:none; }
-  .rlay { display:grid; grid-template-columns:minmax(0, 1fr) 330px; gap:16px; align-items:start; } .play { grid-template-columns:minmax(0, 1fr) 280px; } .play .lpe .pedido:first-child { margin-top:0; } .rmain > .panel:first-child { margin-top:0; }
+  .rlay { display:grid; grid-template-columns:minmax(0, 1fr) 330px; gap:16px; align-items:start; } .play { grid-template-columns:minmax(0, 1fr) 280px; } .play .lpe .pedido:first-child { margin-top:0; } .nfils.ngrp { margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--borde); } .nfils.ngrp .nfil.act { background:var(--azul); border-color:var(--azul); } .rmain > .panel:first-child { margin-top:0; }
   .raside { position:sticky; top:12px; display:grid; gap:12px; } .raside .panel { margin:0; }
   .rsum .rbig b { display:block; font-size:34px; line-height:1.1; } .rsum .rbig small { color:var(--gris); } .rsum .rbig + .rbig { margin-top:8px; }
   .rdat { list-style:none; padding:0; margin:14px 0 6px; } .rdat li { display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid var(--borde); } .rdat li.mal b { color:var(--mal); }
@@ -744,17 +744,23 @@ async function cargarPedidos() {
   if (S.tab === 'pedidos') pintarPedidos();
 }
 function pintarPedidos() {
+  // Grupo de despacho (según la validación): domicilios mañana, domicilios tarde y envíos nacionales
+  const nG = {}; S.pedidos.forEach(p => nG[p.grupo] = (nG[p.grupo] || 0) + 1);
+  if (S.grupoP && !nG[S.grupoP] && !S.grupoElegido) S.grupoP = '';
+  const enG = S.pedidos.filter(p => !S.grupoP || p.grupo === S.grupoP);
   const c = { dentro:0, fuera:0, sin_pesar:0 };
-  S.pedidos.forEach(p => c[p.calculo.estado]++);
+  enG.forEach(p => c[p.calculo.estado]++);
+  const gr = (k, l) => `<button class="nfil ${S.grupoP === k ? 'act' : ''}" data-a="prep-grupo" data-e="${k}" aria-pressed="${S.grupoP === k}"><span>${l}</span><b>${k ? nG[k] || 0 : S.pedidos.length}</b></button>`;
   const fil = (n, label, est, cls = '') => `<button class="nfil ${cls} ${S.filtro === est ? 'act' : ''}" data-a="filtro" data-e="${est}" aria-pressed="${S.filtro === est}"><span>${label}</span><b>${n}</b></button>`;
   // Barra lateral derecha: fecha, búsqueda, filtros y botones
   const lado = `<aside class="raside nside"><div class="panel">
       <div class="fila" style="margin:0;flex-wrap:nowrap">${veTodo() ? `<input type="date" id="fFecha" value="${esc(S.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha" style="flex:1;min-width:0">`
         : `<span class="hoyp" style="flex:1">${ico('calendario')} ${esc(fechaLarga(S.hoy))}</span>`}<button data-a="recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
       <span class="busca nbus">${ico('buscar')}<input id="fBuscar" type="search" placeholder="Pedido, cliente o ciudad" value="${esc(S.buscar)}" aria-label="Buscar pedido"></span>
-      <div class="nfils">${fil(S.pedidos.length, 'Todos', '')}${fil(c.sin_pesar, 'Pendientes de preparar', 'sin_pesar')}${fil(c.dentro + c.fuera, 'Empacados', 'emp', 'dentro')}${fil(c.fuera, 'Fuera de tolerancia', 'fuera', c.fuera ? 'fuera' : '')}</div></div>
+      <div class="nfils ngrp">${gr('', 'Todos los grupos')}${Object.entries(GRUPOS).map(([k, l]) => gr(k, l)).join('')}</div>
+      <div class="nfils">${fil(enG.length, 'Todos', '')}${fil(c.sin_pesar, 'Pendientes de preparar', 'sin_pesar')}${fil(c.dentro + c.fuera, 'Empacados', 'emp', 'dentro')}${fil(c.fuera, 'Fuera de tolerancia', 'fuera', c.fuera ? 'fuera' : '')}</div></div>
     ${S.pedidos.length ? `<div class="panel"><div class="racc"><button class="pri" data-a="rotulos-todos">${ico('etiqueta')} Imprimir rótulos</button>
-      ${tabsDe().includes('v-emp') ? `<button data-a="ir-tab" data-t="v-emp">${ico('caja')} Lista de empaque</button>` : ''}</div></div>` : ''}</aside>`;
+      ${tabsDe().includes('v-emp') ? `<button data-a="prep-emp">${ico('caja')} Lista de empaque${S.grupoP ? ' · ' + esc(GRUPOS[S.grupoP].toLowerCase()) : ''}</button>` : ''}</div></div>` : ''}</aside>`;
   const html = [`<div class="rlay nlay play"><div class="rmain">`, bannerAlertasPrep()];
   if (!S.pedidos.length) html.push(`<div class="caja"><div class="vacio">${ico('lista')}<span>No hay pedidos para esta fecha</span>
     ${tabsDe().includes('importar') ? `<button class="pri" data-a="ir-importar">${ico('subir')} Importar Excel</button>` : ''}</div></div>`);
@@ -767,7 +773,7 @@ function pintarPedidos() {
 function filtrar() {
   const q = norm(S.buscar);
   document.querySelectorAll('.pedido').forEach(el => {
-    el.hidden = (!!q && !norm(el.dataset.num + ' ' + el.dataset.txt).includes(q)) || (!!S.filtro && (S.filtro === 'emp' ? el.dataset.est === 'sin_pesar' : el.dataset.est !== S.filtro) && el.dataset.id !== S.abierto); });
+    el.hidden = (!!S.grupoP && el.dataset.grupo !== S.grupoP && el.dataset.id !== S.abierto) || (!!q && !norm(el.dataset.num + ' ' + el.dataset.txt).includes(q)) || (!!S.filtro && (S.filtro === 'emp' ? el.dataset.est === 'sin_pesar' : el.dataset.est !== S.filtro) && el.dataset.id !== S.abierto); });
   const v = $('#lpeVacio'); if (v) v.hidden = !S.pedidos.length || [...document.querySelectorAll('.pedido')].some(el => !el.hidden);
 }
 async function cargarHistPedido(id) {
@@ -791,7 +797,7 @@ function tablaHistorial(data) {
 }
 function tarjeta(p) {
   const k = p.calculo, und = p.productos.reduce((a, x) => a + x.cantidad, 0), ab = S.abierto === p.id;
-  return `<section class="pedido ${k.estado} ${ab ? 'abierto' : ''}" data-num="${esc(p.numero)}" data-txt="${esc(norm([p.cliente, p.ciudad].join(' ')))}" data-est="${k.estado}" data-id="${p.id}">
+  return `<section class="pedido ${k.estado} ${ab ? 'abierto' : ''}" data-num="${esc(p.numero)}" data-txt="${esc(norm([p.cliente, p.ciudad].join(' ')))}" data-est="${k.estado}" data-grupo="${esc(p.grupo || '')}" data-id="${p.id}">
     <button class="cab" data-a="abrir" data-id="${p.id}" aria-expanded="${ab}">
       <span class="estico">${ico(ICO_EST[k.estado])}</span>
       <span class="pid"><span class="num">${esc(p.numero)}</span><span class="inf">${esc([p.cliente, p.ciudad].filter(Boolean).join(' · ') || ' ')}</span></span>
@@ -939,8 +945,9 @@ async function pesar() {
 // Rótulos de todos los pedidos del día, para imprimirlos al iniciar
 async function rotulosDia() {
   await intentar(async () => {
-    const l = await rpc('rotulos_dia', { p_fecha:S.fecha });
-    if (!l.length) return aviso('No hay pedidos para imprimir.', 'mal');
+    let l = await rpc('rotulos_dia', { p_fecha:S.fecha });
+    if (S.grupoP) { const nums = new Set(S.pedidos.filter(p => p.grupo === S.grupoP).map(p => String(p.numero))); l = l.filter(r => nums.has(String(r.numero))); }   // solo el grupo elegido
+    if (!l.length) return aviso(S.grupoP ? `No hay pedidos de ${GRUPOS[S.grupoP].toLowerCase()} para imprimir.` : 'No hay pedidos para imprimir.', 'mal');
     dialogoRotulo(l);
   });
 }
@@ -1044,6 +1051,8 @@ $('#vista').addEventListener('click', async ev => {
     const n = await rpc('prep_alertas_atendidas', { p_ids:ids }); aviso(`Listo, ${n === 1 ? '1 aviso atendido' : n + ' avisos atendidos'}.`, 'ok');
     if (S.tab === 'v-emp') await cargarEmpaque(); else await cargarPedidos(); });
   if (a === 'rotulos-todos') return rotulosDia();
+  if (a === 'prep-grupo') { S.grupoP = b.dataset.e; S.grupoElegido = true; return pintarPedidos(); }
+  if (a === 'prep-emp') { if (S.grupoP) { V.empGrupo = S.grupoP; V.empElegido = true; } return ir('v-emp'); }
   if (a === 'abrir') { S.abierto = S.abierto === id ? null : id; S.pesos = []; S.editPeso = false; pintarPedidos(); const n = $('#nPeso'); if (n && !n.disabled) n.focus(); }
   else if (a === 'recargar') intentar(cargarPedidos);
   else if (a === 'filtro') { S.filtro = b.dataset.e; pintarPedidos(); }
@@ -3046,7 +3055,11 @@ function pintarDirecciones() {
   let sel = f.find(v => v.id === V.dirSel) || ver[0] || null; V.dirSel = sel ? sel.id : null;
   let h = selGrupoVal() + `<div class="cabv"><h2>${ico('pin')} Direcciones <span class="chip ${f.length && n.ok === f.length ? 'dentro' : 'sin_pesar'}">${n.ok} de ${f.length} confirmadas</span>${n.corr ? ` <span class="chip fuera">${n.corr} por corregir</span>` : ''}</h2>
       <div class="acc2"><label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"></label>
-      <button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div></div>`;
+      <button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button>
+      ${(() => { // enviar a preparación desde aquí: los pedidos listos del grupo (validados y con dirección confirmada)
+        if (!hoy || !puede('validacion.gestionar')) return '';
+        const listos = f.filter(v => listoVal(v) && v.pendiente_envio && (!V.chkDir || v.dir_ok)).length;
+        return `<button class="pri" data-a="v-enviar" ${listos ? '' : 'disabled'} title="${listos ? 'Envía a Preparación los pedidos listos de ' + esc(GRUPOS[V.grupo].toLowerCase()) : 'No hay pedidos listos: deben estar validados y con la dirección confirmada'}">${ico('caja')} Enviar a preparación (${listos})</button>`; })()}</div></div>`;
   if (!f.length) { $('#vista').innerHTML = h + `<div class="caja"><div class="vacio">${ico('pin')}<span>No hay pedidos en la validación de esta fecha</span></div></div>`; return; }
   h += `<div class="dgrid"><div>`;
   if (sel) { const r = sel.respond || {}, dir = sel.dir_corregida || r.direccion, ciu = sel.dir_ciudad_corr || r.ciudad, ab = sel.dir_ticket === 'abierto';
