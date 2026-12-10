@@ -129,7 +129,7 @@
   .candado { display:flex; align-items:center; gap:7px; margin-top:10px; color:var(--gris); font-size:13px; background:var(--neuf); border-radius:8px; padding:8px 10px; }
   .fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
   .fila input[type=number] { width:170px; } .fila select { flex:1; min-width:150px; }
-  .pesoIn { font-size:20px; font-weight:bold; }
+  .pesoIn { font-size:20px; font-weight:bold; } .pesoIn::placeholder { color:#CFCDCD; font-weight:400; }
   details.panel summary { cursor:pointer; font-weight:bold; color:var(--azul); display:flex; align-items:center; gap:8px; list-style:none; }
   details.panel summary::-webkit-details-marker { display:none; }
   details.panel summary::after { content:''; margin-left:auto; width:8px; height:8px; border-right:2px solid var(--gris); border-bottom:2px solid var(--gris); transform:rotate(45deg); }
@@ -177,7 +177,7 @@
   .mods { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px; margin-top:20px; }
   .mod { flex-direction:column; gap:10px; padding:30px 18px; border-radius:18px; border:2px solid transparent; box-shadow:var(--sombra); background:#fff; text-align:center; }
   .mod:hover { border-color:var(--verde); }
-  .mod { align-items:center; justify-content:flex-start; } .mod .mico { width:78px; height:78px; border-radius:22px; background:var(--verde); color:var(--texto); display:grid; place-items:center; font-size:38px; margin:0 auto; }
+  .mod { align-items:center; justify-content:flex-start; } .mod .mico { width:78px; height:78px; border-radius:22px; background:var(--ok); color:#fff; display:grid; place-items:center; font-size:38px; margin:0 auto; } .mod .mico .ico { stroke-width:2.2; }
   .mod b { font-size:19px; color:var(--azul); font-weight:600; } .mod small { color:var(--gris); font-size:14px; }
 
   /* ---------- Entregas: gestión ---------- */
@@ -295,6 +295,9 @@
   button.ord { border:0; background:none; padding:0; font:inherit; color:inherit; font-weight:inherit; text-transform:inherit; letter-spacing:inherit; cursor:pointer; border-radius:4px; } button.ord:hover { text-decoration:underline; }
   .obsc { max-width:240px; font-size:14px; } .emr.cero { opacity:.55; min-height:54px; border-style:dashed; background:transparent; grid-template-columns:54px minmax(0, 1fr) auto; } .emr.cero .emu { font-size:24px; }
   #invTabla tr.dif td { background:#FFF6F6; } #invTabla tr.dif td:last-child { color:var(--mal); }
+  .tile.emp .tico { background:var(--okf); color:var(--ok); }
+  .icant { display:grid; gap:4px; font-size:14px; font-weight:500; } .icant input { width:170px; } .nvn { list-style:none; margin:0 0 10px; padding:0; display:grid; gap:8px; } .nvn li { background:var(--fondo); border-radius:8px; padding:8px 10px; } .nvn small { color:var(--gris); }
+  .vd textarea { width:100%; font:inherit; border:1px solid var(--borde); border-radius:8px; padding:9px 11px; resize:vertical; }
   .pk { list-style:none; margin:0; padding:0; } .pk li { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--borde); } .pk li:last-child { border-bottom:0; }
   .pkc { width:54px; height:54px; border-radius:12px; display:grid; place-items:center; color:#fff; font-size:32px; font-weight:800; flex:none; line-height:1; text-shadow:0 1px 2px rgba(0,0,0,.5), 0 0 1px rgba(0,0,0,.5); }
   .pk-cam { background:#82B927; } .pk-sab { background:#8C2F39; } .pk-mar { background:#12808A; } .pk-otro { background:#5F5E5E; } .pk-mix { background:#4B358B; } .pk-syc { background:#C2570C; } .pk-alb { background:#E0AD00; }
@@ -322,6 +325,7 @@
   .faltn { text-align:center; min-width:74px; } .faltn small { display:block; color:var(--gris); font-size:12px; text-transform:uppercase; letter-spacing:.05em; } .faltn b { font-size:28px; line-height:1.1; }
   .faltn.mal b { color:var(--mal); } .faltn.bien b { color:var(--ok); }
   .pkc.sm { width:30px; height:30px; font-size:17px; border-radius:8px; display:inline-grid; vertical-align:middle; margin-right:8px; } td.nw { white-space:nowrap; }
+  #rInfo, #iInfo { min-height:56px; display:inline-flex; align-items:center; }
   .rref { display:inline-flex; align-items:center; gap:10px; } .rref b { display:block; } .rref small { color:var(--gris); }
   .dfoco.err { border-color:var(--mal); } .dven { margin-top:6px; font-size:15px; color:var(--gris); } .dven b { color:var(--texto); }
   .dconf { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; font-size:15px; } .dconf .chk { display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; } .dconf .chk input { width:18px; height:18px; padding:0; }
@@ -391,14 +395,16 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                recepcion:{ titulo:'Recepción de producto', desc:'Canastas que llegan de planta', ico:'caja' },
                entregas:{ titulo:'Control de entregas', desc:'Rutas, domiciliarios y evidencias', ico:'camion' },
                inventario:{ titulo:'Inventario de producto', desc:'Conteo por peso y cruce con el ERP', ico:'lista' },
+               novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' },
                admin:{ titulo:'Usuarios', desc:'Accesos y roles', ico:'usuarios' } };
 const NOMBRE_TAB = { pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Entregas', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'v-val':'Validación del día', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
-const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial' };
+                     'e-pedidos':'Entregas', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente' };
 // Permisos del usuario (los entrega la base de datos, que además los hace cumplir). Definen qué módulos y pestañas ve.
 const puede = p => S.perm.has(p);
 function tabsDe(m = S.modulo) {
   const gest = puede('entregas.gestionar');
+  if (m === 'novedades') return puede('novedades.consultar') || puede('novedades.gestionar') ? ['nv-tickets'] : [];
   if (m === 'inventario') return puede('inventario.consultar') || puede('inventario.registrar') ? ['i-conteos'] : [];
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
     return [ve && 'v-val', ve && 'v-dir', (ve || puede('validacion.empaque')) && 'v-emp', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
@@ -411,8 +417,9 @@ function tabsDe(m = S.modulo) {
   if (m === 'admin') return puede('usuarios.administrar') ? ['usuarios', 'permisos'] : [];
   return [];
 }
-const modulosDe = () => ['validacion', 'pesos', 'entregas', 'recepcion', 'inventario', 'admin'].filter(m => tabsDe(m).length);
-const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Sin pesar' };
+const modulosDe = () => ['validacion', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades', 'admin'].filter(m => tabsDe(m).length);
+const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Pendiente de preparar' };
+const ESTADO_PREP = { dentro:'Empacado', fuera:'Empacado · fuera de tolerancia', sin_pesar:'Pendiente de preparar' };
 
 const S = { pesos:[], editPeso:false, perfil:null, perm:new Set(), modulo:'inicio', tab:'pedidos', fecha:null, hoy:null, pedidos:[], abierto:null, insumos:[], buscar:'',
             imp:null, impProd:null, fechaHist:null, histNum:'', filtro:'' };
@@ -457,7 +464,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'v-val':'ok', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -543,7 +550,7 @@ function ir(tab) {
     + tabsDe().map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'), usuarios: verUsuarios, permisos: verPermisos,
-     'e-pedidos': verEntregas, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'v-val': verValidacion, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -576,9 +583,9 @@ function pintarPedidos() {
              : `<span class="hoyp">${ico('calendario')} ${esc(fechaLarga(S.hoy))}</span>`,
     `<span class="busca">${ico('buscar')}<input id="fBuscar" type="search" placeholder="Buscar pedido" value="${esc(S.buscar)}" aria-label="Buscar pedido"></span>`,
     `<button data-a="recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button>`,
-    S.pedidos.length ? `<button class="pri" data-a="rotulos-todos">${ico('etiqueta')} Imprimir los rótulos de todos los pedidos</button></div>` : `</div>`,
-    `<div class="tiles">${tile(S.pedidos.length, 'Pedidos', 'lista', '')}${tile(c.sin_pesar, 'Sin pesar', 'reloj', 'sin_pesar')}
-       ${tile(c.dentro, 'Dentro', 'ok', 'dentro')}${tile(c.fuera, 'Fuera', 'alerta', 'fuera')}</div>`];
+    S.pedidos.length ? `<button class="pri" data-a="rotulos-todos">${ico('etiqueta')} Imprimir rótulos</button></div>` : `</div>`,
+    `<div class="tiles">${tile(S.pedidos.length, 'Pedidos', 'lista', '')}${tile(c.sin_pesar, 'Pendientes de preparar', 'reloj', 'sin_pesar')}
+       ${tile(c.dentro + c.fuera, 'Empacados', 'ok', 'emp')}${tile(c.fuera, 'Fuera de tolerancia', 'alerta', 'fuera')}</div>`];
   if (!S.pedidos.length) html.push(`<div class="caja"><div class="vacio">${ico('lista')}<span>No hay pedidos para esta fecha</span>
     ${tabsDe().includes('importar') ? `<button class="pri" data-a="ir-importar">${ico('subir')} Importar Excel</button>` : ''}</div></div>`);
   html.push(`<div class="grid">${S.pedidos.map(tarjeta).join('')}</div>`);
@@ -589,7 +596,7 @@ function pintarPedidos() {
 function filtrar() {
   const q = norm(S.buscar);
   document.querySelectorAll('.pedido').forEach(el => {
-    el.hidden = (!!q && !norm(el.dataset.num).includes(q)) || (!!S.filtro && el.dataset.est !== S.filtro && el.dataset.id !== S.abierto); });
+    el.hidden = (!!q && !norm(el.dataset.num).includes(q)) || (!!S.filtro && (S.filtro === 'emp' ? el.dataset.est === 'sin_pesar' : el.dataset.est !== S.filtro) && el.dataset.id !== S.abierto); });
 }
 async function cargarHistPedido(id) {
   const { data, error } = await sb.from('historial').select('*').eq('pedido_id', id).order('creado_en', { ascending:false });
@@ -618,7 +625,7 @@ function tarjeta(p) {
       <span><span class="num">${esc(p.numero)}</span><span class="inf">${und} und · ${k.n_pesajes ? g(k.peso_final_g) : 'sin peso'}</span></span>
       <span class="pasos"><span class="paso ${p.insumos.length ? 'hecho' : ''}" title="Cajas y bolsas ${p.insumos.length ? 'registradas' : 'pendientes'}">${ico('caja')}</span>
         <span class="paso ${k.n_pesajes ? 'hecho' : ''}" title="Peso ${k.n_pesajes ? 'registrado' : 'pendiente'}">${ico('balanza')}</span></span>
-      <span class="chip ${k.estado}">${NOMBRE_ESTADO[k.estado]}</span>
+      <span class="chip ${k.estado}">${ESTADO_PREP[k.estado]}</span>
     </button>${ab ? detalle(p) : ''}</section>`;
 }
 // Barra visual: zona verde = rango permitido, marca = peso registrado
@@ -694,7 +701,7 @@ function detalle(p) {
       <button class="pel" data-a="borrar-pesaje" data-id="${w.id}">${ico('basura')} Eliminar</button></div>`;
   } else if (ed) {
     if (!S.pesos.length) S.pesos = [''];
-    h += `<div class="pesosg">${S.pesos.map((v, i) => `<label class="pesoL"><span>Peso ${i + 1}</span><input class="pesoIn" type="number" data-pi="${i}" ${i ? '' : 'id="nPeso"'} step="any" min="0" inputmode="decimal" placeholder="Gramos" value="${esc(v)}" ${listo ? '' : 'disabled'}>
+    h += `<div class="pesosg">${S.pesos.map((v, i) => `<label class="pesoL"><span>${i ? 'Peso ' + (i + 1) : 'Peso'}</span><input class="pesoIn" type="number" data-pi="${i}" ${i ? '' : 'id="nPeso"'} step="any" min="0" inputmode="decimal" placeholder="Gramos" value="${esc(v)}" ${listo ? '' : 'disabled'}>
         ${S.pesos.length > 1 ? `<button class="icb pel" data-a="quitar-peso" data-i="${i}" title="Quitar" aria-label="Quitar el peso ${i + 1}">${ico('x')}</button>` : ''}</label>`).join('')}</div>
       <div class="fila"><button data-a="otro-peso" ${listo && S.pesos.length < 8 ? '' : 'disabled'}>${ico('mas')} Agregar otro peso</button><span class="ptotal">Total: <b id="pTotal">${g(totalPesos())}</b></span></div>
       ${S.editPeso ? `<label class="pmot">Motivo del cambio<input id="pMotivo" type="text"></label>` : ''}
@@ -766,7 +773,9 @@ $('#vista').addEventListener('keydown', ev => {
   if (ev.target.id === 'fHistNum') { ev.preventDefault(); S.histNum = ev.target.value.trim(); verHistorial(); }
   if (ev.target.id === 'rPeso') { ev.preventDefault(); pesarCanasta(); }
   if (ev.target.id === 'iPeso') { ev.preventDefault(); pesarInventario(); }
-  if (ev.target.id === 'iRef') { ev.preventDefault(); elegirRefInv(); if (I.prod) $('#iPeso').focus(); }
+  if (ev.target.id === 'iCan') { ev.preventDefault(); $('#iSue').focus(); }
+  if (ev.target.id === 'iSue') { ev.preventDefault(); contarInventario(); }
+  if (ev.target.id === 'iRef') { ev.preventDefault(); elegirRefInv(); if (I.prod) ($('#iPeso') || $('#iCan')).focus(); }
   if (ev.target.id === 'rRef') { ev.preventDefault(); elegirRef(); if (R.prod) $('#rPeso').focus(); }
 });
 $('#vista').addEventListener('input', ev => {
@@ -819,6 +828,7 @@ $('#vista').addEventListener('click', async ev => {
   if (a.startsWith('m-')) return accionMias(a, b);
   if (a.startsWith('r-')) return accionRecepcion(a, b);
   if (a.startsWith('i-')) return accionInventario(a, b);
+  if (a.startsWith('nv-')) return accionNovedades(a, b);
   if (a === 'vc-guardar') return guardarConfigVal(b.dataset.k, $('#vc-' + b.dataset.k).value.split('\n').map(x => x.trim()).filter(Boolean));
   if (a.startsWith('v-')) return accionValidacion(a, b);
   if (a === 'tara') return cambiarTara();
@@ -1142,8 +1152,8 @@ async function nuevoUsuario() {
   });
 }
 // ---------- Permisos por rol y por usuario ----------
-const ROLES_CONF = ['logistica', 'despachos', 'domiciliario', 'asesor'];
-const NOMBRE_MOD = { validacion:'Validación', pesos:'Preparación de pedidos', recepcion:'Recepción de producto', inventario:'Inventario de producto', entregas:'Control de entregas', usuarios:'Usuarios' };
+const ROLES_CONF = ['logistica', 'despachos', 'domiciliario', 'asesor', 'servicio'];
+const NOMBRE_MOD = { validacion:'Validación', pesos:'Preparación de pedidos', recepcion:'Recepción de producto', inventario:'Inventario de producto', novedades:'Novedades', entregas:'Control de entregas', usuarios:'Usuarios' };
 async function verPermisos() {
   await intentar(async () => {
     const [p, r] = await Promise.all([sb.from('permisos').select('*').order('orden'), sb.from('permisos_rol').select('*')]);
@@ -1825,13 +1835,14 @@ function pintarRecepcion() {
   // Unidades que llegaron en mal estado: se cuentan aparte y no entran al inventario
   if (reg || R.malos.length) {
     h += `<div class="panel"><div class="ptit">${ico('alerta')} Unidades en mal estado <span class="cont">${und(malTot)}</span></div>
-      <p class="nota" style="margin-top:0">Se cuentan aparte: no suman a las unidades recibidas ni entran al inventario.</p>`;
+      <p class="nota" style="margin-top:0">Se cuentan aparte: no suman a las unidades recibidas ni entran al inventario. Cada lote es un registro y abre una novedad para Logística y Servicio al Cliente.</p>`;
     if (reg) h += `<div class="fila noprint"><input id="mRef" list="rRefs" placeholder="Referencia" autocomplete="off" autocapitalize="characters" style="width:170px;text-transform:uppercase;font-weight:600" aria-label="Referencia en mal estado">
+        <input id="mLote" type="text" placeholder="Lote" autocomplete="off" autocapitalize="characters" style="width:130px;text-transform:uppercase" aria-label="Lote">
         <input id="mUnd" type="number" min="1" step="1" inputmode="numeric" placeholder="Unidades" style="width:120px" aria-label="Unidades en mal estado">
         <input id="mNota" type="text" placeholder="Qué tenían (opcional)" style="flex:1;min-width:170px" aria-label="Qué tenían">
         <button data-a="r-mal">${ico('mas')} Reportar</button></div>`;
-    if (R.malos.length) h += `<div class="scroll" style="margin-top:10px"><table><tr><th>Referencia</th><th>Nombre</th><th class="n">Unidades</th><th>Qué tenían</th><th>Quién</th><th>Hora</th>${reg ? '<th></th>' : ''}</tr>${R.malos.map(m => `<tr>
-        <td class="nw">${cuadroProd(m, 'sm')}<b>${esc(m.codigo)}</b></td><td>${esc(nomProd(m.nombre || ''))}</td><td class="n"><b>${und(m.unidades)}</b></td><td>${esc(m.nota || '')}</td><td>${esc(m.registrado_nombre || '')}</td><td>${esc(hora(m.registrado_en))}</td>
+    if (R.malos.length) h += `<div class="scroll" style="margin-top:10px"><table><tr><th>Referencia</th><th>Nombre</th><th>Lote</th><th class="n">Unidades</th><th>Qué tenían</th><th>Quién</th><th>Hora</th>${reg ? '<th></th>' : ''}</tr>${R.malos.map(m => `<tr>
+        <td class="nw">${cuadroProd(m, 'sm')}<b>${esc(m.codigo)}</b></td><td>${esc(nomProd(m.nombre || ''))}</td><td><b>${esc(m.lote || '—')}</b></td><td class="n"><b>${und(m.unidades)}</b></td><td>${esc(m.nota || '')}</td><td>${esc(m.registrado_nombre || '')}</td><td>${esc(hora(m.registrado_en))}</td>
         ${reg ? `<td class="n"><button class="icb pel" data-a="r-mal-borrar" data-id="${m.id}" title="Eliminar" aria-label="Eliminar el reporte de ${esc(m.codigo)}">${ico('basura')}</button></td>` : ''}</tr>`).join('')}</table></div>`;
     h += `</div>`;
   }
@@ -1885,10 +1896,11 @@ async function accionRecepcion(a, b) {
     if (r) intentar(async () => { await rpc('rec_eliminar_canasta', { p_canasta:id, p_motivo:r.motivo }); R.ultimo = null; aviso('Canasta eliminada.', 'ok'); await abrirRecepcion(R.doc.id); });
   }
   else if (a === 'r-mal') {
-    const cod = $('#mRef').value.trim().toUpperCase(), pr = R.productos.find(p => p.codigo.toUpperCase() === cod), n = parseInt($('#mUnd').value, 10);
+    const cod = $('#mRef').value.trim().toUpperCase(), pr = R.productos.find(p => p.codigo.toUpperCase() === cod), n = parseInt($('#mUnd').value, 10), lote = $('#mLote').value.trim();
     if (!pr) return aviso('Elige una referencia del catálogo.', 'mal');
+    if (!lote) return aviso('Escribe el lote de las unidades.', 'mal');
     if (!(n > 0)) return aviso('Escribe cuántas unidades llegaron en mal estado.', 'mal');
-    intentar(async () => { await rpc('rec_mal_registrar', { p_documento:R.doc.id, p_producto:pr.id, p_unidades:n, p_nota:$('#mNota').value.trim() || null }); aviso('Unidades en mal estado registradas.', 'ok'); await abrirRecepcion(R.doc.id); });
+    intentar(async () => { await rpc('rec_mal_registrar', { p_documento:R.doc.id, p_producto:pr.id, p_unidades:n, p_nota:$('#mNota').value.trim() || null, p_lote:lote }); aviso('Unidades en mal estado registradas. Se abrió una novedad.', 'ok', 5000); await abrirRecepcion(R.doc.id); });
   }
   else if (a === 'r-mal-borrar') intentar(async () => { await rpc('rec_mal_eliminar', { p_id:id }); await abrirRecepcion(R.doc.id); });
   else if (a === 'r-finalizar') {
@@ -1904,7 +1916,7 @@ async function accionRecepcion(a, b) {
 }
 
 // ====================== INVENTARIO DE PRODUCTO (conteo por peso y canastas, cruce con el ERP) ======================
-const I = { docs:[], doc:null, canastas:[], productos:[], prod:null, ultimo:null, tara:2000, soloDif:false };
+const I = { modo:'peso', docs:[], doc:null, canastas:[], productos:[], prod:null, ultimo:null, tara:2000, soloDif:false };
 async function verInventarios() {
   I.doc = null; I.ultimo = null; $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
   await intentar(async () => { I.docs = await rpc('inv_lista'); if (S.tab === 'i-conteos') pintarInventarios(); });
@@ -1922,7 +1934,7 @@ function pintarInventarios() {
 async function abrirConteo(id) {
   await intentar(async () => {
     const [d, c, pr, aj] = await Promise.all([sb.from('inv_conteos').select('*').eq('id', id).maybeSingle(),
-      sb.from('inv_canastas').select('*').eq('conteo_id', id).order('numero', { ascending:false }), sb.rpc('inv_productos'), sb.from('ajustes').select('*')]);
+      sb.from('inv_canastas').select('*').eq('conteo_id', id).order('numero', { ascending:false }), sb.rpc('inv_catalogo'), sb.from('ajustes').select('*')]);
     for (const x of [d, c, pr, aj]) if (x.error) throw x.error;
     if (!d.data) throw new Error('Conteo no encontrado.');
     I.doc = d.data; I.canastas = c.data || []; I.productos = pr.data || [];
@@ -1932,17 +1944,18 @@ async function abrirConteo(id) {
   });
 }
 // Una fila por producto del catálogo: lo contado frente a lo que dice el ERP
+const nCan = c => c.modo === 'cantidad' ? (c.canastas_completas || 0) + (c.sueltas > 0 ? 1 : 0) : 1;
 function cruceInventario() {
   const m = new Map(), erp = I.doc.erp || null; let ajenos = 0;
   I.productos.forEach(p => m.set(p.codigo.toUpperCase(), { codigo:p.codigo, nombre:p.nombre, linea:p.linea, conteo:0, canastas:0, erp:erp ? 0 : null }));
-  I.canastas.forEach(c => { const k = c.codigo.toUpperCase(), x = m.get(k) || { codigo:c.codigo, nombre:c.nombre, conteo:0, canastas:0, erp:erp ? 0 : null }; x.conteo += c.unidades; x.canastas++; m.set(k, x); });
+  I.canastas.forEach(c => { const k = c.codigo.toUpperCase(), x = m.get(k) || { codigo:c.codigo, nombre:c.nombre, conteo:0, canastas:0, erp:erp ? 0 : null }; x.conteo += c.unidades; x.canastas += nCan(c); m.set(k, x); });
   (erp || []).forEach(e => { const x = m.get(String(e.codigo).toUpperCase()); if (x) x.erp = Number(e.cantidad) || 0; else ajenos++; });
   const filas = [...m.values()].sort(ordenProd); filas.forEach(x => x.dif = x.erp == null ? null : x.conteo - x.erp);
   return { filas, ajenos, hayErp:!!erp };
 }
 function infoRefInv() {
   const p = I.prod; if (!p) return `<span class="nota" style="margin:0">Escribe o elige la referencia que vas a contar</span>`;
-  return `<span class="rref">${cuadroProd(p)}<span><b>${esc(nomProd(p.nombre || p.codigo))}</b><small>${g(p.peso_g)} por unidad</small></span></span>`;
+  return `<span class="rref">${cuadroProd(p)}<span><b>${esc(nomProd(p.nombre || p.codigo))}</b><small>${g(p.peso_g)} por unidad · ${p.unidades_canasta ? p.unidades_canasta + ' und por canasta' : 'sin unidades por canasta'}</small></span></span>`;
 }
 function pintarConteo() {
   const d = I.doc, ab = d.estado === 'abierto', reg = ab && puede('inventario.registrar'), carga = puede('inventario.registrar'), cr = cruceInventario(), u = I.ultimo;
@@ -1952,15 +1965,20 @@ function pintarConteo() {
   let h = `<div class="barra noprint"><button data-a="i-volver">${ico('x')} Conteos</button><button data-a="i-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
     <div class="cabv"><h2>${ico('lista')} Conteo ${d.numero} <span class="chip ${ab ? 'ruta' : 'dentro'}">${ab ? 'En curso' : 'Finalizado'}</span></h2>
       <span class="nota" style="margin:0">${esc(fechaLarga(d.fecha))}${d.observacion ? ' · ' + esc(d.observacion) : ''}${d.creado_nombre ? ' · ' + esc(d.creado_nombre) : ''}</span></div>
-    <div class="tiles">${tile(und(tot), 'Unidades contadas', 'etiqueta', 'dentro')}${tile(I.canastas.length, 'Canastas', 'caja', '')}${tile(new Set(I.canastas.map(c => c.codigo)).size, 'Referencias contadas', 'lista', '')}
+    <div class="tiles">${tile(und(tot), 'Unidades contadas', 'etiqueta', 'dentro')}${tile(und(I.canastas.reduce((a, c) => a + nCan(c), 0)), 'Canastas', 'caja', '')}${tile(new Set(I.canastas.map(c => c.codigo)).size, 'Referencias contadas', 'lista', '')}
       ${cr.hayErp ? tile(difs, 'Con diferencia frente al ERP', 'alerta', difs ? 'fuera' : 'dentro') : ''}</div>`;
   if (reg) h += `<div class="panel rpanel noprint"><div class="ptit"><span class="nump">${ico('balanza')}</span>Contar canasta</div>
       <div class="fila"><input id="iRef" list="iRefs" placeholder="Referencia, ej. NC300" value="${esc(I.prod ? I.prod.codigo : '')}" autocomplete="off" autocapitalize="characters" aria-label="Referencia">
         <datalist id="iRefs">${I.productos.map(p => `<option value="${esc(p.codigo)}">${esc(p.nombre || '')}</option>`).join('')}</datalist><span id="iInfo">${infoRefInv()}</span></div>
-      <div class="fila"><input class="pesoIn" type="number" id="iPeso" step="any" min="0" inputmode="decimal" placeholder="Peso en gramos" aria-label="Peso de la canasta con producto, en gramos">
+      <div class="fila"><span class="seg" role="group" aria-label="Cómo contar">${[['peso', 'Por peso'], ['cant', 'Por canastas y unidades']].map(([k, l]) => `<button class="${I.modo === k ? 'act' : ''}" data-a="i-modo" data-e="${k}" aria-pressed="${I.modo === k}">${l}</button>`).join('')}</span></div>
+      ${I.modo === 'peso' ? `<div class="fila"><input class="pesoIn" type="number" id="iPeso" step="any" min="0" inputmode="decimal" placeholder="Peso en gramos" aria-label="Peso de la canasta con producto, en gramos">
         <button class="pri" data-a="i-pesar">${ico('mas')} Registrar canasta</button>
-        <span class="nota" style="margin:0">La canasta vacía (${g(I.tara)}) se descuenta sola. Las unidades salen del peso.</span></div>
-      ${u ? `<div class="res dentro" style="margin-top:12px"><span class="rico">${ico('ok')}</span><div class="rtx"><b>Canasta #${u.numero} · ${esc(u.codigo)} · ${und(u.unidades)} unidades</b><span>${esc(nomProd(u.nombre || ''))} · ${kg(u.neto_g)} netos</span></div></div>` : ''}</div>`;
+        <span class="nota" style="margin:0">La canasta vacía (${g(I.tara)}) se descuenta sola. Las unidades salen del peso.</span></div>`
+      : `<div class="fila"><label class="icant">Canastas completas<input class="pesoIn" type="number" id="iCan" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        <label class="icant">Unidades sueltas<input class="pesoIn" type="number" id="iSue" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        <button class="pri" data-a="i-cantidad">${ico('mas')} Registrar</button>
+        <span class="nota" style="margin:0">Cada canasta completa suma las unidades por canasta del producto; las sueltas son las de canastas incompletas.</span></div>`}
+      ${u ? `<div class="res dentro" style="margin-top:12px"><span class="rico">${ico('ok')}</span><div class="rtx"><b>Registro #${u.numero} · ${esc(u.codigo)} · ${und(u.unidades)} unidades</b><span>${esc(nomProd(u.nombre || ''))} · ${u.neto_g != null ? kg(u.neto_g) + ' netos' : `${u.canastas} canasta${u.canastas === 1 ? '' : 's'} completa${u.canastas === 1 ? '' : 's'} + ${u.sueltas} suelta${u.sueltas === 1 ? '' : 's'}`}</span></div></div>` : ''}</div>`;
   h += `<div class="panel"><div class="cabv" style="margin-bottom:8px"><div class="ptit" style="margin:0">${ico('lista')} ${cr.hayErp ? 'Conteo frente al ERP' : 'Conteo por producto'}</div>
       <div class="acc2 noprint">${carga ? `<button data-a="i-erp">${ico('subir')} ${cr.hayErp ? 'Cambiar inventario del ERP' : 'Cargar inventario del ERP (Excel)'}</button><input type="file" id="iErp" accept=".xlsx,.xls,.csv" hidden>
         <button data-a="i-formato">${ico('descargar')} Formato</button>${cr.hayErp ? `<button class="pel" data-a="i-erp-quitar">Quitar ERP</button>` : ''}` : ''}
@@ -1976,9 +1994,9 @@ function pintarConteo() {
   if (!ver.length) h += `<tr><td colspan="6" class="c">No hay diferencias</td></tr>`;
   h += `<tr><td colspan="2"><b>Total</b></td><td class="n"><b>${I.canastas.length}</b></td><td class="n"><b>${und(tot)}</b></td>${cr.hayErp ? `<td class="n"><b>${und(cr.filas.reduce((a, x) => a + x.erp, 0))}</b></td><td class="n"><b>${sig(cr.filas.reduce((a, x) => a + x.dif, 0))}</b></td>` : ''}</tr></table></div></div>`;
   if (I.canastas.length) {
-    h += `<details class="panel" ${ab ? 'open' : ''}><summary>${ico('caja')} Canastas <span class="cont">${I.canastas.length}</span></summary><div class="scroll"><table>
-      <tr><th>#</th><th>Referencia</th><th class="n">Peso</th><th class="n">Unidades</th><th>Quién</th><th>Hora</th>${reg ? '<th></th>' : ''}</tr>`;
-    I.canastas.forEach(c => h += `<tr><td>${c.numero}</td><td class="nw">${cuadroProd(c, 'sm')}<b>${esc(c.codigo)}</b></td><td class="n">${g(c.peso_g)}</td><td class="n"><b>${und(c.unidades)}</b></td><td>${esc(c.registrado_nombre || '')}</td><td>${esc(hora(c.registrado_en))}</td>
+    h += `<details class="panel" ${ab ? 'open' : ''}><summary>${ico('caja')} Registros del conteo <span class="cont">${I.canastas.length}</span></summary><div class="scroll"><table>
+      <tr><th>#</th><th>Referencia</th><th>Cómo se contó</th><th class="n">Unidades</th><th>Quién</th><th>Hora</th>${reg ? '<th></th>' : ''}</tr>`;
+    I.canastas.forEach(c => h += `<tr><td>${c.numero}</td><td class="nw">${cuadroProd(c, 'sm')}<b>${esc(c.codigo)}</b></td><td>${c.modo === 'cantidad' ? `${c.canastas_completas || 0} canasta${c.canastas_completas === 1 ? '' : 's'} × ${c.unidades_canasta ?? '—'} + ${c.sueltas || 0} suelta${c.sueltas === 1 ? '' : 's'}` : 'Peso: ' + g(c.peso_g)}</td><td class="n"><b>${und(c.unidades)}</b></td><td>${esc(c.registrado_nombre || '')}</td><td>${esc(hora(c.registrado_en))}</td>
       ${reg ? `<td class="n"><button class="icb pel" data-a="i-borrar" data-id="${c.id}" data-n="${c.numero}" title="Eliminar canasta" aria-label="Eliminar canasta ${c.numero}">${ico('basura')}</button></td>` : ''}</tr>`);
     h += `</table></div></details>`;
   }
@@ -1988,11 +2006,19 @@ function pintarConteo() {
   h += `<button data-a="i-imprimir">${ico('descargar')} Imprimir o guardar PDF</button>`;
   if (!ab && puede('inventario.reabrir')) h += `<button data-a="i-reabrir">${ico('refrescar')} Reabrir</button>`;
   $('#vista').innerHTML = h + `</div>`;
-  const foco = $('#iRef') && (I.prod ? $('#iPeso') : $('#iRef')); if (foco) foco.focus();
+  const foco = $('#iRef') && (I.prod ? ($('#iPeso') || $('#iCan')) : $('#iRef')); if (foco) foco.focus();
 }
 function elegirRefInv() {
   const v = $('#iRef').value.trim().toUpperCase();
   I.prod = I.productos.find(p => p.codigo.toUpperCase() === v) || null; $('#iInfo').innerHTML = infoRefInv();
+}
+async function contarInventario() {
+  elegirRefInv();
+  if (!I.prod) return aviso('Elige una referencia del catálogo.', 'mal');
+  const c = parseInt($('#iCan').value || '0', 10), s2 = parseInt($('#iSue').value || '0', 10);
+  if (!(c >= 0) || !(s2 >= 0) || (!c && !s2)) return aviso('Escribe las canastas completas o las unidades sueltas.', 'mal');
+  if (c > 0 && !I.prod.unidades_canasta) return aviso(`${I.prod.codigo} no tiene unidades por canasta configuradas. Usa solo unidades sueltas o cuenta por peso.`, 'mal', 7000);
+  await intentar(async () => { I.ultimo = await rpc('inv_registrar_cantidad', { p_conteo:I.doc.id, p_producto:I.prod.id, p_canastas:c, p_sueltas:s2 }); await abrirConteo(I.doc.id); });
 }
 async function pesarInventario() {
   elegirRefInv();
@@ -2027,6 +2053,8 @@ async function accionInventario(a, b) {
   else if (a === 'i-volver') verInventarios();
   else if (a === 'i-recargar') abrirConteo(I.doc.id);
   else if (a === 'i-pesar') pesarInventario();
+  else if (a === 'i-cantidad') contarInventario();
+  else if (a === 'i-modo') { elegirRefInv(); I.modo = b.dataset.e; pintarConteo(); }
   else if (a === 'i-imprimir') window.print();
   else if (a === 'i-copiar') copiarTabla('#invTabla');
   else if (a === 'i-erp') $('#iErp').click();
@@ -2042,6 +2070,64 @@ async function accionInventario(a, b) {
     if (r) intentar(async () => { await rpc('inv_finalizar', { p_conteo:I.doc.id }); I.ultimo = null; aviso('Conteo finalizado.', 'ok'); await abrirConteo(I.doc.id); }); }
   else if (a === 'i-reabrir') intentar(async () => { await rpc('inv_reabrir', { p_conteo:I.doc.id }); aviso('Conteo reabierto.', 'ok'); await abrirConteo(I.doc.id); });
   else if (a === 'i-eliminar') intentar(async () => { await rpc('inv_eliminar', { p_conteo:I.doc.id }); aviso('Conteo eliminado.', 'ok'); verInventarios(); });
+}
+
+// ====================== NOVEDADES (tickets): problema, motivo y solución ======================
+const N = { lista:[], filtro:'abiertas', abierto:null, notas:[] };
+const EST_NOV = { abierta:['fuera', 'Abierta'], en_gestion:['ruta', 'En gestión'], cerrada:['dentro', 'Cerrada'] };
+const TIPO_NOV = { mal_estado:'Producto en mal estado', otro:'Otra' };
+async function verNovedades() {
+  await intentar(async () => {
+    const { data, error } = await sb.from('nov_tickets').select('*').order('numero', { ascending:false }).limit(500);
+    if (error) throw error;
+    N.lista = data || [];
+    if (N.abierto && N.lista.some(t => t.id === N.abierto)) { const n = await sb.from('nov_notas').select('*').eq('ticket_id', N.abierto).order('creado_en'); N.notas = n.error ? [] : (n.data || []).filter(x => x.ticket_id === N.abierto); }
+    else { N.abierto = null; N.notas = []; }
+    if (S.tab === 'nv-tickets') pintarNovedades();
+  });
+}
+function pintarNovedades() {
+  const ges = puede('novedades.gestionar'), ab = N.lista.filter(t => t.estado !== 'cerrada'), ce = N.lista.filter(t => t.estado === 'cerrada');
+  const ver = N.filtro === 'abiertas' ? ab : N.filtro === 'cerradas' ? ce : N.lista;
+  let h = `<div class="cabv"><h2>${ico('alerta')} Novedades <span class="chip ${ab.length ? 'fuera' : 'dentro'}">${ab.length} sin cerrar</span></h2>
+      ${ges ? `<button class="pri" data-a="nv-nueva">${ico('mas')} Nueva novedad</button>` : ''}</div>
+    <div class="barra"><span class="seg" role="group" aria-label="Ver novedades">${[['abiertas', `Sin cerrar (${ab.length})`], ['cerradas', `Cerradas (${ce.length})`], ['', 'Todas']].map(([k, l]) => `<button class="${N.filtro === k ? 'act' : ''}" data-a="nv-filtro" data-e="${k}" aria-pressed="${N.filtro === k}">${l}</button>`).join('')}</span>
+      <span class="busca">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Buscar novedad" aria-label="Buscar"></span><button data-a="nv-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>`;
+  if (!ver.length) h += `<div class="caja"><div class="vacio">${ico('ok')}<span>${N.filtro === 'abiertas' ? 'No hay novedades sin cerrar' : 'No hay novedades en esta vista'}</span></div></div>`;
+  else h += `<div class="caja sin"><div class="scroll"><table class="vtab"><tr><th>N.º</th><th>Fecha</th><th>Tipo</th><th>Asunto</th><th>Estado</th><th>Reportó</th><th>Gestiona</th></tr>${ver.map(t => { const [cls, et] = EST_NOV[t.estado], open = N.abierto === t.id;
+      return `<tr class="vrow frow ${open ? 'abierto' : ''}" data-a="nv-abrir" data-id="${t.id}" data-txt="${esc(norm([t.numero, t.asunto, t.problema, t.creado_nombre].join(' ')))}" tabindex="0"><td><b>${t.numero}</b></td><td class="nw">${esc(fh(t.creado_en))}</td><td>${esc(TIPO_NOV[t.tipo] || t.tipo)}</td>
+        <td>${esc(t.asunto)}</td><td><span class="chip ${cls}">${et}</span></td><td>${esc(t.creado_nombre || '')}</td><td>${esc(t.gestor_nombre || '')}</td></tr>` + (open ? `<tr class="vdet"><td colspan="7">${detalleNovedad(t, ges)}</td></tr>` : ''); }).join('')}</table></div></div>`;
+  $('#vista').innerHTML = h;
+}
+function detalleNovedad(t, ges) {
+  const cer = t.estado === 'cerrada', datos = Object.entries(t.datos || {});
+  let h = `<div class="vd"><div class="vdtit">${ico('alerta')} Novedad ${t.numero} · ${esc(t.asunto)}</div>
+    ${datos.length ? `<div class="kv" style="margin-bottom:12px">${datos.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
+    <div class="panel"><div class="ptit">Problema</div><p style="margin:0;white-space:pre-wrap">${esc(t.problema || '—')}</p></div>
+    <div class="cols"><div class="panel"><div class="ptit">Motivo</div>${ges && !cer ? `<textarea id="nvMotivo" rows="3" placeholder="Por qué pasó">${esc(t.motivo || '')}</textarea>` : `<p style="margin:0;white-space:pre-wrap">${esc(t.motivo || '—')}</p>`}</div>
+      <div class="panel"><div class="ptit">Solución</div>${ges && !cer ? `<textarea id="nvSol" rows="3" placeholder="Qué se hizo o se acordó">${esc(t.solucion || '')}</textarea>` : `<p style="margin:0;white-space:pre-wrap">${esc(t.solucion || '—')}</p>`}</div></div>`;
+  if (ges) h += `<div class="fila">${cer ? `<button data-a="nv-estado" data-e="en_gestion" data-id="${t.id}">${ico('refrescar')} Reabrir</button>`
+    : `<button data-a="nv-estado" data-e="${t.estado === 'abierta' ? 'en_gestion' : t.estado}" data-id="${t.id}">${t.estado === 'abierta' ? 'Guardar y tomar en gestión' : 'Guardar'}</button>
+       <button class="pri" data-a="nv-estado" data-e="cerrada" data-id="${t.id}">${ico('check')} Cerrar novedad</button>`}</div>`;
+  h += `<div class="panel"><div class="ptit">${ico('reloj')} Seguimiento</div>${N.notas.length ? `<ul class="nvn">${N.notas.map(n => `<li><b>${esc(n.usuario_nombre || '')}</b> <small>${esc(fh(n.creado_en))}</small><br>${esc(n.nota)}</li>`).join('')}</ul>` : '<p class="nota" style="margin:0">Sin notas todavía.</p>'}
+      ${ges ? `<div class="fila"><input id="nvNota" type="text" placeholder="Agregar una nota de seguimiento" style="flex:1;min-width:200px" aria-label="Nota de seguimiento"><button data-a="nv-nota" data-id="${t.id}">${ico('mas')} Agregar</button></div>` : ''}</div>
+    ${cer ? `<p class="nota" style="margin:10px 0 0">Cerrada por ${esc(t.cerrado_nombre || '')} · ${esc(fh(t.cerrado_en))}</p>` : ''}</div>`;
+  return h;
+}
+async function accionNovedades(a, b) {
+  const id = b.dataset.id;
+  if (a === 'nv-abrir') { N.abierto = N.abierto === id ? null : id; N.notas = []; await verNovedades(); }
+  else if (a === 'nv-filtro') { N.filtro = b.dataset.e; N.abierto = null; pintarNovedades(); }
+  else if (a === 'nv-recargar') verNovedades();
+  else if (a === 'nv-nueva') {
+    const r = await pedir('Nueva novedad', [{ id:'asunto', label:'Asunto', required:true }, { id:'problema', label:'Problema: qué pasó', required:true }], 'Crear');
+    if (r) intentar(async () => { N.abierto = await rpc('nov_crear', { p_asunto:r.asunto, p_problema:r.problema }); N.filtro = 'abiertas'; aviso('Novedad creada.', 'ok'); await verNovedades(); });
+  }
+  else if (a === 'nv-estado') { const t = N.lista.find(x => x.id === id), m = $('#nvMotivo'), s = $('#nvSol');
+    await intentar(async () => { await rpc('nov_guardar', { p_id:id, p_estado:b.dataset.e, p_motivo:m ? m.value : t.motivo, p_solucion:s ? s.value : t.solucion });
+      aviso(b.dataset.e === 'cerrada' ? 'Novedad cerrada.' : 'Novedad guardada.', 'ok'); await verNovedades(); }); }
+  else if (a === 'nv-nota') { const v = $('#nvNota').value.trim(); if (!v) return aviso('Escribe la nota.', 'mal');
+    await intentar(async () => { await rpc('nov_nota', { p_id:id, p_nota:v }); await verNovedades(); }); }
 }
 
 // ====================== MI CUENTA (todos los usuarios) ======================
@@ -2111,23 +2197,30 @@ function htmlRotulo(x, tam) {
   </div>`;
 }
 function dialogoRotulo(x) {
-  const lista = Array.isArray(x) ? x : [x], varios = Array.isArray(x), sin = lista.filter(r => !r.encontrado).length; x = lista[0];
-  const d = $('#dlg'); let tam = S.tamRot || '70x100';
-  const pinta = () => { $('#rotPrev').innerHTML = htmlRotulo(x, tam); };
-  d.innerHTML = `<form method="dialog"><h3>${ico('etiqueta')} ${varios ? `Rótulos de ${lista.length} pedidos` : `Rótulo del pedido ${esc(x.numero)}`}</h3>
-    ${sin ? `<div class="alerta" style="margin-bottom:12px;font-weight:normal">${ico('alerta')} ${varios ? `${sin} pedido${sin === 1 ? ' no está' : 's no están'} en Control de entregas: su rótulo sale solo con el número.` : 'Este pedido no está cargado en Control de entregas, así que el rótulo sale solo con el número.'}</div>` : ''}
+  const todos = Array.isArray(x) ? x : [x], varios = Array.isArray(x);
+  const d = $('#dlg'); let tam = S.tamRot || '70x100', cual = 'todos';
+  const lista = () => cual === 'emp' ? todos.filter(r => r.empacado) : cual === 'pend' ? todos.filter(r => !r.empacado) : todos;
+  const nEmp = todos.filter(r => r.empacado).length;
+  d.innerHTML = `<form method="dialog"><h3>${ico('etiqueta')} ${varios ? 'Imprimir rótulos' : `Rótulo del pedido ${esc(todos[0].numero)}`}</h3>
+    ${varios ? `<label>Qué pedidos<select id="rotCual"><option value="todos">Todos (${todos.length})</option><option value="pend">Pendientes de preparar (${todos.length - nEmp})</option><option value="emp">Empacados (${nEmp})</option></select></label>` : ''}
+    <div id="rotAviso"></div>
     ${varios ? `<p class="nota">Vista previa del primero. Se imprime un rótulo por página, en orden de número de pedido.</p>` : ''}
     <div id="rotPrev" class="rotprev"></div>
     <label style="margin-top:12px">Tamaño de la etiqueta<select id="rotTam"><option value="70x100">7 × 10 cm</option><option value="60x90">6 × 9 cm</option></select></label>
     <p class="nota">En la ventana de impresión elige la impresora de etiquetas, sin márgenes y a escala 100 %.</p>
-    <div class="acc"><button type="button" id="dlgNo">Cerrar</button><button type="button" class="pri" id="rotOk">${ico('descargar')} Imprimir${varios ? ` ${lista.length} rótulos` : ''}</button></div></form>`;
+    <div class="acc"><button type="button" id="dlgNo">Cerrar</button><button type="button" class="pri" id="rotOk"></button></div></form>`;
+  const pinta = () => { const l = lista(), sin = l.filter(r => !r.encontrado).length;
+    $('#rotPrev').innerHTML = l.length ? htmlRotulo(l[0], tam) : '<p class="nota">No hay pedidos en ese estado.</p>';
+    $('#rotAviso').innerHTML = sin ? `<div class="alerta" style="margin:10px 0;font-weight:normal">${ico('alerta')} ${varios ? `${sin} pedido${sin === 1 ? ' no está' : 's no están'} en Control de entregas: su rótulo sale solo con el número.` : 'Este pedido no está cargado en Control de entregas, así que el rótulo sale solo con el número.'}</div>` : '';
+    $('#rotOk').innerHTML = `${ico('descargar')} Imprimir${varios ? ` ${l.length} rótulo${l.length === 1 ? '' : 's'}` : ''}`; $('#rotOk').disabled = !l.length; };
   $('#rotTam').value = tam; pinta();
   $('#rotTam').onchange = ev => { tam = S.tamRot = ev.target.value; pinta(); };
+  if (varios) $('#rotCual').onchange = ev => { cual = ev.target.value; pinta(); };
   $('#dlgNo').onclick = () => d.close(''); d.onclose = null;
   $('#rotOk').onclick = () => {
     const [w, h] = TAM_ROT[tam];
     let cont = $('#impRot'); if (!cont) { cont = document.createElement('div'); cont.id = 'impRot'; document.body.appendChild(cont); }
-    cont.innerHTML = lista.map(r => htmlRotulo(r, tam)).join('');
+    cont.innerHTML = lista().map(r => htmlRotulo(r, tam)).join('');
     let st = $('#impRotCss'); if (!st) { st = document.createElement('style'); st.id = 'impRotCss'; document.head.appendChild(st); }
     st.textContent = `@page { size:${w}mm ${h}mm; margin:0; }`;
     document.body.classList.add('imp-rot');
