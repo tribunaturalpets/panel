@@ -2713,7 +2713,8 @@ function detalleNovedad(t, ges) {
        <button class="pri" data-a="nv-estado" data-e="cerrada" data-id="${t.id}">${ico('check')} Cerrar novedad</button>`}</div>`;
   h += `<div class="panel"><div class="ptit">${ico('reloj')} Seguimiento</div>${N.notas.length ? `<ul class="nvn">${N.notas.map(n => `<li><b>${esc(n.usuario_nombre || '')}</b> <small>${esc(fh(n.creado_en))}</small><br>${esc(n.nota)}</li>`).join('')}</ul>` : '<p class="nota" style="margin:0">Sin notas todavía.</p>'}
       ${ges ? `<div class="fila"><input id="nvNota" type="text" placeholder="Agregar una nota de seguimiento" style="flex:1;min-width:200px" aria-label="Nota de seguimiento"><button data-a="nv-nota" data-id="${t.id}">${ico('mas')} Agregar</button></div>` : ''}</div>
-    ${cer ? `<p class="nota" style="margin:10px 0 0">Cerrada por ${esc(t.cerrado_nombre || '')} · ${esc(fh(t.cerrado_en))}</p>` : ''}</div>`;
+    ${cer ? `<p class="nota" style="margin:10px 0 0">Cerrada por ${esc(t.cerrado_nombre || '')} · ${esc(fh(t.cerrado_en))}</p>` : ''}
+    ${S.perfil.rol === 'coordinador' ? `<div class="fila" style="justify-content:flex-end;margin-top:10px"><button class="pel" data-a="nv-eliminar" data-id="${t.id}" data-n="${esc(t.numero)}">${ico('basura')} Eliminar novedad</button></div>` : ''}</div>`;
   return h;
 }
 async function accionNovedades(a, b) {
@@ -2728,6 +2729,10 @@ async function accionNovedades(a, b) {
   else if (a === 'nv-estado') { const t = N.lista.find(x => x.id === id), m = $('#nvMotivo'), s = $('#nvSol');
     await intentar(async () => { await rpc('nov_guardar', { p_id:id, p_estado:b.dataset.e, p_motivo:m ? m.value : t.motivo, p_solucion:s ? s.value : t.solucion });
       aviso(b.dataset.e === 'cerrada' ? 'Novedad cerrada.' : 'Novedad guardada.', 'ok'); await verNovedades(); }); }
+  else if (a === 'nv-eliminar') {
+    const ok = await pedir(`¿Eliminar la novedad ${b.dataset.n}?`, [{ id:'c', type:'checkbox', label:'Se borra con su seguimiento y no se puede recuperar.' }], 'Eliminar');
+    if (!ok) return; if (!ok.c) return aviso('Marca la casilla para confirmar.', 'mal');
+    await intentar(async () => { await rpc('nov_eliminar', { p_id:b.dataset.id }); N.abierto = null; aviso(`Novedad ${b.dataset.n} eliminada.`, 'ok'); await verNovedades(); }); }
   else if (a === 'nv-nota') { const v = $('#nvNota').value.trim(); if (!v) return aviso('Escribe la nota.', 'mal');
     await intentar(async () => { await rpc('nov_nota', { p_id:id, p_nota:v }); await verNovedades(); }); }
 }
