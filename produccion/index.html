@@ -64,7 +64,7 @@ nav button[aria-selected="true"]{color:var(--azul);border-bottom-color:var(--ver
 <nav id="tabs" role="tablist" aria-label="Secciones"></nav>
 
 <style>
-main{max-width:1240px;margin:0 auto;padding:18px 16px 70px}
+main{max-width:1380px;margin:0 auto;padding:18px 16px 70px}
 h2{font-size:19px;font-weight:500;color:var(--azul);margin:0}
 h3{font-size:16px;font-weight:600;margin:0;color:var(--azul);text-transform:capitalize}
 .cabv{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -147,6 +147,15 @@ tr.filt th{background:#fff;padding:6px 12px;text-transform:none;letter-spacing:0
 .glog{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.15;font-weight:600}.glog small{font-weight:500;font-size:11px;color:var(--gris)}
 .ovl{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}.ovl li::marker{color:var(--mal)}
 .rng{display:inline-flex;gap:4px;align-items:center}.rng input[type=number]{width:70px;text-align:right}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:14px;align-items:start}
+.side{display:grid;gap:10px;position:sticky;top:12px}
+@media (max-width:900px){.lay{grid-template-columns:1fr}.side{position:static;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));order:-1}}
+.tile.st{border:2px solid transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}.tile.st:hover{border-color:var(--verde3)}.tile.st.act{border-color:var(--azul)}
+.ms{position:relative;display:inline-block}.ms summary{list-style:none;cursor:pointer;border:1px solid var(--borde);border-radius:8px;padding:5px 26px 5px 9px;background:#fff;font-size:13.5px;font-weight:400;min-width:110px;white-space:nowrap;position:relative}
+.ms summary::-webkit-details-marker{display:none}.ms summary::after{content:'▾';position:absolute;right:9px;color:var(--gris)}
+.ms.on summary{border-color:var(--azul2);background:var(--azulf);color:var(--azul);font-weight:600}
+.msp{position:fixed;z-index:50;background:#fff;border:1px solid var(--borde);border-radius:10px;box-shadow:0 6px 24px rgba(16,24,40,.14);padding:8px;min-width:200px;display:grid;gap:2px}
+.msp label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:14px;font-weight:400;color:var(--texto);white-space:nowrap}.msp label:hover{background:var(--azulf)}.msp input{accent-color:var(--azul)}.msp .btn{margin-top:4px;justify-content:center}
 .cfg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
 .ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;margin-right:10px;flex:none;background:var(--neuf);color:var(--neu)}.ava.edit{background:var(--verde2);color:var(--texto)}.ava.view{background:var(--moradof);color:var(--morado)}
 .pchip{background:var(--neuf);color:var(--texto);padding:3px 4px 3px 4px;gap:2px}.pchip .pkc.sm{width:22px;height:22px;font-size:13px;border-radius:6px;margin-right:6px}
@@ -299,7 +308,7 @@ function pendByPid(){const dl=delivered(),m={};rows().forEach(r=>{m[r.pid]=(m[r.
 
 /* ---------- interfaz: estado local ---------- */
 const w0_=monday(today());
-const ui={is:{k:'c',dir:1},if:{st:'',q:'',line:'',min:'',max:'',hasta:''},ps:{k:'ref',dir:1},pf:{ref:'',name:'',line:'',ch:''},pcfg:false,accq:'',fch:'',capv:'ch',nm:{},imf:w0_,imt:addD(w0_,6),imv:'dia',acc:null,month:today().slice(0,7),tab:'programacion',week:monday(today()),year:new Date().getFullYear(),chan:'b',confirm:null,draft:{},np:{},dl:{date:today()},cfgOpen:false};
+const ui={msOpen:null,dst:[],is:{k:'c',dir:1},if:{st:[],q:'',line:[],min:'',max:'',hasta:''},ps:{k:'ref',dir:1},pf:{ref:'',name:'',line:[],ch:[]},pcfg:false,accq:'',fch:'',capv:'ch',nm:{},imf:w0_,imt:addD(w0_,6),imv:'dia',acc:null,month:today().slice(0,7),tab:'programacion',week:monday(today()),year:new Date().getFullYear(),chan:'b',confirm:null,draft:{},np:{},dl:{date:today()},cfgOpen:false};
 let imp=null,dirtyId=null,rq=0;
 function route(){const h=location.hash.slice(1);if(h==='acceso'||TABS.some(t=>t[0]===h))ui.tab=h}
 addEventListener('hashchange',()=>{route();render()});
@@ -309,18 +318,20 @@ function draw(){rateCache={};loadLists();
   $('#tabs').innerHTML=tabs().map((t,i,a)=>`${i&&a[i-1][2]!==t[2]?`<span class="tsep${t[2]===2?' far':''}" aria-hidden="true"></span>`:''}<button role="tab" id="tab-${t[0]}" aria-selected="${ui.tab===t[0]}" data-act="tab" data-v="${t[0]}" title="${GRP[t[2]]||''}">${t[1]}</button>`).join('');
   const a=document.activeElement,aid=a&&a.id&&$('#view').contains(a)?a.id:null,av=aid?a.value:null;let s0,s1;try{s0=a.selectionStart;s1=a.selectionEnd}catch(e){}
   $('#view').innerHTML=VIEWS[ui.tab]();
+  placeMs();
   if(aid){const n=document.getElementById(aid);if(n){n.focus();if(dirtyId===aid&&av!=null)n.value=av;try{if(s0!=null)n.setSelectionRange(s0,s1)}catch(e){}}}}
 const opts=(list,sel)=>list.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(sel==null?'':sel)?' selected':''}>${esc(o[1])}</option>`).join('');
 const delBtn=(key,act,id)=>`<button class="btn x${ui.confirm===key?' sure':''}" data-act="${act}" data-id="${esc(id)}" data-ck="${esc(key)}" id="x-${esc(key)}" aria-label="Eliminar">${ui.confirm===key?'¿Eliminar?':'✕'}</button>`;
 
 
 const fchSeg=()=>`<div class="seg" role="group" aria-label="Canal">${[['','Todos']].concat(CH).map(c=>`<button data-act="fch" data-v="${c[0]}" id="fch-${c[0]||'t'}" aria-pressed="${ui.fch===c[0]}">${c[1]}</button>`).join('')}</div>`;
+const stile=(g,k,ico,num,txt,sub,sel)=>`<button class="tile st ${k==='-'?'neu':k}${sel.includes(k)?' act':''}" data-act="stile" data-g="${g}" data-v="${k}" id="st-${g}-${k==='-'?'none':k}" aria-pressed="${sel.includes(k)}"><span class="tico">${ico}</span><span><b>${num}</b><small>${txt}${sub?'<br>'+sub:''}</small></span></button>`;
 const tile=(cls,ico,num,txt)=>`<div class="tile ${cls}"><span class="tico">${ico}</span><span><b>${num}</b><small>${txt}</small></span></div>`;
 
 /* ---------- 1. Productos ---------- */
 function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.upb).length,pf=ui.pf,so=ui.ps;
   const val=(p,k)=>k==='line'?(LN[p.line]||''):k==='ch'?chList(p):k==='gross'?(grossOf(p)||0):k==='net'?(netOf(p)||0):k==='upb'?(+p.upb||0):String(p[k]||'');
-  const ps=all.filter(p=>(!pf.ref||fold(p.ref).includes(fold(pf.ref)))&&(!pf.name||fold(p.name).includes(fold(pf.name)))&&(!pf.line||(pf.line==='-'?!p.line:p.line===pf.line))&&(!pf.ch||(pf.ch==='-'?!chansOf(p).length:inCh(p,pf.ch))))
+  const ps=all.filter(p=>(!pf.ref||fold(p.ref).includes(fold(pf.ref)))&&(!pf.name||fold(p.name).includes(fold(pf.name)))&&(!msSel('pf','line').length||msSel('pf','line').includes(p.line&&LN[p.line]?p.line:'-'))&&(!msSel('pf','ch').length||msSel('pf','ch').some(c=>c==='-'?!chansOf(p).length:inCh(p,c))))
     .sort((a,b)=>{const x=val(a,so.k),y=val(b,so.k);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'es',{numeric:true}))*so.dir||String(a.ref).localeCompare(String(b.ref),'es',{numeric:true})});
   const th=(k,t,n)=>`<th class="${n?'n ':''}ord" aria-sort="${so.k===k?(so.dir>0?'ascending':'descending'):'none'}"><button data-act="psort" data-v="${k}" id="ps-${k}">${t}<span aria-hidden="true">${so.k===k?(so.dir>0?' ▲':' ▼'):''}</span></button></th>`;
   let h=`<div class="cabv"><h2>Productos</h2><div class="acc2"><button class="btn" data-act="pcfg" id="pcfg" aria-expanded="${ui.pcfg}">Líneas y canales</button>${impBtn('products','Importar productos')}</div></div>${impPanel('products')}`;
@@ -335,9 +346,9 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
   h+=`<div class="caja sin"><div class="scroll"><table><thead><tr>${th('ref','Código')}${th('name','Nombre')}${th('line','Línea')}${th('ch','Canales')}${th('net','Peso neto (g)',1)}${th('gross','Peso bruto (g)',1)}${th('upb','Unid. por bache',1)}<th></th></tr>
    <tr class="filt"><th><input type="search" id="pf-ref" data-f="pf" data-k="ref" value="${esc(pf.ref)}" placeholder="Filtrar" style="width:120px;margin-left:40px" aria-label="Filtrar por código"></th>
    <th><input type="search" class="w" id="pf-name" data-f="pf" data-k="name" value="${esc(pf.name)}" placeholder="Filtrar" aria-label="Filtrar por nombre"></th>
-   <th><select id="pf-line" data-f="pf" data-k="line" aria-label="Filtrar por línea"><option value="">Todas</option>${opts(LINES,pf.line)}<option value="-"${pf.line==='-'?' selected':''}>Sin línea</option></select></th>
-   <th><select id="pf-ch" data-f="pf" data-k="ch" aria-label="Filtrar por canal"><option value="">Todos</option>${opts(CH,pf.ch)}<option value="-"${pf.ch==='-'?' selected':''}>Sin canal</option></select></th>
-   <th colspan="2" class="n" style="text-transform:none;letter-spacing:0;font-weight:500">${ps.length} de ${all.length}</th><th>${pf.ref||pf.name||pf.line||pf.ch?'<button class="btn mini" data-act="pfclear" id="pf-clear">Quitar</button>':''}</th></tr></thead><tbody>`;
+   <th>${ms('pf','line',LINES.concat([['-','Sin línea']]),'Todas','Filtrar por línea')}</th>
+   <th>${ms('pf','ch',CH.concat([['-','Sin canal']]),'Todos','Filtrar por canal')}</th>
+   <th colspan="2" class="n" style="text-transform:none;letter-spacing:0;font-weight:500">${ps.length} de ${all.length}</th><th>${pf.ref||pf.name||msSel('pf','line').length||msSel('pf','ch').length?'<button class="btn mini" data-act="pfclear" id="pf-clear">Quitar</button>':''}</th></tr></thead><tbody>`;
   ps.forEach(p=>{h+=`<tr><td>${sq(p)}<input type="text" id="p-ref-${p.id}" data-f="p" data-id="${p.id}" data-k="ref" value="${esc(p.ref)}" style="width:120px"></td>
    <td><input type="text" class="w" id="p-name-${p.id}" data-f="p" data-id="${p.id}" data-k="name" value="${esc(p.name)}"></td>
    <td><select id="p-line-${p.id}" data-f="p" data-id="${p.id}" data-k="line" class="${p.line&&LN[p.line]?'':'bad'}"><option value="">Sin línea</option>${opts(LINES,p.line)}</select></td>
@@ -515,6 +526,10 @@ function fmtFile(){const aoa=[['Código','Nombre','Cantidad']];prods().forEach(p
 function bajar(bytes,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 /* ---------- 3. Inventario ---------- */
 const fdw=s=>{const d=pd(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+', '+DOW[d.getDay()]};
+const msSel=(g,k)=>{const o=ui[g][k];return Array.isArray(o)?o:(o?[o]:[])};
+function ms(g,k,opts,all,label){const sel=msSel(g,k),id=g+'-'+k,nm=sel.map(v=>(opts.find(o=>o[0]===v)||[v,v])[1]);
+  const txt=!sel.length?all:sel.length===1?nm[0]:sel.length+' seleccionados';
+  return `<details class="ms${sel.length?' on':''}" id="ms-${id}" data-ms="${id}"${ui.msOpen===id?' open':''}><summary aria-label="${esc(label)}">${esc(txt)}</summary><div class="msp">${opts.map(o=>`<label><input type="checkbox" id="ms-${id}-${esc(o[0])}" data-f="ms" data-g="${g}" data-k="${k}" data-v="${esc(o[0])}"${sel.includes(o[0])?' checked':''}> ${esc(o[1])}</label>`).join('')}${sel.length?`<button class="btn mini" data-act="msclr" data-g="${g}" data-k="${k}" id="msclr-${id}">Mostrar todos</button>`:''}</div></details>`}
 const sortTh=(act,so,k,t,n)=>`<th class="${n?'n ':''}ord" aria-sort="${so.k===k?(so.dir>0?'ascending':'descending'):'none'}"><button data-act="${act}" data-v="${k}" id="${act}-${k}">${t}<span aria-hidden="true">${so.k===k?(so.dir>0?' ▲':' ▼'):''}</span></button></th>`;
 function vInventario(){const i=inv(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.fch)),f=ui.if,so=ui.is;
   let h=`<div class="cabv"><h2>Inventario actual</h2><div class="acc2">${fchSeg()}${i?`<span class="chip sel">Corte: ${fdl(i.date)}</span>`:''}${fmtBtn('inventory')}${impBtn('inventory','Importar inventario')}</div></div>${impPanel('inventory')}`;
@@ -522,24 +537,25 @@ function vInventario(){const i=inv(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.fch
   const all=ps.map(p=>{const q=invQty(p.id),c=cover(p.id,q,i.date),r=rate(p.id,pd(i.date));return{p,q,c,r,e:estado(c),out:c==null||c===Infinity?null:addD(i.date,Math.floor(c))}});
   const cnt=k=>all.filter(x=>x.e[0]===k).length,age=Math.round((pd(today())-pd(i.date))/864e5),cv=x=>x.c==null?1e12:x.c===Infinity?1e11:x.c;
   const mn=num(f.min),mx=num(f.max),q=fold(f.q);
-  const list=all.filter(x=>(!f.st||(f.st==='-'?!x.e[0]:x.e[0]===f.st))&&(!q||fold(x.p.ref).includes(q)||fold(x.p.name).includes(q))&&(!f.line||(f.line==='-'?!x.p.line:x.p.line===f.line))
+  const fst=msSel('if','st'),fln=msSel('if','line');
+  const list=all.filter(x=>(!fst.length||fst.includes(x.e[0]||'-'))&&(!q||fold(x.p.ref).includes(q)||fold(x.p.name).includes(q))&&(!fln.length||fln.includes(x.p.line&&LN[x.p.line]?x.p.line:'-'))
       &&(mn==null||x.q>=mn)&&(mx==null||x.q<=mx)&&(!f.hasta||(x.out&&x.out<=f.hasta)))
     .sort((a,b)=>{const v=x=>so.k==='st'||so.k==='c'?cv(x):so.k==='p'?String(x.p.name||x.p.ref):so.k==='line'?(LN[x.p.line]||'~'):so.k==='q'?x.q:so.k==='r'?(x.r==null?-1:x.r):(x.out||'9999');
       const A=v(a),B=v(b);return (typeof A==='number'?A-B:String(A).localeCompare(String(B),'es',{numeric:true}))*so.dir||cv(a)-cv(b)});
-  const any=f.st||f.q||f.line||f.min||f.max||f.hasta;
-  h+=`<div class="tiles">${tile('urg','!',cnt('urg'),'Urgente · &lt; '+URG+' días')}${tile('crit','!',cnt('crit'),'Crítico · &lt; '+CRIT+' días')}${tile('ok','✓',cnt('ok'),'Suficiente')}${cnt('')?tile('neu','?',cnt(''),'Sin plan de ventas'):''}</div>`;
+  const any=fst.length||f.q||fln.length||f.min||f.max||f.hasta;
   if(age>2)h+=`<div class="aviso">El inventario tiene ${age} días.</div>`;
-  h+=`<div class="caja sin"><div class="scroll"><table><thead><tr>${sortTh('isort',so,'st','Estado')}${sortTh('isort',so,'p','Producto')}${sortTh('isort',so,'line','Línea')}${sortTh('isort',so,'q','Existencias',1)}${sortTh('isort',so,'r','Venta diaria',1)}${sortTh('isort',so,'c','Días',1)}${sortTh('isort',so,'out','Se agota')}</tr>
-   <tr class="filt"><th><select id="if-st" data-f="if" data-k="st" aria-label="Filtrar por estado"><option value="">Todos</option>${opts([['urg','Urgente'],['crit','Crítico'],['ok','Suficiente'],['-','Sin plan de ventas']],f.st)}</select></th>
+  const side=`<aside class="side">${stile('if','urg','!',cnt('urg'),'Urgente','&lt; '+URG+' días',fst)}${stile('if','crit','!',cnt('crit'),'Crítico','&lt; '+CRIT+' días',fst)}${stile('if','ok','✓',cnt('ok'),'Suficiente','',fst)}${cnt('')?stile('if','-','?',cnt(''),'Sin plan de ventas','',fst):''}</aside>`;
+  h+=`<div class="lay"><div class="caja sin"><div class="scroll"><table><thead><tr>${sortTh('isort',so,'st','Estado')}${sortTh('isort',so,'p','Producto')}${sortTh('isort',so,'line','Línea')}${sortTh('isort',so,'q','Existencias',1)}${sortTh('isort',so,'r','Venta diaria',1)}${sortTh('isort',so,'c','Días',1)}${sortTh('isort',so,'out','Se agota')}</tr>
+   <tr class="filt"><th>${ms('if','st',[['urg','Urgente'],['crit','Crítico'],['ok','Suficiente'],['-','Sin plan de ventas']],'Todos','Filtrar por estado')}</th>
    <th><input type="search" id="if-q" data-f="if" data-k="q" value="${esc(f.q)}" placeholder="Código o nombre" style="min-width:170px" aria-label="Filtrar por producto"></th>
-   <th><select id="if-line" data-f="if" data-k="line" aria-label="Filtrar por línea"><option value="">Todas</option>${opts(LINES,f.line)}<option value="-"${f.line==='-'?' selected':''}>Sin línea</option></select></th>
+   <th>${ms('if','line',LINES.concat([['-','Sin línea']]),'Todas','Filtrar por línea')}</th>
    <th class="n"><span class="rng"><input type="number" min="0" id="if-min" data-f="if" data-k="min" value="${esc(f.min)}" placeholder="Mín" aria-label="Existencias desde"><input type="number" min="0" id="if-max" data-f="if" data-k="max" value="${esc(f.max)}" placeholder="Máx" aria-label="Existencias hasta"></span></th>
    <th colspan="2" class="n" style="text-transform:none;letter-spacing:0;font-weight:500;white-space:nowrap">${list.length} de ${all.length}${any?' <button class="btn mini" data-act="ifclear" id="if-clear">Quitar</button>':''}</th>
    <th><span class="rng"><label class="nota" for="if-hasta" style="white-space:nowrap">Antes del</label><input type="date" id="if-hasta" data-f="if" data-k="hasta" value="${esc(f.hasta)}" aria-label="Se agota antes del"></span></th></tr></thead><tbody>`;
   list.forEach(x=>{h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td>${x.p.line&&LN[x.p.line]?`<span class="chip">${esc(LN[x.p.line])}</span>`:'<span class="nota">—</span>'}</td><td class="n">${N(x.q)}</td><td class="n">${x.r==null?'—':N1(x.r)}</td>
    <td class="n"><b>${fDays(x.c)}</b></td><td>${x.c===Infinity?'Sin agotado':x.out?fdw(x.out):'—'}</td></tr>`});
   if(!list.length)h+=`<tr><td colspan="7" class="vacio">Ningún producto coincide con el filtro.</td></tr>`;
-  return h+`</tbody></table></div></div>`}
+  return h+`</tbody></table></div></div>${side}</div>`}
 
 /* ---------- 4. Capacidad: matriz del mes ---------- */
 const addM=(mk,n)=>{const a=mk.split('-').map(Number),d=new Date(a[0],a[1]-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
@@ -630,12 +646,12 @@ function vProy(){const i=inv(),o=ords(),ps=prods().filter(p=>!ui.fch||inCh(p,ui.
   if(!ps.length)return h;
   const list=ps.map(p=>{const a=invQty(p.id)||0,c=(post[p.id]||0)+(pend[p.id]||0),d=(o&&o.qty&&o.qty[p.id])||0,pr=a+c-d,cv=cover(p.id,pr,td);
     return{p,a,c,d,pr,cv,e:pr<0?['urg','Faltante']:estado(cv)}}).sort((x,y)=>(x.pr<0?-1:x.cv==null?1e9:x.cv)-(y.pr<0?-1:y.cv==null?1e9:y.cv));
-  const cnt=k=>list.filter(x=>x.e[0]===k).length;
-  h+=`<div class="tiles">${tile('urg','!',cnt('urg'),'Urgente o faltante')}${tile('crit','!',cnt('crit'),'Crítico')}${tile('ok','✓',cnt('ok'),'Suficiente')}</div>`;
+  const cnt=k=>list.filter(x=>(x.e[0]||'-')===k).length,ds=ui.dst,shown=list.filter(x=>!ds.length||ds.includes(x.e[0]||'-'));
   if(!i)h+=`<div class="aviso">Sin inventario importado: existencias en cero.</div>`;
-  h+=`<div class="caja sin"><div class="scroll"><table><thead><tr><th>Estado</th><th>Producto</th><th class="n">Existencias</th><th class="n">+ Producción</th><th class="n">− Pedidos</th><th class="n">Disponible</th><th class="n">Días</th></tr></thead><tbody>`;
-  list.forEach(x=>{h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td class="n">${N(x.a)}</td><td class="n">${x.c?N(x.c):'—'}</td><td class="n">${x.d?N(x.d):'—'}</td><td class="n ${x.pr<0?'neg':''}"><b>${N(x.pr)}</b></td><td class="n">${x.pr<0?'—':fDays(x.cv)}</td></tr>`});
-  return h+`</tbody></table></div></div>`}
+  const side=`<aside class="side">${stile('d','urg','!',cnt('urg'),'Urgente o faltante','',ds)}${stile('d','crit','!',cnt('crit'),'Crítico','',ds)}${stile('d','ok','✓',cnt('ok'),'Suficiente','',ds)}${cnt('-')?stile('d','-','?',cnt('-'),'Sin plan de ventas','',ds):''}${ds.length?'<button class="btn mini" data-act="dclr" id="d-clr">Mostrar todos</button>':''}</aside>`;
+  h+=`<div class="lay"><div class="caja sin"><div class="scroll"><table><thead><tr><th>Estado</th><th>Producto</th><th class="n">Existencias</th><th class="n">+ Producción</th><th class="n">− Pedidos</th><th class="n">Disponible</th><th class="n">Días</th></tr></thead><tbody>`;
+  shown.forEach(x=>{h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td class="n">${N(x.a)}</td><td class="n">${x.c?N(x.c):'—'}</td><td class="n">${x.d?N(x.d):'—'}</td><td class="n ${x.pr<0?'neg':''}"><b>${N(x.pr)}</b></td><td class="n">${x.pr<0?'—':fDays(x.cv)}</td></tr>`});
+  return h+`</tbody></table></div></div>${side}</div>`}
 
 /* ---------- Recetas y materias primas ---------- */
 const UNITS=[['kg','kg'],['g','g'],['L','L'],['und','und']];
@@ -721,6 +737,10 @@ function addRow(date){const dr=ui.draft[date]||{},p=D.products[dr.pid];let b=num
   if(put('schedule',uid(),{date,pid:dr.pid,ch,due,batches:b,upb:+p.upb||0,status:'programado',at:new Date().toISOString()}))delete ui.draft[date];render()}
 
 const view=$('#view');
+function placeMs(){const d=document.querySelector('details.ms[open]');if(!d)return;const r=d.querySelector('summary').getBoundingClientRect(),pp=d.querySelector('.msp');
+  pp.style.top=Math.min(r.bottom+4,innerHeight-pp.offsetHeight-8)+'px';pp.style.left=Math.max(8,Math.min(r.left,innerWidth-pp.offsetWidth-8))+'px'}
+addEventListener('scroll',placeMs,true);addEventListener('resize',placeMs);
+view.addEventListener('toggle',e=>{const t=e.target;if(t.matches&&t.matches('details.ms')){if(t.open){ui.msOpen=t.dataset.ms;placeMs()}else if(ui.msOpen===t.dataset.ms)ui.msOpen=null}},true);
 view.addEventListener('input',e=>{const t=e.target;if(t.id)dirtyId=t.id;if(t.dataset.f==='pf'){ui.pf[t.dataset.k]=t.value;render()}else if(t.dataset.f==='if'){ui.if[t.dataset.k]=t.value;render()}else if(t.dataset.f==='accq'){ui.accq=t.value;render()}});
 view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;if(!f)return;if(dirtyId===t.id)dirtyId=null;
   switch(f){
@@ -749,6 +769,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'impas':if(imp)imp.assign[d.k]=v;render();break;
   case 'nm':ui.nm[d.k]=v;break;
   case 'pf':ui.pf[d.k]=v;render();break;
+  case 'ms':{const a=new Set(msSel(d.g,d.k));t.checked?a.add(d.v):a.delete(d.v);ui[d.g][d.k]=[...a];ui.msOpen=d.g+'-'+d.k;render();break}
   case 'if':ui.if[d.k]=v;render();break;
   case 'pch':{const p=D.products[d.id];if(!p)break;const cs=new Set(chansOf(p));t.checked?cs.add(d.c):cs.delete(d.c);
     const n=Object.assign({},p,{chs:CH.map(c=>c[0]).filter(c=>cs.has(c))});delete n.ch;put('products',d.id,n);if(!n.chs.length)toast(`${p.ref} quedó sin canales: no aparecerá en el plan de ventas ni se podrá programar.`);break}
@@ -769,7 +790,7 @@ view.addEventListener('paste',e=>{const t=e.target;if(!t.dataset||t.dataset.f!==
   tx.replace(/\r/g,'').replace(/\n+$/,'').split('\n').forEach((line,i)=>{const p=ps[r0+i];if(!p)return;
     line.split('\t').forEach((c,j)=>{const m=m0+j;if(m>11)return;const n=cellNum(c);D.forecast[p.id]=setFc(p.id,ui.year+'-'+pad(m+1),ui.chan,isNaN(n)||n<0?null:Math.round(n))});persist('forecast',p.id)});
   toast('Se pegaron los valores.');render()});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b){if(ui.confirm){ui.confirm=null;render()}return}const d=b.dataset,a=d.act;
+document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.ms')){ui.msOpen=null;const o=document.querySelector('details.ms[open]');if(o)o.open=false}const b=e.target.closest('[data-act]');if(!b){if(ui.confirm){ui.confirm=null;render()}return}const d=b.dataset,a=d.act;
   if(d.ck){if(ui.confirm!==d.ck){ui.confirm=d.ck;render();return}ui.confirm=null}else if(ui.confirm)ui.confirm=null;
   switch(a){
   case 'tab':ui.tab=d.v;try{location.hash=d.v}catch(e){}render();break;
@@ -797,9 +818,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
       if(r.error)toast('No se pudo cambiar el acceso.');else{if(v==='none')ui.acc.map.delete(id);else ui.acc.map.set(id,v==='edit');toast('Acceso actualizado.')}render()});break}
   case 'accreload':ui.acc=null;render();break;
   case 'psort':ui.ps=ui.ps.k===d.v?{k:d.v,dir:-ui.ps.dir}:{k:d.v,dir:1};render();break;
+  case 'dclr':ui.dst=[];render();break;
+  case 'msclr':ui[d.g][d.k]=[];ui.msOpen=null;render();break;
+  case 'stile':{if(d.g==='if'){const a=new Set(ui.if.st);a.has(d.v)?a.delete(d.v):a.add(d.v);ui.if.st=[...a]}else{const a=new Set(ui.dst);a.has(d.v)?a.delete(d.v):a.add(d.v);ui.dst=[...a]}render();break}
   case 'isort':ui.is=ui.is.k===d.v?{k:d.v,dir:-ui.is.dir}:{k:d.v,dir:1};render();break;
-  case 'ifclear':ui.if={st:'',q:'',line:'',min:'',max:'',hasta:''};render();break;
-  case 'pfclear':ui.pf={ref:'',name:'',line:'',ch:''};render();break;
+  case 'ifclear':ui.if={st:[],q:'',line:[],min:'',max:'',hasta:''};ui.msOpen=null;render();break;
+  case 'pfclear':ui.pf={ref:'',name:'',line:[],ch:[]};ui.msOpen=null;render();break;
   case 'pcfg':ui.pcfg=!ui.pcfg;render();break;
   case 'addline':put('config','main',Object.assign({},D.config.main,{lines:cfgLines().concat([{id:'l'+uid(),name:'Línea nueva',letter:'L'}])}));break;
   case 'addchan':put('config','main',Object.assign({},D.config.main,{chans:cfgChans().concat([{id:'c'+uid(),name:'Canal nuevo',short:'Nuevo'}])}));break;
