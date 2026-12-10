@@ -286,6 +286,12 @@
   .seg button { border:0; border-radius:0; padding:8px 12px; background:none; } .seg button + button { border-left:1px solid var(--borde); }
   .seg button.act { background:var(--azul); color:#fff; font-weight:500; }
   @media (max-width:860px) { .c-hora { text-align:right; } }
+
+  /* ---------- Configuración de validación ---------- */
+  .vcg { max-width:860px; } .vcf { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:10px 0; border-top:1px solid var(--borde); }
+  .vcg .ptit + .vcf { border-top:0; } .vcf b { display:block; font-weight:500; } .vcf small { display:block; color:var(--gris); font-size:13px; margin-top:2px; }
+  .vcf.sw { justify-content:flex-start; cursor:pointer; } .vcf.sw input { width:20px; height:20px; accent-color:var(--azul); flex:none; padding:0; }
+  .vcf.lista { display:block; } .vcf.lista textarea { display:block; width:100%; margin:8px 0; font:inherit; border:1px solid var(--borde); border-radius:8px; padding:9px 11px; resize:vertical; }
 </style>
 </head>
 <body>
@@ -326,13 +332,13 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                entregas:{ titulo:'Control de entregas', desc:'Rutas, domiciliarios y evidencias', ico:'camion' },
                admin:{ titulo:'Usuarios', desc:'Accesos y roles', ico:'usuarios' } };
 const NOMBRE_TAB = { pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Entregas', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'v-val':'Validación del día' };
+                     'e-pedidos':'Entregas', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'v-val':'Validación del día', 'v-conf':'Configuración' };
 const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial' };
 // Permisos del usuario (los entrega la base de datos, que además los hace cumplir). Definen qué módulos y pestañas ve.
 const puede = p => S.perm.has(p);
 function tabsDe(m = S.modulo) {
   const gest = puede('entregas.gestionar');
-  if (m === 'validacion') return (puede('validacion.consultar') || puede('validacion.gestionar')) ? ['v-val'] : [];
+  if (m === 'validacion') return [(puede('validacion.consultar') || puede('validacion.gestionar')) && 'v-val', puede('validacion.configurar') && 'v-conf'].filter(Boolean);
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
     puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
   if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', gest && 'e-rutas', gest && 'e-doms',
@@ -388,7 +394,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'v-val':'ok' };
+                  'e-pedidos':'camion', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'v-val':'ok', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -474,7 +480,7 @@ function ir(tab) {
     + tabsDe().map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'), usuarios: verUsuarios, permisos: verPermisos,
-     'e-pedidos': verEntregas, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'r-docs': verRecepciones, 'v-val': verValidacion })[tab]();
+     'e-pedidos': verEntregas, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'r-docs': verRecepciones, 'v-val': verValidacion, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -649,6 +655,7 @@ $('#vista').addEventListener('change', ev => {
   if (t.id === 'mFecha' && t.value) { MI.fecha = t.value; intentar(cargarMias); }
   if (t.dataset.pr) cambiarPermisoRol(t);
   if (t.id === 'vArch') leerArchivosVal(t);
+  if (t.dataset.vc) { if (t.dataset.t === 'bool') guardarConfigVal(t.dataset.vc, t.checked, t); else if (t.value !== '' && Number(t.value) >= 0) guardarConfigVal(t.dataset.vc, Number(t.value)); else aviso('Escribe un número mayor o igual a cero.', 'mal'); }
   if (t.id === 'vFecha' && t.value) { V.fecha = t.value; V.abierto = null; V.empaque = false; intentar(cargarValidacion); }
   if (t.id === 'vVend') { V.vend = t.value; filtrarValidacion(); }
   if (t.dataset.sel) { t.checked ? E.sel.add(t.dataset.sel) : E.sel.delete(t.dataset.sel); pintarSeleccion(); }
@@ -667,6 +674,7 @@ $('#vista').addEventListener('click', async ev => {
   if (a === 'ir-tab') return ir(b.dataset.t);
   if (a.startsWith('m-')) return accionMias(a, b);
   if (a.startsWith('r-')) return accionRecepcion(a, b);
+  if (a === 'vc-guardar') return guardarConfigVal(b.dataset.k, $('#vc-' + b.dataset.k).value.split('\n').map(x => x.trim()).filter(Boolean));
   if (a.startsWith('v-')) return accionValidacion(a, b);
   if (a === 'tara') return cambiarTara();
   if (a === 'borrar-prod') return borrarProducto(id);
@@ -1981,6 +1989,30 @@ function pintarEmpaque() {
       <table>${fisicos(v).map(i => `<tr><td>${esc(i.codigo)}</td><td>${esc(i.articulo || '')}</td><td class="n"><b>${i.cantidad ?? ''}</b></td></tr>`).join('')}</table></div>`).join('')}</div></div>`;
   $('#vista').innerHTML = h;
 }
+// ---------- Configuración de las reglas de validación ----------
+async function verConfigVal() {
+  await intentar(async () => {
+    const { data, error } = await sb.from('val_config').select('*').order('orden');
+    if (error) throw error;
+    let h = `<div class="cabv"><h2>${ico('candado')} Reglas de validación</h2></div>
+      <p class="nota">Activa o apaga cada validación, ajusta sus valores y define las excepciones. Cada cambio recalcula la validación de hoy.</p>`, grupo = '';
+    data.forEach(c => {
+      if (c.grupo !== grupo) { if (grupo) h += `</div>`; grupo = c.grupo; h += `<div class="panel vcg"><div class="ptit">${esc(grupo)}</div>`; }
+      const ay = c.ayuda ? `<small>${esc(c.ayuda)}</small>` : '';
+      if (c.tipo === 'bool') h += `<label class="vcf sw"><input type="checkbox" data-vc="${c.clave}" data-t="bool" ${c.valor === true ? 'checked' : ''}><span><b>${esc(c.nombre)}</b>${ay}</span></label>`;
+      else if (c.tipo === 'numero') h += `<label class="vcf"><span><b>${esc(c.nombre)}</b>${ay}</span><input type="number" min="0" step="any" data-vc="${c.clave}" data-t="numero" value="${esc(c.valor)}" style="width:120px"></label>`;
+      else h += `<div class="vcf lista"><label for="vc-${c.clave}"><b>${esc(c.nombre)}</b>${ay}</label>
+        <textarea id="vc-${c.clave}" rows="${Math.min(10, Math.max(2, c.valor.length + 1))}" placeholder="Uno por línea">${esc(c.valor.join('\n'))}</textarea>
+        <button data-a="vc-guardar" data-k="${c.clave}">Guardar lista</button></div>`;
+    });
+    $('#vista').innerHTML = h + (grupo ? `</div>` : '');
+  });
+}
+async function guardarConfigVal(clave, valor, el) {
+  try { await rpc('val_config_guardar', { p_clave:clave, p_valor:valor }); aviso('Regla guardada. La validación de hoy se recalculó.', 'ok', 3500); }
+  catch (e) { aviso(traducir(e), 'mal', 6000); if (el && el.type === 'checkbox') el.checked = !el.checked; }
+}
+
 // Formatos con los mismos títulos de columna que exportan Respond y Onyx (con una fila de ejemplo para borrar)
 const FORMATOS_VAL = {
   respond: { archivo:'Formato Pedidos de Respond.xlsx', hoja:'Respond',
