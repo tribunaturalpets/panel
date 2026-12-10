@@ -362,7 +362,9 @@
   .pmet { color:var(--gris); font-size:14px; white-space:nowrap; }
   @media (max-width:640px) { .lpe .pedido .cab, .lpe .pedido.abierto .cab { grid-template-columns:auto minmax(0, 1fr) auto; } .lpe .pasos { display:none; } .lpe .pedido .cab .chip { grid-column:2 / -1; justify-self:start; } }
   .rtop { display:flex; align-items:center; gap:12px; margin-bottom:14px; } .rtop h2 { flex:1; margin:0; font-size:20px; } .soloimp { display:none; }
-  .rlay { display:grid; grid-template-columns:minmax(0, 1fr) 330px; gap:16px; align-items:start; } .play { grid-template-columns:minmax(0, 1fr) 280px; } .play .lpe .pedido:first-child { margin-top:0; } .nfils.ngrp { margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--borde); } .nfils.ngrp .nfil.act { background:var(--azul); border-color:var(--azul); } .rmain > .panel:first-child { margin-top:0; }
+  .rlay { display:grid; grid-template-columns:minmax(0, 1fr) 330px; gap:16px; align-items:start; } .play { grid-template-columns:minmax(0, 1fr) 280px; } .play .lpe .pedido:first-child { margin-top:0; } .ptabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:2px solid var(--borde); } .ptabs button { border:0; border-bottom:3px solid transparent; border-radius:8px 8px 0 0; background:none; padding:9px 14px; margin-bottom:-2px; display:flex; align-items:center; gap:7px; font-weight:600; color:var(--gris); }
+  .ptabs button b { background:var(--neuf); color:var(--texto); border-radius:99px; padding:1px 8px; font-size:13px; } .ptabs button.act { color:var(--azul); border-bottom-color:var(--azul2); background:#fff; } .ptabs button.act b { background:var(--azul2); color:#fff; }
+  .hbus { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; } .hbig { flex:1 1 360px; max-width:none; } .hbig input { font-size:17px; padding:12px 12px 12px 40px; } .htab .hfila { cursor:pointer; } .htab .hfila:hover td { background:#FAFCF6; } .htab small { color:var(--gris); } .rmain > .panel:first-child { margin-top:0; }
   .raside { position:sticky; top:12px; display:grid; gap:12px; } .raside .panel { margin:0; }
   .rsum .rbig b { display:block; font-size:34px; line-height:1.1; } .rsum .rbig small { color:var(--gris); } .rsum .rbig + .rbig { margin-top:8px; }
   .rdat { list-style:none; padding:0; margin:14px 0 6px; } .rdat li { display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid var(--borde); } .rdat li.mal b { color:var(--mal); }
@@ -746,8 +748,9 @@ async function cargarPedidos() {
 function pintarPedidos() {
   // Grupo de despacho (según la validación): domicilios mañana, domicilios tarde y envíos nacionales
   const nG = {}; S.pedidos.forEach(p => nG[p.grupo] = (nG[p.grupo] || 0) + 1);
-  if (S.grupoP && !nG[S.grupoP] && !S.grupoElegido) S.grupoP = '';
-  const enG = S.pedidos.filter(p => !S.grupoP || p.grupo === S.grupoP);
+  if (!S.grupoP || (!nG[S.grupoP] && !S.grupoElegido)) S.grupoP = Object.keys(GRUPOS).find(k => nG[k]) || S.grupoP || 'manana';
+  if (S.vistaP === 'hist' && veTodo()) return pintarHistoricoPedidos();
+  const enG = S.pedidos.filter(p => p.grupo === S.grupoP);
   const c = { dentro:0, fuera:0, sin_pesar:0 };
   enG.forEach(p => c[p.calculo.estado]++);
   const gr = (k, l) => `<button class="nfil ${S.grupoP === k ? 'act' : ''}" data-a="prep-grupo" data-e="${k}" aria-pressed="${S.grupoP === k}"><span>${l}</span><b>${k ? nG[k] || 0 : S.pedidos.length}</b></button>`;
@@ -757,12 +760,11 @@ function pintarPedidos() {
       <div class="fila" style="margin:0;flex-wrap:nowrap">${veTodo() ? `<input type="date" id="fFecha" value="${esc(S.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha" style="flex:1;min-width:0">`
         : `<span class="hoyp" style="flex:1">${ico('calendario')} ${esc(fechaLarga(S.hoy))}</span>`}<button data-a="recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
       <span class="busca nbus">${ico('buscar')}<input id="fBuscar" type="search" placeholder="Pedido, cliente o ciudad" value="${esc(S.buscar)}" aria-label="Buscar pedido"></span>
-      <div class="nfils ngrp">${gr('', 'Todos los grupos')}${Object.entries(GRUPOS).map(([k, l]) => gr(k, l)).join('')}</div>
       <div class="nfils">${fil(enG.length, 'Todos', '')}${fil(c.sin_pesar, 'Pendientes de preparar', 'sin_pesar')}${fil(c.dentro + c.fuera, 'Empacados', 'emp', 'dentro')}${fil(c.fuera, 'Fuera de tolerancia', 'fuera', c.fuera ? 'fuera' : '')}</div></div>
     ${S.pedidos.length ? `<div class="panel"><div class="racc"><button class="pri" data-a="rotulos-todos">${ico('etiqueta')} Imprimir rótulos</button>
       ${tabsDe().includes('v-emp') ? `<button data-a="prep-emp">${ico('caja')} Lista de empaque${S.grupoP ? ' · ' + esc(GRUPOS[S.grupoP].toLowerCase()) : ''}</button>` : ''}</div></div>` : ''}</aside>`;
-  const html = [`<div class="rlay nlay play"><div class="rmain">`, bannerAlertasPrep()];
-  if (!S.pedidos.length) html.push(`<div class="caja"><div class="vacio">${ico('lista')}<span>No hay pedidos para esta fecha</span>
+  const html = [pestanasPrep(nG), `<div class="rlay nlay play"><div class="rmain">`, bannerAlertasPrep()];
+  if (!enG.length) html.push(`<div class="caja"><div class="vacio">${ico('lista')}<span>No hay pedidos de ${esc(GRUPOS[S.grupoP].toLowerCase())} para esta fecha</span>
     ${tabsDe().includes('importar') ? `<button class="pri" data-a="ir-importar">${ico('subir')} Importar Excel</button>` : ''}</div></div>`);
   html.push(`<div class="lpe ${S.pedidos.some(p => p.id === S.abierto) ? 'conab' : ''}">${S.pedidos.map(tarjeta).join('')}</div><div class="caja" id="lpeVacio" hidden><div class="vacio">${ico('ok')}<span>No hay pedidos en este estado</span></div></div>`);
   html.push(`</div>${lado}</div>`);
@@ -770,11 +772,39 @@ function pintarPedidos() {
   filtrar();
   if (S.abierto && veTodo()) cargarHistPedido(S.abierto);
 }
+// Pestañas de la lista de pedidos: un grupo de despacho por pestaña y el histórico de todos los pedidos
+function pestanasPrep(nG) {
+  return `<div class="ptabs noprint" role="tablist">${Object.entries(GRUPOS).map(([k, l]) => `<button role="tab" class="${S.vistaP !== 'hist' && S.grupoP === k ? 'act' : ''}" data-a="prep-grupo" data-e="${k}" aria-selected="${S.vistaP !== 'hist' && S.grupoP === k}">
+      ${ico(k === 'nacional' ? 'camion' : 'pin')} ${l} <b>${(nG || {})[k] || 0}</b></button>`).join('')}
+    ${veTodo() ? `<button role="tab" class="${S.vistaP === 'hist' ? 'act' : ''}" data-a="prep-grupo" data-e="hist" aria-selected="${S.vistaP === 'hist'}">${ico('reloj')} Histórico de pedidos</button>` : ''}</div>`;
+}
+let tHist = null;
+function pintarHistoricoPedidos() {
+  const nG = {}; S.pedidos.forEach(p => nG[p.grupo] = (nG[p.grupo] || 0) + 1);
+  S.histQ = S.histQ || { q:'', desde:'', hasta:'' };
+  $('#vista').innerHTML = pestanasPrep(nG) + `<div class="caja hbus"><span class="busca hbig">${ico('buscar')}<input id="hQ" type="search" placeholder="Buscar en todos los pedidos: número, cliente o ciudad" value="${esc(S.histQ.q)}" aria-label="Buscar en el histórico de pedidos"></span>
+      <label>Desde <input type="date" id="hDesde" value="${esc(S.histQ.desde)}" max="${esc(S.hoy)}"></label><label>Hasta <input type="date" id="hHasta" value="${esc(S.histQ.hasta)}" max="${esc(S.hoy)}"></label></div>
+    <div class="caja sin" id="hRes"><p class="nota" style="padding:14px">Buscando…</p></div>`;
+  const buscar = () => { clearTimeout(tHist); tHist = setTimeout(() => intentar(async () => {
+    S.hist = await rpc('buscar_pedidos', { p_q:S.histQ.q || null, p_desde:S.histQ.desde || null, p_hasta:S.histQ.hasta || null, p_limite:200 });
+    const el = $('#hRes'); if (!el) return;
+    const est = r => r.calculo.n_pesajes ? (r.calculo.estado === 'fuera' ? '<span class="chip fuera">Empacado · fuera de tolerancia</span>' : '<span class="chip dentro">Empacado</span>') : '<span class="chip sin_pesar">Pendiente de preparar</span>';
+    el.innerHTML = S.hist.length ? `<div class="scroll"><table class="lst htab"><tr><th>Fecha</th><th>Pedido</th><th>Cliente</th><th>Ciudad</th><th>Grupo</th><th class="n">Und</th><th class="n">Peso</th><th>Preparación</th><th>Despacho</th></tr>
+      ${S.hist.map(r => `<tr class="hfila" data-a="prep-hist-abrir" data-id="${r.id}" tabindex="0" title="Abrir el pedido"><td class="nw">${esc(new Date(r.fecha + 'T12:00:00').toLocaleDateString('es-CO', { day:'numeric', month:'short', year:'numeric' }))}</td><td><b>${esc(r.numero)}</b></td><td>${esc(r.cliente || '')}</td><td>${esc(ciuCorta(r.ciudad))}</td>
+        <td><small>${esc(GRUPOS[r.grupo] || r.grupo || '')}</small></td><td class="n">${und(r.unidades)}</td><td class="n nw">${r.calculo.n_pesajes ? g(r.calculo.peso_final_g) : '—'}</td><td>${est(r)}</td><td>${r.entrega ? esc(EST_ENT[r.entrega] || r.entrega) : '—'}</td></tr>`).join('')}</table></div>
+      <p class="nota" style="padding:8px 14px">${S.hist.length >= 200 ? 'Se muestran los 200 más recientes; afina la búsqueda o las fechas para ver otros.' : `${S.hist.length} pedido${S.hist.length === 1 ? '' : 's'}.`} Toca un pedido para abrirlo.</p>`
+      : `<div class="vacio">${ico('buscar')}<span>No se encontraron pedidos</span></div>`;
+  }), 300); };
+  $('#hQ').oninput = ev => { S.histQ.q = ev.target.value.trim(); buscar(); };
+  $('#hDesde').onchange = ev => { S.histQ.desde = ev.target.value; buscar(); };
+  $('#hHasta').onchange = ev => { S.histQ.hasta = ev.target.value; buscar(); };
+  buscar(); setTimeout(() => { const q = $('#hQ'); if (q) q.focus(); }, 0);
+}
 function filtrar() {
   const q = norm(S.buscar);
   document.querySelectorAll('.pedido').forEach(el => {
-    el.hidden = (!!S.grupoP && el.dataset.grupo !== S.grupoP && el.dataset.id !== S.abierto) || (!!q && !norm(el.dataset.num + ' ' + el.dataset.txt).includes(q)) || (!!S.filtro && (S.filtro === 'emp' ? el.dataset.est === 'sin_pesar' : el.dataset.est !== S.filtro) && el.dataset.id !== S.abierto); });
-  const v = $('#lpeVacio'); if (v) v.hidden = !S.pedidos.length || [...document.querySelectorAll('.pedido')].some(el => !el.hidden);
+    el.hidden = (!!S.grupoP && el.dataset.grupo !== S.grupoP) || (!!q && !norm(el.dataset.num + ' ' + el.dataset.txt).includes(q)) || (!!S.filtro && (S.filtro === 'emp' ? el.dataset.est === 'sin_pesar' : el.dataset.est !== S.filtro) && el.dataset.id !== S.abierto); });
+  const v = $('#lpeVacio'); if (v) v.hidden = !S.pedidos.some(p => p.grupo === S.grupoP) || [...document.querySelectorAll('.pedido')].some(el => !el.hidden);
 }
 async function cargarHistPedido(id) {
   const { data, error } = await sb.from('historial').select('*').eq('pedido_id', id).order('creado_en', { ascending:false });
@@ -953,7 +983,7 @@ async function rotulosDia() {
 }
 
 $('#vista').addEventListener('keydown', ev => {
-  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('div[role=button][data-a]')) { ev.preventDefault(); ev.target.click(); return; }
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('div[role=button][data-a], tr[data-a][tabindex]')) { ev.preventDefault(); ev.target.click(); return; }
   if (ev.key !== 'Enter') return;
   if (ev.target.dataset.pi != null || ev.target.id === 'pMotivo') { ev.preventDefault(); const b = $('#bPesar'); if (b) b.focus(); }
   if (ev.target.id === 'fHistNum') { ev.preventDefault(); S.histNum = ev.target.value.trim(); verHistorial(); }
@@ -1051,7 +1081,10 @@ $('#vista').addEventListener('click', async ev => {
     const n = await rpc('prep_alertas_atendidas', { p_ids:ids }); aviso(`Listo, ${n === 1 ? '1 aviso atendido' : n + ' avisos atendidos'}.`, 'ok');
     if (S.tab === 'v-emp') await cargarEmpaque(); else await cargarPedidos(); });
   if (a === 'rotulos-todos') return rotulosDia();
-  if (a === 'prep-grupo') { S.grupoP = b.dataset.e; S.grupoElegido = true; return pintarPedidos(); }
+  if (a === 'prep-grupo') { S.vistaP = b.dataset.e === 'hist' ? 'hist' : ''; if (b.dataset.e !== 'hist') { S.grupoP = b.dataset.e; S.grupoElegido = true; } S.abierto = null; return pintarPedidos(); }
+  if (a === 'prep-hist-abrir') { const r = (S.hist || []).find(x => x.id === b.dataset.id); if (!r) return;
+    S.vistaP = ''; S.grupoP = r.grupo; S.grupoElegido = true; S.fecha = r.fecha; S.abierto = r.id; S.filtro = ''; S.buscar = '';
+    return intentar(async () => { await cargarPedidos(); const el = document.querySelector(`.pedido[data-id="${r.id}"]`); if (el) el.scrollIntoView({ block:'center' }); }); }
   if (a === 'prep-emp') { if (S.grupoP) { V.empGrupo = S.grupoP; V.empElegido = true; } return ir('v-emp'); }
   if (a === 'abrir') { S.abierto = S.abierto === id ? null : id; S.pesos = []; S.editPeso = false; pintarPedidos(); const n = $('#nPeso'); if (n && !n.disabled) n.focus(); }
   else if (a === 'recargar') intentar(cargarPedidos);
