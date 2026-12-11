@@ -99,7 +99,7 @@ async function entrar(ses){
   const ac=a.data||{},OK=!!ac.ecommerce;
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,ok:OK};
-  $('uNombre').textContent=USER.nombre;$('uRol').textContent=(({servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción'})[USER.rol]||USER.rol||'');$('uRol').hidden=!USER.rol;show('app');iniciar();
+  $('uNombre').textContent=USER.nombre;$('uRol').textContent=(({servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras'})[USER.rol]||USER.rol||'');$('uRol').hidden=!USER.rol;show('app');iniciar();
 }
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
   const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
