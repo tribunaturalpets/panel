@@ -289,6 +289,8 @@ th{background:#F3F6EC;color:var(--bosque)}
 tr.tot td{background:#F7F9F2}
 .btn.pri{background:var(--bosque);border-color:var(--bosque)}
 .cabr h3{font:700 18px var(--disp)}
+.cfgt{font:700 21px var(--disp);margin:26px 2px 12px}.cfgt:first-child{margin-top:4px}
+.conds{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px;line-height:1.45}.conds li::marker{color:var(--azul)}
 #login{border-radius:22px;box-shadow:var(--sombra2)}#login h1{font:700 22px var(--disp);color:var(--bosque)}
 @media (max-width:560px){.tile{padding:12px 12px}.tile b{font-size:22px}.rej{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -326,7 +328,7 @@ tr.tot td{background:#F7F9F2}
     <button role="tab" data-t="equipo" aria-selected="false">Visitas</button>
     <button role="tab" data-t="reporte" aria-selected="false">Reporte</button>
     <button role="tab" data-t="despl" aria-selected="false">Desplazamientos</button>
-    <button role="tab" data-t="puntos" aria-selected="false">Puntos de venta</button>
+    <button role="tab" data-t="puntos" aria-selected="false">Configuración</button>
   </nav>
 
   <!-- Mercaderista: reportar visita -->
@@ -360,15 +362,32 @@ tr.tot td{background:#F7F9F2}
     <div id="vDespl" hidden></div>
   </main>
 
-  <!-- Coordinador B2B: puntos de venta -->
+  <!-- Coordinador B2B: configuración (tarifa de desplazamiento, puntos de venta y condiciones) -->
   <main class="pag ancha" id="pPuntos" hidden>
+    <h2 class="cfgt">Tarifa de desplazamiento</h2>
+    <section class="caja"><p class="ay">Cada día en moto se liquida con un valor base más un valor por kilómetro recorrido. En transporte público se reconoce lo que la mercaderista reporta.</p>
+      <div class="tarifa"><label>Valor base por día ($)<input id="tBase" inputmode="numeric" autocomplete="off"></label>
+        <label>Valor por km recorrido ($)<input id="tKm" inputmode="decimal" autocomplete="off"></label>
+        <div class="acc"><button class="btn pri" type="button" id="bTar">Guardar tarifa</button><span>Aplica a los días que se finalicen después de guardar.</span></div></div></section>
+    <h2 class="cfgt">Puntos de venta</h2>
     <section class="caja"><h2 id="ptT">Nuevo punto de venta</h2><p class="ay">Las mercaderistas eligen de esta lista al iniciar una visita.</p>
       <form class="fpto" id="ptF"><label>Nombre<input id="ptN" maxlength="120" required autocomplete="off" placeholder="Ej.: Éxito Cuba"></label>
         <label>Ciudad<input id="ptC" maxlength="80" autocomplete="off" placeholder="Ej.: Pereira"></label>
         <label>Dirección (opcional)<input id="ptD" maxlength="200" autocomplete="off"></label>
         <div class="acc"><button class="btn" type="button" id="ptX" hidden>Cancelar</button><button class="btn pri" type="submit" id="ptG">Añadir</button></div></form></section>
-    <div class="cabr"><h3 id="ptCnt">Puntos de venta</h3><input type="search" id="ptQ" placeholder="Buscar" autocomplete="off" style="max-width:260px;padding:9px 12px;font-size:16px"></div>
+    <div class="cabr"><h3 id="ptCnt" style="font:600 15px Inter,sans-serif;color:var(--gris)"></h3><input type="search" id="ptQ" placeholder="Buscar" autocomplete="off" style="max-width:260px;padding:9px 12px;font-size:16px"></div>
     <div class="tcaja"><div class="tscroll"><table id="ptTab"></table></div></div>
+    <h2 class="cfgt">Condiciones</h2>
+    <section class="caja"><p class="ay" style="margin-bottom:8px">Reglas que aplica el módulo a las mercaderistas.</p>
+      <ul class="conds">
+        <li>Antes de la primera visita del día debe marcar entrada: en moto, con foto del kilometraje y el número; en transporte público, sin datos.</li>
+        <li>Las fotos solo se toman con la cámara en el momento; no se pueden subir archivos ni fotos de la galería.</li>
+        <li>Solo puede tener una visita abierta: para iniciar otra debe tomar la foto de salida.</li>
+        <li>El punto de venta se elige de la lista de puntos activos.</li>
+        <li>Para finalizar el día no puede haber una visita abierta. En moto, el kilometraje final no puede ser menor que el inicial.</li>
+        <li>Después de finalizar el día no se registran más visitas ese día, y un día sin finalizar debe cerrarse antes de marcar la entrada siguiente.</li>
+        <li>Solo los coordinadores pueden borrar visitas y desplazamientos.</li>
+      </ul></section>
   </main>
 
   <div class="sin" id="sin" hidden><b>Sin acceso a Visitas</b><p>Tu usuario no tiene permiso para este módulo. Pídeselo al coordinador.</p><a href="../../">Volver a Ventas</a></div>
@@ -451,7 +470,7 @@ function ir(t) { S.tab = t; document.querySelectorAll('#tabs [data-t]').forEach(
   const eq = t === 'equipo' || t === 'reporte' || t === 'despl';
   $('vDespl').hidden = t !== 'despl'; $('tilesV').hidden = $('fPuntoL').hidden = t === 'despl';
   $('pYo').hidden = t !== 'yo'; $('pEquipo').hidden = !eq; $('pPuntos').hidden = t !== 'puntos'; $('vEquipo').hidden = t !== 'equipo'; $('vReporte').hidden = t !== 'reporte';
-  if (t === 'yo') cargarMias(); else if (eq) iniciarEquipo(); else pintarPuntos(); }
+  if (t === 'yo') cargarMias(); else if (eq) iniciarEquipo(); else verConfig(); }
 async function cargarPuntos() { const r = await sb.from('b2b_puntos').select('id,nombre,ciudad,direccion,activo').order('nombre'); if (!r.error) S.puntos = r.data; return r; }
 
 // ---------------- Fotos guardadas (enlaces temporales del bucket privado) ----------------
@@ -698,12 +717,12 @@ function iniciarEquipo() {
       document.querySelectorAll('#rangos [data-r]').forEach(x => x.setAttribute('aria-pressed', x === b)); cargarEquipo(); });
     $('fPunto').addEventListener('input', () => { clearTimeout(eqT); eqT = setTimeout(pintarEquipo, 200); });
     $('vReporte').addEventListener('click', ev => { if (ev.target.closest('#bExcel')) excel(); });
-    $('vDespl').addEventListener('click', ev => { if (ev.target.closest('#bExcelD')) excelDespl(); if (ev.target.closest('#bTar')) guardarTarifa(); }); }
+    $('vDespl').addEventListener('click', ev => { if (ev.target.closest('#bExcelD')) excelDespl(); }); }
   cargarEquipo();
 }
 async function cargarEquipo() {
   let d = $('fDesde').value || hoy(), h = $('fHasta').value || d; if (h < d) { h = d; $('fHasta').value = d; }
-  $('lEquipo').innerHTML = '<div class="vacio">Cargando…</div>'; $('vReporte').innerHTML = '<div class="vacio">Cargando…</div>'; if (!$('tBase')) $('vDespl').innerHTML = '<div class="vacio">Cargando…</div>';
+  $('lEquipo').innerHTML = '<div class="vacio">Cargando…</div>'; $('vReporte').innerHTML = '<div class="vacio">Cargando…</div>'; $('vDespl').innerHTML = '<div class="vacio">Cargando…</div>';
   const fin = new Date(new Date(h + 'T00:00:00-05:00').getTime() + 864e5).toISOString();
   const r = await sb.from('b2b_visitas').select(COLS).gte('inicio_en', new Date(d + 'T00:00:00-05:00').toISOString()).lt('inicio_en', fin).order('inicio_en', { ascending:false }).limit(2000);
   const [jr, tr] = await Promise.all([sb.from('b2b_jornadas').select('*').gte('fecha', d).lte('fecha', h).order('fecha', { ascending:false }).order('mercaderista').limit(2000), sb.from('b2b_tarifa').select('base_dia,valor_km').maybeSingle()]);
@@ -779,12 +798,7 @@ function resumenDespl(l) { const m = new Map();
 function pintarDespl() {
   const l = jornFiltradas(), rs = resumenDespl(l), T = S.tarifa, tot = k => rs.reduce((s, x) => s + x[k], 0);
   const foto = (j, c) => { const r = c === 'i' ? j.foto_km_inicio : j.foto_km_fin; return r ? ` <button type="button" class="lf" data-foto="${esc(r)}" data-pie="${esc((c === 'i' ? 'Entrada' : 'Fin del día') + ' · ' + fKm(c === 'i' ? j.km_inicio : j.km_fin) + ' km · ' + j.mercaderista + ' · ' + fFecha(j.fecha + 'T12:00:00-05:00'))}">foto</button>` : ''; };
-  const prev = document.activeElement && ['tBase', 'tKm'].includes(document.activeElement.id);
-  if (prev) return;   // no redibujar mientras se escribe la tarifa
-  $('vDespl').innerHTML = `<section class="caja" style="margin-top:6px"><h2>Tarifa de desplazamiento en moto</h2><p class="ay">Cada día en moto se liquida con un valor base más un valor por kilómetro recorrido. En transporte público se reconoce lo que la mercaderista reporta.</p>
-      <div class="tarifa"><label>Valor base por día ($)<input id="tBase" inputmode="numeric" autocomplete="off" value="${Math.round(T.base_dia).toLocaleString('es-CO')}"></label>
-        <label>Valor por km recorrido ($)<input id="tKm" inputmode="decimal" autocomplete="off" value="${String(+T.valor_km).replace('.', ',')}"></label>
-        <div class="acc"><button class="btn pri" type="button" id="bTar">Guardar tarifa</button><span>Aplica a los días que se finalicen después de guardar.</span></div></div></section>
+  $('vDespl').innerHTML = `<p class="nota2" style="text-align:left;margin:4px 2px 0">Moto: ${plata(T.base_dia)} por día más ${plata(T.valor_km)} por km recorrido. La tarifa se cambia en Configuración.</p>
     ${!l.length ? '<div class="vacio">No hay desplazamientos en este periodo.</div>' : `
     <div class="cabr"><h3>Resumen por mercaderista</h3><button class="btn pri" type="button" id="bExcelD"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg> Descargar Excel</button></div>
     <div class="tcaja"><div class="tscroll"><table><tr><th>Mercaderista</th><th class="n">Días</th><th class="n">Días en moto</th><th class="n">Km recorridos</th><th class="n">Días en transporte público</th><th class="n">Servicios</th><th class="n">Gasto en transporte</th><th class="n">Valor a pagar</th></tr>
@@ -797,11 +811,14 @@ function pintarDespl() {
       <td class="n">${k != null ? '<b>' + fKm(k) + '</b>' : '–'}</td><td class="n">${!m && j.fin_en ? j.servicios : '–'}</td><td class="n">${!m && j.fin_en ? plata(j.gasto) : '–'}</td>
       <td class="n" ${m && j.fin_en ? `title="${esc(plata(j.tarifa_base) + ' + ' + fKm(k) + ' km × ' + plata(j.tarifa_km))}"` : ''}>${j.fin_en ? '<b>' + plata(j.pago) + '</b>' : '–'}</td><td class="n">${bDel('jor', j.id)}</td></tr>`; }).join('')}</table></div></div>`}`;
 }
+function pintarTarifa() { $('tBase').value = Math.round(S.tarifa.base_dia).toLocaleString('es-CO'); $('tKm').value = String(+S.tarifa.valor_km).replace('.', ','); }
+async function verConfig() { pintarPuntos(); pintarTarifa(); const r = await sb.from('b2b_tarifa').select('base_dia,valor_km').maybeSingle(); if (r.data) { S.tarifa = r.data; if (!['tBase', 'tKm'].includes(document.activeElement.id)) pintarTarifa(); } }
+$('bTar').onclick = () => guardarTarifa();
 async function guardarTarifa() {
   const n = v => { const x = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isFinite(x) && x >= 0 ? x : NaN; }, b = n($('tBase').value), k = n($('tKm').value);
   if (isNaN(b) || isNaN(k)) { aviso('Escribe valores válidos para la tarifa.', 'mal'); return; }
   const r = await sb.from('b2b_tarifa').update({ base_dia:b, valor_km:k, actualizado_en:new Date().toISOString() }).eq('id', true);
-  if (r.error) { aviso(traducir(r.error), 'mal'); return; } S.tarifa = { base_dia:b, valor_km:k }; aviso('Tarifa guardada.', 'ok'); document.activeElement.blur(); pintarDespl();
+  if (r.error) { aviso(traducir(r.error), 'mal'); return; } S.tarifa = { base_dia:b, valor_km:k }; aviso('Tarifa guardada.', 'ok'); pintarTarifa();
 }
 function excelDespl() {
   if (!window.XLSX) { aviso('No se pudo cargar la herramienta de Excel. Revisa la conexión y vuelve a intentar.', 'mal'); return; }
@@ -816,7 +833,7 @@ function excelDespl() {
 // ---------------- Puntos de venta (coordinador B2B) ----------------
 function pintarPuntos() {
   const q = norm($('ptQ').value.trim()), l = S.puntos.filter(p => !q || norm(p.nombre + ' ' + p.ciudad + ' ' + p.direccion).includes(q));
-  $('ptCnt').textContent = `Puntos de venta (${S.puntos.filter(p => p.activo).length} activos)`;
+  { const n = S.puntos.filter(p => p.activo).length; $('ptCnt').textContent = `${n} ${n === 1 ? 'punto activo' : 'puntos activos'}`; }
   $('ptTab').innerHTML = '<tr><th>Nombre</th><th>Ciudad</th><th>Dirección</th><th>Activo</th><th></th></tr>' + (l.length ? l.map(p => `<tr class="${p.activo ? '' : 'off'}"><td><b style="font-weight:600">${esc(p.nombre)}</b></td><td>${esc(p.ciudad)}</td><td>${esc(p.direccion)}</td>
     <td><label class="sw"><input type="checkbox" data-pa="${esc(p.id)}" ${p.activo ? 'checked' : ''} aria-label="Activo: ${esc(p.nombre)}"></label></td><td class="n"><button type="button" class="lf" data-pe="${esc(p.id)}">Editar</button></td></tr>`).join('')
     : `<tr><td colspan="5" class="vacio">${S.puntos.length ? 'Ningún punto coincide con la búsqueda.' : 'Aún no hay puntos de venta. Añade el primero arriba.'}</td></tr>`);
