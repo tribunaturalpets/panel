@@ -292,6 +292,14 @@ tr.tot td{background:#F7F9F2}
 #login{border-radius:22px;box-shadow:var(--sombra2)}#login h1{font:700 22px var(--disp);color:var(--bosque)}
 @media (max-width:560px){.tile{padding:12px 12px}.tile b{font-size:22px}.rej{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Novedades: reporte de la mercaderista que crea un ticket preliminar en Servicio al cliente */
+.nv textarea{display:block;width:100%;font:inherit;font-size:17px;color:inherit;background:#fff;border:1.5px solid var(--borde);border-radius:12px;padding:13px 14px;min-height:130px;resize:vertical}
+.nv textarea:focus{outline:3px solid var(--verde);outline-offset:1px}
+.nv .eleg.nvsin{border-color:var(--borde);background:#fff}.nv .eleg.nvsin b{font-weight:500;color:var(--gris)}
+.nv .lpts .nvno{color:var(--gris);font-weight:500}
+.nvb{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 6px;min-height:54px;font-size:16px}
+.nvok{background:var(--azulf);color:var(--azul);border-radius:12px;padding:10px 12px;font-size:14.5px;font-weight:600;margin-bottom:8px}
+.nvt{margin-top:6px;font-size:15px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -329,8 +337,11 @@ tr.tot td{background:#F7F9F2}
     <div class="tit"><h3>Tu ruta de hoy</h3><small id="nHoy"></small></div>
     <ol class="ruta" id="lHoy"></ol>
     <div id="zonaDia"></div>
+    <!-- Novedades: cada reporte crea un ticket preliminar que recibe Servicio al cliente -->
+    <div id="zonaNov"></div>
     <div id="lAntes"></div>
     <button class="mas" id="bAntes" type="button">Ver visitas anteriores</button>
+    <div id="zonaNovL"></div>
   </main>
 
   <!-- Coordinador B2B: visitas del equipo -->
@@ -428,6 +439,7 @@ async function entrar(ses) {
   await cargarPuntos();
   $('hola').textContent = 'Hola, ' + String(S.yo.nombre).split(/[\s@]/)[0];
   ir(S.coordina ? 'equipo' : 'yo');
+  iniciarNovedades();
 }
 $('lForm').addEventListener('submit', async ev => { ev.preventDefault(); $('lBtn').disabled = true; $('lErr').textContent = '';
   const r = await sb.auth.signInWithPassword({ email:$('lEmail').value.trim(), password:$('lPass').value }); $('lBtn').disabled = false;
@@ -825,6 +837,66 @@ $('ptTab').addEventListener('click', ev => { const b = ev.target.closest('[data-
 $('ptTab').addEventListener('change', async ev => { const c = ev.target.closest('[data-pa]'); if (!c) return; const p = S.puntos.find(x => x.id === c.dataset.pa);
   const r = await sb.from('b2b_puntos').update({ activo:c.checked }).eq('id', p.id); if (r.error) { c.checked = !c.checked; aviso(traducir(r.error), 'mal'); return; }
   p.activo = c.checked; aviso(c.checked ? 'Punto activado.' : 'Punto desactivado: ya no aparece para las mercaderistas.', 'ok'); pintarPuntos(); });
+
+// ---------------- Novedades: cada reporte crea un ticket preliminar que recibe Servicio al cliente ----------------
+// La mercaderista escribe qué pasó y, si quiere, indica el punto de venta. El ticket nace en estado Preliminar y aquí ve en qué va.
+const NV = { puede:false, abierto:false, punto:null, eligiendo:false, texto:'', lista:[], todas:false, ultima:null };
+const NV_EST = { 'Preliminar':['Por recibir', 'cur'], 'En revisión':['Recibida · en revisión', 'ok'], 'Resuelta':['Resuelta', 'ok'], 'Descartada':['Descartada', ''] };
+async function iniciarNovedades() {
+  const a = await sb.rpc('sac_acceso'); NV.puede = !a.error && !!(a.data && a.data.reporta);
+  pintarNovedad(); if (NV.puede) cargarNovedades(); else $('zonaNovL').innerHTML = '';
+}
+async function cargarNovedades() { const r = await sb.rpc('sac_mis_reportes'); if (!r.error && Array.isArray(r.data)) NV.lista = r.data; pintarMisNovedades(); }
+function pintarNovedad() {
+  const z = $('zonaNov'); if (!NV.puede) { z.innerHTML = ''; return; }
+  if (!NV.abierto) {
+    z.innerHTML = `${NV.ultima ? `<div class="nvok" role="status">✓ Novedad N.º ${esc(NV.ultima)} enviada a Servicio al cliente.</div>` : ''}<button class="mas nvb" id="nvAbrir" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L2.6 17.2A2 2 0 004.3 20h15.4a2 2 0 001.7-2.8L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 16.5v.5"/></svg> Reportar una novedad</button>`;
+    // Si hay una visita en curso, se propone ese punto de venta
+    $('nvAbrir').onclick = () => { const v = S.abierta; NV.abierto = true; NV.ultima = null; NV.eligiendo = false; NV.texto = '';
+      NV.punto = v ? (S.puntos.find(p => p.id === v.punto_id) || null) : null; pintarNovedad(); $('nvTx').focus(); };
+    return;
+  }
+  const act = S.puntos.filter(p => p.activo), busca = act.length > 5;   // con más de 5 puntos se busca escribiendo
+  const bt = p => `<button type="button" data-np="${esc(p.id)}">${esc(p.nombre)}${p.ciudad ? `<small>${esc(p.ciudad)}</small>` : ''}</button>`;
+  const punto = NV.eligiendo ? `${busca ? '<input id="nvBus" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar punto de venta" aria-label="Buscar punto de venta">' : ''}<div class="lpts" id="nvPts"></div>`
+    : NV.punto ? `<div class="eleg"><div><b>${esc(NV.punto.nombre)}</b>${NV.punto.ciudad ? `<small>${esc(NV.punto.ciudad)}</small>` : ''}</div><button type="button" id="nvCamb">Cambiar</button></div>`
+    : `<div class="eleg nvsin"><div><b>Sin punto de venta</b></div>${act.length ? '<button type="button" id="nvCamb">Elegir</button>' : ''}</div>`;
+  z.innerHTML = `<section class="caja nv"><h2>Reportar novedad</h2><p class="ay">Cuenta qué pasó. Se crea un ticket y Servicio al cliente lo recibe.</p>
+    <span class="campo">Punto de venta (opcional)</span>${punto}
+    <label class="campo" for="nvTx" style="margin-top:14px">¿Qué pasó?</label>
+    <textarea id="nvTx" rows="5" maxlength="2000" placeholder="Ej.: llegaron 3 bolsas rotas de Natural del Campo x 300 g."></textarea>
+    <button class="gran" id="nvEnv" type="button">Enviar novedad</button>
+    <button class="mas" id="nvCan" type="button">Cancelar</button></section>`;
+  const tx = $('nvTx'); tx.value = NV.texto; tx.addEventListener('input', () => { NV.texto = tx.value; });
+  if (NV.eligiendo) {
+    const sin = '<button type="button" class="nvno" data-np="">Sin punto de venta</button>';
+    const lista = () => { const q = busca ? norm($('nvBus').value.trim()) : '', l = act.filter(p => !q || norm(p.nombre + ' ' + p.ciudad).includes(q));
+      $('nvPts').innerHTML = (busca && !q ? `<div class="vacio" style="padding:12px 4px">Escribe para buscar entre ${act.length} puntos de venta.</div>` : l.length ? l.slice(0, 30).map(bt).join('') : '<div class="vacio" style="padding:12px 4px">No hay puntos de venta con ese nombre.</div>') + sin; };
+    if (busca) $('nvBus').addEventListener('input', lista); lista();
+    $('nvPts').onclick = ev => { const b = ev.target.closest('[data-np]'); if (!b) return; NV.punto = act.find(p => p.id === b.dataset.np) || null; NV.eligiendo = false; pintarNovedad(); };
+  } else { const c = $('nvCamb'); if (c) c.onclick = () => { NV.eligiendo = true; pintarNovedad(); const i = $('nvBus'); if (i) i.focus(); }; }
+  $('nvCan').onclick = () => { NV.abierto = false; pintarNovedad(); };
+  $('nvEnv').onclick = enviarNovedad;
+}
+async function enviarNovedad() {
+  const t = NV.texto.trim(); if (!t) { aviso('Escribe qué pasó para poder enviar la novedad.', 'mal'); $('nvTx').focus(); return; }
+  const b = $('nvEnv'); b.disabled = true; b.textContent = 'Enviando…';
+  const r = await sb.rpc('sac_reportar_novedad', { p_descripcion:t, p_punto_id:NV.punto ? NV.punto.id : null });
+  if (r.error) { b.disabled = false; b.textContent = 'Enviar novedad'; aviso(traducir(r.error), 'mal', 6000); return; }
+  NV.ultima = (r.data && r.data.numero) || ''; NV.abierto = false; NV.texto = ''; NV.punto = null; pintarNovedad();
+  aviso('Novedad enviada. Servicio al cliente la recibe como ticket N.º ' + NV.ultima + '.', 'ok', 6000); cargarNovedades();
+}
+function pintarMisNovedades() {
+  const z = $('zonaNovL'); if (!NV.puede || !NV.lista.length) { z.innerHTML = ''; return; }
+  const l = NV.todas ? NV.lista : NV.lista.slice(0, 3);
+  z.innerHTML = `<div class="tit"><h3>Mis novedades</h3><small>${NV.lista.length}${NV.lista.length >= 30 ? '+' : ''}</small></div>`
+    + l.map(n => { const e = NV_EST[n.estado] || [n.estado, ''];
+      return `<article class="vis"><div class="vb"><div class="l1"><b>N.º ${esc(n.numero)}${n.punto ? ' · ' + esc(n.punto) : ''}</b><span class="chip ${e[1]}">${esc(e[0])}</span></div><div class="hr">${esc(fDia(n.creado_en))}, ${esc(fHora(n.creado_en))}</div><div class="nvt">${esc(n.descripcion)}</div></div></article>`; }).join('')
+    + (!NV.todas && NV.lista.length > 3 ? '<button class="mas" id="nvMas" type="button">Ver todas mis novedades</button>' : '');
+  const m = $('nvMas'); if (m) m.onclick = () => { NV.todas = true; pintarMisNovedades(); };
+}
+// Al volver a la pantalla (el celular estuvo bloqueado o en otra app) se actualiza en qué van sus novedades
+document.addEventListener('visibilitychange', () => { if (!document.hidden && NV.puede && !$('app').hidden) cargarNovedades(); });
 
 (async () => { let s = null; try { s = (await sb.auth.getSession()).data.session; } catch (_) {} if (s) entrar(s); else show('login'); })();
 </script>
