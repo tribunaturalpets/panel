@@ -686,11 +686,15 @@ function vProgRef(all,fch,fln){const dl=delivered(),td=today(),w0=ui.week,w1=add
     const nx=rs.filter(r=>pendRow(r,dl[r.id])>0).map(r=>({d:dueOf(r),u:pendRow(r,dl[r.id])})),dues=nx.filter(x=>x.d).sort((a,b)=>a.d<b.d?-1:1),next=dues[0]||null;
     const nu=next?dues.filter(x=>x.d===next.d).reduce((a,x)=>a+x.u,0):0,sinF=nx.some(x=>!x.d),chs=[...new Set(rs.map(r=>r.ch||CH[0][0]))];
     return{pid,p,rs,b,u,de,pe,next:next&&next.d,nu,sinF,chs}});
+  const q=fold(ui.prq||'').trim(),nAll=list.length;
+  if(q)for(let k=list.length-1;k>=0;k--){const p=list[k].p;if(!fold(p.ref).includes(q)&&!fold(p.name).includes(q))list.splice(k,1)}
   const so=ui.prs,val=x=>so.k==='p'?String(x.p.ref):so.k==='u'?x.u:so.k==='pe'?x.pe:so.k==='b'?x.b:(x.next||(x.pe?'9':'99'));
   list.sort((a,b)=>{const A=val(a),B=val(b);return (typeof A==='number'?A-B:String(A).localeCompare(String(B),'es',{numeric:true}))*so.dir||(ord[a.p.line]??9)-(ord[b.p.line]??9)||String(a.p.ref).localeCompare(String(b.p.ref))});
   const tot=list.reduce((a,x)=>a+x.u,0),tpe=list.reduce((a,x)=>a+x.pe,0);
   let h=`<div class="refbar"><div class="seg" role="group" aria-label="Qué incluir"><button data-act="pgsc" data-v="pend" id="pgsc-pend" aria-pressed="${!wk}">Todo lo pendiente</button><button data-act="pgsc" data-v="sem" id="pgsc-sem" aria-pressed="${wk}">Semana del ${fd(w0)}</button></div>
-    <span class="nota">${list.length} ${list.length===1?'referencia':'referencias'} · ${N(tot)} unidades programadas${tpe!==tot?` · ${N(tpe)} por entregar`:''}</span></div>`;
+    <input type="search" id="pr-q" data-f="prq" value="${esc(ui.prq||'')}" placeholder="Buscar referencia o nombre" aria-label="Filtrar por referencia" style="width:240px">
+    <span class="nota">${q?`${list.length} de ${nAll}`:list.length} ${list.length===1?'referencia':'referencias'} · ${N(tot)} unidades programadas${tpe!==tot?` · ${N(tpe)} por entregar`:''}</span></div>`;
+  if(!list.length&&q)return h+`<div class="caja vacio">Ninguna referencia coincide con “${esc(ui.prq)}”. <button class="lnk" data-act="prqclr" id="pr-qclr">Quitar búsqueda</button></div>`;
   if(!list.length)return h+`<div class="caja vacio">${wk?'No hay producción programada esta semana':'No hay producción pendiente de entregar'}${fch||fln.length?' para el filtro elegido':''}.</div>`;
   h+=`<div class="caja sin"><div class="scroll"><table class="pref"><thead><tr>${sortTh('prsort',so,'p','Producto')}<th>Días de producción</th>${sortTh('prsort',so,'b','Baches',1)}${sortTh('prsort',so,'u','Programado',1)}${sortTh('prsort',so,'pe','Por entregar',1)}${sortTh('prsort',so,'next','Próxima entrega')}</tr></thead><tbody>`;
   list.forEach(x=>{const op=ui.prOpen===x.pid,n=x.next?dDiff(x.next,td):null;
@@ -959,7 +963,7 @@ view.addEventListener('keydown',e=>{const t=e.target;if(!t.matches||!t.matches('
     if(!r){const tbs=[...view.querySelectorAll('table.cap7 tbody')],bi=tbs.indexOf(tr.parentElement),nb=tbs[bi+(up?-1:1)];if(nb)r=up?nb.lastElementChild:nb.firstElementChild}
     n=cell(r,ci)}
   e.preventDefault();if(n){n.focus();try{n.select()}catch(_){}}});
-view.addEventListener('input',e=>{const t=e.target;if(t.id)dirtyId=t.id;if(t.dataset.f==='pf'){ui.pf[t.dataset.k]=t.value;render()}else if(t.dataset.f==='if'||t.dataset.f==='df'){ui[t.dataset.f][t.dataset.k]=t.value;render()}else if(t.dataset.f==='accq'){ui.accq=t.value;render()}else if(t.dataset.f==='dl'&&t.dataset.k==='units'){ui.dl.units=t.value;const w=$('#dl-difw');if(w)w.innerHTML=difLbl(t.value,+t.dataset.pe)}});
+view.addEventListener('input',e=>{const t=e.target;if(t.id)dirtyId=t.id;if(t.dataset.f==='pf'){ui.pf[t.dataset.k]=t.value;render()}else if(t.dataset.f==='if'||t.dataset.f==='df'){ui[t.dataset.f][t.dataset.k]=t.value;render()}else if(t.dataset.f==='accq'){ui.accq=t.value;render()}else if(t.dataset.f==='prq'){ui.prq=t.value;render()}else if(t.dataset.f==='dl'&&t.dataset.k==='units'){ui.dl.units=t.value;const w=$('#dl-difw');if(w)w.innerHTML=difLbl(t.value,+t.dataset.pe)}});
 view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;if(!f)return;if(dirtyId===t.id)dirtyId=null;
   switch(f){
   case 'p':{const p=D.products[d.id];if(!p)break;const n=Object.assign({},p);
@@ -1056,6 +1060,7 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
   case 'pgch':ui.pg.ch=d.v;ui.draft={};render();break;
   case 'pgv':ui.pgv=d.v;try{localStorage.setItem('aspm-pgv',d.v)}catch(e){}render();break;
   case 'pgsc':ui.pgsc=d.v;render();break;
+  case 'prqclr':ui.prq='';render();break;
   case 'flmv':{const r=D.schedule[d.id];if(!r||!STM.some(x=>x[0]===d.v))break;put('schedule',d.id,Object.assign({},r,{status:d.v}));break}
   case 'prsort':ui.prs=ui.prs.k===d.v?{k:d.v,dir:-ui.prs.dir}:{k:d.v,dir:1};render();break;
   case 'propen':ui.prOpen=ui.prOpen===d.v?null:d.v;render();break;
