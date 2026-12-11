@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3F6212">
+<title>Tribu · Visitas de mercaderistas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Visitas de mercaderistas (Ventas · B2B). Pensada primero para el celular: una sola columna, botones grandes y un paso a la vez. */
+:root{color-scheme:light;--azul:#3F6212;--azul2:#4A7313;--azulf:#EAF6D5;--fondo:#F4F7EE;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--verde:#94D32C;--verde3:#C9E996;
+  --mal:#B00C19;--malf:#FCE4E6;--ambar:#8A4B08;--ambarf:#FFF1DC;--sombra:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.05)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.45 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+input,select,button{font:inherit;color:inherit}
+input,select{background:#fff;border:1.5px solid var(--borde);border-radius:12px;padding:13px 14px;min-width:0;width:100%;font-size:17px}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--verde);outline-offset:1px}
+button{cursor:pointer;border:1.5px solid var(--borde);background:#fff;border-radius:12px;padding:10px 14px;font-weight:600;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.45;cursor:not-allowed}
+[hidden]{display:none!important}
+.ico{width:1.25em;height:1.25em;vertical-align:-.24em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Ingreso */
+#login{max-width:380px;margin:8vh auto;background:#fff;border-radius:18px;padding:28px 22px;box-shadow:var(--sombra);text-align:center}
+#login .logo{height:52px;width:auto;margin:4px 0 12px}
+#login h1{font-size:20px;color:var(--azul);margin:0 0 18px}
+#login form{text-align:left}
+#login label{display:block;margin-bottom:14px;font-size:14px;color:var(--gris);font-weight:600}
+#login input{margin-top:5px}
+#login .error{color:var(--mal);font-size:14px;min-height:20px;margin-top:10px;text-align:center}
+
+/* Encabezado */
+.cab{background:#fff;border-bottom:4px solid var(--verde);padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.cab img{height:28px;width:auto;display:block}
+.cab h1{font-size:16px;font-weight:600;color:var(--azul);margin:0;border-left:2px solid var(--verde3);padding-left:10px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cab a.mini,.cab button.mini{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--borde);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:500;color:var(--gris);text-decoration:none;background:#fff;min-height:40px}
+.tabs{background:#fff;border-bottom:1px solid var(--borde);display:flex}
+.tabs button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:13px 8px;color:var(--gris);font-weight:500;font-size:15px}
+.tabs button[aria-selected="true"]{color:var(--azul);border-bottom-color:var(--verde);font-weight:600}
+
+.pag{max-width:560px;margin:0 auto;padding:16px 14px calc(40px + env(safe-area-inset-bottom))}
+.pag.ancha{max-width:1100px}
+.hola{font-size:21px;font-weight:600;color:var(--azul);margin:4px 0 14px}
+.caja{background:#fff;border-radius:18px;box-shadow:var(--sombra);padding:18px 16px;margin-bottom:16px}
+.caja h2{font-size:17px;margin:0 0 4px;color:var(--texto);font-weight:600}
+.caja p.ay{margin:0 0 14px;color:var(--gris);font-size:15px}
+.campo{display:block;font-size:14px;font-weight:600;color:var(--gris);margin-bottom:6px}
+.sug{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.sug button{border-radius:99px;padding:8px 14px;font-size:14px;font-weight:500;background:var(--azulf);border-color:transparent;color:var(--azul);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Botón principal: grande, a todo el ancho */
+.gran{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:62px;border-radius:16px;border:0;background:var(--azul);color:#fff;font-size:18px;font-weight:700;margin-top:16px;padding:14px}
+.gran:active{background:var(--azul2)}
+.gran .ico{width:1.5em;height:1.5em}
+.gran.salida{background:#B45309}.gran.salida:active{background:#92400E}
+
+/* Pasos 1 Llegada → 2 Salida */
+.pasos{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:14px;font-weight:600;color:var(--gris)}
+.pasos span{display:flex;align-items:center;gap:7px}
+.pasos i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#EEEDED;color:var(--gris);font-size:13px}
+.pasos .ya{color:var(--azul)}.pasos .ya i{background:var(--azul);color:#fff}
+.pasos .act{color:var(--texto)}.pasos .act i{background:var(--verde);color:#1f3306}
+.pasos hr{flex:1;border:0;border-top:2px dashed var(--borde);margin:0}
+
+/* Visita en curso */
+.curso{border:2px solid var(--verde)}
+.curso .et{display:inline-flex;align-items:center;gap:7px;background:var(--azulf);color:var(--azul);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700}
+.curso .et::before{content:"";width:9px;height:9px;border-radius:50%;background:#5B8C1A;animation:lat 1.6s infinite}
+@keyframes lat{50%{opacity:.25}}
+.curso .pto{font-size:22px;font-weight:700;margin:10px 0 2px;overflow-wrap:anywhere}
+.curso .info{display:flex;gap:14px;align-items:center;margin-top:12px}
+.curso .info img,.curso .info .ph{width:92px;height:92px;border-radius:14px;object-fit:cover;background:#EEEDED;flex:none}
+.curso .info div{font-size:15px;color:var(--gris)}
+.curso .info b{display:block;font-size:26px;color:var(--texto);font-variant-numeric:tabular-nums;font-weight:700;line-height:1.2}
+.viejo{background:var(--ambarf);color:var(--ambar);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+
+/* Lista de visitas */
+.tit{display:flex;justify-content:space-between;align-items:baseline;margin:22px 2px 10px}
+.tit h3{margin:0;font-size:16px;font-weight:600}.tit small{color:var(--gris);font-size:14px}
+.vis{background:#fff;border-radius:16px;box-shadow:var(--sombra);padding:14px;margin-bottom:12px}
+.vis .l1{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.vis .l1 b{font-size:16px;overflow-wrap:anywhere}
+.vis .quien{font-size:14px;color:var(--azul);font-weight:600;margin-bottom:2px}
+.vis .hr{color:var(--gris);font-size:14px;margin-top:2px}
+.chip{border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;background:#EEEDED;color:var(--gris)}
+.chip.ok{background:var(--azulf);color:var(--azul)}.chip.cur{background:var(--ambarf);color:var(--ambar)}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.fotos figure{margin:0;position:relative}
+.fotos button{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;background:#EEEDED;aspect-ratio:4/3}
+.fotos img{width:100%;height:100%;object-fit:cover;display:block}
+.fotos .falta{display:grid;place-items:center;width:100%;aspect-ratio:4/3;border-radius:12px;border:2px dashed var(--borde);color:var(--gris);font-size:13px;text-align:center;padding:6px}
+.fotos figcaption{font-size:13px;color:var(--gris);margin-top:4px;display:flex;justify-content:space-between}
+.fotos figcaption b{color:var(--texto);font-weight:600}
+.vacio{text-align:center;color:var(--gris);padding:22px 10px;font-size:15px}
+.mas{width:100%;margin-top:4px;color:var(--azul);min-height:48px}
+.dia{font-size:13px;font-weight:700;color:var(--gris);text-transform:uppercase;letter-spacing:.04em;margin:18px 2px 8px}
+
+/* Equipo (coordinador) */
+.filtros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.filtros label{font-size:13px;font-weight:600;color:var(--gris)}
+.filtros label.todo{grid-column:1/-1}
+.filtros input,.filtros select{margin-top:4px;padding:10px 12px;font-size:16px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
+.tile{background:#fff;border-radius:14px;box-shadow:var(--sombra);padding:12px 10px;text-align:center}
+.tile b{display:block;font-size:24px;color:var(--azul);font-variant-numeric:tabular-nums;line-height:1.15}.tile small{color:var(--gris);font-size:13px}
+.rej{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.rej .vis{margin:0}
+@media (min-width:720px){.filtros{grid-template-columns:repeat(4,1fr)}.filtros label.todo{grid-column:auto}}
+
+/* Cámara a pantalla completa */
+#cam{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column}
+#cam .top{display:flex;align-items:center;gap:10px;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));background:rgba(0,0,0,.55);position:absolute;left:0;right:0;top:0;z-index:2}
+#cam .top div{flex:1;min-width:0}
+#cam .top b{display:block;font-size:17px}#cam .top small{display:block;font-size:14px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cam .x{width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;font-size:20px;padding:0}
+#cam .zona{flex:1;position:relative;overflow:hidden;display:grid;place-items:center}
+#cam video,#cam img.prev{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+#cam .msg{position:absolute;inset:0;display:grid;place-items:center;padding:28px;text-align:center;font-size:17px;line-height:1.5}
+#cam .msg div{max-width:340px}#cam .msg b{display:block;font-size:19px;margin-bottom:8px}
+#cam .pie{padding:16px 18px;padding-bottom:calc(18px + env(safe-area-inset-bottom));background:#000;display:flex;align-items:center;justify-content:center;gap:14px;min-height:112px}
+#cam .disp{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:transparent;padding:0;position:relative}
+#cam .disp::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}
+#cam .disp:active::after{inset:9px}
+#cam .lado{width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;padding:0;font-size:22px}
+#cam .hueco{width:52px}
+#cam .pie .b{flex:1;min-height:58px;border-radius:14px;border:0;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+#cam .pie .rep{background:rgba(255,255,255,.16);color:#fff}
+#cam .pie .usar{background:var(--verde);color:#1f3306;flex:1.5}
+#cam .estado{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);padding:12px 16px;text-align:center;font-size:15px;z-index:2}
+#cam .estado.mal{background:var(--mal)}
+
+/* Foto ampliada y avisos */
+#ver{border:0;padding:0;background:#000;max-width:100vw;max-height:100vh;width:100vw;height:100vh;margin:0}
+#ver::backdrop{background:#000}
+#ver img{width:100%;height:100%;object-fit:contain;display:block}
+#ver button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:20px;display:grid;place-items:center;padding:0}
+#ver .pieF{position:fixed;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);color:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom));font-size:15px;text-align:center}
+#avisos{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.aviso{background:#1f2a12;color:#fff;border-radius:12px;padding:12px 16px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:480px}
+.aviso.ok{background:#2F5D0C}.aviso.mal{background:var(--mal)}
+.sin{max-width:420px;margin:8vh auto;background:#fff;border-radius:16px;padding:28px;box-shadow:var(--sombra);text-align:center}
+.sin b{display:block;font-size:18px;color:var(--azul);margin-bottom:6px}.sin p{color:var(--gris);margin:0 0 16px}
+.sin a{display:inline-block;background:var(--azul);color:#fff;border-radius:10px;padding:11px 16px;text-decoration:none;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <img class="logo" src="../../logo.png" alt="Tribu">
+  <h1>Visitas de mercaderistas</h1>
+  <form id="lForm">
+    <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" inputmode="email" required></label>
+    <label for="lPass">Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <button class="gran" id="lBtn" type="submit" style="margin-top:4px">Ingresar</button>
+  </form>
+  <div class="error" id="lErr" role="alert"></div>
+</div>
+
+<div id="app" hidden>
+  <header class="cab">
+    <a id="aInicio" href="../" title="Volver"><img src="../../logo.png" alt="Tribu"></a>
+    <h1>Visitas</h1>
+    <a class="mini" id="aVolver" href="../" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> B2B</a>
+    <button class="mini" id="bSalir" type="button">Salir</button>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist" hidden>
+    <button role="tab" data-t="yo" aria-selected="true">Mis visitas</button>
+    <button role="tab" data-t="equipo" aria-selected="false">Equipo</button>
+  </nav>
+
+  <!-- Mercaderista: reportar visita -->
+  <main class="pag" id="pYo" hidden>
+    <div class="hola" id="hola">Hola</div>
+    <div id="zona"></div>
+    <div class="tit"><h3>Hoy</h3><small id="nHoy"></small></div>
+    <div id="lHoy"></div>
+    <div id="lAntes"></div>
+    <button class="mas" id="bAntes" type="button">Ver visitas anteriores</button>
+  </main>
+
+  <!-- Coordinador B2B: visitas del equipo -->
+  <main class="pag ancha" id="pEquipo" hidden>
+    <div class="filtros">
+      <label>Desde<input type="date" id="fDesde"></label>
+      <label>Hasta<input type="date" id="fHasta"></label>
+      <label class="todo">Mercaderista<select id="fQuien"><option value="">Todas</option></select></label>
+      <label class="todo">Punto de venta<input type="search" id="fPunto" placeholder="Buscar" autocomplete="off"></label>
+    </div>
+    <div class="tiles"><div class="tile"><b id="kVis">0</b><small>visitas</small></div><div class="tile"><b id="kCur">0</b><small>en curso</small></div><div class="tile"><b id="kProm">–</b><small>promedio por visita</small></div></div>
+    <div class="tit"><h3 id="tEquipo">Visitas</h3><small id="nEquipo"></small></div>
+    <div class="rej" id="lEquipo"></div>
+  </main>
+
+  <div class="sin" id="sin" hidden><b>Sin acceso a Visitas</b><p>Tu usuario no tiene permiso para este módulo. Pídeselo al coordinador.</p><a href="../../">Volver a Ventas</a></div>
+</div>
+
+<!-- Cámara: solo foto tomada en el momento (no hay opción de subir archivos ni de galería) -->
+<div id="cam" hidden role="dialog" aria-modal="true" aria-labelledby="camT">
+  <div class="top"><div><b id="camT">Foto de llegada</b><small id="camS"></small></div><button class="x" id="camX" type="button" aria-label="Cerrar cámara">✕</button></div>
+  <div class="zona">
+    <video id="camV" playsinline autoplay muted></video>
+    <img class="prev" id="camP" alt="Foto tomada" hidden>
+    <div class="msg" id="camM" hidden></div>
+    <div class="estado" id="camE" hidden role="status"></div>
+  </div>
+  <div class="pie" id="pieTomar">
+    <span class="hueco"></span>
+    <button class="disp" id="camD" type="button" aria-label="Tomar foto" disabled></button>
+    <button class="lado" id="camG" type="button" aria-label="Cambiar de cámara" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0114-3l2 2M20 15a8 8 0 01-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button>
+    <span class="hueco" id="camH"></span>
+  </div>
+  <div class="pie" id="pieUsar" hidden>
+    <button class="b rep" id="camR" type="button">Repetir</button>
+    <button class="b usar" id="camU" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Usar esta foto</button>
+  </div>
+</div>
+
+<dialog id="ver"><img id="verI" alt=""><button type="button" id="verX" aria-label="Cerrar">✕</button><div class="pieF" id="verT"></div></dialog>
+<div id="avisos" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const sb = supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co', 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
+const ICO_CAM = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const TZ = 'America/Bogota';
+const fHora = d => new Intl.DateTimeFormat('es-CO', { hour:'numeric', minute:'2-digit', hour12:true, timeZone:TZ }).format(new Date(d));
+const fDia = d => new Intl.DateTimeFormat('es-CO', { weekday:'long', day:'numeric', month:'long', timeZone:TZ }).format(new Date(d));
+const fSello = d => new Intl.DateTimeFormat('es-CO', { day:'2-digit', month:'short', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true, timeZone:TZ }).format(d);
+const ymd = d => new Intl.DateTimeFormat('en-CA', { timeZone:TZ }).format(new Date(d));   // AAAA-MM-DD en hora de Colombia
+const hoy = () => ymd(Date.now());
+const dur = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
+function aviso(t, tipo = '', ms = 4000) { const d = document.createElement('div'); d.className = 'aviso ' + tipo; d.textContent = t; $('avisos').appendChild(d); setTimeout(() => d.remove(), ms); }
+const traducir = e => { const m = String((e && e.message) || e || '');
+  return /Failed to fetch|NetworkError|Load failed|network/i.test(m) ? 'Sin conexión a internet. Revisa la señal e intenta de nuevo.' : /row-level security|permission denied|42501/i.test(m) ? 'No tienes permiso para esta acción.' : (m || 'Ocurrió un error. Intenta de nuevo.'); };
+
+const S = { yo:null, visitas:false, coordina:false, tab:'yo', mias:[], antes:null, abierta:null, equipo:[], urls:{}, reloj:null };
+
+// ---------------- Ingreso ----------------
+const show = id => ['login', 'app'].forEach(x => $(x).hidden = x !== id);
+async function entrar(ses) {
+  $('lErr').textContent = '';
+  const a = await sb.rpc('ventas_accesos');
+  if (a.error) { $('lErr').textContent = 'No se pudo conectar. Revisa tu conexión a internet.'; show('login'); return; }
+  const p = await sb.from('perfiles').select('nombre,rol').eq('id', ses.user.id).maybeSingle();
+  S.yo = { id:ses.user.id, nombre:(p.data && p.data.nombre) || ses.user.email, rol:p.data && p.data.rol };
+  S.visitas = !!a.data.visitas; S.coordina = !!a.data.coordina;
+  show('app');
+  // La mercaderista (solo reporta) ve una pantalla limpia: sin pestañas ni enlaces a otras partes
+  const solo = S.visitas && !S.coordina && !a.data.ecommerce;
+  $('aVolver').hidden = solo; if (solo) $('aInicio').removeAttribute('href');
+  if (!S.visitas && !S.coordina) { $('sin').hidden = false; return; }
+  $('tabs').hidden = !(S.visitas && S.coordina);
+  $('hola').textContent = 'Hola, ' + String(S.yo.nombre).split(/[\s@]/)[0];
+  ir(S.coordina ? 'equipo' : 'yo');
+}
+$('lForm').addEventListener('submit', async ev => { ev.preventDefault(); $('lBtn').disabled = true; $('lErr').textContent = '';
+  const r = await sb.auth.signInWithPassword({ email:$('lEmail').value.trim(), password:$('lPass').value }); $('lBtn').disabled = false;
+  if (r.error) { $('lErr').textContent = /Invalid login/i.test(r.error.message) ? 'Correo o contraseña incorrectos.' : traducir(r.error); return; } $('lPass').value = ''; entrar(r.data.session); });
+$('bSalir').onclick = async () => { if (S.abierta && !confirm('Tienes una visita en curso. Si sales, al volver a ingresar podrás tomar la foto de salida. ¿Salir?')) return;
+  try { await sb.auth.signOut({ scope:'local' }); } catch (_) {} location.reload(); };
+$('tabs').addEventListener('click', ev => { const b = ev.target.closest('[data-t]'); if (b) ir(b.dataset.t); });
+function ir(t) { S.tab = t; document.querySelectorAll('#tabs [data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  $('pYo').hidden = t !== 'yo'; $('pEquipo').hidden = t !== 'equipo'; if (t === 'yo') cargarMias(); else iniciarEquipo(); }
+
+// ---------------- Fotos guardadas (enlaces temporales del bucket privado) ----------------
+async function firmar(rutas) {
+  const faltan = [...new Set(rutas.filter(r => r && !S.urls[r]))]; if (!faltan.length) return;
+  for (let i = 0; i < faltan.length; i += 100) {
+    const { data } = await sb.storage.from('visitas').createSignedUrls(faltan.slice(i, i + 100), 3600);
+    (data || []).forEach(x => { if (x.signedUrl) S.urls[x.path] = x.signedUrl; });
+  }
+}
+const fig = (v, cual, quien) => { const ruta = cual === 'i' ? v.foto_inicio : v.foto_fin, t = cual === 'i' ? 'Llegada' : 'Salida', h = cual === 'i' ? v.inicio_en : v.fin_en;
+  if (!ruta) return `<figure><div class="falta">Aún sin foto<br>de salida</div><figcaption><span>Salida</span><b>–</b></figcaption></figure>`;
+  const u = S.urls[ruta];
+  return `<figure><button type="button" data-ver="${esc(ruta)}" data-pie="${esc(t + ' · ' + v.punto + ' · ' + fHora(h) + (quien ? ' · ' + v.mercaderista : ''))}" aria-label="Ver foto de ${t.toLowerCase()}">${u ? `<img src="${esc(u)}" alt="Foto de ${t.toLowerCase()} en ${esc(v.punto)}" loading="lazy">` : ''}</button><figcaption><span>${t}</span><b>${fHora(h)}</b></figcaption></figure>`; };
+const tarjeta = (v, quien) => `<article class="vis">${quien ? `<div class="quien">${esc(v.mercaderista)}</div>` : ''}<div class="l1"><b>${esc(v.punto)}</b>${v.fin_en ? `<span class="chip ok">${dur(new Date(v.fin_en) - new Date(v.inicio_en))}</span>` : '<span class="chip cur">En curso</span>'}</div>
+  <div class="hr">${quien ? fDia(v.inicio_en) + ' · ' : ''}${fHora(v.inicio_en)}${v.fin_en ? ' a ' + fHora(v.fin_en) : ''}</div><div class="fotos">${fig(v, 'i', quien)}${fig(v, 'f', quien)}</div></article>`;
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-ver]'); if (!b) return; const u = S.urls[b.dataset.ver]; if (!u) return;
+  $('verI').src = u; $('verT').textContent = b.dataset.pie; $('ver').showModal(); });
+$('verX').onclick = () => $('ver').close(); $('ver').addEventListener('click', ev => { if (ev.target === $('verI')) $('ver').close(); });
+
+// ---------------- Mis visitas (mercaderista) ----------------
+const COLS = 'id,usuario_id,mercaderista,punto,inicio_en,foto_inicio,fin_en,foto_fin';
+async function cargarMias() {
+  const ini = new Date(hoy() + 'T00:00:00-05:00').toISOString();
+  const [h, a, rec] = await Promise.all([
+    sb.from('b2b_visitas').select(COLS).eq('usuario_id', S.yo.id).gte('inicio_en', ini).order('inicio_en', { ascending:false }),
+    sb.from('b2b_visitas').select(COLS).eq('usuario_id', S.yo.id).is('fin_en', null).maybeSingle(),
+    sb.from('b2b_visitas').select('punto').eq('usuario_id', S.yo.id).order('inicio_en', { ascending:false }).limit(40)]);
+  if (h.error) { $('zona').innerHTML = `<div class="caja"><p class="ay" style="margin:0">${esc(traducir(h.error))}</p><button class="gran" type="button" onclick="cargarMias()">Reintentar</button></div>`; return; }
+  S.mias = h.data; S.abierta = a.data || null;
+  const vistos = new Set(); S.sug = (rec.data || []).map(x => x.punto).filter(p => { const k = p.toLowerCase(); return vistos.has(k) ? false : vistos.add(k); }).slice(0, 6);
+  await firmar([...S.mias.flatMap(v => [v.foto_inicio, v.foto_fin]), S.abierta && S.abierta.foto_inicio]);
+  pintarMias();
+}
+function pintarMias() {
+  clearInterval(S.reloj);
+  const v = S.abierta;
+  if (v) {
+    const viejo = ymd(v.inicio_en) !== hoy(), u = S.urls[v.foto_inicio];
+    $('zona').innerHTML = `<section class="caja curso"><div class="pasos"><span class="ya"><i>✓</i>Llegada</span><hr><span class="act"><i>2</i>Salida</span></div>
+      <span class="et">Visita en curso</span><div class="pto">${esc(v.punto)}</div>
+      <div class="info">${u ? `<img src="${esc(u)}" alt="Foto de llegada">` : '<span class="ph"></span>'}<div>Llegaste a las ${fHora(v.inicio_en)}<b id="crono">–</b>en el punto</div></div>
+      ${viejo ? `<div class="viejo">Esta visita quedó abierta desde el ${fDia(v.inicio_en)}. Toma la foto de salida para cerrarla y poder iniciar otra.</div>` : ''}
+      <button class="gran salida" id="bFin" type="button">${ICO_CAM} Tomar foto de salida</button></section>`;
+    const tic = () => { const c = $('crono'); if (c) c.textContent = dur(Date.now() - new Date(v.inicio_en)); }; tic(); S.reloj = setInterval(tic, 20000);
+    $('bFin').onclick = () => camara('fin');
+  } else {
+    $('zona').innerHTML = `<section class="caja"><div class="pasos"><span class="act"><i>1</i>Llegada</span><hr><span><i>2</i>Salida</span></div>
+      <h2>Nueva visita</h2><p class="ay">Escribe dónde estás y toma la foto de llegada.</p>
+      <label class="campo" for="iPunto">Punto de venta</label>
+      <input id="iPunto" type="text" maxlength="120" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Ej.: Éxito Cuba">
+      ${S.sug && S.sug.length ? `<div class="sug" aria-label="Puntos recientes">${S.sug.map(p => `<button type="button" data-sug="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
+      <button class="gran" id="bIni" type="button" disabled>${ICO_CAM} Tomar foto de llegada</button></section>`;
+    const i = $('iPunto'), b = $('bIni'), act = () => b.disabled = i.value.trim().length < 2;
+    i.addEventListener('input', act); i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); });
+    $('zona').querySelectorAll('[data-sug]').forEach(x => x.onclick = () => { i.value = x.dataset.sug; act(); });
+    b.onclick = () => camara('inicio', i.value.trim());
+  }
+  const cerradas = S.mias.filter(x => x.fin_en);
+  $('nHoy').textContent = S.mias.length ? S.mias.length + (S.mias.length === 1 ? ' visita' : ' visitas') : '';
+  $('lHoy').innerHTML = cerradas.length ? cerradas.map(x => tarjeta(x)).join('') : `<div class="vacio">${S.mias.length ? 'Cuando cierres la visita en curso aparecerá aquí.' : 'Aún no has registrado visitas hoy.'}</div>`;
+}
+$('bAntes').onclick = async () => {
+  const b = $('bAntes'); b.disabled = true; b.textContent = 'Cargando…';
+  const ini = new Date(hoy() + 'T00:00:00-05:00').toISOString();
+  const r = await sb.from('b2b_visitas').select(COLS).eq('usuario_id', S.yo.id).lt('inicio_en', ini).not('fin_en', 'is', null).order('inicio_en', { ascending:false }).limit(60);
+  b.disabled = false; b.textContent = 'Ver visitas anteriores';
+  if (r.error) { aviso(traducir(r.error), 'mal'); return; }
+  await firmar(r.data.flatMap(v => [v.foto_inicio, v.foto_fin]));
+  let h = '', d = ''; r.data.forEach(v => { const k = ymd(v.inicio_en); if (k !== d) { d = k; h += `<div class="dia">${fDia(v.inicio_en)}</div>`; } h += tarjeta(v); });
+  $('lAntes').innerHTML = h || '<div class="vacio">No hay visitas de días anteriores.</div>'; b.hidden = true;
+};
+
+// ---------------- Cámara ----------------
+// La foto solo se puede tomar en el momento con la cámara del celular: la página no tiene ningún campo para elegir archivos ni fotos de la galería.
+const C = { modo:'', punto:'', stream:null, lado:'environment', blob:null, url:'', ocupado:false };
+async function camara(modo, punto) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { aviso('Este navegador no permite usar la cámara. Abre la página en Chrome o Safari.', 'mal', 7000); return; }
+  C.modo = modo; C.punto = modo === 'inicio' ? punto : S.abierta.punto; C.blob = null;
+  $('camT').textContent = modo === 'inicio' ? 'Foto de llegada' : 'Foto de salida'; $('camS').textContent = C.punto;
+  $('cam').hidden = false; document.body.style.overflow = 'hidden'; vistaTomar(); await encender();
+}
+function vistaTomar() { $('camP').hidden = true; $('camV').hidden = false; $('pieUsar').hidden = true; $('pieTomar').hidden = false; $('camE').hidden = true; if (C.url) { URL.revokeObjectURL(C.url); C.url = ''; } C.blob = null; }
+function apagar() { if (C.stream) { C.stream.getTracks().forEach(t => t.stop()); C.stream = null; } $('camV').srcObject = null; $('camD').disabled = true; }
+async function encender() {
+  apagar(); $('camM').hidden = true;
+  try {
+    C.stream = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ ideal:C.lado }, width:{ ideal:1920 }, height:{ ideal:1080 } } });
+    const v = $('camV'); v.srcObject = C.stream; await v.play().catch(() => {});
+    $('camD').disabled = false;
+    try { const n = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').length; $('camG').hidden = n < 2; $('camH').hidden = n >= 2; } catch (_) {}
+  } catch (e) {
+    const n = e && e.name, m = $('camM'); m.hidden = false; $('camV').hidden = true;
+    m.innerHTML = n === 'NotAllowedError' || n === 'SecurityError'
+      ? '<div><b>Permite el uso de la cámara</b>Para reportar la visita la app necesita la cámara. En el navegador toca el candado o el ícono junto a la dirección, elige <b style="display:inline;font-size:inherit">Permisos → Cámara → Permitir</b> y vuelve a intentar.<br><br><button class="b usar" type="button" id="camOtra" style="border:0;border-radius:12px;padding:14px 18px;font-weight:700;font-size:16px;background:#94D32C;color:#1f3306">Intentar de nuevo</button></div>'
+      : n === 'NotFoundError' || n === 'OverconstrainedError' ? '<div><b>No se encontró una cámara</b>Abre esta página desde tu celular para tomar la foto.</div>'
+      : '<div><b>No se pudo abrir la cámara</b>Cierra otras apps que la estén usando y vuelve a intentar.<br><br><button class="b usar" type="button" id="camOtra" style="border:0;border-radius:12px;padding:14px 18px;font-weight:700;font-size:16px;background:#94D32C;color:#1f3306">Intentar de nuevo</button></div>';
+    const o = $('camOtra'); if (o) o.onclick = () => { $('camV').hidden = false; encender(); };
+  }
+}
+$('camG').onclick = () => { C.lado = C.lado === 'environment' ? 'user' : 'environment'; encender(); };
+function cerrarCam() { if (C.ocupado) return; apagar(); vistaTomar(); $('cam').hidden = true; document.body.style.overflow = ''; }
+$('camX').onclick = cerrarCam;
+document.addEventListener('visibilitychange', () => { if ($('cam').hidden || C.blob) return; if (document.hidden) apagar(); else encender(); });
+
+// Toma el cuadro actual del video, lo reduce a 1600 px y le estampa punto, tipo de foto, fecha y hora, y nombre
+$('camD').onclick = async () => {
+  const v = $('camV'); if (!v.videoWidth) return;
+  const esc2 = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * esc2), h = Math.round(v.videoHeight * esc2);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(v, 0, 0, w, h);
+  const f = Math.max(15, Math.round(Math.min(w, h) * .034)), pad = Math.round(f * .7), alto = f * 2 + pad * 2.6;
+  x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, h - alto, w, alto); x.fillStyle = '#fff'; x.textBaseline = 'top';
+  const cab = t => { let s = t; while (x.measureText(s).width > w - pad * 2 && s.length > 4) s = s.slice(0, -2); return s === t ? t : s.trimEnd() + '…'; };
+  x.font = `700 ${f}px Inter,Arial,sans-serif`; x.fillText(cab((C.modo === 'inicio' ? 'LLEGADA · ' : 'SALIDA · ') + C.punto), pad, h - alto + pad);
+  x.font = `500 ${Math.round(f * .86)}px Inter,Arial,sans-serif`; x.fillText(cab(fSello(new Date()) + ' · ' + S.yo.nombre), pad, h - alto + pad + f * 1.35);
+  C.blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+  if (!C.blob) { aviso('No se pudo tomar la foto. Intenta de nuevo.', 'mal'); return; }
+  C.url = URL.createObjectURL(C.blob); $('camP').src = C.url; $('camP').hidden = false; $('camV').hidden = true; apagar();
+  $('pieTomar').hidden = true; $('pieUsar').hidden = false;
+};
+$('camR').onclick = () => { if (C.ocupado) return; vistaTomar(); encender(); };
+$('camU').onclick = async () => {
+  if (C.ocupado || !C.blob) return; C.ocupado = true; $('camU').disabled = $('camR').disabled = true;
+  const e = $('camE'); e.className = 'estado'; e.hidden = false; e.textContent = 'Guardando la foto…';
+  try {
+    // Nombre único por intento: si la conexión falla a mitad de camino se puede reintentar sin chocar con el archivo anterior
+    if (!C.ruta || C.rutaBlob !== C.blob) { C.ruta = `${S.yo.id}/${ymd(Date.now())}/${C.modo}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`; C.rutaBlob = C.blob; C.subida = false; }
+    if (!C.subida) { const up = await sb.storage.from('visitas').upload(C.ruta, C.blob, { contentType:'image/jpeg', cacheControl:'31536000' }); if (up.error && !/exists|duplicate/i.test(up.error.message || '')) throw up.error; C.subida = true; }
+    const r = C.modo === 'inicio' ? await sb.rpc('b2b_visita_iniciar', { p_punto:C.punto, p_foto:C.ruta }) : await sb.rpc('b2b_visita_finalizar', { p_id:S.abierta.id, p_foto:C.ruta });
+    if (r.error) throw r.error;
+    S.urls[C.ruta] = C.url; C.url = ''; C.ruta = ''; C.ocupado = false; cerrarCam();
+    aviso(C.modo === 'inicio' ? 'Llegada registrada. Al terminar, toma la foto de salida.' : 'Visita cerrada. ¡Buen trabajo!', 'ok', 5000);
+    await cargarMias(); window.scrollTo({ top:0 });
+  } catch (err) { e.className = 'estado mal'; e.textContent = traducir(err) + ' Toca “Usar esta foto” para reintentar.'; }
+  finally { C.ocupado = false; $('camU').disabled = $('camR').disabled = false; }
+};
+
+// ---------------- Equipo (coordinador B2B) ----------------
+let eqListo = false, eqT = null;
+function iniciarEquipo() {
+  if (!eqListo) { eqListo = true; $('fDesde').value = $('fHasta').value = hoy();
+    ['fDesde', 'fHasta'].forEach(i => $(i).addEventListener('change', cargarEquipo)); $('fQuien').addEventListener('change', pintarEquipo);
+    $('fPunto').addEventListener('input', () => { clearTimeout(eqT); eqT = setTimeout(pintarEquipo, 200); }); }
+  cargarEquipo();
+}
+async function cargarEquipo() {
+  let d = $('fDesde').value || hoy(), h = $('fHasta').value || d; if (h < d) { h = d; $('fHasta').value = d; }
+  $('lEquipo').innerHTML = '<div class="vacio">Cargando…</div>';
+  const fin = new Date(new Date(h + 'T00:00:00-05:00').getTime() + 864e5).toISOString();
+  const r = await sb.from('b2b_visitas').select(COLS).gte('inicio_en', new Date(d + 'T00:00:00-05:00').toISOString()).lt('inicio_en', fin).order('inicio_en', { ascending:false }).limit(1000);
+  if (r.error) { $('lEquipo').innerHTML = `<div class="vacio">${esc(traducir(r.error))}</div>`; return; }
+  S.equipo = r.data;
+  const sel = $('fQuien'), act = sel.value, ps = [...new Map(S.equipo.map(v => [v.usuario_id, v.mercaderista])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'));
+  sel.innerHTML = '<option value="">Todas</option>' + ps.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join(''); if (ps.some(p => p[0] === act)) sel.value = act;
+  await firmar(S.equipo.flatMap(v => [v.foto_inicio, v.foto_fin])); pintarEquipo();
+}
+function pintarEquipo() {
+  const q = $('fQuien').value, t = $('fPunto').value.trim().toLowerCase(), l = S.equipo.filter(v => (!q || v.usuario_id === q) && (!t || v.punto.toLowerCase().includes(t)));
+  const cer = l.filter(v => v.fin_en);
+  $('kVis').textContent = l.length; $('kCur').textContent = l.length - cer.length;
+  $('kProm').textContent = cer.length ? dur(cer.reduce((s, v) => s + (new Date(v.fin_en) - new Date(v.inicio_en)), 0) / cer.length) : '–';
+  $('nEquipo').textContent = S.equipo.length >= 1000 ? 'Se muestran las 1.000 más recientes' : '';
+  $('lEquipo').innerHTML = l.length ? l.map(v => tarjeta(v, true)).join('') : '<div class="vacio" style="grid-column:1/-1">No hay visitas con estos filtros.</div>';
+}
+
+(async () => { let s = null; try { s = (await sb.auth.getSession()).data.session; } catch (_) {} if (s) entrar(s); else show('login'); })();
+</script>
+</body>
+</html>

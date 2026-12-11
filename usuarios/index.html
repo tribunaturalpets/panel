@@ -128,8 +128,9 @@ const IC = { persona:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"
   camion:'<path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>', fabrica:'<path d="M3 21V10l6 4V10l6 4V5h6v16z"/>',
   ventas:'<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>', llave:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
-const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente' };
-const ROLES_CONF = ['logistica', 'despachos', 'domiciliario', 'asesor', 'servicio'];
+const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente', mercaderista:'Mercaderista', coordinador_b2b:'Coordinador B2B' };
+const ROLES_CONF = ['logistica', 'despachos', 'domiciliario', 'asesor', 'servicio', 'mercaderista', 'coordinador_b2b'];
+const enVentas = u => ['ventas.acceso', 'b2b.visitas', 'b2b.coordinar'].some(k => ef(u, k));   // Ventas = Ecommerce o B2B
 // Apps y módulos a los que pertenece cada permiso (columna "modulo" de la tabla permisos)
 const APPS = [['logistica', 'Logística', 'camion', ['validacion', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades']], ['produccion', 'Producción', 'fabrica', ['produccion']],
   ['ventas', 'Ventas', 'ventas', ['ventas']], ['servicio', 'Servicio al cliente', 'persona', ['servicio']], ['usuarios', 'Usuarios', 'usuarios', ['usuarios']]];
@@ -223,7 +224,7 @@ function pintarUsuarios() {
     .sort((a, b) => (b.rol === 'coordinador') - (a.rol === 'coordinador') || String(a.nombre || a.email).localeCompare(String(b.nombre || b.email), 'es'));
   const tile = (n, t) => `<div class="tile"><b>${n}</b><small>${t}</small></div>`;
   let h = `<div class="cabv"><h2>${ico('usuarios')} Usuarios</h2><button class="pri" data-a="nuevo">${ico('mas')} Nuevo usuario</button></div>
-    <div class="tiles">${tile(act.length, 'usuarios activos')}${tile(act.filter(u => modsLog(u).length).length, 'con acceso a Logística')}${tile(act.filter(u => nivelProd(u) !== 'none').length, 'con acceso a Producción')}${tile(act.filter(u => ef(u, 'ventas.acceso')).length, 'con acceso a Ventas')}</div>
+    <div class="tiles">${tile(act.length, 'usuarios activos')}${tile(act.filter(u => modsLog(u).length).length, 'con acceso a Logística')}${tile(act.filter(u => nivelProd(u) !== 'none').length, 'con acceso a Producción')}${tile(act.filter(enVentas).length, 'con acceso a Ventas')}</div>
     <div class="barra"><span class="busca">${ico('buscar')}<input id="fQ" type="search" placeholder="Buscar nombre, correo o usuario" value="${esc(S.q)}" aria-label="Buscar usuario"></span>
       <select id="fRol" aria-label="Filtrar por rol"><option value="">Todos los roles</option>${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${S.fRol === k ? 'selected' : ''}>${v}</option>`).join('')}<option value="-" ${S.fRol === '-' ? 'selected' : ''}>Sin rol</option></select>
       <select id="fEst" aria-label="Filtrar por estado"><option value="1" ${S.fEst === '1' ? 'selected' : ''}>Activos</option><option value="0" ${S.fEst === '0' ? 'selected' : ''}>Inactivos</option><option value="" ${S.fEst === '' ? 'selected' : ''}>Activos e inactivos</option></select></div>
@@ -233,7 +234,7 @@ function pintarUsuarios() {
         <small>${u.sin_clave ? `Usuario: <b>${esc(u.usuario)}</b> · ingresa sin contraseña` : esc(u.email)}</small></span></div></td>
       <td><select data-u="${u.id}" data-c="rol" ${yo ? 'disabled' : ''} aria-label="Rol de ${esc(u.nombre || u.email)}"><option value="">Sin rol</option>${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
       <td>${co ? '<span class="chip ed">Todo</span>' : ms.length ? `<span class="chip ok" title="${esc(ms.map(m => NOMBRE_MOD[m]).join(', '))}">${ms.length} módulo${ms.length === 1 ? '' : 's'}</span>` : '<span class="chip">Sin acceso</span>'}</td>
-      <td>${chipProd(u)}</td><td>${chipSi(ef(u, 'ventas.acceso'))}</td>
+      <td>${chipProd(u)}</td><td>${chipSi(enVentas(u))}</td>
       <td class="c"><input type="checkbox" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${yo ? 'disabled' : ''} aria-label="Activo"></td>
       <td><button class="mini" data-a="permisos-usuario" data-id="${u.id}">${ico('llave')} Permisos${ex ? ` <span class="chip mor">${ex}</span>` : ''}</button></td></tr>`; });
   if (!l.length) h += `<tr><td colspan="7" class="nota">Ningún usuario coincide con los filtros.</td></tr>`;
