@@ -216,7 +216,7 @@ table.trd{width:100%;border-collapse:collapse}table.trd td,table.trd th{padding:
 .trp{display:inline-flex;align-items:center;gap:10px}.trp small{display:block;color:var(--gris,#6b6b6b);font-size:12px}.trps b{font-size:13px;margin-right:8px}.trps .pkc{margin-right:4px}
 table.trl tr.vrow{cursor:pointer}table.trl tr.vrow:hover td,table.trl tr.open td{background:#FCF8F8}table.trl tr.anul td{color:#9a8f90}table.trl tr.anul b{text-decoration:line-through}
 tr.trdet>td{background:#FCF8F8;padding:4px 18px 16px}tr.trdet table.trd{background:#fff;border:1px solid var(--borde);border-radius:10px}b.pos{color:var(--ambar)}
-.difw{display:contents}table.cap7 .tot{display:inline!important;white-space:nowrap}table.cap7 .tot b{font-size:16px}table.cap7 .tot small{font-size:12px;color:#8a7f80;margin-left:4px}table.cap7 td.over .tot b{color:var(--mal)}
+.difw{display:contents}.expf{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}.expf label{display:grid;gap:4px;font-size:13px;color:#6b6b6b}table.cap7 .tot{display:inline!important;white-space:nowrap}table.cap7 .tot b{font-size:16px}table.cap7 .tot small{font-size:12px;color:#8a7f80;margin-left:4px}table.cap7 td.over .tot b{color:var(--mal)}
 .entbar{display:flex;align-items:flex-end;gap:14px;padding:14px 18px;border-bottom:1px solid var(--borde);flex-wrap:wrap}.entbar .esp{flex:1}.entbar label{display:grid;gap:4px;font-size:13px;color:#6b6b6b}
 table.ent th.ck,table.ent td.ck{width:44px;text-align:center}table.ent input[type=checkbox]{width:18px;height:18px;accent-color:var(--azul);cursor:pointer}
 table.ent tr.on td{background:#FCF4F5}table.ent tr:not(.on) .entu{opacity:.55}.entu{width:96px}
@@ -411,6 +411,32 @@ function panelReglas(){const R=reglas(),bad=incumple();
 // Barra por partes: un rectangulito por bache de capacidad; lo programado lo llena (medio bache = medio rectángulo); lo que pase de la capacidad sale en rojo
 function segBar(u,m,cls=''){const n=Math.max(Math.ceil(m||0),Math.ceil(u||0));if(!n)return '<span class="segs vacia">Sin capacidad</span>';
   return `<span class="segs ${cls}" role="img" aria-label="${N1(u)} de ${N1(m)} baches">${[...Array(n)].map((_,i)=>{const f=Math.max(0,Math.min(1,u-i));return `<i class="${i>=m?'ex':''}${f>=1?' full':''}">${f>0&&f<1?`<b style="width:${f*100}%"></b>`:''}</i>`}).join('')}</span>`}
+/* Exportar la programación a Excel por día o rango de días */
+function panelExport(fch){const X=ui.px||(ui.px={desde:ui.week,hasta:addD(ui.week,6),ch:'tab'});
+  return `<div class="caja expp"><div class="cabv" style="margin-bottom:10px"><h3>Exportar la programación</h3><button class="lnk" data-act="pexp" id="pexp-x">Cerrar</button></div>
+   <div class="expf"><label>Desde<input type="date" id="px-desde" data-f="px" data-k="desde" value="${esc(X.desde)}"></label><label>Hasta<input type="date" id="px-hasta" data-f="px" data-k="hasta" value="${esc(X.hasta)}"></label>
+   <div class="seg" role="group" aria-label="Rango rápido"><button data-act="pxr" data-v="hoy" id="pxr-hoy">Hoy</button><button data-act="pxr" data-v="man" id="pxr-man">Mañana</button><button data-act="pxr" data-v="sem" id="pxr-sem">Esta semana</button><button data-act="pxr" data-v="sig" id="pxr-sig">Semana siguiente</button></div>
+   <label>Canal<select id="px-ch" data-f="px" data-k="ch"><option value="tab"${X.ch==='tab'?' selected':''}>${esc(CHN[fch])}</option><option value="todos"${X.ch==='todos'?' selected':''}>Todos los canales</option></select></label>
+   <button class="btn pri" data-act="pxgo" id="px-go">Descargar Excel</button></div>
+   <p class="nota" style="margin:8px 0 0">Incluye cada producto programado con baches, unidades, fecha de entrega, estado y lo entregado, más un resumen por día y línea. No incluye lo cancelado.</p></div>`}
+function exportarProg(fch){const X=ui.px,d0=X.desde,d1=X.hasta||X.desde;if(!d0)return toast('Elige la fecha inicial.');if(d1<d0)return toast('La fecha final no puede ser anterior a la inicial.');
+  const dl=delivered(),ord=Object.fromEntries(LINES.map((L,i)=>[L[0],i])),och=Object.fromEntries(CH.map((c,i)=>[c[0],i]));
+  const rs=rows().filter(r=>r.date>=d0&&r.date<=d1&&r.status!=='cancelado'&&D.products[r.pid]&&(X.ch==='todos'||(r.ch||CH[0][0])===fch))
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(och[a.ch||CH[0][0]]-och[b.ch||CH[0][0]])||((ord[D.products[a.pid].line]??9)-(ord[D.products[b.pid].line]??9))||String(D.products[a.pid].ref).localeCompare(String(D.products[b.pid].ref)));
+  if(!rs.length)return toast('No hay producción programada en ese rango.');
+  const fx=s=>{const d=pd(s);return {t:'n',v:(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5,z:'dd/mm/yyyy'}};
+  const det=[['Fecha','Día','Canal','Línea','Código','Producto','Baches','Unidades por bache','Unidades','Fecha de entrega','Estado','Entregado','Pendiente']];
+  rs.forEach(r=>{const p=D.products[r.pid],de=dl[r.id]||0;det.push([fx(r.date),cap1(DOW[pd(r.date).getDay()]),CHN[r.ch||CH[0][0]],LN[p.line]||'',p.ref,p.name||'',+r.batches||0,+(r.upb||p.upb)||0,planned(r),dueOf(r)?fx(dueOf(r)):'',(ST.find(x=>x[0]===effSt(r,de))||ST[0])[1],de,pendRow(r,de)])});
+  const res=[['Fecha','Día','Línea','Baches','Unidades']],m={};
+  rs.forEach(r=>{const p=D.products[r.pid],k=r.date+'|'+p.line;(m[k]=m[k]||{d:r.date,l:p.line,b:0,u:0});m[k].b+=+r.batches||0;m[k].u+=planned(r)});
+  Object.values(m).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(ord[a.l]??9)-(ord[b.l]??9)).forEach(x=>res.push([fx(x.d),cap1(DOW[pd(x.d).getDay()]),LN[x.l]||'',x.b,x.u]));
+  res.push(['Total','','',rs.reduce((a,r)=>a+(+r.batches||0),0),rs.reduce((a,r)=>a+planned(r),0)]);
+  const w1=XLSX.utils.aoa_to_sheet(det),w2=XLSX.utils.aoa_to_sheet(res);
+  const fmt=(ws,cols)=>{const R=XLSX.utils.decode_range(ws['!ref']);for(let r=1;r<=R.e.r;r++)cols.forEach(c=>{const a=XLSX.utils.encode_cell({r,c});if(ws[a]&&ws[a].t==='n')ws[a].z='dd/mm/yyyy'})};
+  fmt(w1,[0,9]);fmt(w2,[0]);w1['!cols']=[{wch:11},{wch:11},{wch:10},{wch:14},{wch:10},{wch:44},{wch:8},{wch:10},{wch:10},{wch:14},{wch:12},{wch:10},{wch:10}];w2['!cols']=[{wch:11},{wch:11},{wch:14},{wch:9},{wch:10}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,w1,'Programación');XLSX.utils.book_append_sheet(wb,w2,'Resumen por día');
+  const nom=`Programación ${X.ch==='todos'?'todos los canales':CHN[fch]} ${d0===d1?d0:d0+' a '+d1}.xlsx`;
+  bajar(new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})),nom);toast(`Exportadas ${rs.length} programaciones.`)}
 function cfg(){const m=D.config.main||{};return{wd:Array.isArray(m.wd)?m.wd:[1,2,3,4,5],max:m.max||{}}}
 function dayInfo(date){const o=D.days[date]||{},c=cfg(),def=c.wd.includes(pd(date).getDay());
   const max=(l,ch)=>{const k=l+'_'+ch,a=o.max&&o.max[k];if(a!=null)return a;if(!def)return 0;const b=c.max[k];return b!=null?b:0};
@@ -817,7 +843,7 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
   const ref=ui.pgv==='ref',navW=!ref;
   const vistas=`<div class="seg vista" role="tablist" aria-label="Vista">${[['dia','Por día'],['ref','Por referencia'],['flujo','Flujo']].map(v=>`<button role="tab" data-act="pgv" data-v="${v[0]}" id="pgv-${v[0]}" aria-pressed="${ui.pgv===v[0]}" aria-selected="${ui.pgv===v[0]}">${v[1]}</button>`).join('')}</div>`;
   const pendCh=c=>rows().reduce((a,r)=>a+((r.ch||CH[0][0])===c?pendRow(r,dl[r.id]):0),0);
-  let h=`<div class="chtabs" role="tablist" aria-label="Programación por canal">${CH.map(c=>{const n=pendCh(c[0]);return `<button role="tab" data-act="pgch" data-v="${c[0]}" id="pgch-${c[0]}" aria-selected="${fch===c[0]}">Programación ${esc(c[1])}${n?`<small>${N(n)} por entregar</small>`:''}</button>`}).join('')}<span class="esp"></span><button class="btn${ui.rcfg?' on':''}" data-act="rcfg" id="rcfg" aria-expanded="${!!ui.rcfg}">Condiciones${nIncump()?` <span class="chip urg">${nIncump()}</span>`:''}</button></div>${ui.rcfg?panelReglas():''}
+  let h=`<div class="chtabs" role="tablist" aria-label="Programación por canal">${CH.map(c=>{const n=pendCh(c[0]);return `<button role="tab" data-act="pgch" data-v="${c[0]}" id="pgch-${c[0]}" aria-selected="${fch===c[0]}">Programación ${esc(c[1])}${n?`<small>${N(n)} por entregar</small>`:''}</button>`}).join('')}<span class="esp"></span>${window.XLSX?`<button class="btn${ui.pexp?' on':''}" data-act="pexp" id="pexp" aria-expanded="${!!ui.pexp}">Exportar</button>`:''}<button class="btn${ui.rcfg?' on':''}" data-act="rcfg" id="rcfg" aria-expanded="${!!ui.rcfg}">Condiciones${nIncump()?` <span class="chip urg">${nIncump()}</span>`:''}</button></div>${ui.pexp?panelExport(fch):''}${ui.rcfg?panelReglas():''}
   <div class="cabv"><h2>${ref?'Producción por referencia':`Semana del ${fdRango(w0,days[6])}`}</h2><div class="acc2">${ref?'':ms('pg','line',LINES,'Todas las líneas','Filtrar por línea')}${navW?`<button class="btn" data-act="week" data-v="-7" id="wk-prev" aria-label="Semana anterior">‹</button><button class="btn" data-act="week" data-v="0" id="wk-now">Hoy</button><button class="btn" data-act="week" data-v="7" id="wk-next" aria-label="Semana siguiente">›</button>`:''}${vistas}</div></div>`;
   if(ref)return h+vProgRef(all,fch,fln);
   if(ui.pgv==='flujo')return h+vProgFlujo(all,w0);
@@ -1011,7 +1037,7 @@ const VIEWS={materias:vMaterias,productos:vProductos,recetas:vRecetas,ventas:vVe
 function setFc(pid,mk,ch,v){const f=JSON.parse(JSON.stringify(D.forecast[pid]||{m:{}}));f.m=f.m||{};const x=f.m[mk]||{};if(v==null)delete x[ch];else x[ch]=v;
   if(!Object.keys(x).length)delete f.m[mk];else f.m[mk]=x;return f}
 const chByName=n=>{const c=cfgChans().find(c=>fold(c.name)===n||fold(c.short||'')===n);return c?c.id:null};
-const defChOf=(uid,rol)=>{const m=((D.config&&D.config.userch)||{})[uid];if(m&&CHN[m])return m;return (rol==='coordinador'?chByName('tribu'):chByName('aspm'))||CH[0][0]};
+const defChOf=(uid,rol)=>{const m=((D.config&&D.config.userch)||{})[uid];if(m&&CHN[m])return m;return (rol==='coordinador'||rol==='lider_produccion'?chByName('tribu'):chByName('aspm'))||CH[0][0]};
 const defCh=()=>defChOf(me&&me.id,me&&me.rol);
 const chFor=(p,want)=>{const w=want||defCh();if(!p)return w;const cs=chansOf(p);return cs.includes(w)?w:(cs[0]||w)};
 function findProd(txt){const t=fold(txt).trim();if(!t)return{pid:'',n:0};const ok=prods().filter(p=>p.line&&p.upb);
@@ -1057,6 +1083,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
     if(t.checked){const have=new Set(CART.map(l=>l.sid));op.forEach(r=>{if(!have.has(r.id))CART.push({sid:r.id,pid:r.pid,units:pendRow(r,dl[r.id]),note:''})})}else CART=[];saveCart();render();break}
   case 'entu':{const l=CART.find(x=>x.sid===d.id),u=num(v);if(!l){render();break}l.units=u!=null&&u>=0?u:0;saveCart();render();break}
   case 'prf':ui.prf[d.k]=v;render();break;
+  case 'px':ui.px[d.k]=v;if(d.k==='desde'&&ui.px.hasta&&ui.px.hasta<v)ui.px.hasta=v;render();break;
   case 'rgnofut':{if(!canWrite())break;const m=D.config.main||{},r=Object.assign({},m.rules||{},{noFut:t.checked});put('config','main',Object.assign({},m,{rules:r}));break}
   case 'cfgwd':{const c=cfg(),s=new Set(c.wd);t.checked?s.add(+d.d):s.delete(+d.d);put('config','main',Object.assign({},D.config.main,{wd:[...s],max:c.max}));break}
   case 'cfgmax':{const c=cfg(),m=Object.assign({},c.max),n=num(v);if(n==null)delete m[d.l];else m[d.l]=n;put('config','main',Object.assign({},D.config.main,{wd:c.wd,max:m}));break}
@@ -1157,6 +1184,9 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
   case 'propen':ui.prOpen=ui.prOpen===d.v?null:d.v;render();break;
   case 'prgo':ui.pgv='dia';ui.week=monday(d.v);if(d.ch&&CHN[d.ch])ui.pg.ch=d.ch;render();break;
   case 'rcfg':ui.rcfg=!ui.rcfg;render();break;
+  case 'pexp':ui.pexp=!ui.pexp;render();break;
+  case 'pxr':{const td=today(),mo=monday(td),X=ui.px;if(d.v==='hoy'){X.desde=X.hasta=td}else if(d.v==='man'){X.desde=X.hasta=addD(td,1)}else if(d.v==='sem'){X.desde=mo;X.hasta=addD(mo,6)}else{X.desde=addD(mo,7);X.hasta=addD(mo,13)}render();break}
+  case 'pxgo':exportarProg(ui.pg.ch&&CHN[ui.pg.ch]?ui.pg.ch:defCh());break;
   case 'rgent':{if(!canWrite())break;const m=D.config.main||{},r=Object.assign({},m.rules||{});r.entero=Object.assign({},ENTERO_DEF,r.entero||{},{[d.v]:d.e==='1'});put('config','main',Object.assign({},m,{rules:r}));break}
   case 'dsort':ui.ds=ui.ds.k===d.v?{k:d.v,dir:-ui.ds.dir}:{k:d.v,dir:1};render();break;
   case 'addopen':ui.addOpen=d.v;render();setTimeout(()=>{const n=$('#np-'+d.v);if(n)n.focus()},30);break;
