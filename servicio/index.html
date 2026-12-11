@@ -49,6 +49,42 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:#E0
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
+/* ---- Clientes y Parámetros ---- */
+.ln button{cursor:pointer}
+h2.tit{font-size:20px;font-weight:600;color:var(--azul);margin:0}
+.barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}.barra .sp{flex:1}
+.barra input[type=search]{flex:1 1 260px;max-width:420px}
+button .ico,.barra .ico{width:1.1em;height:1.1em}
+button.icb{display:inline-flex;align-items:center;gap:6px}
+.tw{background:#fff;border:1px solid var(--borde);border-radius:14px;box-shadow:var(--sombra);overflow:auto}
+table.t{border-collapse:collapse;width:100%}
+table.t th,table.t td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--borde)}
+table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--gris);background:var(--zebra);font-weight:600;white-space:nowrap}
+table.t tbody tr:last-child td{border-bottom:0}
+table.t tbody tr.clic{cursor:pointer}table.t tbody tr.clic:hover{background:var(--soft)}
+table.t tbody tr.clic:focus-visible{outline:2px solid var(--azul2);outline-offset:-2px}
+.vacio{padding:30px;text-align:center;color:var(--gris)}
+.pie{color:var(--gris);font-size:13px;margin-top:8px;text-align:right}
+.listas{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;align-items:start}
+.lista{background:#fff;border:1px solid var(--borde);border-radius:14px;box-shadow:var(--sombra);padding:14px}
+.lista h3{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--azul);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lista h3 .n{background:var(--azulf);color:var(--azul);border-radius:99px;padding:1px 9px;font-size:12px}
+.lista form{display:flex;gap:6px;margin-bottom:8px}.lista form input{flex:1}
+.lista ul{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto}
+.lista li button{width:100%;text-align:left;border:0;border-radius:8px;padding:7px 8px;background:none;font-weight:400;cursor:pointer}
+.lista li button:hover{background:var(--soft)}
+.lista .nada{color:var(--gris);font-size:13px;padding:6px 8px}
+dialog{border:0;border-radius:16px;padding:0;width:min(440px,calc(100vw - 28px));box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(40,30,0,.45)}
+dialog form{padding:22px;display:flex;flex-direction:column;gap:12px}
+dialog h3{margin:0 0 2px;font-size:18px;color:var(--azul);font-weight:600}
+dialog label{display:block;font-size:13px;color:var(--gris);font-weight:600}
+dialog label input{display:block;width:100%;margin-top:4px;font-weight:400;color:var(--ink)}
+dialog .acc{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}dialog .acc .sp{flex:1}
+button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border-color:var(--bad)}
+.derr{color:var(--bad);font-size:13px;min-height:16px}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:99}
+.toast{background:#313030;color:#fff;padding:10px 14px;border-radius:12px;max-width:400px;box-shadow:0 6px 20px rgba(0,0,0,.25)}.toast.err{background:var(--bad)}.toast.ok{background:#3F6212}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -66,9 +102,37 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:#E0
 <div id="app" hidden>
 <header class="lh"><h1><a href="../" title="Todas las apps"><img src="logo.png" alt="Tribu"></a><span>Servicio al cliente</span></h1>
   <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"><a href="../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Apps</a><a href="../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a><a href="../ventas/" title="Ir a la app de Ventas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg> Ventas</a><a href="../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a><a href="../usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/></svg> Usuarios</a></nav><a id="bCuenta" href="../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
-<main class="wrap"></main>
+<nav class="ln" role="tablist" aria-label="Secciones">
+  <button type="button" role="tab" id="tClientes" data-v="clientes" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> Clientes</button>
+  <button type="button" role="tab" id="tParametros" data-v="parametros" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Parámetros</button>
+</nav>
+<main class="wrap">
+  <section id="vClientes">
+    <div class="barra"><h2 class="tit">Clientes</h2><span class="sp"></span>
+      <input type="search" id="cBuscar" placeholder="Buscar por identificación, nombre o WhatsApp" aria-label="Buscar clientes">
+      <button type="button" class="icb" id="cFormato" title="Descargar el formato de Excel para cargar clientes">Descargar formato</button>
+      <button type="button" class="icb" id="cImportar" hidden>Importar Excel</button>
+      <button type="button" class="primary icb" id="cNuevo" hidden>+ Nuevo cliente</button>
+      <input type="file" id="cArchivo" accept=".xlsx,.xls,.csv" hidden>
+    </div>
+    <div class="tw"><table class="t"><thead><tr><th>Identificación</th><th>Nombre</th><th>WhatsApp</th></tr></thead><tbody id="cCuerpo"></tbody></table><div class="vacio" id="cVacio" hidden></div></div>
+    <div class="pie" id="cPie"></div>
+  </section>
+  <section id="vParametros" hidden>
+    <div class="barra"><h2 class="tit">Parámetros</h2><span class="sp"></span>
+      <button type="button" class="icb" id="pFormato" title="Descargar el formato de Excel para cargar los parámetros">Descargar formato</button>
+      <button type="button" class="icb" id="pImportar" hidden>Importar Excel</button>
+      <input type="file" id="pArchivo" accept=".xlsx,.xls" hidden>
+    </div>
+    <div class="listas" id="pListas"></div>
+  </section>
+</main>
+<dialog id="dlg"><form method="dialog" id="dForm"><h3 id="dTit"></h3><div id="dCampos"></div><div class="derr" id="dErr" role="alert"></div>
+  <div class="acc"><button type="button" class="peligro" id="dBorrar" hidden>Eliminar</button><span class="sp"></span><button type="button" id="dCancelar">Cancelar</button><button type="submit" class="primary" id="dGuardar">Guardar</button></div></form></dialog>
+<div id="toasts" aria-live="polite"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const el=(t,p,kids)=>{const e=document.createElement(t);if(p)for(const k in p){if(k==='text')e.textContent=p[k];else if(k in e)e[k]=p[k];else e.setAttribute(k,p[k]);}(kids||[]).forEach(c=>e.appendChild(typeof c==='string'?document.createTextNode(c):c));return e;};
@@ -88,7 +152,121 @@ $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').di
   const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
   if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
 $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
-function iniciar(){}
+/* ===================== Clientes y Parámetros ===================== */
+const LISTAS=[['sac_problemas','Problemas'],['sac_motivos','Motivos'],['sac_soluciones','Soluciones'],['sac_categorias','Categoría'],['sac_areas','Área'],['sac_responsables','Responsable'],['sac_impactos','Impacto']];
+const D={clientes:[],listas:{}};
+const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const limpio=v=>String(v==null?'':v).replace(/\s+/g,' ').trim();
+function toast(msg,tipo){const t=el('div',{className:'toast '+(tipo||''),text:msg});t.setAttribute('role','status');$('toasts').appendChild(t);setTimeout(()=>t.remove(),tipo==='err'?8000:4000);}
+function errMsg(e){const m=String((e&&e.message)||e);
+  if(/duplicate key|23505/i.test(m))return 'Ya existe un registro con ese mismo dato.';
+  if(/row-level security|permission denied|42501/i.test(m))return 'Su usuario no tiene permiso para hacer este cambio.';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'No hay conexión. Revise el internet e intente de nuevo.';
+  return m;}
+const ok=r=>{if(r.error)throw new Error(r.error.message+(r.error.code?' ['+r.error.code+']':''));return r.data;};
+async function todos(tabla,orden){const out=[];for(let d=0;;d+=1000){const r=ok(await sb.from(tabla).select('*').order(orden).range(d,d+999));out.push(...r);if(r.length<1000)break;}return out;}
+
+/* ----- Ventana de edición (sirve para clientes y para valores de las listas) ----- */
+let dAccion=null,dBorra=null;
+function abrirDlg(titulo,campos,valores,alGuardar,alBorrar){
+  $('dTit').textContent=titulo;$('dErr').textContent='';const caja=$('dCampos');caja.replaceChildren();
+  campos.forEach(c=>{const i=el('input',{type:'text',id:'d_'+c.k,value:valores[c.k]||'',autocomplete:'off'});if(c.req)i.required=true;if(c.modo)i.setAttribute('inputmode',c.modo);caja.appendChild(el('label',{htmlFor:'d_'+c.k,style:'margin-bottom:12px'},[c.l,i]));});
+  dAccion=async()=>{const v={};campos.forEach(c=>v[c.k]=limpio($('d_'+c.k).value));await alGuardar(v);};
+  dBorra=alBorrar||null;const b=$('dBorrar');b.hidden=!alBorrar;b.textContent='Eliminar';b.dataset.seguro='';
+  $('dlg').showModal();const p=caja.querySelector('input');if(p){p.focus();p.select();}
+}
+$('dForm').addEventListener('submit',async ev=>{ev.preventDefault();$('dGuardar').disabled=true;$('dErr').textContent='';
+  try{await dAccion();$('dlg').close();}catch(e){$('dErr').textContent=errMsg(e);}finally{$('dGuardar').disabled=false;}});
+$('dCancelar').onclick=()=>$('dlg').close();
+$('dBorrar').onclick=async()=>{const b=$('dBorrar');if(!b.dataset.seguro){b.dataset.seguro='1';b.textContent='¿Seguro? Eliminar';return;}
+  b.disabled=true;try{await dBorra();$('dlg').close();}catch(e){$('dErr').textContent=errMsg(e);}finally{b.disabled=false;}};
+
+/* ----- Clientes ----- */
+const CAMPOS_CLI=[{k:'identificacion',l:'Identificación',req:1},{k:'nombre',l:'Nombre',req:1},{k:'whatsapp',l:'WhatsApp',modo:'tel'}];
+function pintarClientes(){
+  const q=norm($('cBuscar').value);const lista=q?D.clientes.filter(c=>norm(c.identificacion+' '+c.nombre+' '+(c.whatsapp||'')).includes(q)):D.clientes;
+  const ver=lista.slice(0,300);
+  $('cCuerpo').replaceChildren(...ver.map(c=>{const tr=el('tr',null,[el('td',{text:c.identificacion}),el('td',{text:c.nombre}),el('td',{text:c.whatsapp||'—'})]);
+    if(USER.edita){tr.className='clic';tr.tabIndex=0;tr.onclick=()=>editarCliente(c);tr.onkeydown=e=>{if(e.key==='Enter')editarCliente(c);};}return tr;}));
+  $('cVacio').hidden=lista.length>0;$('cVacio').textContent=D.clientes.length?'Ningún cliente coincide con la búsqueda.':'Todavía no hay clientes.';
+  $('cPie').textContent=D.clientes.length?(lista.length.toLocaleString('es-CO')+(lista.length===1?' cliente':' clientes')+(lista.length>ver.length?' · se muestran los primeros '+ver.length+'; use el buscador para encontrar los demás':'')):'';
+}
+function editarCliente(c){
+  const nuevo=!c;
+  abrirDlg(nuevo?'Nuevo cliente':'Cliente',CAMPOS_CLI,c||{},async v=>{
+    if(!v.identificacion||!v.nombre)throw new Error('Escriba la identificación y el nombre.');
+    const fila={identificacion:v.identificacion,nombre:v.nombre,whatsapp:v.whatsapp||null};
+    if(nuevo){const r=ok(await sb.from('sac_clientes').insert(fila).select().single());D.clientes.push(r);}
+    else{const r=ok(await sb.from('sac_clientes').update(fila).eq('id',c.id).select().single());Object.assign(c,r);}
+    D.clientes.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));pintarClientes();toast(nuevo?'Cliente creado':'Cliente actualizado','ok');
+  },!nuevo&&USER.admin?async()=>{const r=ok(await sb.from('sac_clientes').delete().eq('id',c.id).select());if(!r.length)throw new Error('No se pudo eliminar.');D.clientes=D.clientes.filter(x=>x.id!==c.id);pintarClientes();toast('Cliente eliminado');}:null);
+}
+function hojaAFilas(wb){const ws=wb.Sheets[wb.SheetNames[0]];return ws?XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}):[];}
+async function importarClientes(file){
+  const filas=hojaAFilas(XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:'array'}));
+  let fi=-1,ci=-1,cn=-1,cw=-1;
+  for(let i=0;i<Math.min(filas.length,15)&&fi<0;i++){const h=filas[i].map(norm);const a=h.findIndex(x=>/identific|cedula|documento|^nit|^cc/.test(x)),b=h.findIndex(x=>/nombre|cliente/.test(x));if(a>=0&&b>=0){fi=i;ci=a;cn=b;cw=h.findIndex(x=>/whatsapp|celular|telefono|movil/.test(x));}}
+  if(fi<0)throw new Error('No se encontraron las columnas Identificación y Nombre. Descargue el formato y úselo como guía.');
+  const mapa=new Map();let sin=0;
+  for(let i=fi+1;i<filas.length;i++){const r=filas[i];const id=limpio(r[ci]),nom=limpio(r[cn]);if(!id&&!nom&&!(cw>=0&&limpio(r[cw])))continue;if(!id||!nom){sin++;continue;}mapa.set(id,{identificacion:id,nombre:nom,whatsapp:cw>=0?(limpio(r[cw])||null):null});}
+  const datos=[...mapa.values()];if(!datos.length)throw new Error('El archivo no tiene clientes para cargar.');
+  const ya=new Set(D.clientes.map(c=>c.identificacion));const nuevos=datos.filter(d=>!ya.has(d.identificacion)).length;
+  for(let i=0;i<datos.length;i+=500)ok(await sb.from('sac_clientes').upsert(datos.slice(i,i+500),{onConflict:'identificacion'}));
+  D.clientes=await todos('sac_clientes','nombre');pintarClientes();
+  toast(nuevos+' clientes nuevos y '+(datos.length-nuevos)+' actualizados.'+(sin?(sin===1?' Se omitió 1 fila':' Se omitieron '+sin+' filas')+' sin identificación o sin nombre.':''),'ok');
+}
+function descargar(nombre,filas,anchos){const ws=XLSX.utils.aoa_to_sheet(filas);ws['!cols']=anchos.map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Formato');XLSX.writeFile(wb,nombre);}
+$('cBuscar').addEventListener('input',pintarClientes);
+$('cNuevo').onclick=()=>editarCliente(null);
+$('cFormato').onclick=()=>descargar('Formato clientes.xlsx',[['Identificación','Nombre','WhatsApp']],[20,40,20]);
+$('cImportar').onclick=()=>$('cArchivo').click();
+$('cArchivo').addEventListener('change',async()=>{const f=$('cArchivo').files[0];$('cArchivo').value='';if(!f)return;$('cImportar').disabled=true;try{await importarClientes(f);}catch(e){toast(errMsg(e),'err');}finally{$('cImportar').disabled=false;}});
+
+/* ----- Parámetros: una lista por tabla ----- */
+function pintarParametros(){
+  $('pListas').replaceChildren(...LISTAS.map(([tabla,titulo])=>{
+    const items=D.listas[tabla]||[];
+    const ul=el('ul',null,items.map(it=>{const b=el('button',{type:'button',text:it.nombre});if(USER.admin){b.title='Editar o eliminar';b.onclick=()=>editarValor(tabla,titulo,it);}else b.disabled=true;return el('li',null,[b]);}));
+    const kids=[el('h3',null,[titulo,el('span',{className:'n',text:String(items.length)})])];
+    if(USER.admin){const inp=el('input',{type:'text',placeholder:'Nuevo valor',autocomplete:'off'});inp.setAttribute('aria-label','Nuevo valor en '+titulo);
+      const f=el('form',null,[inp,el('button',{type:'submit',className:'primary',text:'Agregar'})]);
+      f.addEventListener('submit',async ev=>{ev.preventDefault();const v=limpio(inp.value);if(!v)return;
+        if(items.some(x=>norm(x.nombre)===norm(v))){toast('Ese valor ya está en '+titulo+'.','err');return;}
+        try{const r=ok(await sb.from(tabla).insert({nombre:v}).select().single());D.listas[tabla].push(r);D.listas[tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));pintarParametros();const n=document.querySelector('[data-lista="'+tabla+'"] input');if(n)n.focus();}catch(e){toast(errMsg(e),'err');}});
+      kids.push(f);}
+    kids.push(items.length?ul:el('div',{className:'nada',text:'Sin valores todavía.'}));
+    const card=el('div',{className:'lista'},kids);card.dataset.lista=tabla;return card;}));
+}
+function editarValor(tabla,titulo,it){
+  abrirDlg(titulo,[{k:'nombre',l:'Valor',req:1}],it,async v=>{if(!v.nombre)throw new Error('Escriba el valor.');
+    const r=ok(await sb.from(tabla).update({nombre:v.nombre}).eq('id',it.id).select().single());Object.assign(it,r);D.listas[tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));pintarParametros();toast('Valor actualizado','ok');},
+    async()=>{const r=ok(await sb.from(tabla).delete().eq('id',it.id).select());if(!r.length)throw new Error('No se pudo eliminar.');D.listas[tabla]=D.listas[tabla].filter(x=>x.id!==it.id);pintarParametros();toast('Valor eliminado');});
+}
+const CLAVE_LISTA=[[/^problema/,'sac_problemas'],[/^motivo/,'sac_motivos'],[/^solucion/,'sac_soluciones'],[/^categoria/,'sac_categorias'],[/^area/,'sac_areas'],[/^resp/,'sac_responsables'],[/^impacto/,'sac_impactos']];
+async function importarParametros(file){
+  const filas=hojaAFilas(XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:'array'}));
+  let fi=-1,cols={};
+  for(let i=0;i<Math.min(filas.length,15)&&fi<0;i++){const m={};filas[i].forEach((h,j)=>{const r=CLAVE_LISTA.find(([re])=>re.test(norm(h)));if(r&&!(r[1] in m))m[r[1]]=j;});if(Object.keys(m).length){fi=i;cols=m;}}
+  if(fi<0)throw new Error('No se encontró ninguna columna de parámetros (Problemas, Motivos, Soluciones, Categoría, Área, Responsable, Impacto). Descargue el formato y úselo como guía.');
+  let total=0;
+  for(const tabla in cols){const ya=new Set((D.listas[tabla]||[]).map(x=>norm(x.nombre)));const nuevos=new Map();
+    for(let i=fi+1;i<filas.length;i++){const v=limpio(filas[i][cols[tabla]]);if(v&&!ya.has(norm(v))&&!nuevos.has(norm(v)))nuevos.set(norm(v),{nombre:v});}
+    const datos=[...nuevos.values()];for(let i=0;i<datos.length;i+=500)ok(await sb.from(tabla).upsert(datos.slice(i,i+500),{onConflict:'nombre',ignoreDuplicates:true}));total+=datos.length;}
+  await cargarListas();pintarParametros();toast(total?total+' valores nuevos cargados.':'No había valores nuevos: todo lo del archivo ya estaba cargado.','ok');
+}
+$('pFormato').onclick=()=>descargar('Formato parámetros.xlsx',[LISTAS.map(l=>l[1])],LISTAS.map(()=>32));
+$('pImportar').onclick=()=>$('pArchivo').click();
+$('pArchivo').addEventListener('change',async()=>{const f=$('pArchivo').files[0];$('pArchivo').value='';if(!f)return;$('pImportar').disabled=true;try{await importarParametros(f);}catch(e){toast(errMsg(e),'err');}finally{$('pImportar').disabled=false;}});
+async function cargarListas(){const r=await Promise.all(LISTAS.map(([t])=>todos(t,'nombre')));LISTAS.forEach(([t],i)=>D.listas[t]=r[i]);}
+
+/* ----- Pestañas e inicio ----- */
+function irA(v){['clientes','parametros'].forEach(k=>{const on=k===v;$('v'+k[0].toUpperCase()+k.slice(1)).hidden=!on;$('t'+k[0].toUpperCase()+k.slice(1)).setAttribute('aria-selected',String(on));});}
+$('tClientes').onclick=()=>irA('clientes');$('tParametros').onclick=()=>irA('parametros');
+async function iniciar(){
+  $('cNuevo').hidden=$('cImportar').hidden=!USER.edita;$('pImportar').hidden=!USER.admin;
+  try{const [c]=await Promise.all([todos('sac_clientes','nombre'),cargarListas()]);D.clientes=c;}catch(e){toast('No se pudieron cargar los datos. '+errMsg(e),'err');}
+  pintarClientes();pintarParametros();
+}
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
 </script>
 </body>
