@@ -94,6 +94,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .tk .num small{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}.tk .num b{display:block;font-size:24px;line-height:1.2}
 .tk .ls{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:10px 0;padding:10px 6px}
 .sc{flex:1 1 var(--b);min-width:min(100%,var(--b));display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px 8px;padding:0 10px;border-left:3px solid var(--verde)}
+.sc .salto{flex:0 0 100%;height:0}
 .sc h4{flex:0 0 100%;margin:0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--azul)}
 .sc .c{min-width:0;display:block;font-size:12px;font-weight:600;color:var(--gris)}
 .sc .c>span{display:block;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -306,17 +307,18 @@ const enlacesDe=txt=>String(txt||'').split(/[\s,;]+/).map(x=>x.trim()).filter(Bo
 const aNumero=txt=>{const d=String(txt||'').replace(/[^\d]/g,'');return d?Number(d):null;};
 const fPesos=n=>n==null||n===''?'':'$ '+Number(n).toLocaleString('es-CO');
 // Columnas de la cuadrícula. tipo: nit, cliNom, cliWa (datos del cliente) · date · sel (opciones fijas) · lista (tabla de Parámetros) · area (texto largo) · txt · varios · links · money
+const PMS='Problema, motivo y solución'; // van en una sola sección porque se llenan a la vez
 const COLS=[
   {g:'Cliente',l:'NIT / identificación',tipo:'nit',w:150},{g:'Cliente',l:'Nombre',tipo:'cliNom',w:210},{g:'Cliente',l:'WhatsApp',tipo:'cliWa',w:130},
   {g:'Reporte',k:'fecha_reporte',l:'Fecha de reporte',tipo:'date',w:150},{g:'Reporte',k:'estado',l:'Estado',tipo:'sel',opts:['En revisión','Resuelta','Descartada'],w:135},
   {g:'Reporte',k:'impacto_id',l:'Impacto',tipo:'lista',tabla:'sac_impactos',w:130},{g:'Reporte',k:'observaciones',l:'Observaciones',tipo:'area',w:240},
-  {g:'Problema',k:'tipo_id',l:'Tipo',tipo:'lista',tabla:'sac_problemas',w:230},{g:'Problema',k:'categoria_id',l:'Categoría',tipo:'lista',tabla:'sac_categorias',w:190},
-  {g:'Problema',k:'descripcion',l:'Descripción',tipo:'area',w:280},{g:'Problema',k:'evidencias',l:'Evidencia (enlaces)',tipo:'links',w:220},
-  {g:'Motivo',k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos',w:230},{g:'Motivo',k:'explicacion',l:'Explicación',tipo:'area',w:280},
-  {g:'Motivo',k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas',w:170},{g:'Motivo',k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables',w:180},
-  {g:'Solución',k:'solucion1_id',l:'Solución 1',tipo:'lista',tabla:'sac_soluciones',w:210},{g:'Solución',k:'solucion2_id',l:'Solución 2',tipo:'lista',tabla:'sac_soluciones',w:210},
-  {g:'Solución',k:'solucion3_id',l:'Solución 3',tipo:'lista',tabla:'sac_soluciones',w:210},{g:'Solución',k:'solucion4_id',l:'Solución 4',tipo:'lista',tabla:'sac_soluciones',w:210},
-  {g:'Solución',k:'solucion_argumento',l:'Argumento de la solución',tipo:'area',w:280},
+  {g:PMS,k:'tipo_id',l:'Tipo de problema',tipo:'lista',tabla:'sac_problemas',w:230},{g:PMS,k:'categoria_id',l:'Categoría del problema',tipo:'lista',tabla:'sac_categorias',w:190},
+  {g:PMS,k:'descripcion',l:'Descripción del problema',tipo:'area',w:280},{g:PMS,k:'evidencias',l:'Evidencia (enlaces)',tipo:'links',w:220},
+  {g:PMS,salto:1,k:'motivo_id',l:'Categoría del motivo',tipo:'lista',tabla:'sac_motivos',w:230},{g:PMS,k:'explicacion',l:'Explicación del motivo',tipo:'area',w:280},
+  {g:PMS,k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas',w:170},{g:PMS,k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables',w:180},
+  {g:PMS,salto:1,k:'solucion1_id',l:'Solución 1',tipo:'lista',tabla:'sac_soluciones',w:210},{g:PMS,k:'solucion2_id',l:'Solución 2',tipo:'lista',tabla:'sac_soluciones',w:210},
+  {g:PMS,k:'solucion3_id',l:'Solución 3',tipo:'lista',tabla:'sac_soluciones',w:210},{g:PMS,k:'solucion4_id',l:'Solución 4',tipo:'lista',tabla:'sac_soluciones',w:210},
+  {g:PMS,k:'solucion_argumento',l:'Argumento de la solución',tipo:'area',w:280},
   {g:'Guías',k:'guias',l:'Guías asociadas',tipo:'varios',w:200},
   {g:'Documentos',k:'pedido',l:'Pedido afectado',tipo:'txt',w:140},{g:'Documentos',k:'factura',l:'Factura',tipo:'txt',w:130},{g:'Documentos',k:'notas_credito',l:'Notas crédito',tipo:'varios',w:170},
   {g:'Documentos',k:'saldo_favor',l:'Saldo a favor por NC',tipo:'money',w:160},{g:'Documentos',k:'pedido2',l:'Segundo pedido',tipo:'txt',w:140},{g:'Documentos',k:'cupon',l:'Cupón',tipo:'txt',w:130},
@@ -329,14 +331,14 @@ function llenarLista(sel,tabla,actual){const items=D.listas[tabla]||[];
 function filaTicket(t){
   const ed=USER.edita,R={};const cuerpo=el('div',{className:'ls'}),cabeza=el('div',{className:'num'},[el('small',{text:'Ticket'}),el('b',{text:String(t.numero)})]);
   const tr=el('div',{className:'tk'},[cabeza,cuerpo]);tr.dataset.id=t.id;tr.setAttribute('role','group');tr.setAttribute('aria-label','Ticket '+t.numero);
-  const secs={};const linea=c=>{if(!secs[c.g]){const sc=el('div',{className:'sc'},[el('h4',{text:c.g})]);sc.style.setProperty('--b',Math.round(COLS.filter(k=>k.g===c.g).reduce((a,k)=>a+k.w*0.72+8,12))+'px');secs[c.g]=sc;cuerpo.appendChild(sc);}return secs[c.g];};
+  const secs={};const linea=c=>{if(!secs[c.g]){const sc=el('div',{className:'sc'},[el('h4',{text:c.g})]);sc.style.setProperty('--b',c.g===PMS?'100%':Math.round(COLS.filter(k=>k.g===c.g).reduce((a,k)=>a+k.w*0.72+8,12))+'px');secs[c.g]=sc;cuerpo.appendChild(sc);}return secs[c.g];};
   async function guardar(cambios,ctl,alFallar){
     try{const r=ok(await sb.from('sac_novedades').update(cambios).eq('id',t.id).select().single());Object.assign(t,r);if(ctl)marcarOk(ctl);return true;}
     catch(e){toast('Ticket '+t.numero+': '+errMsg(e),'err');if(alFallar)alFallar();return false;}
   }
   const pintaCliente=()=>{const c=cliDe(t);R.nit.value=c?c.identificacion:(R.nit.dataset.pend||'');R.nom.value=c?c.nombre:'';R.wa.value=c?(c.whatsapp||''):'';
     const hay=!!c||!!R.nit.dataset.pend;R.nom.disabled=R.wa.disabled=!ed||!hay;R.nom.placeholder=!c&&R.nit.dataset.pend?'Cliente nuevo: escriba el nombre':'';};
-  COLS.forEach(c=>{const td=el('label',{className:'c'},[el('span',{text:c.l})]);td.style.flex='1 1 '+Math.round(c.w*0.72)+'px';let x;const etq=c.g+': '+c.l+' (ticket '+t.numero+')';
+  COLS.forEach(c=>{const td=el('label',{className:'c'},[el('span',{text:c.l})]);td.style.flex='1 1 '+Math.round(c.w*0.72)+'px';if(c.salto)linea(c).appendChild(el('div',{className:'salto'}));let x;const etq=c.g+': '+c.l+' (ticket '+t.numero+')';
     if(c.tipo==='nit'){x=el('input',{type:'text',autocomplete:'off'});x.setAttribute('inputmode','numeric');R.nit=x;
       x.addEventListener('change',async()=>{const id=limpio(x.value);x.dataset.pend='';
         if(!id){if(await guardar({cliente_id:null},x))pintaCliente();else pintaCliente();return;}
