@@ -221,7 +221,7 @@ tr.trdet>td{background:#FCF8F8;padding:4px 18px 16px}tr.trdet table.trd{backgrou
 .segs i.full{background:var(--azul)}.segs i b{position:absolute;left:0;top:0;bottom:0;background:var(--azul)}.segs i.ex{background:#F6CDD0}.segs i.ex.full,.segs i.ex b{background:var(--mal)}
 .segs.lg{flex-wrap:nowrap;width:100%;gap:2px}.segs.lg i{flex:1;min-width:3px;width:auto;height:18px;border-radius:2px}.segs.vacia{font-size:12px;color:#9a8f90}
 .capb{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:4px 10px 4px 4px;border-radius:10px;background:#FAF4F4}.capb>i{font-style:normal;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--azul);color:#fff;font-size:12px;font-weight:800}
-.capb>b{font-weight:600;color:#5c5455;min-width:30px}.capb.llena .segs i.full,.capb.llena .segs i b{background:var(--ok)}.capb.llena>b{color:var(--ok)}.capb.over>b{color:var(--mal)}
+.capn{font-weight:600;color:var(--texto,#313030);padding-left:4px}.ctn{font-weight:600;font-size:15px}.ctn small{display:block;font-weight:400;font-size:12px;color:#8a7f80}.capb>b{font-weight:600;color:#5c5455;min-width:30px}.capb.llena .segs i.full,.capb.llena .segs i b{background:var(--ok)}.capb.llena>b{color:var(--ok)}.capb.over>b{color:var(--mal)}
 .captile .ctb{display:grid;gap:8px;flex:1;min-width:0}.captile .ctt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.captile .ctt b{font-size:20px}.captile .ctt em{font-style:normal;font-size:14px;color:#8a7f80;font-weight:500}
 .captile.ok .segs i.full,.captile.ok .segs i b{background:var(--ok)}.captile.over .ctt b{color:var(--mal)}.chtabs .esp{flex:1}.chtabs button.btn{align-self:center;font-size:14px;font-weight:500;color:var(--texto,#313030);background:#fff;border:1px solid var(--borde);border-radius:10px;padding:6px 14px;margin:0 0 6px}.chtabs button.btn.on{border-color:var(--azul);color:var(--azul)}
 .reglas{display:grid;gap:12px}.regla{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--borde);border-radius:12px;flex-wrap:wrap}label.regla{cursor:pointer}.regla input[type=checkbox]{margin-top:4px;accent-color:var(--azul);width:18px;height:18px}
@@ -783,7 +783,7 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
   LV.forEach(L=>{let b=0,cap=0,capOk=true;days.forEach(d=>CV.forEach(x=>{const m=dayInfo(d).max(L[0],x[0]);if(m==null)capOk=false;else cap+=m}));
     all.forEach(r=>{if(r.date>=w0&&r.date<=days[6]&&r.status!=='cancelado'&&D.products[r.pid]&&D.products[r.pid].line===L[0])b+=+r.batches||0});
     if(!cap&&!b)return;
-    h+=`<div class="tile captile${b>cap?' over':cap>0&&b>=cap?' ok':''}"><span class="tico">${LET[L[0]]}</span><span class="ctb"><span class="ctt"><small>Baches ${esc(L[1])}</small><b>${N1(b)}${capOk?` <em>de ${N1(cap)}</em>`:''}</b></span>${segBar(b,cap,'lg')}</span></div>`});
+    h+=`<div class="tile captile${b>cap?' over':cap>0&&b>=cap?' ok':''}"><span class="ctb"><span class="ctt"><span class="ctn">${esc(L[1])}<small>baches de la semana</small></span><b>${N1(b)}${capOk?` <em>de ${N1(cap)}</em>`:''}</b></span>${segBar(b,cap,'lg')}</span></div>`});
   h+=`</div>`;
   if(!ok.length)h+=`<div class="aviso">Completa línea y unidades por bache en Productos para poder programar.</div>`;
   const offs=[];
@@ -793,7 +793,7 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
     const tu=rs.reduce((a,r)=>a+(r.status==='cancelado'?0:planned(r)),0);
     h+=`<section class="caja dia"><div class="diah${d===td?' hoy':''}"><h3>${fd(d)}</h3>${d===td?'<span class="chip sel">Hoy</span>':''}${rs.length?`<span class="nota">${N(tu)} unidades</span>`:''}<span class="esp"></span>`;
     LV.forEach(L=>{const pr=CV.map(x=>({x,u:usedB(d,L[0],x[0]),m:di.max(L[0],x[0])||0})),u=pr.reduce((a,q)=>a+q.u,0),m=pr.reduce((a,q)=>a+q.m,0);if(!m&&!u)return;
-      h+=`<span class="capb${u>m?' over':u>=m?' llena':''}" title="${esc(L[1])}: ${N1(u)} de ${N1(m)} baches"><i>${LET[L[0]]}</i>${segBar(u,m)}<b>${N1(u)}/${N1(m)}</b></span>`});
+      h+=`<span class="capb${u>m?' over':u>=m?' llena':''}" title="${esc(L[1])}: ${N1(u)} de ${N1(m)} baches"><span class="capn">${esc(L[1])}</span>${segBar(u,m)}<b>${N1(u)}/${N1(m)}</b></span>`});
     h+=`</div>`;
     if(rs.length){h+=`<div class="scroll"><table class="prog"><thead><tr><th>Producto</th><th class="n">Baches</th><th class="n">Unidades</th><th>Fecha de entrega</th><th>Entrega</th><th>Estado</th><th></th></tr></thead><tbody>`;
       rs.forEach(r=>{const p=D.products[r.pid],de=dl[r.id]||0,pe=pendRow(r,de),due=dueOf(r),late=pe&&due?dDiff(td,due):0;
