@@ -41,7 +41,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .tabs button[aria-selected="true"]{color:var(--azul);border-bottom-color:var(--verde);font-weight:600}
 
 .pag{max-width:560px;margin:0 auto;padding:16px 14px calc(40px + env(safe-area-inset-bottom))}
-.pag.ancha{max-width:1100px}
+.pag.ancha{max-width:1280px}
 .hola{font-size:21px;font-weight:600;color:var(--azul);margin:4px 0 14px}
 .caja{background:#fff;border-radius:18px;box-shadow:var(--sombra);padding:18px 16px;margin-bottom:16px}
 .caja h2{font-size:17px;margin:0 0 4px;color:var(--texto);font-weight:600}
@@ -59,6 +59,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .eleg div{flex:1;min-width:0}.eleg b{display:block;font-size:17px;overflow-wrap:anywhere}
 .eleg button{padding:8px 12px;font-size:14px;font-weight:600;color:var(--azul);flex:none}
 .subt{font-size:13px;font-weight:600;color:var(--gris);margin:14px 0 0}
+/* Entrada y fin del día */
+.medios{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}
+.medios button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;min-height:104px;font-size:16px;border-width:2px;border-radius:16px}
+.medios button span{font-size:38px;line-height:1}
+.medios button[aria-checked="true"]{border-color:var(--verde);background:var(--azulf);color:var(--azul)}
+.diaj{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border-radius:12px;box-shadow:var(--sombra);padding:10px 14px;margin-bottom:12px;font-size:14.5px;color:var(--gris)}
+.diaj b{color:var(--texto)}
+.mas.fin{color:#92400E;border-color:#F0D9B5;background:#FFFBF4;margin:2px 0 6px;font-size:16px;min-height:54px}
+.rec{font-size:15px;color:var(--gris);margin-top:8px;min-height:22px}.rec b{color:var(--azul);font-size:18px}.rec.mal{color:var(--mal)}
+.nota2{font-size:13.5px;color:var(--gris);margin:12px 0 0;text-align:center}
+.listo{display:inline-flex;align-items:center;gap:7px;background:var(--azulf);color:var(--azul);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700}
+.resu{display:grid;gap:6px;margin-top:10px;font-size:15.5px}.resu b{font-size:22px;color:var(--azul)}
+.tarifa{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.tarifa label{font-size:13px;font-weight:600;color:var(--gris)}.tarifa input{margin-top:4px;padding:10px 12px;font-size:16px;text-align:right}
+.tarifa .acc{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tarifa .acc span{font-size:13.5px;color:var(--gris)}
+@media (min-width:720px){.tarifa{grid-template-columns:200px 200px 1fr}.tarifa .acc{grid-column:auto}}
 /* Botón principal: grande, a todo el ancho */
 .gran{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:62px;border-radius:16px;border:0;background:var(--azul);color:#fff;font-size:18px;font-weight:700;margin-top:16px;padding:14px}
 .gran:active{background:var(--azul2)}
@@ -199,13 +215,16 @@ tr.off td{color:#9a9898}
     <button role="tab" data-t="yo" aria-selected="false">Mis visitas</button>
     <button role="tab" data-t="equipo" aria-selected="false">Visitas</button>
     <button role="tab" data-t="reporte" aria-selected="false">Reporte</button>
+    <button role="tab" data-t="despl" aria-selected="false">Desplazamientos</button>
     <button role="tab" data-t="puntos" aria-selected="false">Puntos de venta</button>
   </nav>
 
   <!-- Mercaderista: reportar visita -->
   <main class="pag" id="pYo" hidden>
     <div class="hola" id="hola">Hola</div>
+    <div id="diaInfo"></div>
     <div id="zona"></div>
+    <div id="zonaDia"></div>
     <div class="tit"><h3>Hoy</h3><small id="nHoy"></small></div>
     <div id="lHoy"></div>
     <div id="lAntes"></div>
@@ -219,12 +238,13 @@ tr.off td{color:#9a9898}
       <label>Desde<input type="date" id="fDesde"></label>
       <label>Hasta<input type="date" id="fHasta"></label>
       <label class="todo">Mercaderista<select id="fQuien"><option value="">Todas</option></select></label>
-      <label class="todo">Punto de venta<input type="search" id="fPunto" placeholder="Buscar" autocomplete="off"></label>
+      <label class="todo" id="fPuntoL">Punto de venta<input type="search" id="fPunto" placeholder="Buscar" autocomplete="off"></label>
     </div>
-    <div class="tiles"><div class="tile"><b id="kVis">0</b><small>visitas</small></div><div class="tile"><b id="kCur">0</b><small>en curso</small></div><div class="tile"><b id="kProm">–</b><small>promedio por visita</small></div></div>
+    <div class="tiles" id="tilesV"><div class="tile"><b id="kVis">0</b><small>visitas</small></div><div class="tile"><b id="kCur">0</b><small>en curso</small></div><div class="tile"><b id="kProm">–</b><small>promedio por visita</small></div></div>
     <div id="vEquipo"><div class="tit"><h3 id="tEquipo">Visitas</h3><small id="nEquipo"></small></div>
       <div class="rej" id="lEquipo"></div></div>
     <div id="vReporte" hidden></div>
+    <div id="vDespl" hidden></div>
   </main>
 
   <!-- Coordinador B2B: puntos de venta -->
@@ -283,7 +303,7 @@ function aviso(t, tipo = '', ms = 4000) { const d = document.createElement('div'
 const traducir = e => { const m = String((e && e.message) || e || '');
   return /Failed to fetch|NetworkError|Load failed|network/i.test(m) ? 'Sin conexión a internet. Revisa la señal e intenta de nuevo.' : /row-level security|permission denied|42501/i.test(m) ? 'No tienes permiso para esta acción.' : (m || 'Ocurrió un error. Intenta de nuevo.'); };
 
-const S = { yo:null, visitas:false, coordina:false, tab:'yo', mias:[], antes:null, abierta:null, equipo:[], urls:{}, reloj:null, puntos:[], elegido:null, ptEdit:null };
+const S = { yo:null, visitas:false, coordina:false, tab:'yo', mias:[], antes:null, abierta:null, equipo:[], urls:{}, reloj:null, puntos:[], elegido:null, ptEdit:null, jornada:null, jHoy:null, medio:'', finAbierto:false, jorn:[], tarifa:{ base_dia:0, valor_km:0 } };
 const norm = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const ptTxt = p => p.nombre + (p.ciudad ? ' · ' + p.ciudad : '');
 
@@ -314,7 +334,8 @@ $('bSalir').onclick = async () => { if (S.abierta && !confirm('Tienes una visita
   try { await sb.auth.signOut({ scope:'local' }); } catch (_) {} location.reload(); };
 $('tabs').addEventListener('click', ev => { const b = ev.target.closest('[data-t]'); if (b) ir(b.dataset.t); });
 function ir(t) { S.tab = t; document.querySelectorAll('#tabs [data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
-  const eq = t === 'equipo' || t === 'reporte';
+  const eq = t === 'equipo' || t === 'reporte' || t === 'despl';
+  $('vDespl').hidden = t !== 'despl'; $('tilesV').hidden = $('fPuntoL').hidden = t === 'despl';
   $('pYo').hidden = t !== 'yo'; $('pEquipo').hidden = !eq; $('pPuntos').hidden = t !== 'puntos'; $('vEquipo').hidden = t !== 'equipo'; $('vReporte').hidden = t !== 'reporte';
   if (t === 'yo') cargarMias(); else if (eq) iniciarEquipo(); else pintarPuntos(); }
 async function cargarPuntos() { const r = await sb.from('b2b_puntos').select('id,nombre,ciudad,direccion,activo').order('nombre'); if (!r.error) S.puntos = r.data; return r; }
@@ -341,20 +362,82 @@ $('verX').onclick = () => $('ver').close(); $('ver').addEventListener('click', e
 const COLS = 'id,usuario_id,mercaderista,punto_id,punto,ciudad,inicio_en,foto_inicio,fin_en,foto_fin';
 async function cargarMias() {
   const ini = new Date(hoy() + 'T00:00:00-05:00').toISOString();
-  const [h, a, rec] = await Promise.all([
+  const [h, a, rec, , jo] = await Promise.all([
     sb.from('b2b_visitas').select(COLS).eq('usuario_id', S.yo.id).gte('inicio_en', ini).order('inicio_en', { ascending:false }),
     sb.from('b2b_visitas').select(COLS).eq('usuario_id', S.yo.id).is('fin_en', null).maybeSingle(),
-    sb.from('b2b_visitas').select('punto_id').eq('usuario_id', S.yo.id).order('inicio_en', { ascending:false }).limit(40), cargarPuntos()]);
+    sb.from('b2b_visitas').select('punto_id').eq('usuario_id', S.yo.id).order('inicio_en', { ascending:false }).limit(40), cargarPuntos(),
+    sb.from('b2b_jornadas').select('*').eq('usuario_id', S.yo.id).order('fecha', { ascending:false }).limit(3)]);
   if (h.error) { $('zona').innerHTML = `<div class="caja"><p class="ay" style="margin:0">${esc(traducir(h.error))}</p><button class="gran" type="button" onclick="cargarMias()">Reintentar</button></div>`; return; }
   S.mias = h.data; S.abierta = a.data || null;
+  const js = jo.data || []; S.jornada = js.find(j => !j.fin_en) || null; S.jHoy = js.find(j => j.fecha === hoy()) || null;
   const act = S.puntos.filter(p => p.activo); S.sug = [...new Set((rec.data || []).map(x => x.punto_id))].map(id => act.find(p => p.id === id)).filter(Boolean).slice(0, 4);
   if (S.elegido && !act.some(p => p.id === S.elegido.id)) S.elegido = null;
   await firmar([...S.mias.flatMap(v => [v.foto_inicio, v.foto_fin]), S.abierta && S.abierta.foto_inicio]);
+  if (jo.error) { $('zona').innerHTML = `<div class="caja"><p class="ay" style="margin:0">${esc(traducir(jo.error))}</p><button class="gran" type="button" onclick="cargarMias()">Reintentar</button></div>`; return; }
   pintarMias();
 }
+// ---------------- Entrada y fin del día (moto con foto y km del tacómetro, o transporte público) ----------------
+const fKm = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits:1 });
+const soloNum = (i, dec) => i.addEventListener('input', () => { const v = i.value.replace(dec ? /[^0-9,]/g : /[^0-9]/g, ''); if (v !== i.value) i.value = v; });
+const numDe = v => { const t = String(v).trim().replace(',', '.'); return t === '' || !isFinite(+t) ? NaN : +t; };
+const medioTxt = j => j.medio === 'moto' ? '🏍️ Moto' : '🚌 Transporte público';
+function pintarEntrada() {
+  const op = (m, e, t) => `<button type="button" role="radio" data-m="${m}" aria-checked="${S.medio === m}"><span aria-hidden="true">${e}</span>${t}</button>`;
+  $('zona').innerHTML = `<section class="caja"><h2>Marca tu entrada</h2><p class="ay">Antes de tu primera visita, elige cómo te desplazas hoy.</p>
+    <div class="medios" role="radiogroup" aria-label="Medio de transporte">${op('moto', '🏍️', 'Moto')}${op('publico', '🚌', 'Transporte público')}</div>
+    ${S.medio === 'moto' ? `<label class="campo" for="iKm" style="margin-top:14px">Kilometraje actual de la moto</label><input id="iKm" inputmode="decimal" autocomplete="off" placeholder="Ej.: 12345">
+      <button class="gran" id="bEnt" type="button" disabled>${ICO_CAM} Tomar foto del kilometraje</button>`
+    : S.medio === 'publico' ? `<p class="ay" style="margin:14px 0 0">No tienes que registrar nada ahora. Al finalizar el día te pediremos cuánto gastaste en transporte y cuántos servicios usaste.</p>
+      <button class="gran" id="bEnt" type="button">Marcar entrada</button>` : ''}</section>`;
+  $('zona').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.medio = b.dataset.m; pintarEntrada(); const k = $('iKm'); if (k) k.focus(); });
+  const b = $('bEnt'); if (!b) return;
+  if (S.medio === 'moto') { const i = $('iKm'); soloNum(i, true); i.addEventListener('input', () => b.disabled = !(numDe(i.value) >= 0));
+    b.onclick = () => { const km = numDe(i.value); camara({ titulo:'Foto del kilometraje', sub:'Entrada · ' + fKm(km) + ' km', sello:'ENTRADA · ' + fKm(km) + ' KM', pref:'km-entrada', ok:'Entrada registrada. Ya puedes reportar tus visitas.',
+      guardar:r => sb.rpc('b2b_jornada_iniciar', { p_medio:'moto', p_km:km, p_foto:r }) }); }; }
+  else b.onclick = async () => { b.disabled = true; const r = await sb.rpc('b2b_jornada_iniciar', { p_medio:'publico', p_km:null, p_foto:null }); b.disabled = false;
+    if (r.error) { aviso(traducir(r.error), 'mal', 6000); return; } aviso('Entrada registrada. Ya puedes reportar tus visitas.', 'ok', 5000); S.medio = ''; cargarMias(); };
+}
+function pintarFinDia(j, forzar) {
+  const z = $('zonaDia');
+  if (!forzar && !S.finAbierto) { z.innerHTML = '<button class="mas fin" id="bFinDia" type="button">Finalizar el día</button>'; $('bFinDia').onclick = () => { S.finAbierto = true; pintarFinDia(j); const f = $('iKmF') || $('iGas'); if (f) { f.focus(); z.scrollIntoView({ behavior:'smooth', block:'center' }); } }; return; }
+  z.innerHTML = `<section class="caja" style="border:2px solid #F0D9B5"><h2>Finalizar el día${j.fecha !== hoy() ? ' · ' + esc(fDia(j.fecha + 'T12:00:00-05:00')) : ''}</h2>
+    ${j.medio === 'moto' ? `<p class="ay">Kilometraje al marcar entrada: <b>${fKm(j.km_inicio)} km</b></p>
+      <label class="campo" for="iKmF">Kilometraje actual de la moto</label><input id="iKmF" inputmode="decimal" autocomplete="off" placeholder="Ej.: ${Math.round(+j.km_inicio + 35)}"><div class="rec" id="recKm"></div>
+      <button class="gran salida" id="bFinOk" type="button" disabled>${ICO_CAM} Tomar foto del kilometraje</button>`
+    : `<p class="ay">Cuéntanos lo que gastaste hoy en transporte público. Si no usaste, deja ambos en 0.</p>
+      <label class="campo" for="iGas">Valor total gastado ($)</label><input id="iGas" inputmode="numeric" autocomplete="off" placeholder="Ej.: 12000">
+      <label class="campo" for="iSer" style="margin-top:12px">Cantidad de servicios usados</label><input id="iSer" inputmode="numeric" autocomplete="off" placeholder="Ej.: 4">
+      <button class="gran salida" id="bFinOk" type="button" disabled>Finalizar el día</button>`}
+    ${forzar ? '' : '<button class="mas" id="bFinNo" type="button" style="margin-top:10px;color:var(--gris)">Cancelar</button>'}
+    <p class="nota2">Después de finalizar no podrás registrar más visitas ese día.</p></section>`;
+  const n = $('bFinNo'); if (n) n.onclick = () => { S.finAbierto = false; pintarFinDia(j); };
+  const b = $('bFinOk'), listo = () => { S.finAbierto = false; };
+  if (j.medio === 'moto') { const i = $('iKmF'), rc = $('recKm'); soloNum(i, true);
+    i.addEventListener('input', () => { const km = numDe(i.value), ok = km >= +j.km_inicio; b.disabled = !ok; rc.className = 'rec' + (isNaN(km) || ok ? '' : ' mal');
+      rc.innerHTML = isNaN(km) ? '' : ok ? `Recorrido de hoy: <b>${fKm(km - j.km_inicio)} km</b>` : 'No puede ser menor que el kilometraje de entrada.'; });
+    b.onclick = () => { const km = numDe(i.value); camara({ titulo:'Foto del kilometraje', sub:'Fin del día · ' + fKm(km) + ' km', sello:'FIN DEL DÍA · ' + fKm(km) + ' KM', pref:'km-salida', ok:'Día finalizado. ¡Buen trabajo!', listo,
+      guardar:r => sb.rpc('b2b_jornada_finalizar', { p_km:km, p_foto:r, p_gasto:null, p_servicios:null }) }); }; }
+  else { const g = $('iGas'), sv = $('iSer'); soloNum(g); soloNum(sv);
+    const val = () => { const a = numDe(g.value), c = numDe(sv.value); b.disabled = !(a >= 0 && c >= 0 && (a > 0) === (c > 0)); }; g.addEventListener('input', val); sv.addEventListener('input', val);
+    b.onclick = async () => { b.disabled = true; const r = await sb.rpc('b2b_jornada_finalizar', { p_km:null, p_foto:null, p_gasto:numDe(g.value), p_servicios:numDe(sv.value) }); b.disabled = false;
+      if (r.error) { aviso(traducir(r.error), 'mal', 6000); return; } listo(); aviso('Día finalizado. ¡Buen trabajo!', 'ok', 5000); cargarMias(); window.scrollTo({ top:0 }); }; }
+}
 function pintarMias() {
-  clearInterval(S.reloj);
-  const v = S.abierta;
+  clearInterval(S.reloj); $('zonaDia').innerHTML = ''; $('diaInfo').innerHTML = ''; $('zona').onclick = null;
+  const v = S.abierta, j = S.jornada, jh = S.jHoy;
+  if (j) $('diaInfo').innerHTML = `<div class="diaj"><b>${medioTxt(j)}</b><span>· Entrada ${j.fecha === hoy() ? '' : esc(fDia(j.fecha + 'T12:00:00-05:00')) + ', '}${fHora(j.inicio_en)}${j.medio === 'moto' ? ' · ' + fKm(j.km_inicio) + ' km' : ''}</span></div>`;
+  if (!v) {
+    if (!j && jh) { // día de hoy ya finalizado
+      $('zona').innerHTML = `<section class="caja"><span class="listo">✓ Día finalizado</span><div class="resu">
+        ${jh.medio === 'moto' ? `<span>Recorriste <b>${fKm(jh.km_fin - jh.km_inicio)} km</b></span><span style="color:var(--gris)">De ${fKm(jh.km_inicio)} a ${fKm(jh.km_fin)} km</span>` : `<span>Transporte público: <b>$ ${Math.round(jh.gasto).toLocaleString('es-CO')}</b></span><span style="color:var(--gris)">${jh.servicios} ${jh.servicios === 1 ? 'servicio' : 'servicios'}</span>`}
+        <span style="color:var(--gris)">Entrada ${fHora(jh.inicio_en)} · Salida ${fHora(jh.fin_en)}</span></div><p class="nota2" style="text-align:left">Mañana podrás marcar tu entrada de nuevo.</p></section>`;
+      pintarLista(); return; }
+    if (!j) { pintarEntrada(); pintarLista(); return; }
+    if (j.fecha !== hoy()) { // quedó un día anterior sin finalizar
+      $('zona').innerHTML = `<div class="viejo" style="margin:0 0 12px">El ${esc(fDia(j.fecha + 'T12:00:00-05:00'))} quedó sin finalizar. Finalízalo para poder marcar la entrada de hoy.</div>`;
+      pintarFinDia(j, true); pintarLista(); return; }
+    pintarFinDia(j);
+  }
   if (v) {
     const viejo = ymd(v.inicio_en) !== hoy(), u = S.urls[v.foto_inicio];
     $('zona').innerHTML = `<section class="caja curso"><div class="pasos"><span class="ya"><i>✓</i>Llegada</span><hr><span class="act"><i>2</i>Salida</span></div>
@@ -363,7 +446,7 @@ function pintarMias() {
       ${viejo ? `<div class="viejo">Esta visita quedó abierta desde el ${fDia(v.inicio_en)}. Toma la foto de salida para cerrarla y poder iniciar otra.</div>` : ''}
       <button class="gran salida" id="bFin" type="button">${ICO_CAM} Tomar foto de salida</button></section>`;
     const tic = () => { const c = $('crono'); if (c) c.textContent = dur(Date.now() - new Date(v.inicio_en)); }; tic(); S.reloj = setInterval(tic, 20000);
-    $('bFin').onclick = () => camara('fin');
+    $('bFin').onclick = () => camara({ titulo:'Foto de salida', sub:v.punto, sello:'SALIDA · ' + v.punto, pref:'salida', ok:'Visita cerrada. Ya puedes iniciar la siguiente.', guardar:r => sb.rpc('b2b_visita_finalizar', { p_id:v.id, p_foto:r }) });
   } else {
     const act = S.puntos.filter(p => p.activo), pasos = '<div class="pasos"><span class="act"><i>1</i>Llegada</span><hr><span><i>2</i>Salida</span></div>';
     const bt = p => `<button type="button" data-pt="${esc(p.id)}">${esc(p.nombre)}${p.ciudad ? `<small>${esc(p.ciudad)}</small>` : ''}</button>`;
@@ -372,7 +455,7 @@ function pintarMias() {
       $('zona').innerHTML = `<section class="caja">${pasos}<h2>Nueva visita</h2><p class="ay">Toma la foto de llegada para iniciar.</p>
         <span class="campo">Punto de venta</span><div class="eleg"><div><b>${esc(S.elegido.nombre)}</b>${S.elegido.ciudad ? `<small>${esc(S.elegido.ciudad)}</small>` : ''}</div><button type="button" id="bCamb">Cambiar</button></div>
         <button class="gran" id="bIni" type="button">${ICO_CAM} Tomar foto de llegada</button></section>`;
-      $('bCamb').onclick = () => { S.elegido = null; pintarMias(); }; $('bIni').onclick = () => camara('inicio', S.elegido);
+      $('bCamb').onclick = () => { S.elegido = null; pintarMias(); }; $('bIni').onclick = () => { const p = S.elegido; camara({ titulo:'Foto de llegada', sub:p.nombre, sello:'LLEGADA · ' + p.nombre, pref:'llegada', ok:'Llegada registrada. Al terminar, toma la foto de salida.', listo:() => { S.elegido = null; }, guardar:r => sb.rpc('b2b_visita_iniciar', { p_punto_id:p.id, p_foto:r }) }); };
     } else {
       // Con más de 5 puntos se busca escribiendo; con pocos se muestran todos
       const busca = act.length > 5;
@@ -387,6 +470,9 @@ function pintarMias() {
       $('zona').onclick = ev => { const b = ev.target.closest('[data-pt]'); if (!b) return; S.elegido = act.find(p => p.id === b.dataset.pt) || null; $('zona').onclick = null; pintarMias(); };
     }
   }
+  pintarLista();
+}
+function pintarLista() {
   const cerradas = S.mias.filter(x => x.fin_en);
   $('nHoy').textContent = S.mias.length ? S.mias.length + (S.mias.length === 1 ? ' visita' : ' visitas') : '';
   $('lHoy').innerHTML = cerradas.length ? cerradas.map(x => tarjeta(x)).join('') : `<div class="vacio">${S.mias.length ? 'Cuando cierres la visita en curso aparecerá aquí.' : 'Aún no has registrado visitas hoy.'}</div>`;
@@ -405,10 +491,10 @@ $('bAntes').onclick = async () => {
 // ---------------- Cámara ----------------
 // La foto solo se puede tomar en el momento con la cámara del celular: la página no tiene ningún campo para elegir archivos ni fotos de la galería.
 const C = { modo:'', punto:'', stream:null, lado:'environment', blob:null, url:'', ocupado:false };
-async function camara(modo, punto) {
+async function camara(o) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { aviso('Este navegador no permite usar la cámara. Abre la página en Chrome o Safari.', 'mal', 7000); return; }
-  C.modo = modo; C.punto = modo === 'inicio' ? punto.nombre : S.abierta.punto; C.puntoId = modo === 'inicio' ? punto.id : null; C.blob = null;
-  $('camT').textContent = modo === 'inicio' ? 'Foto de llegada' : 'Foto de salida'; $('camS').textContent = C.punto;
+  C.o = o; C.blob = null;
+  $('camT').textContent = o.titulo; $('camS').textContent = o.sub;
   $('cam').hidden = false; document.body.style.overflow = 'hidden'; vistaTomar(); await encender();
 }
 function vistaTomar() { $('camP').hidden = true; $('camV').hidden = false; $('pieUsar').hidden = true; $('pieTomar').hidden = false; $('camE').hidden = true; if (C.url) { URL.revokeObjectURL(C.url); C.url = ''; } C.blob = null; }
@@ -442,7 +528,7 @@ $('camD').onclick = async () => {
   const f = Math.max(15, Math.round(Math.min(w, h) * .034)), pad = Math.round(f * .7), alto = f * 2 + pad * 2.6;
   x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, h - alto, w, alto); x.fillStyle = '#fff'; x.textBaseline = 'top';
   const cab = t => { let s = t; while (x.measureText(s).width > w - pad * 2 && s.length > 4) s = s.slice(0, -2); return s === t ? t : s.trimEnd() + '…'; };
-  x.font = `700 ${f}px Inter,Arial,sans-serif`; x.fillText(cab((C.modo === 'inicio' ? 'LLEGADA · ' : 'SALIDA · ') + C.punto), pad, h - alto + pad);
+  x.font = `700 ${f}px Inter,Arial,sans-serif`; x.fillText(cab(C.o.sello), pad, h - alto + pad);
   x.font = `500 ${Math.round(f * .86)}px Inter,Arial,sans-serif`; x.fillText(cab(fSello(new Date()) + ' · ' + S.yo.nombre), pad, h - alto + pad + f * 1.35);
   C.blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .82));
   if (!C.blob) { aviso('No se pudo tomar la foto. Intenta de nuevo.', 'mal'); return; }
@@ -455,12 +541,12 @@ $('camU').onclick = async () => {
   const e = $('camE'); e.className = 'estado'; e.hidden = false; e.textContent = 'Guardando la foto…';
   try {
     // Nombre único por intento: si la conexión falla a mitad de camino se puede reintentar sin chocar con el archivo anterior
-    if (!C.ruta || C.rutaBlob !== C.blob) { C.ruta = `${S.yo.id}/${ymd(Date.now())}/${C.modo}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`; C.rutaBlob = C.blob; C.subida = false; }
+    if (!C.ruta || C.rutaBlob !== C.blob) { C.ruta = `${S.yo.id}/${ymd(Date.now())}/${C.o.pref}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`; C.rutaBlob = C.blob; C.subida = false; }
     if (!C.subida) { const up = await sb.storage.from('visitas').upload(C.ruta, C.blob, { contentType:'image/jpeg', cacheControl:'31536000' }); if (up.error && !/exists|duplicate/i.test(up.error.message || '')) throw up.error; C.subida = true; }
-    const r = C.modo === 'inicio' ? await sb.rpc('b2b_visita_iniciar', { p_punto_id:C.puntoId, p_foto:C.ruta }) : await sb.rpc('b2b_visita_finalizar', { p_id:S.abierta.id, p_foto:C.ruta });
+    const r = await C.o.guardar(C.ruta);
     if (r.error) throw r.error;
-    S.urls[C.ruta] = C.url; C.url = ''; C.ruta = ''; C.ocupado = false; S.elegido = null; cerrarCam();
-    aviso(C.modo === 'inicio' ? 'Llegada registrada. Al terminar, toma la foto de salida.' : 'Visita cerrada. Ya puedes iniciar la siguiente.', 'ok', 5000);
+    S.urls[C.ruta] = C.url; C.url = ''; C.ruta = ''; C.ocupado = false; if (C.o.listo) C.o.listo(); cerrarCam();
+    aviso(C.o.ok, 'ok', 5000);
     await cargarMias(); window.scrollTo({ top:0 });
   } catch (err) { e.className = 'estado mal'; e.textContent = traducir(err) + ' Toca “Usar esta foto” para reintentar.'; }
   finally { C.ocupado = false; $('camU').disabled = $('camR').disabled = false; }
@@ -479,17 +565,20 @@ function iniciarEquipo() {
     $('rangos').addEventListener('click', ev => { const b = ev.target.closest('[data-r]'); if (!b) return; const [d, h] = rango(b.dataset.r); $('fDesde').value = d; $('fHasta').value = h;
       document.querySelectorAll('#rangos [data-r]').forEach(x => x.setAttribute('aria-pressed', x === b)); cargarEquipo(); });
     $('fPunto').addEventListener('input', () => { clearTimeout(eqT); eqT = setTimeout(pintarEquipo, 200); });
-    $('vReporte').addEventListener('click', ev => { if (ev.target.closest('#bExcel')) excel(); }); }
+    $('vReporte').addEventListener('click', ev => { if (ev.target.closest('#bExcel')) excel(); });
+    $('vDespl').addEventListener('click', ev => { if (ev.target.closest('#bExcelD')) excelDespl(); if (ev.target.closest('#bTar')) guardarTarifa(); }); }
   cargarEquipo();
 }
 async function cargarEquipo() {
   let d = $('fDesde').value || hoy(), h = $('fHasta').value || d; if (h < d) { h = d; $('fHasta').value = d; }
-  $('lEquipo').innerHTML = '<div class="vacio">Cargando…</div>'; $('vReporte').innerHTML = '<div class="vacio">Cargando…</div>';
+  $('lEquipo').innerHTML = '<div class="vacio">Cargando…</div>'; $('vReporte').innerHTML = '<div class="vacio">Cargando…</div>'; if (!$('tBase')) $('vDespl').innerHTML = '<div class="vacio">Cargando…</div>';
   const fin = new Date(new Date(h + 'T00:00:00-05:00').getTime() + 864e5).toISOString();
   const r = await sb.from('b2b_visitas').select(COLS).gte('inicio_en', new Date(d + 'T00:00:00-05:00').toISOString()).lt('inicio_en', fin).order('inicio_en', { ascending:false }).limit(2000);
-  if (r.error) { $('lEquipo').innerHTML = $('vReporte').innerHTML = `<div class="vacio">${esc(traducir(r.error))}</div>`; return; }
-  S.equipo = r.data;
-  const sel = $('fQuien'), act = sel.value, ps = [...new Map(S.equipo.map(v => [v.usuario_id, v.mercaderista])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'));
+  const [jr, tr] = await Promise.all([sb.from('b2b_jornadas').select('*').gte('fecha', d).lte('fecha', h).order('fecha', { ascending:false }).order('mercaderista').limit(2000), sb.from('b2b_tarifa').select('base_dia,valor_km').maybeSingle()]);
+  const er = r.error || jr.error;
+  if (er) { $('lEquipo').innerHTML = $('vReporte').innerHTML = $('vDespl').innerHTML = `<div class="vacio">${esc(traducir(er))}</div>`; return; }
+  S.equipo = r.data; S.jorn = jr.data; if (tr.data) S.tarifa = tr.data;
+  const sel = $('fQuien'), act = sel.value, ps = [...new Map(S.equipo.concat(S.jorn).map(v => [v.usuario_id, v.mercaderista])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'));
   sel.innerHTML = '<option value="">Todas</option>' + ps.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join(''); if (ps.some(p => p[0] === act)) sel.value = act;
   if (S.tab === 'equipo') await firmar(S.equipo.flatMap(v => [v.foto_inicio, v.foto_fin])); pintarEquipo();
 }
@@ -501,6 +590,7 @@ function pintarEquipo() {
   $('kProm').textContent = cer.length ? dur(cer.reduce((s, v) => s + ms(v), 0) / cer.length) : '–';
   const tope = S.equipo.length >= 2000 ? 'Se muestran las 2.000 más recientes' : '';
   if (S.tab === 'reporte') { pintarReporte(l, tope); return; }
+  if (S.tab === 'despl') { pintarDespl(); return; }
   $('nEquipo').textContent = tope;
   const ver = l.slice(0, 120);
   firmar(ver.flatMap(v => [v.foto_inicio, v.foto_fin])).then(() => { if (S.tab !== 'equipo') return;
@@ -533,6 +623,53 @@ function excel() {
   const hoja = (a, w) => { const ws = XLSX.utils.aoa_to_sheet(a); ws['!cols'] = w.map(x => ({ wch:x })); return ws; };
   XLSX.utils.book_append_sheet(wb, hoja(res, [28, 10, 16, 16, 22, 24]), 'Resumen'); XLSX.utils.book_append_sheet(wb, hoja(det, [12, 28, 34, 18, 12, 12, 15, 10]), 'Visitas');
   XLSX.writeFile(wb, `Reporte de visitas ${$('fDesde').value} a ${$('fHasta').value}.xlsx`);
+}
+
+// ---------------- Desplazamientos por día (coordinador B2B) ----------------
+// Moto: valor base del día + km recorridos × valor por km (con la tarifa vigente al finalizar el día). Transporte público: lo que la mercaderista reportó.
+const plata = n => '$ ' + Math.round(n || 0).toLocaleString('es-CO');
+const kmDe = j => j.medio === 'moto' && j.km_fin != null ? j.km_fin - j.km_inicio : null;
+const jornFiltradas = () => { const q = $('fQuien').value; return S.jorn.filter(j => !q || j.usuario_id === q); };
+function resumenDespl(l) { const m = new Map();
+  l.forEach(j => { const x = m.get(j.usuario_id) || { n:j.mercaderista, dias:0, moto:0, km:0, pub:0, serv:0, gasto:0, pago:0, abiertos:0 }; x.dias++;
+    if (j.medio === 'moto') { x.moto++; x.km += kmDe(j) || 0; } else { x.pub++; x.serv += j.servicios || 0; x.gasto += +j.gasto || 0; }
+    if (j.fin_en) x.pago += +j.pago || 0; else x.abiertos++; m.set(j.usuario_id, x); });
+  return [...m.values()].sort((a, b) => a.n.localeCompare(b.n, 'es')); }
+function pintarDespl() {
+  const l = jornFiltradas(), rs = resumenDespl(l), T = S.tarifa, tot = k => rs.reduce((s, x) => s + x[k], 0);
+  const foto = (j, c) => { const r = c === 'i' ? j.foto_km_inicio : j.foto_km_fin; return r ? ` <button type="button" class="lf" data-foto="${esc(r)}" data-pie="${esc((c === 'i' ? 'Entrada' : 'Fin del día') + ' · ' + fKm(c === 'i' ? j.km_inicio : j.km_fin) + ' km · ' + j.mercaderista + ' · ' + fFecha(j.fecha + 'T12:00:00-05:00'))}">foto</button>` : ''; };
+  const prev = document.activeElement && ['tBase', 'tKm'].includes(document.activeElement.id);
+  if (prev) return;   // no redibujar mientras se escribe la tarifa
+  $('vDespl').innerHTML = `<section class="caja" style="margin-top:6px"><h2>Tarifa de desplazamiento en moto</h2><p class="ay">Cada día en moto se liquida con un valor base más un valor por kilómetro recorrido. En transporte público se reconoce lo que la mercaderista reporta.</p>
+      <div class="tarifa"><label>Valor base por día ($)<input id="tBase" inputmode="numeric" autocomplete="off" value="${Math.round(T.base_dia).toLocaleString('es-CO')}"></label>
+        <label>Valor por km recorrido ($)<input id="tKm" inputmode="decimal" autocomplete="off" value="${String(+T.valor_km).replace('.', ',')}"></label>
+        <div class="acc"><button class="btn pri" type="button" id="bTar">Guardar tarifa</button><span>Aplica a los días que se finalicen después de guardar.</span></div></div></section>
+    ${!l.length ? '<div class="vacio">No hay desplazamientos en este periodo.</div>' : `
+    <div class="cabr"><h3>Resumen por mercaderista</h3><button class="btn pri" type="button" id="bExcelD"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg> Descargar Excel</button></div>
+    <div class="tcaja"><div class="tscroll"><table><tr><th>Mercaderista</th><th class="n">Días</th><th class="n">Días en moto</th><th class="n">Km recorridos</th><th class="n">Días en transporte público</th><th class="n">Servicios</th><th class="n">Gasto en transporte</th><th class="n">Valor a pagar</th></tr>
+    ${rs.map(x => `<tr><td>${esc(x.n)}${x.abiertos ? ` <span class="chip cur">${x.abiertos} sin finalizar</span>` : ''}</td><td class="n">${x.dias}</td><td class="n">${x.moto}</td><td class="n">${fKm(x.km)}</td><td class="n">${x.pub}</td><td class="n">${x.serv}</td><td class="n">${plata(x.gasto)}</td><td class="n"><b>${plata(x.pago)}</b></td></tr>`).join('')}
+    ${rs.length > 1 ? `<tr class="tot"><td>Total</td><td class="n">${tot('dias')}</td><td class="n">${tot('moto')}</td><td class="n">${fKm(tot('km'))}</td><td class="n">${tot('pub')}</td><td class="n">${tot('serv')}</td><td class="n">${plata(tot('gasto'))}</td><td class="n">${plata(tot('pago'))}</td></tr>` : ''}</table></div></div>
+    <div class="cabr"><h3>Detalle por día</h3></div>
+    <div class="tcaja"><div class="tscroll"><table><tr><th>Fecha</th><th>Mercaderista</th><th>Medio</th><th class="n">Entrada</th><th class="n">Km inicial</th><th class="n">Fin del día</th><th class="n">Km final</th><th class="n">Km recorridos</th><th class="n">Servicios</th><th class="n">Gasto</th><th class="n">Valor a pagar</th></tr>
+    ${l.map(j => { const m = j.medio === 'moto', k = kmDe(j); return `<tr><td class="nw">${fFecha(j.fecha + 'T12:00:00-05:00')}</td><td>${esc(j.mercaderista)}</td><td class="nw">${m ? 'Moto' : 'Transporte público'}</td><td class="n">${fHora(j.inicio_en)}</td>
+      <td class="n">${m ? fKm(j.km_inicio) + foto(j, 'i') : '–'}</td><td class="n">${j.fin_en ? fHora(j.fin_en) : '<span class="chip cur">Sin finalizar</span>'}</td><td class="n">${m && j.km_fin != null ? fKm(j.km_fin) + foto(j, 'f') : '–'}</td>
+      <td class="n">${k != null ? '<b>' + fKm(k) + '</b>' : '–'}</td><td class="n">${!m && j.fin_en ? j.servicios : '–'}</td><td class="n">${!m && j.fin_en ? plata(j.gasto) : '–'}</td>
+      <td class="n" ${m && j.fin_en ? `title="${esc(plata(j.tarifa_base) + ' + ' + fKm(k) + ' km × ' + plata(j.tarifa_km))}"` : ''}>${j.fin_en ? '<b>' + plata(j.pago) + '</b>' : '–'}</td></tr>`; }).join('')}</table></div></div>`}`;
+}
+async function guardarTarifa() {
+  const n = v => { const x = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isFinite(x) && x >= 0 ? x : NaN; }, b = n($('tBase').value), k = n($('tKm').value);
+  if (isNaN(b) || isNaN(k)) { aviso('Escribe valores válidos para la tarifa.', 'mal'); return; }
+  const r = await sb.from('b2b_tarifa').update({ base_dia:b, valor_km:k, actualizado_en:new Date().toISOString() }).eq('id', true);
+  if (r.error) { aviso(traducir(r.error), 'mal'); return; } S.tarifa = { base_dia:b, valor_km:k }; aviso('Tarifa guardada.', 'ok'); document.activeElement.blur(); pintarDespl();
+}
+function excelDespl() {
+  if (!window.XLSX) { aviso('No se pudo cargar la herramienta de Excel. Revisa la conexión y vuelve a intentar.', 'mal'); return; }
+  const l = jornFiltradas(), wb = XLSX.utils.book_new(), hoja = (a, w) => { const ws = XLSX.utils.aoa_to_sheet(a); ws['!cols'] = w.map(x => ({ wch:x })); return ws; };
+  const res = [['Mercaderista', 'Días', 'Días en moto', 'Km recorridos', 'Días en transporte público', 'Servicios', 'Gasto en transporte', 'Valor a pagar', 'Días sin finalizar']].concat(resumenDespl(l).map(x => [x.n, x.dias, x.moto, Math.round(x.km * 10) / 10, x.pub, x.serv, Math.round(x.gasto), Math.round(x.pago), x.abiertos]));
+  const det = [['Fecha', 'Mercaderista', 'Medio', 'Entrada', 'Km inicial', 'Fin del día', 'Km final', 'Km recorridos', 'Servicios', 'Gasto en transporte', 'Valor base', 'Valor por km', 'Valor a pagar', 'Estado']].concat(l.map(j => { const m = j.medio === 'moto', k = kmDe(j);
+    return [fFecha(j.fecha + 'T12:00:00-05:00'), j.mercaderista, m ? 'Moto' : 'Transporte público', fHora(j.inicio_en), m ? +j.km_inicio : '', j.fin_en ? fHora(j.fin_en) : '', m && j.km_fin != null ? +j.km_fin : '', k != null ? Math.round(k * 10) / 10 : '', !m && j.fin_en ? j.servicios : '', !m && j.fin_en ? +j.gasto : '', m && j.fin_en ? +j.tarifa_base : '', m && j.fin_en ? +j.tarifa_km : '', j.fin_en ? +j.pago : '', j.fin_en ? 'Finalizado' : 'Sin finalizar']; }));
+  XLSX.utils.book_append_sheet(wb, hoja(res, [28, 8, 13, 14, 24, 10, 19, 14, 16]), 'Resumen'); XLSX.utils.book_append_sheet(wb, hoja(det, [12, 28, 18, 11, 11, 11, 11, 14, 10, 19, 11, 12, 14, 13]), 'Días');
+  XLSX.writeFile(wb, `Desplazamientos ${$('fDesde').value} a ${$('fHasta').value}.xlsx`);
 }
 
 // ---------------- Puntos de venta (coordinador B2B) ----------------
