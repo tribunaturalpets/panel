@@ -400,6 +400,7 @@
   .rdat { list-style:none; padding:0; margin:14px 0 6px; } .rdat li { display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid var(--borde); } .rdat li.mal b { color:var(--mal); }
   .racc { display:grid; gap:8px; } .rform { display:grid; gap:8px; margin-bottom:10px; } .rform input { width:100%; }
   .rlist { list-style:none; padding:0; margin:0; display:grid; gap:2px; } .rlist li { display:flex; align-items:center; gap:8px; padding:7px 0; border-top:1px solid var(--borde); } .rlist li > span:not(.chip):not(.pkc):not(.rnum) { flex:1; min-width:0; }
+  .trpend { border:1px solid var(--azul3, var(--borde)); } .trpend .rlist li { gap:12px; } .rtr .chip { white-space:nowrap; }
   .rlist b { display:block; font-size:14px; } .rlist small { color:var(--gris); font-size:12px; } .rlist .pkc.sm { margin-right:0; } .rnum { color:var(--gris); font-size:12px; width:28px; }
   .nside .panel { display:grid; gap:10px; } .vlay { grid-template-columns:minmax(0, 1fr) 270px; } .vck { cursor:default; } .vlay .vtab th.c, .vlay .vtab td.c { padding-left:3px; padding-right:3px; } .vlay .vtab th.c { font-size:10px; max-width:62px; white-space:normal; } .vlay .vtab small.sub { display:block; color:var(--gris); font-size:12px; } .vck input { width:18px; height:18px; } .nbus { width:100%; } .nbus input { width:100%; } .nfils { display:grid; gap:4px; }
   button.nfil { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left; background:#fff; border:1px solid var(--borde); border-radius:10px; padding:9px 12px; font-weight:500; }
@@ -2346,7 +2347,29 @@ async function fichaDomiciliario(id) {
 
 // ====================== MÓDULO: RECEPCIÓN DE PRODUCTO ======================
 // Planta envía a bodega: se pesa canasta por canasta y la base calcula las unidades de cada una.
-const R = { malos:[], docs:[], doc:null, canastas:[], productos:[], prod:null, ultimo:null, tara:2000 };
+const R = { malos:[], docs:[], doc:null, canastas:[], productos:[], prod:null, ultimo:null, tara:2000, trs:[], tr:null };
+// Traslados que genera Producción: se reciben aquí y se cruzan con lo recibido por referencia.
+const trsPend = () => (R.trs || []).filter(t => t.estado === 'enviado' && !t.recepcion);
+const undTr = t => (t.items || []).reduce((a, i) => a + Number(i.unidades || 0), 0);
+function cruceTraslado() {   // enviado vs recibido (+ mal estado), con lo registrado en pantalla
+  const t = R.tr; if (!t) return [];
+  const m = new Map(), k = c => String(c || '').toUpperCase(), de = (c, n) => m.get(k(c)) || { codigo:k(c), nombre:n || c, env:0, rec:0, mal:0 };
+  t.items.forEach(i => { const x = de(i.codigo, i.nombre); x.env += Number(i.unidades); m.set(x.codigo, x); });
+  R.canastas.forEach(c => { const x = de(c.codigo, c.nombre); x.rec += c.unidades; if (c.nombre) x.nombre = c.nombre; m.set(x.codigo, x); });
+  R.malos.forEach(c => { const x = de(c.codigo, c.nombre); x.mal += c.unidades; m.set(x.codigo, x); });
+  return [...m.values()].map(x => Object.assign(x, { dif:x.rec + x.mal - x.env })).sort(ordenProd);
+}
+function panelTraslado(ab) {
+  const t = R.tr, cr = cruceTraslado(), dif = cr.filter(x => x.dif).length, env = undTr(t), rec = cr.reduce((a, x) => a + x.rec + x.mal, 0);
+  return `<div class="panel"><div class="ptit">${ico('lista')} Traslado ${esc(t.codigo)} <span class="chip ${dif ? (ab ? 'sin_pesar' : 'fuera') : 'dentro'}">${dif ? (ab ? `${und(rec)} de ${und(env)}` : `${dif} con diferencia`) : 'Coincide'}</span></div>
+    <ul class="rlist rtr">${cr.map(x => `<li>${cuadroProd(x, 'sm')}<span><b>${esc(nomProd(x.nombre))}</b><small>Enviado ${und(x.env)} · Recibido ${und(x.rec)}${x.mal ? ` · Mal estado ${und(x.mal)}` : ''}</small></span>
+      ${!x.dif ? `<span class="chip dentro">${ico('check')}</span>` : `<span class="chip ${ab && x.dif < 0 ? 'sin_pesar' : 'fuera'}">${x.dif > 0 ? 'Sobran ' : 'Faltan '}${und(Math.abs(x.dif))}</span>`}</li>`).join('')}</ul>
+    <p class="nota" style="margin:8px 0 0">Producción, ${esc(fechaLarga(t.fecha))}. Las unidades en mal estado cuentan como recibidas del traslado.</p></div>`;
+}
+const estadoTr = t => { if (!t.recepcion || t.recepcion.estado === 'abierto') return null;
+  const m = {}; t.items.forEach(i => { const k = i.codigo.toUpperCase(); m[k] = (m[k] || 0) - Number(i.unidades); });
+  [t.recibido || {}, t.mal_estado || {}].forEach(o => Object.keys(o).forEach(k => { m[k] = (m[k] || 0) + Number(o[k]); }));
+  return Object.values(m).some(v => v) ? ['fuera', 'Con diferencias'] : ['dentro', 'Coincide']; };
 const numRec = n => 'REC-' + String(n).padStart(4, '0');
 const estadoCanasta = c => { const dif = c.unidades - c.unidades_estandar;
   return c.dentro ? ['dentro', 'Completa'] : dif < 0 ? ['fuera', `Faltan ${-dif}`] : dif > 0 ? ['fuera', `Sobran ${dif}`] : ['fuera', 'Peso fuera de tolerancia']; };
@@ -2354,14 +2377,19 @@ const estadoCanasta = c => { const dif = c.unidades - c.unidades_estandar;
 async function verRecepciones() {
   R.doc = null; R.ultimo = null;
   $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
-  await intentar(async () => { R.docs = await rpc('rec_lista'); if (S.tab === 'r-docs') pintarRecepciones(); });
+  await intentar(async () => { const [d, t] = await Promise.all([rpc('rec_lista'), sb.rpc('trs_lista')]); R.docs = d; R.trs = t.error ? [] : (t.data || []); if (S.tab === 'r-docs') pintarRecepciones(); });
 }
 function pintarRecepciones() {
   let h = `<div class="cabv"><h2>${ico('caja')} Recepciones <span class="chip sin_pesar">${R.docs.length}</span></h2>
     ${puede('recepcion.registrar') ? `<button class="pri" data-a="r-nueva">${ico('mas')} Nueva recepción</button>` : ''}</div>`;
+  const tp = trsPend();
+  if (tp.length) h += `<div class="caja trpend"><div class="ptit">${ico('caja')} Traslados de Producción por recibir <span class="cont">${tp.length}</span></div>
+    <ul class="rlist">${tp.map(t => `<li><span><b>${esc(t.codigo)} · ${und(undTr(t))} unidades</b><small>${esc(fechaLarga(t.fecha))} · ${t.items.map(i => `${esc(i.codigo)} ${und(i.unidades)}`).join(' · ')}</small></span>
+      ${puede('recepcion.registrar') ? `<button class="pri" data-a="r-trs-recibir" data-id="${t.id}">${ico('caja')} Recibir</button>` : ''}</li>`).join('')}</ul></div>`;
+  const trDe = {}; (R.trs || []).forEach(t => { if (t.recepcion) trDe[t.recepcion.id] = t; });
   if (!R.docs.length) h += `<div class="caja"><div class="vacio">${ico('caja')}<span>Aún no hay recepciones</span></div></div>`;
   else h += `<div class="caja sin"><div class="scroll"><table class="lst"><tr><th>Documento</th><th>Fecha</th><th>Estado</th><th class="n">Unidades recibidas</th><th class="n">Kg netos</th><th class="n">Canastas</th><th class="n">Referencias</th><th class="n">En mal estado</th><th class="n">Fuera de tolerancia</th>${S.perfil.rol === 'coordinador' ? '<th></th>' : ''}</tr>${R.docs.map(d => { const ab = d.estado === 'abierto';
-      return `<tr class="vrow" data-a="r-abrir" data-id="${d.id}" tabindex="0"><td><b class="dnum">${esc(d.documento)}</b><small> · ${numRec(d.numero)}</small></td><td>${esc(fechaLarga(d.fecha))}</td>
+      return `<tr class="vrow" data-a="r-abrir" data-id="${d.id}" tabindex="0"><td><b class="dnum">${esc(d.documento)}</b><small> · ${numRec(d.numero)}</small>${(e => e ? ` <span class="chip ${e[0]}" title="Comparado con el traslado de Producción">${e[1]}</span>` : '')(trDe[d.id] && estadoTr(trDe[d.id]))}</td><td>${esc(fechaLarga(d.fecha))}</td>
         <td><span class="chip ${ab ? 'ruta' : 'dentro'}">${ab ? 'En curso' : 'Finalizada'}</span></td><td class="n"><b class="big">${und(d.unidades)}</b></td><td class="n"><b class="big">${kg(d.neto_g || 0)}</b></td>
         <td class="n">${d.canastas}</td><td class="n">${d.referencias}</td><td class="n">${Number(d.mal_estado) ? `<span class="chip fuera">${und(d.mal_estado)}</span>` : '—'}</td><td class="n">${d.fuera ? `<span class="chip fuera">${d.fuera}</span>` : '—'}</td>${S.perfil.rol === 'coordinador' ? `<td class="n"><button class="icb pel" data-a="r-eliminar-doc" data-id="${d.id}" title="Eliminar documento" aria-label="Eliminar el documento ${esc(d.documento)}">${ico('basura')}</button></td>` : ''}</tr>`; }).join('')}</table></div></div>`;
   $('#vista').innerHTML = h;
@@ -2373,7 +2401,8 @@ async function abrirRecepcion(id) {
     for (const x of [d, c, pr, aj]) if (x.error) throw x.error;
     if (!d.data) throw new Error('Documento no encontrado.');
     R.doc = d.data; R.canastas = c.data; R.productos = pr.data;
-    const ml = await sb.from('rec_mal_estado').select('*').eq('documento_id', id).order('registrado_en'); R.malos = ml.error ? [] : (ml.data || []);
+    const [ml, tr, tl] = await Promise.all([sb.from('rec_mal_estado').select('*').eq('documento_id', id).order('registrado_en'), sb.rpc('rec_traslado', { p_recepcion:id }), sb.rpc('trs_lista')]);
+    R.malos = ml.error ? [] : (ml.data || []); R.tr = tr.error ? null : tr.data || null; if (!tl.error) R.trs = tl.data || [];
     R.tara = Number((aj.data.find(x => x.clave === 'tara_canasta_g') || { valor:2000 }).valor);
     if (R.prod) R.prod = R.productos.find(p => p.id === R.prod.id) || null;
     if (S.tab === 'r-docs') pintarRecepcion();
@@ -2418,7 +2447,9 @@ function pintarRecepcion() {
       <div class="racc noprint">${reg && R.canastas.length ? `<button class="pri" data-a="r-finalizar">${ico('check')} Finalizar recepción</button>` : ''}
         ${S.perfil.rol === 'coordinador' ? `<button class="pel" data-a="r-eliminar-doc" data-id="${R.doc.id}">${ico('basura')} Eliminar documento</button>` : reg && !R.canastas.length ? `<button class="pel" data-a="r-eliminar">${ico('basura')} Eliminar recepción</button>` : ''}
         ${!ab ? `<button data-a="r-imprimir">${ico('descargar')} Imprimir o guardar PDF</button>` : ''}${!ab && puede('recepcion.reabrir') ? `<button data-a="r-reabrir">${ico('refrescar')} Reabrir</button>` : ''}</div></div>`;
-  if (res.length) h += `<div class="panel"><div class="ptit">${ico('lista')} Recibido por referencia</div><ul class="rlist">${res.map(x => `<li>${cuadroProd(x, 'sm')}<span><b>${esc(nomProd(x.nombre))}</b><small>${x.canastas} canasta${x.canastas === 1 ? '' : 's'} · ${kg(x.neto)}${x.malas ? ` · <span class="tmal">${und(x.malas)} mal estado</span>` : ''}</small></span><b class="rref-und">${und(x.unidades)}</b></li>`).join('')}</ul></div>`;
+  if (R.tr) h += panelTraslado(ab);
+  else if (reg && trsPend().length) h += `<div class="panel noprint"><div class="ptit">${ico('lista')} Traslado de Producción</div><p class="nota" style="margin:0 0 10px">Asócialo para comparar lo enviado con lo recibido.</p><button data-a="r-trs-asociar">${ico('mas')} Asociar traslado</button></div>`;
+  if (res.length && !R.tr) h += `<div class="panel"><div class="ptit">${ico('lista')} Recibido por referencia</div><ul class="rlist">${res.map(x => `<li>${cuadroProd(x, 'sm')}<span><b>${esc(nomProd(x.nombre))}</b><small>${x.canastas} canasta${x.canastas === 1 ? '' : 's'} · ${kg(x.neto)}${x.malas ? ` · <span class="tmal">${und(x.malas)} mal estado</span>` : ''}</small></span><b class="rref-und">${und(x.unidades)}</b></li>`).join('')}</ul></div>`;
   if (reg || R.malos.length) {
     h += `<details class="panel" id="rMal" ${R.malAb ? 'open' : ''}><summary>${ico('alerta')} Unidades en mal estado <span class="cont">${und(malTot)}</span></summary>
       <p class="nota">No suman a lo recibido ni al inventario. Cada lote es un registro y todo queda en una sola novedad.</p>`;
@@ -2475,9 +2506,17 @@ async function accionRecepcion(a, b) {
     intentar(async () => { await rpc('rec_mal_registrar', { p_documento:R.doc.id, p_producto:pr.id, p_unidades:n, p_nota:$('#mNota').value.trim() || null, p_lote:lote }); aviso('Unidades en mal estado registradas. Quedan en la novedad de esta recepción.', 'ok', 5000); await abrirRecepcion(R.doc.id); });
   }
   else if (a === 'r-mal-borrar') intentar(async () => { await rpc('rec_mal_eliminar', { p_id:id }); await abrirRecepcion(R.doc.id); });
+  else if (a === 'r-trs-recibir') intentar(async () => { const nid = await rpc('rec_crear_traslado', { p_traslado:id }); R.ultimo = null; R.prod = null; await abrirRecepcion(nid); });
+  else if (a === 'r-trs-asociar') {
+    const tp = trsPend(); if (!tp.length) return aviso('No hay traslados por recibir.', 'mal');
+    const r = await pedir('Asociar traslado de Producción', [{ id:'t', type:'select', label:'Traslado', options:tp.map(t => [t.id, `${t.codigo} · ${fechaLarga(t.fecha)} · ${undTr(t).toLocaleString('es-CO')} und`]) }], 'Asociar');
+    if (r && r.t) intentar(async () => { await rpc('rec_asociar_traslado', { p_recepcion:R.doc.id, p_traslado:r.t }); aviso('Traslado asociado.', 'ok'); await abrirRecepcion(R.doc.id); });
+  }
   else if (a === 'r-finalizar') {
-    const und = R.canastas.reduce((x, c) => x + c.unidades, 0);
-    const r = await pedir(`Finalizar documento ${R.doc.documento}: ${und.toLocaleString('es-CO')} unidades en ${R.canastas.length} canastas`, [], 'Finalizar');
+    const und = R.canastas.reduce((x, c) => x + c.unidades, 0), dif = cruceTraslado().filter(x => x.dif);
+    const r = await pedir(`Finalizar documento ${R.doc.documento}: ${und.toLocaleString('es-CO')} unidades en ${R.canastas.length} canastas`,
+      dif.length ? [{ id:'c', type:'checkbox', label:`No coincide con el traslado ${R.tr.codigo} en ${dif.map(x => `${x.codigo} (${x.dif > 0 ? 'sobran' : 'faltan'} ${Math.abs(x.dif).toLocaleString('es-CO')})`).join(', ')}. Confirmo que lo recibido es correcto.` }] : [], 'Finalizar');
+    if (r && dif.length && !r.c) return aviso('No se finalizó: marca la casilla para confirmar las diferencias.', 'mal', 5000);
     if (r) intentar(async () => { await rpc('rec_finalizar', { p_documento:R.doc.id }); R.ultimo = null; aviso('Recepción finalizada.', 'ok'); await abrirRecepcion(R.doc.id); });
   }
   else if (a === 'r-reabrir') {

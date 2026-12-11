@@ -211,6 +211,11 @@ table.cap7 .tot{display:block;line-height:46px;font-size:16px;font-weight:600}ta
 .q tbody tr:hover td input:not(:focus),.q tbody tr:hover td select:not(:focus){border-color:var(--borde);background-color:#fff}
 .q tr.nw td{background:#FCF8F8}.q tr.nw td input,.q tr.nw td select{border-color:var(--borde)!important;background-color:#fff!important}
 .q td select:not(:focus){-webkit-appearance:none;appearance:none;padding-right:8px}.q tbody tr:hover td select,.q tr.nw td select{-webkit-appearance:auto;appearance:auto}
+.trcart{margin-top:14px;border:1px solid var(--borde);border-radius:12px;overflow:hidden}.trch{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--azulf)}.trch b{color:var(--azul)}
+table.trd{width:100%;border-collapse:collapse}table.trd td,table.trd th{padding:8px 14px;border-top:1px solid var(--borde)}table.trd thead th{border-top:0;background:transparent}
+.trp{display:inline-flex;align-items:center;gap:10px}.trp small{display:block;color:var(--gris,#6b6b6b);font-size:12px}.trps b{font-size:13px;margin-right:8px}.trps .pkc{margin-right:4px}
+table.trl tr.vrow{cursor:pointer}table.trl tr.vrow:hover td,table.trl tr.open td{background:#FCF8F8}table.trl tr.anul td{color:#9a8f90}table.trl tr.anul b{text-decoration:line-through}
+tr.trdet>td{background:#FCF8F8;padding:4px 18px 16px}tr.trdet table.trd{background:#fff;border:1px solid var(--borde);border-radius:10px}b.pos{color:var(--ambar)}
 .tile.st{border:2px solid transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}.tile.st:hover{border-color:var(--verde3)}.tile.st.act{border-color:var(--azul)}
 .ms{position:relative;display:inline-block}.ms summary{list-style:none;cursor:pointer;border:1px solid var(--borde);border-radius:8px;padding:5px 26px 5px 9px;background:#fff;font-size:13.5px;font-weight:400;min-width:110px;white-space:nowrap;position:relative}
 .ms summary::-webkit-details-marker{display:none}.ms summary::after{content:'▾';position:absolute;right:9px;color:var(--gris)}
@@ -301,10 +306,10 @@ async function pull(){const seq=wseq,o={};COLS.forEach(c=>o[c]={});let from=0;
     r.data.forEach(x=>{if(o[x.col])o[x.col][x.id]=x.data});if(r.data.length<1000)break;from+=1000}
   if(seq!==wseq||Object.values(queue).some(q=>q.busy||q.dirty))return;
   const js=JSON.stringify(o);if(js===lastJson)return;lastJson=js;COLS.forEach(c=>D[c]=o[c])}
-async function poll(){if(document.visibilityState!=='visible'||mode!=='db'||!ready)return;const before=lastJson;if(ui.tab==='productos')loadGross();
+async function poll(){if(document.visibilityState!=='visible'||mode!=='db'||!ready)return;const before=lastJson;if(ui.tab==='productos')loadGross();if(ui.tab==='entregas')loadTrs();
   try{await pull();dead=false;if(lastJson!==before)render()}catch(e){dead=true}status()}
 const show=id=>{['login','app'].forEach(x=>{$('#'+x).hidden=x!==id})};
-async function loadGross(){if(!sb)return;try{const r=await sb.rpc('prod_pesos_brutos');if(!r.error){const g={};(r.data||[]).forEach(x=>{if(x.peso_bruto_g!=null)g[norm(x.codigo)]=+x.peso_bruto_g});GROSS=g;render()}}catch(e){}}
+async function loadGross(){if(!sb)return;try{const r=await sb.rpc('prod_pesos_brutos');if(!r.error){const g={};const cs=new Set();(r.data||[]).forEach(x=>{cs.add(norm(x.codigo));if(x.peso_bruto_g!=null)g[norm(x.codigo)]=+x.peso_bruto_g});GROSS=g;CATLOG=cs;render()}}catch(e){}}
 async function entrar(ses){$('#lErr').textContent='';
   const a=await sb.rpc('prod_acceso');
   if(a.error){$('#lErr').textContent='No se pudo conectar con la base de datos. Revisa la conexión.';show('login');return}
@@ -314,11 +319,11 @@ async function entrar(ses){$('#lErr').textContent='';
   me={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,edita:ed.error?true:!!ed.data};
   $('#uNombre').textContent=me.nombre;mode='db';show('app');status();render();
   try{await pull();ready=true;dead=false}catch(e){dead=true}
-  loadGross();
+  loadGross();loadTrs();
   status();render();clearInterval(pollT);pollT=setInterval(poll,20000)}
 async function init(){route();loadLists();
   if(LOCAL){mode='local';try{const o=JSON.parse(localStorage.getItem(LS)||'{}');COLS.forEach(k=>{if(o[k])D[k]=o[k]})}catch(e){}
-    ready=true;me={nombre:'Modo local',rol:''};$('#uNombre').textContent=me.nombre;show('app');status();render();return}
+    loadTrs();ready=true;me={nombre:'Modo local',rol:''};$('#uNombre').textContent=me.nombre;show('app');status();render();return}
   let s=null;try{s=(await sb.auth.getSession()).data.session}catch(e){}
   if(s)entrar(s);else show('login')}
 $('#lForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#lBtn');b.disabled=true;$('#lErr').textContent='';
@@ -697,25 +702,71 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
 
 /* ---------- 6. Entregas ---------- */
 const ltChip=n=>n==null?'—':n>0?`<span class="chip urg">+${n} d</span>`:n<0?`<span class="chip ok">−${-n} d</span>`:`<span class="chip ok">A tiempo</span>`;
-function vEntregas(){const dl=delivered(),td=today(),open=rows().map(r=>({r,pe:pendRow(r,dl[r.id])})).filter(x=>x.pe>0).sort((a,b)=>(dueOf(a.r)||'9')<(dueOf(b.r)||'9')?-1:1),f=ui.dl;
+/* ---------- Traslados a bodega (se reciben en Logística → Recepción) ---------- */
+let TRS=[],trsBusy=false,CATLOG=new Set();const TLS='aspm-traslados-v1',TCART='aspm-traslado-borrador';
+let CART=[];try{CART=JSON.parse(localStorage.getItem(TCART)||'[]')||[]}catch(e){CART=[]}
+const saveCart=()=>{try{localStorage.setItem(TCART,JSON.stringify(CART))}catch(e){}};
+async function loadTrs(){if(LOCAL){try{TRS=JSON.parse(localStorage.getItem(TLS)||'[]')}catch(e){TRS=[]}return}
+  if(!sb)return;try{const r=await sb.rpc('trs_lista');if(!r.error){const js=JSON.stringify(r.data||[]);if(js!==JSON.stringify(TRS)){TRS=r.data||[];if(ui.tab==='entregas')render()}}}catch(e){}}
+async function trsCreate(fecha,items){
+  if(LOCAL){const n=TRS.reduce((a,t)=>Math.max(a,t.numero),0)+1,t={id:uid(),numero:n,codigo:'TR-'+String(n).padStart(4,'0'),fecha,estado:'enviado',items,recepcion:null,recibido:null,mal_estado:null,creado_en:new Date().toISOString()};
+    TRS.unshift(t);localStorage.setItem(TLS,JSON.stringify(TRS));return t}
+  const r=await sb.rpc('trs_crear',{p_fecha:fecha,p_items:items});if(r.error)throw r.error;TRS.unshift(r.data);return r.data}
+async function trsAnular(t,motivo){
+  if(LOCAL){if(t.recepcion)throw new Error('Bodega ya empezó a recibir este traslado.');t.estado='anulado';t.motivo_anulacion=motivo;localStorage.setItem(TLS,JSON.stringify(TRS));return}
+  const r=await sb.rpc('trs_anular',{p_traslado:t.id,p_motivo:motivo});if(r.error)throw r.error;await loadTrs()}
+function trsDif(t){const m=new Map();(t.items||[]).forEach(i=>{const k=String(i.codigo).toUpperCase(),x=m.get(k)||{codigo:k,nombre:i.nombre||'',env:0};x.env+=+i.unidades||0;m.set(k,x)});
+  const rc=t.recibido||{},ml=t.mal_estado||{};Object.keys(rc).concat(Object.keys(ml)).forEach(k=>{if(!m.has(k))m.set(k,{codigo:k,nombre:'',env:0})});
+  return [...m.values()].map(x=>{x.rec=+(rc[x.codigo]||0);x.mal=+(ml[x.codigo]||0);x.dif=x.rec+x.mal-x.env;return x})}
+function trsEstado(t){if(t.estado==='anulado')return['','Anulado'];if(!t.recepcion)return['crit','Por recibir'];if(t.recepcion.estado==='abierto')return['sel','Recibiendo'];
+  return trsDif(t).some(x=>x.dif)?['urg','Con diferencias']:['ok','Recibido completo']}
+const prodByRef=c=>{c=norm(c);for(const id in D.products)if(norm(D.products[id].ref)===c)return D.products[id];return null};
+const pRef=p=>p?`${sq(p)}<b>${esc(p.ref)}</b>`:'';
+function trsDetalle(t){const fin=t.recepcion&&t.recepcion.estado!=='abierto',rows=trsDif(t);
+  let h=`<table class="trd"><thead><tr><th>Producto</th><th class="n">Enviado</th>${t.recepcion?`<th class="n">Recibido</th><th class="n">Mal estado</th><th class="n">Diferencia</th>`:''}</tr></thead><tbody>`;
+  rows.forEach(x=>{const p=prodByRef(x.codigo);h+=`<tr><td><span class="trp">${p?sq(p):''}<span>${esc(p?p.name:x.nombre||x.codigo)}<small>${esc(x.codigo)}</small></span></span></td><td class="n">${N(x.env)}</td>
+    ${t.recepcion?`<td class="n">${N(x.rec)}</td><td class="n">${x.mal?N(x.mal):'—'}</td><td class="n">${!x.dif?(fin?'<span class="chip ok">Coincide</span>':'<span class="nota">—</span>'):`<b class="${x.dif<0?'neg':'pos'}">${x.dif>0?'+':'−'}${N(Math.abs(x.dif))}</b>`}</td>`:''}</tr>`});
+  h+=`</tbody></table>`;
+  if(t.recepcion)h+=`<p class="nota" style="margin:8px 0 0">Recepción ${esc(t.recepcion.documento)} en Logística${fin?'':' · en curso'}. Diferencia = recibido + mal estado − enviado.</p>`;
+  if(t.estado==='anulado'&&t.motivo_anulacion)h+=`<p class="nota" style="margin:8px 0 0">Anulado: ${esc(t.motivo_anulacion)}</p>`;
+  return h}
+function vEntregas(){if(!vEntregas.t||Date.now()-vEntregas.t>15000){vEntregas.t=Date.now();loadTrs()}
+  const dl=delivered(),td=today(),inCart={};CART.forEach(l=>inCart[l.sid]=(inCart[l.sid]||0)+(+l.units||0));
+  const open=rows().map(r=>({r,pe:pendRow(r,dl[r.id])-(inCart[r.id]||0)})).filter(x=>x.pe>0).sort((a,b)=>(dueOf(a.r)||'9')<(dueOf(b.r)||'9')?-1:1),f=ui.dl;
   const selRow=open.find(x=>x.r.id===f.sid),lt=selRow&&f.date&&dueOf(selRow.r)?dDiff(f.date,dueOf(selRow.r)):null;
-  let h=`<div class="cabv"><h2>Entregas a bodega</h2>${open.length?`<span class="chip crit">${N(open.reduce((a,x)=>a+x.pe,0))} unidades pendientes</span>`:''}</div><div class="caja">`;
-  if(!open.length)h+=`<span class="nota">No hay producción pendiente de entregar.</span>`;
-  else h+=`<div class="barra"><label>Fecha<input type="date" id="dl-date" data-f="dl" data-k="date" value="${esc(f.date)}"></label>
+  const pend=TRS.filter(t=>t.estado==='enviado'&&!t.recepcion).length;
+  let h=`<div class="cabv"><h2>Entregas a bodega</h2>${open.length?`<span class="chip crit">${N(open.reduce((a,x)=>a+x.pe,0))} unidades por entregar</span>`:''}</div><div class="caja">`;
+  if(!open.length&&!CART.length)h+=`<span class="nota">No hay producción pendiente de entregar.</span>`;
+  else if(open.length)h+=`<div class="barra"><label>Fecha<input type="date" id="dl-date" data-f="dl" data-k="date" value="${esc(f.date)}"></label>
    <label style="flex:1;min-width:220px">Producción<select id="dl-sid" data-f="dl" data-k="sid"><option value="">Elegir…</option>${open.map(x=>`<option value="${x.r.id}"${f.sid===x.r.id?' selected':''}>${dueOf(x.r)?'Entrega '+fd(dueOf(x.r)):'Sin fecha de entrega'} · ${esc(pLabel(D.products[x.r.pid]))} · ${CHN[x.r.ch||CH[0][0]]} · faltan ${N(x.pe)}</option>`).join('')}</select></label>
    <label>Unidades<input type="number" min="0" class="n" id="dl-units" data-f="dl" data-k="units" value="${esc(f.units!=null?f.units:selRow?selRow.pe:'')}"></label>
    <label>Nota<input type="text" id="dl-note" data-f="dl" data-k="note" value="${esc(f.note)}" style="width:150px"></label>
    ${lt!=null?`<label>Tiempo de entrega<span style="padding:5px 0">${ltChip(lt)}</span></label>`:''}
-   <button class="btn pri" data-act="adddel" id="dl-add">Registrar</button></div>`;
+   <button class="btn" data-act="adddel" id="dl-add">Agregar al traslado</button></div>`;
+  if(CART.length){const tot=CART.reduce((a,l)=>a+(+l.units||0),0);
+    h+=`<div class="trcart"><div class="trch"><b>Traslado en preparación</b><span class="nota">${CART.length} ${CART.length===1?'producto':'productos'} · ${N(tot)} unidades</span><span class="esp"></span>
+      <button class="lnk" data-act="trclear" id="tr-clear">Vaciar</button><button class="btn pri" data-act="trgen" id="tr-gen"${trsBusy?' disabled':''}>${trsBusy?'Generando…':'Generar traslado'}</button></div>
+      <table class="trd"><tbody>${CART.map((l,i)=>{const p=D.products[l.pid],r=D.schedule[l.sid],noCat=CATLOG.size&&p&&!CATLOG.has(norm(p.ref));
+        return `<tr><td><span class="trp">${p?sq(p):''}<span>${esc(p?p.name:'Producto eliminado')}<small>${esc(p?p.ref:'')}${r?' · '+CHN[r.ch||CH[0][0]]:''}${l.note?' · '+esc(l.note):''}</small></span></span>${noCat?' <span class="chip urg" title="Bodega no podrá recibirlo hasta que exista en Productos de Logística">No está en Logística</span>':''}</td>
+        <td class="n"><b>${N(l.units)}</b></td><td style="width:40px">${delBtn('c'+i,'trrm',String(i))}</td></tr>`}).join('')}</tbody></table></div>`}
   h+=`</div>`;
   if(open.length){h+=`<div class="caja sin"><div class="scroll"><table><thead><tr><th>Fecha de entrega</th><th>Producto</th><th>Canal</th><th class="n">Entregado</th><th class="n">Falta</th><th>Plazo</th></tr></thead><tbody>`;
     open.forEach(x=>{const du=dueOf(x.r),n=du?dDiff(td,du):null;h+=`<tr><td>${du?fd(du):'—'}</td>${refCell(D.products[x.r.pid])}<td>${CHN[x.r.ch||CH[0][0]]}</td><td class="n">${N(dl[x.r.id]||0)} / ${N(planned(x.r))}</td><td class="n"><b>${N(x.pe)}</b></td>
       <td>${n==null?'—':n>0?`<span class="chip urg">${n} d tarde</span>`:n===0?'<span class="chip crit">Hoy</span>':`<span class="chip">En ${-n} d</span>`}</td></tr>`});
     h+=`</tbody></table></div></div>`}
+  if(TRS.length){const ver=ui.trAll?TRS:TRS.slice(0,15);
+    h+=`<div class="cabv" style="margin-top:20px"><h2>Traslados</h2>${pend?`<span class="chip crit">${pend} por recibir en bodega</span>`:''}</div><div class="caja sin"><div class="scroll"><table class="trl"><thead><tr><th>Traslado</th><th>Fecha</th><th>Productos</th><th class="n">Unidades</th><th>Estado</th><th></th></tr></thead><tbody>`;
+    ver.forEach(t=>{const e=trsEstado(t),op=ui.trOpen===t.id,u=(t.items||[]).reduce((a,i)=>a+(+i.unidades||0),0),an=t.estado==='anulado';
+      h+=`<tr class="vrow${an?' anul':''}${op?' open':''}" data-act="tropen" data-v="${t.id}" id="tr-${t.numero}" tabindex="0" aria-expanded="${op}"><td><b>${esc(t.codigo)}</b></td><td>${fd(t.fecha)}</td>
+        <td class="trps">${(t.items||[]).slice(0,4).map(i=>pRef(prodByRef(i.codigo))||`<b>${esc(i.codigo)}</b>`).join(' ')}${(t.items||[]).length>4?` <span class="nota">+${t.items.length-4}</span>`:''}</td>
+        <td class="n"><b>${N(u)}</b></td><td><span class="chip ${e[0]}">${e[1]}</span></td>
+        <td class="n">${!an&&!t.recepcion?`<button class="lnk" data-act="tranul" data-v="${t.id}" id="tran-${t.numero}">Anular</button>`:''}</td></tr>`;
+      if(op)h+=`<tr class="trdet"><td colspan="6">${trsDetalle(t)}</td></tr>`});
+    h+=`</tbody></table></div></div>`;if(TRS.length>15&&!ui.trAll)h+=`<button class="lnk" data-act="trall" id="tr-all" style="margin-top:8px">Ver los ${TRS.length} traslados</button>`}
   const ds=Object.keys(D.deliveries).map(id=>Object.assign({id},D.deliveries[id])).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at<b.at?1:-1)).slice(0,200);
   if(ds.length){const lts=ds.map(x=>{const r=D.schedule[x.sid];return r&&dueOf(r)?dDiff(x.date,dueOf(r)):(x.lt==null?null:x.lt)}),ok=lts.filter(n=>n!=null),avg=ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null;
-    h+=`<div class="cabv" style="margin-top:20px"><h2>Registradas</h2>${avg==null?'':`<span class="chip ${avg>0?'urg':'ok'}">Tiempo promedio: ${avg>0?'+':avg<0?'−':''}${N1(Math.abs(avg))} d</span>`}</div><div class="caja sin"><div class="scroll"><table><thead><tr><th>Fecha</th><th>Producto</th><th class="n">Unidades</th><th>Prevista</th><th>Tiempo de entrega</th><th>Nota</th><th></th></tr></thead><tbody>`;
-    ds.forEach((x,k)=>{const r=D.schedule[x.sid],due=r?dueOf(r):x.due;h+=`<tr><td>${fd(x.date)}</td>${refCell(D.products[x.pid])}<td class="n"><b>${N(x.units)}</b></td><td>${due?fd(due):'—'}</td><td>${ltChip(lts[k])}</td><td style="white-space:normal">${esc(x.note)}</td><td>${delBtn('d'+x.id,'deldel',x.id)}</td></tr>`});
+    h+=`<div class="cabv" style="margin-top:20px"><h2>Entregas por producto</h2>${avg==null?'':`<span class="chip ${avg>0?'urg':'ok'}">Tiempo promedio: ${avg>0?'+':avg<0?'−':''}${N1(Math.abs(avg))} d</span>`}</div><div class="caja sin"><div class="scroll"><table><thead><tr><th>Fecha</th><th>Producto</th><th class="n">Unidades</th><th>Traslado</th><th>Prevista</th><th>Tiempo de entrega</th><th>Nota</th><th></th></tr></thead><tbody>`;
+    ds.forEach((x,k)=>{const r=D.schedule[x.sid],due=r?dueOf(r):x.due;h+=`<tr><td>${fd(x.date)}</td>${refCell(D.products[x.pid])}<td class="n"><b>${N(x.units)}</b></td><td>${x.trn?esc(x.trn):'<span class="nota">—</span>'}</td><td>${due?fd(due):'—'}</td><td>${ltChip(lts[k])}</td><td style="white-space:normal">${esc(x.note)}</td><td>${x.tr?'':delBtn('d'+x.id,'deldel',x.id)}</td></tr>`});
     h+=`</tbody></table></div></div>`}
   return h}
 
@@ -903,10 +954,26 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
     ui.draft[d.date]={q:s.value,pid:fp.pid,b:n.value,ch:$('#nc-'+d.date).value,due:$('#nd-'+d.date).value};dirtyId=null;addRow(d.date);break}
   case 'delrow':if(Object.values(D.deliveries).some(x=>x.sid===d.id)){toast('Esta fila ya tiene entregas. Márcala como Cancelado o Completado, o elimina antes sus entregas.');render();break}del('schedule',d.id);break;
   case 'adddel':{const f=ui.dl,r=D.schedule[f.sid];if(!r)return toast('Elige la producción que se entrega.');
-    const u=num($('#dl-units').value);if(!u)return toast('Indica las unidades entregadas.');
-    const dd=$('#dl-date').value||today();
-    if(put('deliveries',uid(),{date:dd,due:dueOf(r),lt:dueOf(r)?dDiff(dd,dueOf(r)):null,sid:f.sid,pid:r.pid,units:u,note:$('#dl-note').value.trim(),at:new Date().toISOString()})){ui.dl={date:f.date};dirtyId=null;toast('Entrega registrada.')}render();break}
-  case 'deldel':del('deliveries',d.id);break;
+    const u=num($('#dl-units').value);if(!u||u<0)return toast('Indica las unidades que se entregan.');
+    CART.push({sid:f.sid,pid:r.pid,units:u,note:$('#dl-note').value.trim()});saveCart();ui.dl={date:f.date};dirtyId=null;render();break}
+  case 'trrm':CART.splice(+d.id,1);saveCart();render();break;
+  case 'trclear':CART=[];saveCart();render();break;
+  case 'trall':ui.trAll=true;render();break;
+  case 'tropen':ui.trOpen=ui.trOpen===d.v?null:d.v;render();break;
+  case 'trgen':{if(trsBusy||!CART.length||!canWrite())break;const dd=(ui.dl&&ui.dl.date)||today(),lines=CART.slice();
+    if(lines.some(l=>!D.products[l.pid]||!D.schedule[l.sid]))return toast('Hay productos del traslado que ya no existen en la programación. Quítalos y vuelve a intentar.');
+    const ids=lines.map(()=>uid()),items=lines.map((l,i)=>({codigo:D.products[l.pid].ref,nombre:D.products[l.pid].name,unidades:l.units,entrega_id:ids[i],programacion_id:l.sid}));
+    trsBusy=true;render();
+    (async()=>{try{const t=await trsCreate(dd,items);
+        lines.forEach((l,i)=>{const r=D.schedule[l.sid];D.deliveries[ids[i]]={date:dd,due:dueOf(r),lt:dueOf(r)?dDiff(dd,dueOf(r)):null,sid:l.sid,pid:l.pid,units:l.units,note:l.note,tr:t.id,trn:t.codigo,at:new Date().toISOString()};persist('deliveries',ids[i])});
+        CART=[];saveCart();ui.trOpen=t.id;toast(`Traslado ${t.codigo} generado. Bodega lo recibe en Logística → Recepción.`)}
+      catch(e){toast('No se pudo generar el traslado: '+(e&&e.message||'revisa la conexión.'))}
+      trsBusy=false;render()})();break}
+  case 'tranul':{const t=TRS.find(x=>x.id===d.v);if(!t||!canWrite())break;
+    const m=prompt(`Anular ${t.codigo}. Se borran sus entregas y la producción vuelve a quedar pendiente.\n\nMotivo:`);if(m==null)break;if(!m.trim())return toast('Escribe el motivo para anular.');
+    (async()=>{try{await trsAnular(t,m.trim());Object.keys(D.deliveries).forEach(id=>{if(D.deliveries[id].tr===t.id){delete D.deliveries[id];persist('deliveries',id)}});toast(`${t.codigo} anulado.`)}
+      catch(e){toast(e&&e.message||'No se pudo anular.')}render()})();break}
+  case 'deldel':if(D.deliveries[d.id]&&D.deliveries[d.id].tr){toast('Esta entrega es parte de un traslado. Para quitarla, anula el traslado.');break}del('deliveries',d.id);break;
   case 'doimp':doImport();break;
   case 'cancelimp':imp=null;render();break;
   case 'fch':ui.fch=d.v;render();break;
