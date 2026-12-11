@@ -313,6 +313,7 @@ tr.tot td{background:#F7F9F2}
 .nvfb.ok span{position:absolute;left:0;right:0;bottom:0;padding:18px 6px 7px;background:linear-gradient(transparent,rgba(15,25,8,.85));color:#fff;font-size:12.5px}
 .nvfb.ok:not(:has(img)){background:var(--azulf)}.nvfb.ok:not(:has(img)) span{position:static;background:none;color:var(--azul);padding:0}
 .nvmp{margin-top:12px}
+.nv .mas.conf{background:var(--malf);border-color:var(--mal);color:var(--mal)}
 .nvpl{margin-top:6px;font-size:14px;color:var(--gris);overflow-wrap:anywhere}.nvpl b{color:inherit;font-weight:600}
 .nvt{margin-top:6px;font-size:15px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 </style>
@@ -869,8 +870,9 @@ $('ptTab').addEventListener('change', async ev => { const c = ev.target.closest(
   p.activo = c.checked; aviso(c.checked ? 'Punto activado.' : 'Punto desactivado: ya no aparece para las mercaderistas.', 'ok'); pintarPuntos(); });
 
 // ---------------- Novedades: cada reporte crea un ticket preliminar que recibe Servicio al cliente ----------------
-// La mercaderista reporta por referencia: producto, cantidad, lote, motivo y dos fotos obligatorias (producto y lote). Puede añadir varias referencias
-// y un comentario. El ticket nace en estado Preliminar y aquí ve en qué va.
+// La mercaderista reporta por referencia: producto, cantidad, lote, motivo y dos fotos (producto y lote), todo obligatorio. El reporte debe llevar al menos
+// un producto; puede añadir varios y un comentario. El ticket nace en estado Preliminar y aquí ve en qué va.
+// Las fotos que ya no van en el reporte (producto quitado, foto cambiada o reporte cancelado) se borran del almacenamiento.
 const NV = { puede:false, abierto:false, punto:null, eligiendo:false, texto:'', lista:[], todas:false, ultima:null, refs:[], prods:[] };
 const NV_EST = { 'Preliminar':['Por recibir', 'cur'], 'En revisión':['Recibida · en revisión', 'ok'], 'Resuelta':['Resuelta', 'ok'], 'Descartada':['Descartada', ''] };
 const nvNuevo = () => ({ ref:null, q:'', cantidad:'', lote:'', motivo:'', fp:'', fl:'' });   // fp y fl: rutas de la foto del producto y de la foto del lote
@@ -915,14 +917,14 @@ function pintarNovedad() {
     <div class="nvg"><label class="campo">Cantidad<input data-k="cantidad" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(p.cantidad)}"></label>
       <label class="campo">Lote<input data-k="lote" data-i="${i}" autocomplete="off" autocapitalize="characters" placeholder="Ej.: P6330" value="${esc(p.lote)}"></label></div>
     <label class="campo">Motivo de la novedad<input data-k="motivo" data-i="${i}" autocomplete="off" maxlength="500" placeholder="Ej.: empaque roto" value="${esc(p.motivo)}"></label>
-    <span class="campo" style="margin-top:12px">Fotos (las dos son obligatorias)</span>
+    <span class="campo" style="margin-top:12px">Fotos</span>
     <div class="nvf">${foto(p, i, 'fp', 'del producto')}${foto(p, i, 'fl', 'del lote')}</div></div>`;
-  z.innerHTML = `<section class="caja nv"><h2>Reportar novedad</h2><p class="ay">Añade cada producto con novedad. Se crea un ticket y Servicio al cliente lo recibe.</p>
+  z.innerHTML = `<section class="caja nv"><h2>Reportar novedad</h2><p class="ay">Añade cada producto con novedad; todos sus datos y las dos fotos son obligatorios. Servicio al cliente lo recibe como un ticket.</p>
     <span class="campo">Punto de venta (opcional)</span>${punto}
     ${NV.prods.map(prod).join('')}
     <button class="mas nvmp" id="nvMasP" type="button">+ Añadir ${NV.prods.length ? 'otro ' : ''}producto</button>
-    <label class="campo" for="nvTx" style="margin-top:16px">Comentario${NV.prods.some(nvTocado) ? ' (opcional)' : ''}</label>
-    <textarea id="nvTx" rows="3" maxlength="2000" placeholder="${NV.prods.length ? 'Algo más que quieras contar.' : 'Cuenta qué pasó.'}"></textarea>
+    <label class="campo" for="nvTx" style="margin-top:16px">Comentario (opcional)</label>
+    <textarea id="nvTx" rows="3" maxlength="2000" placeholder="Algo más que quieras contar."></textarea>
     <button class="gran" id="nvEnv" type="button">Enviar novedad</button>
     <button class="mas" id="nvCan" type="button">Cancelar</button></section>`;
   $('nvTx').value = NV.texto; NV.prods.forEach((p, i) => { if (!p.ref) nvResultados(i); });
@@ -936,33 +938,48 @@ function pintarNovedad() {
     else if (t.dataset.k) NV.prods[+t.dataset.i][t.dataset.k] = t.value; };
   z.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
     if (b.id === 'nvEnv') enviarNovedad();
-    else if (b.id === 'nvCan') { NV.abierto = false; pintarNovedad(); }
+    else if (b.id === 'nvCan') {
+      if ((NV.prods.some(nvTocado) || NV.texto.trim()) && !nvSeguro(b, '¿Descartar el reporte? Toca otra vez', 'Cancelar')) return;
+      nvBorrarFotos(NV.prods.flatMap(p => [p.fp, p.fl])); NV.abierto = false; NV.prods = []; NV.texto = ''; pintarNovedad(); }
     else if (b.id === 'nvCamb') { NV.eligiendo = true; pintarNovedad(); const i = $('nvBus'); if (i) i.focus(); }
     else if (d.np != null) { NV.punto = act.find(p => p.id === d.np) || null; NV.eligiendo = false; pintarNovedad(); }
     else if (b.id === 'nvMasP') { NV.prods.push(nvNuevo()); pintarNovedad(); const n = NV.prods.length - 1, c = $('nvP' + n); if (c) c.scrollIntoView({ block:'start', behavior:'smooth' }); const i = $('nvRq' + n); if (i) i.focus({ preventScroll:true }); }
-    else if (d.q != null) { NV.prods.splice(+d.q, 1); pintarNovedad(); }
+    else if (d.q != null) { const p = NV.prods[+d.q]; if (nvTocado(p) && !nvSeguro(b, '¿Quitar?', 'Quitar')) return; nvBorrarFotos([p.fp, p.fl]); NV.prods.splice(+d.q, 1); pintarNovedad(); }
     else if (d.rid != null) { const p = NV.prods[+d.i]; p.ref = NV.refs.find(r => r.id === d.rid) || null; p.q = ''; pintarNovedad(); const c = document.querySelector(`#nvP${d.i} [data-k=cantidad]`); if (c) c.focus({ preventScroll:true }); }
     else if (d.rc != null) { NV.prods[+d.rc].ref = null; pintarNovedad(); const i = $('nvRq' + d.rc); if (i) i.focus({ preventScroll:true }); }
     else if (d.f) fotoNovedad(+d.i, d.f); };
 }
+// Confirmación en dos toques: el primero cambia el texto del botón unos segundos; el segundo ejecuta
+function nvSeguro(b, pregunta, normal) { if (b.classList.contains('conf')) return true;
+  b.classList.add('conf'); b.textContent = pregunta; setTimeout(() => { if (b.isConnected) { b.classList.remove('conf'); b.textContent = normal; } }, 4000); return false; }
+// Borra del almacenamiento las fotos que ya no van en el reporte
+function nvBorrarFotos(rutas) { const l = rutas.filter(Boolean); if (!l.length) return;
+  l.forEach(r => { if (S.urls[r]) { URL.revokeObjectURL(S.urls[r]); delete S.urls[r]; } });
+  try { sb.storage.from('novedades').remove(l).then(() => {}, () => {}); } catch (_) {} }
 // Foto del producto o del lote: se toma con la cámara y queda guardada de una vez; al volver se ve la miniatura en el formulario
 function fotoNovedad(i, k) {
   const p = NV.prods[i]; if (!p) return; const del = k === 'fp' ? 'producto' : 'lote', nom = p.ref ? p.ref.nombre : 'Producto ' + (i + 1);
   camara({ titulo:'Foto del ' + del, sub:nom, sello:'NOVEDAD · ' + del.toUpperCase() + ' · ' + nom, pref:'nov-' + del, bucket:'novedades', aqui:true, ok:'',
-    guardar:async ruta => { p[k] = ruta; return {}; }, listo:() => { pintarNovedad(); const c = $('nvP' + NV.prods.indexOf(p)); if (c) c.scrollIntoView({ block:'nearest' }); } });
+    guardar:async ruta => { const vieja = p[k]; p[k] = ruta; if (vieja && vieja !== ruta) nvBorrarFotos([vieja]); return {}; }, listo:() => { pintarNovedad(); const c = $('nvP' + NV.prods.indexOf(p)); if (c) c.scrollIntoView({ block:'nearest' }); } });
 }
 async function enviarNovedad() {
-  // Un producto que se dejó sin tocar no cuenta; los demás deben traer la referencia y las dos fotos
-  if (NV.prods.some(p => !nvTocado(p))) { NV.prods = NV.prods.filter(nvTocado); pintarNovedad(); }
-  const falla = (i, m) => { aviso(m, 'mal', 6000); const c = $('nvP' + i); if (c) c.scrollIntoView({ block:'center', behavior:'smooth' }); };
+  const falla = (i, m, campo) => { aviso(m, 'mal', 6000); const c = $('nvP' + i); if (c) c.scrollIntoView({ block:'center', behavior:'smooth' });
+    const x = campo && c && c.querySelector(campo); if (x) x.focus({ preventScroll:true }); };
+  // Un producto que se dejó sin tocar no cuenta, pero el reporte debe llevar al menos uno. De cada producto todo es obligatorio
+  const llenos = NV.prods.filter(nvTocado);
+  if (!llenos.length) { if (!NV.prods.length) { NV.prods = [nvNuevo()]; pintarNovedad(); } return falla(0, 'El reporte debe incluir al menos un producto. Llena los datos del producto 1.', '[data-rq]'); }
+  if (llenos.length !== NV.prods.length) { NV.prods = llenos; pintarNovedad(); }
   for (let i = 0; i < NV.prods.length; i++) { const p = NV.prods[i], n = i + 1;
-    if (!p.ref) return falla(i, `Elige la referencia del producto ${n} o quítalo.`);
-    if (p.cantidad.trim() && !(numDe(p.cantidad) >= 0)) return falla(i, `La cantidad del producto ${n} debe ser un número.`);
-    if (!p.fp || !p.fl) return falla(i, `Al producto ${n} le falta la foto ${!p.fp ? 'del producto' : 'del lote'}. Las dos fotos son obligatorias.`); }
-  const t = NV.texto.trim(); if (!NV.prods.length && !t) { aviso('Añade al menos un producto o escribe qué pasó.', 'mal'); return; }
+    if (!p.ref) return falla(i, `Elige la referencia del producto ${n} o quítalo.`, '[data-rq]');
+    if (!p.cantidad.trim()) return falla(i, `Al producto ${n} le falta la cantidad.`, '[data-k=cantidad]');
+    if (!(numDe(p.cantidad) > 0)) return falla(i, `La cantidad del producto ${n} debe ser un número mayor que cero.`, '[data-k=cantidad]');
+    if (!p.lote.trim()) return falla(i, `Al producto ${n} le falta el lote.`, '[data-k=lote]');
+    if (!p.motivo.trim()) return falla(i, `Al producto ${n} le falta el motivo de la novedad.`, '[data-k=motivo]');
+    if (!p.fp || !p.fl) return falla(i, `Al producto ${n} le falta la foto ${!p.fp ? 'del producto' : 'del lote'}.`); }
+  const t = NV.texto.trim();
   const b = $('nvEnv'); b.disabled = true; b.textContent = 'Enviando…';
   const r = await sb.rpc('sac_reportar', { p_descripcion:t || null, p_punto_id:NV.punto ? NV.punto.id : null,
-    p_productos:NV.prods.map(p => ({ producto_id:p.ref.id, cantidad:p.cantidad.trim() ? numDe(p.cantidad) : null, lote:p.lote.trim() || null, motivo:p.motivo.trim() || null, foto_producto:p.fp, foto_lote:p.fl })) });
+    p_productos:NV.prods.map(p => ({ producto_id:p.ref.id, cantidad:numDe(p.cantidad), lote:p.lote.trim(), motivo:p.motivo.trim(), foto_producto:p.fp, foto_lote:p.fl })) });
   if (r.error) { b.disabled = false; b.textContent = 'Enviar novedad'; aviso(traducir(r.error), 'mal', 6000); return; }
   NV.ultima = (r.data && r.data.numero) || ''; NV.abierto = false; NV.texto = ''; NV.punto = null; NV.prods = []; pintarNovedad();
   aviso('Novedad enviada. Servicio al cliente la recibe como ticket N.º ' + NV.ultima + '.', 'ok', 6000); cargarNovedades();
