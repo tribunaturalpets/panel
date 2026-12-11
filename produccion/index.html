@@ -77,7 +77,7 @@ nav button[aria-selected="true"]{color:var(--azul);border-bottom-color:var(--ver
 <style>
 main{max-width:1380px;margin:0 auto;padding:18px 16px 70px}
 h2{font-size:19px;font-weight:500;color:var(--azul);margin:0}
-h3{font-size:16px;font-weight:600;margin:0;color:var(--azul);text-transform:capitalize}
+h3{font-size:16px;font-weight:600;margin:0;color:var(--azul)}
 .cabv{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .acc2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .caja{background:#fff;border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:var(--sombra)}
@@ -263,8 +263,14 @@ const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
 const today=()=>iso(new Date());
 const monday=s=>{const d=pd(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
 const DOW=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const fd=s=>{const d=pd(s);return DOW[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MES[d.getMonth()]};
-const fdl=s=>{const d=pd(s);return d.getDate()+' '+MES[d.getMonth()]+' '+d.getFullYear()};
+const MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],cap1=t=>t.charAt(0).toUpperCase()+t.slice(1);
+// Fechas siempre completas: "Martes, 8 de diciembre" (con el año solo si no es el actual)
+const fdx=s=>{const d=pd(s);return DOW[d.getDay()]+' '+d.getDate()+' de '+MESL[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' de '+d.getFullYear():'')};
+const fd=s=>{const d=pd(s);return cap1(DOW[d.getDay()])+', '+d.getDate()+' de '+MESL[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' de '+d.getFullYear():'')};
+const dias=n=>N1(n)+(Math.abs(n)===1?' día':' días');
+const fdl=s=>{const d=pd(s);return d.getDate()+' de '+MESL[d.getMonth()]+' de '+d.getFullYear()};
+const fdDia=s=>{const d=pd(s);return cap1(DOW[d.getDay()])+' '+d.getDate()};
+const fdRango=(a,b)=>{const x=pd(a),y=pd(b),mx=x.getMonth()!==y.getMonth();return DOW[x.getDay()]+' '+x.getDate()+(mx?' de '+MESL[x.getMonth()]:'')+' al '+DOW[y.getDay()]+' '+y.getDate()+' de '+MESL[y.getMonth()]};
 const dim=(y,m)=>new Date(y,m+1,0).getDate();
 const num=v=>{if(v==null)return null;v=String(v).trim().replace(',','.');if(v==='')return null;const n=parseFloat(v);return isNaN(n)||n<0?null:n};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -459,7 +465,7 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
 
 /* ---------- 2. Ventas ---------- */
 const fcMonths=()=>{const c=today().slice(0,7),o=ui.vOff||0;return [...Array(7)].map((_,k)=>addM(c,o+k-3))};
-const mkLbl=mk=>MES[+mk.slice(5,7)-1]+' '+mk.slice(2,4);
+const mkLbl=mk=>cap1(MESL[+mk.slice(5,7)-1])+' '+mk.slice(0,4);
 function vVentas(){if(ui.chan==null||(ui.chan!=='t'&&!CHN[ui.chan]))ui.chan=tribuId()||CH[0][0];const ch=ui.chan,ps=prods().filter(p=>ch==='t'||inCh(p,ch)),ms7=fcMonths(),cur=today().slice(0,7);
   let h=`<div class="cabv"><h2>Plan de ventas</h2><span class="nota" style="flex-basis:100%;order:3;margin-top:-4px">Unidades que se espera vender cada mes, por canal: los 3 meses anteriores, el actual y los 3 siguientes.</span><div class="acc2">
   <div class="seg" role="group" aria-label="Canal">${CH.concat([['t','Total']]).map(c=>`<button data-act="chan" data-v="${c[0]}" id="ch-${c[0]}" aria-pressed="${ch===c[0]}">${c[1]}</button>`).join('')}</div>
@@ -616,7 +622,7 @@ function fmtFile(){const aoa=[['Código','Nombre','Cantidad']];prods().forEach(p
   return new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
 function bajar(bytes,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 /* ---------- 3. Inventario ---------- */
-const fdw=s=>{const d=pd(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+', '+DOW[d.getDay()]};
+const fdw=fd;
 const msSel=(g,k)=>{const o=ui[g][k];return Array.isArray(o)?o:(o?[o]:[])};
 function ms(g,k,opts,all,label){const sel=msSel(g,k),id=g+'-'+k,nm=sel.map(v=>(opts.find(o=>o[0]===v)||[v,v])[1]);
   const txt=!sel.length?all:sel.length===1?nm[0]:sel.length+' seleccionados';
@@ -651,17 +657,17 @@ function vInventario(){const i=inv(),fc=fchV(),ps=prods().filter(p=>!fc||inCh(p,
 
 /* ---------- 4. Capacidad: matriz del mes ---------- */
 const addM=(mk,n)=>{const a=mk.split('-').map(Number),d=new Date(a[0],a[1]-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
-function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Number),nd=dim(a[0],a[1]-1),td=today(),MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Number),nd=dim(a[0],a[1]-1),td=today();
   const days=[...Array(nd)].map((_,k)=>mk+'-'+pad(k+1));
   let h=`<div class="cabv"><h2 style="text-transform:capitalize">${MESL[a[1]-1]} ${a[0]}</h2><div class="acc2"><div class="seg" role="group" aria-label="Vista">${[['ch','Por canal'],['all','Todo junto']].map(c=>`<button data-act="capv" data-v="${c[0]}" id="capv-${c[0]}" aria-pressed="${ui.capv===c[0]}">${c[1]}</button>`).join('')}</div><button class="btn" data-act="month" data-v="-1" id="mo-prev" aria-label="Mes anterior">‹</button><button class="btn" data-act="month" data-v="0" id="mo-now">Este mes</button><button class="btn" data-act="month" data-v="1" id="mo-next" aria-label="Mes siguiente">›</button></div></div>`;
   h+=`<div class="caja"><div class="barra" style="margin-bottom:12px"><span class="nota" style="align-self:center;min-width:120px">Días hábiles</span>
-   ${[1,2,3,4,5,6,0].map(d=>`<label class="lin"><input type="checkbox" id="wd-${d}" data-f="cfgwd" data-d="${d}"${c.wd.includes(d)?' checked':''}> ${DOW[d].slice(0,3)}</label>`).join('')}</div>
+   ${[1,2,3,4,5,6,0].map(d=>`<label class="lin"><input type="checkbox" id="wd-${d}" data-f="cfgwd" data-d="${d}"${c.wd.includes(d)?' checked':''}> ${DOW[d]}</label>`).join('')}</div>
    <div class="barra"><span class="nota" style="align-self:center;min-width:120px">Baches por día</span>${LINES.map(L=>`<span class="lin" style="display:inline-flex;gap:6px;align-items:center"><b>${L[1]}</b>${CH.map(x=>{const k=L[0]+'_'+x[0];return `<label class="lin">${CHN[x[0]]} <input type="number" min="0" step="0.5" class="s" id="mx-${k}" data-f="cfgmax" data-l="${k}" value="${c.max[k]==null?'':c.max[k]}" placeholder="0" aria-label="Baches por día por defecto, ${L[1]} ${x[1]}"></label>`}).join('')}</span>`).join('<span style="width:10px"></span>')}</div></div>`;
   const weeks=[];for(let w=monday(days[0]);w<=days[nd-1];w=addD(w,7))weeks.push([...Array(7)].map((_,k)=>addD(w,k)));
   const all=ui.capv==='all',rowsDef=all?LINES.map(L=>({L,x:null})):[].concat(...LINES.map(L=>CH.map(x=>({L,x}))));
   weeks.forEach((wk,wi)=>{const inM=wk.filter(d=>d.slice(0,7)===mk);
-    h+=`<section class="caja sin capw"><div class="capwh"><h3>Semana del ${+inM[0].slice(8)} al ${fd(inM[inM.length-1]).replace(/^\S+ /,'')}</h3>${wk.includes(td)?'<span class="chip sel">Esta semana</span>':''}</div>
-    <div class="scroll"><table class="cap7"><thead><tr><th class="lh">${all?'Línea':'Línea · canal'}</th>${wk.map(d=>{const o=d.slice(0,7)!==mk;return `<th class="${d===td?'hoy':''}${o?' out':''}${!o&&!dayInfo(d).working?' nd':''}"><span>${DOW[pd(d).getDay()].slice(0,3)}</span><b>${+d.slice(8)}</b></th>`}).join('')}</tr></thead><tbody>`;
+    h+=`<section class="caja sin capw"><div class="capwh"><h3>Semana del ${fdRango(inM[0],inM[inM.length-1])}</h3>${wk.includes(td)?'<span class="chip sel">Esta semana</span>':''}</div>
+    <div class="scroll"><table class="cap7"><thead><tr><th class="lh">${all?'Línea':'Línea · canal'}</th>${wk.map(d=>{const o=d.slice(0,7)!==mk;return `<th class="${d===td?'hoy':''}${o?' out':''}${!o&&!dayInfo(d).working?' nd':''}"><span>${cap1(DOW[pd(d).getDay()])}</span><b>${+d.slice(8)}</b></th>`}).join('')}</tr></thead><tbody>`;
     rowsDef.forEach((rd,ri)=>{const L=rd.L,x=rd.x,first=all||CH[0][0]===x[0],k=x?L[0]+'_'+x[0]:'';
       h+=`<tr class="${first?'g':''}"><td class="lh">${first?`<span class="ln"><i class="pkc sm pk-otro" style="background:var(--azul)">${esc(LET[L[0]]||'·')}</i>${esc(L[1])}</span>`:''}${x?`<span class="chn">${esc(CHN[x[0]])}</span>`:''}</td>`;
       wk.forEach(d=>{if(d.slice(0,7)!==mk){h+=`<td class="out"></td>`;return}const di=dayInfo(d);
@@ -691,7 +697,7 @@ function vProgRef(all,fch,fln){const dl=delivered(),td=today(),w0=ui.week,w1=add
   const so=ui.prs,val=x=>so.k==='p'?String(x.p.ref):so.k==='u'?x.u:so.k==='pe'?x.pe:so.k==='b'?x.b:(x.next||(x.pe?'9':'99'));
   list.sort((a,b)=>{const A=val(a),B=val(b);return (typeof A==='number'?A-B:String(A).localeCompare(String(B),'es',{numeric:true}))*so.dir||(ord[a.p.line]??9)-(ord[b.p.line]??9)||String(a.p.ref).localeCompare(String(b.p.ref))});
   const tot=list.reduce((a,x)=>a+x.u,0),tpe=list.reduce((a,x)=>a+x.pe,0);
-  let h=`<div class="refbar"><div class="seg" role="group" aria-label="Qué incluir"><button data-act="pgsc" data-v="pend" id="pgsc-pend" aria-pressed="${!wk}">Todo lo pendiente</button><button data-act="pgsc" data-v="sem" id="pgsc-sem" aria-pressed="${wk}">Semana del ${fd(w0)}</button></div>
+  let h=`<div class="refbar"><div class="seg" role="group" aria-label="Qué incluir"><button data-act="pgsc" data-v="pend" id="pgsc-pend" aria-pressed="${!wk}">Todo lo pendiente</button><button data-act="pgsc" data-v="sem" id="pgsc-sem" aria-pressed="${wk}">Semana del ${fdRango(w0,w1)}</button></div>
     <input type="search" id="pr-q" data-f="prq" value="${esc(ui.prq||'')}" placeholder="Buscar referencia o nombre" aria-label="Filtrar por referencia" style="width:240px">
     <span class="nota">${q?`${list.length} de ${nAll}`:list.length} ${list.length===1?'referencia':'referencias'} · ${N(tot)} unidades programadas${tpe!==tot?` · ${N(tpe)} por entregar`:''}</span></div>`;
   if(!list.length&&q)return h+`<div class="caja vacio">Ninguna referencia coincide con “${esc(ui.prq)}”. <button class="lnk" data-act="prqclr" id="pr-qclr">Quitar búsqueda</button></div>`;
@@ -699,9 +705,9 @@ function vProgRef(all,fch,fln){const dl=delivered(),td=today(),w0=ui.week,w1=add
   h+=`<div class="caja sin"><div class="scroll"><table class="pref"><thead><tr>${sortTh('prsort',so,'p','Producto')}<th>Días de producción</th>${sortTh('prsort',so,'b','Baches',1)}${sortTh('prsort',so,'u','Programado',1)}${sortTh('prsort',so,'pe','Por entregar',1)}${sortTh('prsort',so,'next','Próxima entrega')}</tr></thead><tbody>`;
   list.forEach(x=>{const op=ui.prOpen===x.pid,n=x.next?dDiff(x.next,td):null;
     h+=`<tr class="vrow${op?' open':''}" data-act="propen" data-v="${x.pid}" id="pr-${x.pid}" tabindex="0" aria-expanded="${op}">${refCell(x.p)}
-      <td class="pdias">${x.rs.slice(0,5).map(r=>`<span class="dch${r.date===td?' hoy':''}">${DOW[pd(r.date).getDay()].slice(0,3)} ${+r.date.slice(8)}</span>`).join('')}${x.rs.length>5?`<span class="nota">+${x.rs.length-5}</span>`:''}</td>
+      <td class="pdias">${x.rs.slice(0,5).map(r=>`<span class="dch${r.date===td?' hoy':''}">${fd(r.date)}</span>`).join('')}${x.rs.length>5?`<span class="nota">+${x.rs.length-5}</span>`:''}</td>
       <td class="n">${N1(x.b)}</td><td class="n"><b>${N(x.u)}</b></td><td class="n">${x.pe?N(x.pe):'<span class="chip ok">Entregado</span>'}</td>
-      <td>${x.next?`<span class="ago"><b>${fdw(x.next)}</b><small class="${n<0?'neg':''}">${n<0?-n+' d tarde':n===0?'Hoy':'En '+n+' d'} · ${N(x.nu)} und</small></span>`:x.sinF?'<span class="chip urg">Sin fecha</span>':'<span class="nota">—</span>'}</td></tr>`;
+      <td>${x.next?`<span class="ago"><b>${fdw(x.next)}</b><small class="${n<0?'neg':''}">${n<0?dias(-n)+' tarde':n===0?'Hoy':'En '+dias(n)} · ${N(x.nu)} und</small></span>`:x.sinF?'<span class="chip urg">Sin fecha</span>':'<span class="nota">—</span>'}</td></tr>`;
     if(op)h+=`<tr class="prdet"><td colspan="6"><table class="trd"><thead><tr><th>Producción</th><th class="n">Baches</th><th class="n">Unidades</th><th class="n">Entregado</th><th>Fecha de entrega</th><th>Estado</th></tr></thead><tbody>${x.rs.map(r=>`<tr><td>${fdw(r.date)}</td><td class="n">${N1(+r.batches||0)}</td><td class="n">${N(planned(r))}</td><td class="n">${N(dl[r.id]||0)}</td><td>${dueOf(r)?fdw(dueOf(r)):'<span class="chip urg">Sin fecha</span>'}</td><td>${(ST.find(s=>s[0]===effSt(r,dl[r.id]))||ST[0])[1]}</td></tr>`).join('')}</tbody></table>
       <button class="lnk" data-act="prgo" data-v="${x.rs[0].date}" id="prgo-${x.pid}" style="margin-top:8px">Ver en la programación por día</button></td></tr>`});
   return h+`</tbody></table></div></div>`}
@@ -719,9 +725,9 @@ function vProgFlujo(all,w0){const dl=delivered(),td=today(),w1=addD(w0,6),ord=Ob
     if(!L.length)h+=`<div class="fvac">—</div>`;
     L.forEach(r=>{const p=D.products[r.pid],de=dl[r.id]||0,pl=planned(r),due=dueOf(r),pe=pendRow(r,de),late=pe&&due?dDiff(td,due):0,pc=pl?Math.min(100,Math.round(de/pl*100)):0;
       h+=`<article class="fcard"><div class="fct">${sq(p)}<span><b>${esc(p.name||p.ref)}</b><small>${esc(p.ref)}</small></span></div>
-        <div class="fcm"><span>${DOW[pd(r.date).getDay()].slice(0,3)} ${+r.date.slice(8)} · ${N1(+r.batches||0)} ${+r.batches===1?'bache':'baches'}</span><b>${N(pl)} und</b></div>
+        <div class="fcm"><span>${fd(r.date)} · ${N1(+r.batches||0)} ${+r.batches===1?'bache':'baches'}</span><b>${N(pl)} und</b></div>
         ${k==='completado'?`<div class="fcm"><span>Entregado ${N(de)}</span>${de>pl?difChip(de-pl):'<span class="chip ok">Completo</span>'}</div>`
-          :`<div class="fbar" title="Entregado ${N(de)} de ${N(pl)}"><i style="width:${pc}%"></i></div><div class="fcm"><span>${de?`Entregado ${N(de)} de ${N(pl)}`:'Sin entregas'}</span>${due?`<span class="${late>0?'neg':''}">Entrega ${fd(due)}${late>0?' · '+late+' d tarde':''}</span>`:'<span class="chip urg">Sin fecha</span>'}</div>`}
+          :`<div class="fbar" title="Entregado ${N(de)} de ${N(pl)}"><i style="width:${pc}%"></i></div><div class="fcm"><span>${de?`Entregado ${N(de)} de ${N(pl)}`:'Sin entregas'}</span>${due?`<span class="${late>0?'neg':''}">Entrega el ${fdx(due)}${late>0?' · '+dias(late)+' tarde':''}</span>`:'<span class="chip urg">Sin fecha</span>'}</div>`}
         ${k==='programado'?`<button class="lnk fmv" data-act="flmv" data-id="${r.id}" data-v="proceso" id="flmv-${r.id}">Pasar a En proceso →</button>`:k==='proceso'&&!de?`<button class="lnk fmv" data-act="flmv" data-id="${r.id}" data-v="programado" id="flmv-${r.id}">← Volver a Programado</button>`:''}
       </article>`});
     h+=`</div></section>`});
@@ -737,7 +743,7 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
   const ref=ui.pgv==='ref',navW=!ref||ui.pgsc==='sem';
   const pendCh=c=>rows().reduce((a,r)=>a+((r.ch||CH[0][0])===c?pendRow(r,dl[r.id]):0),0);
   let h=`<div class="chtabs" role="tablist" aria-label="Programación por canal">${CH.map(c=>{const n=pendCh(c[0]);return `<button role="tab" data-act="pgch" data-v="${c[0]}" id="pgch-${c[0]}" aria-selected="${fch===c[0]}">Programación ${esc(c[1])}${n?`<small>${N(n)} por entregar</small>`:''}</button>`}).join('')}</div>
-  <div class="cabv"><div class="seg vista" role="tablist" aria-label="Vista"><button role="tab" data-act="pgv" data-v="dia" id="pgv-dia" aria-pressed="${ui.pgv==='dia'}" aria-selected="${ui.pgv==='dia'}">Por día</button><button role="tab" data-act="pgv" data-v="ref" id="pgv-ref" aria-pressed="${ref}" aria-selected="${ref}">Por referencia</button><button role="tab" data-act="pgv" data-v="flujo" id="pgv-flujo" aria-pressed="${ui.pgv==='flujo'}" aria-selected="${ui.pgv==='flujo'}">Flujo</button></div><h2>${ref&&!navW?'Producción pendiente':`Semana del ${fd(w0)} al ${fd(days[6])}`}</h2><div class="acc2">${ms('pg','line',LINES,'Todas las líneas','Filtrar por línea')}${navW?`<button class="btn" data-act="week" data-v="-7" id="wk-prev" aria-label="Semana anterior">‹</button><button class="btn" data-act="week" data-v="0" id="wk-now">Hoy</button><button class="btn" data-act="week" data-v="7" id="wk-next" aria-label="Semana siguiente">›</button>`:''}</div></div>`;
+  <div class="cabv"><div class="seg vista" role="tablist" aria-label="Vista"><button role="tab" data-act="pgv" data-v="dia" id="pgv-dia" aria-pressed="${ui.pgv==='dia'}" aria-selected="${ui.pgv==='dia'}">Por día</button><button role="tab" data-act="pgv" data-v="ref" id="pgv-ref" aria-pressed="${ref}" aria-selected="${ref}">Por referencia</button><button role="tab" data-act="pgv" data-v="flujo" id="pgv-flujo" aria-pressed="${ui.pgv==='flujo'}" aria-selected="${ui.pgv==='flujo'}">Flujo</button></div><h2>${ref&&!navW?'Producción pendiente':`Semana del ${fdRango(w0,days[6])}`}</h2><div class="acc2">${ms('pg','line',LINES,'Todas las líneas','Filtrar por línea')}${navW?`<button class="btn" data-act="week" data-v="-7" id="wk-prev" aria-label="Semana anterior">‹</button><button class="btn" data-act="week" data-v="0" id="wk-now">Hoy</button><button class="btn" data-act="week" data-v="7" id="wk-next" aria-label="Semana siguiente">›</button>`:''}</div></div>`;
   if(ref)return h+vProgRef(all,fch,fln);
   if(ui.pgv==='flujo')return h+vProgFlujo(all,w0);
   h+=`<div class="tiles">`;
@@ -751,7 +757,7 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
     const wk=LV.some(L=>CV.some(x=>di.max(L[0],x[0])!==0));
     if(!wk&&!rs.length){offs.push(d);return}
     const tu=rs.reduce((a,r)=>a+(r.status==='cancelado'?0:planned(r)),0);
-    h+=`<section class="caja dia"><div class="diah${d===td?' hoy':''}"><h3>${DOW[pd(d).getDay()]} ${+d.slice(8)}</h3>${d===td?'<span class="chip sel">Hoy</span>':''}${rs.length?`<span class="nota">${N(tu)} unidades</span>`:''}<span class="esp"></span>`;
+    h+=`<section class="caja dia"><div class="diah${d===td?' hoy':''}"><h3>${fd(d)}</h3>${d===td?'<span class="chip sel">Hoy</span>':''}${rs.length?`<span class="nota">${N(tu)} unidades</span>`:''}<span class="esp"></span>`;
     LV.forEach(L=>{const pr=CV.map(x=>({x,u:usedB(d,L[0],x[0]),m:di.max(L[0],x[0])||0})),u=pr.reduce((a,q)=>a+q.u,0),m=pr.reduce((a,q)=>a+q.m,0);if(!m&&!u)return;
       h+=`<span class="cap${pr.some(q=>q.u>q.m)?' over':u>=m?' llena':''}" title="${esc(L[1])}: ${pr.map(q=>CHN[q.x[0]]+' '+N1(q.u)+' de '+N1(q.m)).join(' · ')} baches"><i>${LET[L[0]]}</i>${N1(u)}/${N1(m)}</span>`});
     h+=`</div>`;
@@ -761,11 +767,11 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
          <td class="n"><input type="number" min="0" step="0.5" class="bach" id="r-b-${r.id}" data-f="row" data-id="${r.id}" data-k="batches" value="${r.batches}" aria-label="Baches"></td>
          <td class="n und"><b>${N(planned(r))}</b></td>
          <td><input type="date" class="${due?'':'bad'}" id="r-d-${r.id}" data-f="row" data-id="${r.id}" data-k="due" value="${esc(due||'')}" min="${esc(r.date)}" aria-label="Fecha de entrega"></td>
-         <td>${r.status==='cancelado'?'—':pe?`<span class="chip ${late>0?'urg':'crit'}">Faltan ${N(pe)}${late>0?' · '+late+' d tarde':''}</span>`:de>planned(r)?difChip(de-planned(r)):'<span class="chip ok">Entregado</span>'}</td>
+         <td>${r.status==='cancelado'?'—':pe?`<span class="chip ${late>0?'urg':'crit'}">Faltan ${N(pe)}${late>0?' · '+dias(late)+' tarde':''}</span>`:de>planned(r)?difChip(de-planned(r)):'<span class="chip ok">Entregado</span>'}</td>
          <td>${effSt(r,de)==='completado'?'<span class="chip ok stfix" title="Se entregó toda la cantidad en Entregas">Entregado</span>':`<select id="r-st-${r.id}" data-f="row" data-id="${r.id}" data-k="status" title="Pasa a Entregado solo al entregar toda la cantidad en Entregas">${opts(STM,effSt(r,de))}</select>`}</td><td>${delBtn('r'+r.id,'delrow',r.id)}</td></tr>`});
       h+=`</tbody></table></div>`}
     if(wk&&!(ui.addOpen===d||dr.q||dr.pid||dr.b))h+=`<button class="addbtn" data-act="addopen" data-v="${d}" id="open-${d}">+ Agregar producto</button>`;
-    else if(wk)h+=`<div class="addrow"><input type="search" list="plist" id="np-${d}" data-f="draft" data-date="${d}" data-k="q" value="${esc(dr.q!=null?dr.q:dr.pid&&D.products[dr.pid]?pLabel(D.products[dr.pid]):'')}" placeholder="Buscar producto por código o nombre" autocomplete="off" class="psearch${dr.q&&!dr.pid?' bad':''}" aria-label="Producto a programar el ${fd(d)}">
+    else if(wk)h+=`<div class="addrow"><input type="search" list="plist" id="np-${d}" data-f="draft" data-date="${d}" data-k="q" value="${esc(dr.q!=null?dr.q:dr.pid&&D.products[dr.pid]?pLabel(D.products[dr.pid]):'')}" placeholder="Buscar producto por código o nombre" autocomplete="off" class="psearch${dr.q&&!dr.pid?' bad':''}" aria-label="Producto a programar el ${fdx(d)}">
       <input type="hidden" id="nc-${d}" value="${esc(fch)}">
       <input type="number" min="0" step="0.5" class="n" id="nb-${d}" data-f="draft" data-date="${d}" data-k="b" value="${esc(dr.b)}" placeholder="Baches" aria-label="Baches">
       <label class="nota">Entrega <input type="date" id="nd-${d}" data-f="draft" data-date="${d}" data-k="due" value="${esc(dr.due||'')}" min="${d}" aria-label="Fecha de entrega"></label>
@@ -777,7 +783,7 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
   return h}
 
 /* ---------- 6. Entregas ---------- */
-const ltChip=n=>n==null?'—':n>0?`<span class="chip urg">+${n} d</span>`:n<0?`<span class="chip ok">−${-n} d</span>`:`<span class="chip ok">A tiempo</span>`;
+const ltChip=n=>n==null?'—':n>0?`<span class="chip urg">${dias(n)} tarde</span>`:n<0?`<span class="chip ok">${dias(-n)} antes</span>`:`<span class="chip ok">A tiempo</span>`;
 /* ---------- Traslados a bodega (se reciben en Logística → Recepción) ---------- */
 let TRS=[],trsBusy=false,CATLOG=new Set();const TLS='aspm-traslados-v1',TCART='aspm-traslado-borrador';
 let CART=[];try{CART=JSON.parse(localStorage.getItem(TCART)||'[]')||[]}catch(e){CART=[]}
@@ -814,7 +820,7 @@ function vEntregas(){if(!vEntregas.t||Date.now()-vEntregas.t>15000){vEntregas.t=
   let h=`<div class="cabv"><h2>Entregas a bodega</h2>${open.length?`<span class="chip crit">${N(open.reduce((a,x)=>a+x.pe,0))} unidades por entregar</span>`:''}</div><div class="caja">`;
   if(!open.length&&!CART.length)h+=`<span class="nota">No hay producción pendiente de entregar.</span>`;
   else if(open.length)h+=`<div class="barra"><label>Fecha<input type="date" id="dl-date" data-f="dl" data-k="date" value="${esc(f.date)}"></label>
-   <label style="flex:1;min-width:220px">Producción<select id="dl-sid" data-f="dl" data-k="sid"><option value="">Elegir…</option>${open.map(x=>`<option value="${x.r.id}"${f.sid===x.r.id?' selected':''}>${dueOf(x.r)?'Entrega '+fd(dueOf(x.r)):'Sin fecha de entrega'} · ${esc(pLabel(D.products[x.r.pid]))} · ${CHN[x.r.ch||CH[0][0]]} · faltan ${N(x.pe)}</option>`).join('')}</select></label>
+   <label style="flex:1;min-width:220px">Producción<select id="dl-sid" data-f="dl" data-k="sid"><option value="">Elegir…</option>${open.map(x=>`<option value="${x.r.id}"${f.sid===x.r.id?' selected':''}>${dueOf(x.r)?'Entrega el '+fdx(dueOf(x.r)):'Sin fecha de entrega'} · ${esc(pLabel(D.products[x.r.pid]))} · ${CHN[x.r.ch||CH[0][0]]} · faltan ${N(x.pe)}</option>`).join('')}</select></label>
    <label>Unidades<input type="number" min="0" class="n" id="dl-units" data-f="dl" data-k="units" data-pe="${selRow?selRow.pe:''}" value="${esc(f.units!=null?f.units:selRow?selRow.pe:'')}"></label>
    <span id="dl-difw" class="difw">${selRow?difLbl(f.units,selRow.pe):''}</span>
    <label>Nota<input type="text" id="dl-note" data-f="dl" data-k="note" value="${esc(f.note)}" style="width:150px"></label>
@@ -829,7 +835,7 @@ function vEntregas(){if(!vEntregas.t||Date.now()-vEntregas.t>15000){vEntregas.t=
   h+=`</div>`;
   if(open.length){h+=`<div class="caja sin"><div class="scroll"><table><thead><tr><th>Fecha de entrega</th><th>Producto</th><th>Canal</th><th class="n">Entregado</th><th class="n">Falta</th><th>Plazo</th></tr></thead><tbody>`;
     open.forEach(x=>{const du=dueOf(x.r),n=du?dDiff(td,du):null;h+=`<tr><td>${du?fd(du):'—'}</td>${refCell(D.products[x.r.pid])}<td>${CHN[x.r.ch||CH[0][0]]}</td><td class="n">${N(dl[x.r.id]||0)} / ${N(planned(x.r))}</td><td class="n"><b>${N(x.pe)}</b></td>
-      <td>${n==null?'—':n>0?`<span class="chip urg">${n} d tarde</span>`:n===0?'<span class="chip crit">Hoy</span>':`<span class="chip">En ${-n} d</span>`}</td></tr>`});
+      <td>${n==null?'—':n>0?`<span class="chip urg">${dias(n)} tarde</span>`:n===0?'<span class="chip crit">Hoy</span>':`<span class="chip">En ${dias(-n)}</span>`}</td></tr>`});
     h+=`</tbody></table></div></div>`}
   if(TRS.length){const ver=ui.trAll?TRS:TRS.slice(0,15);
     h+=`<div class="cabv" style="margin-top:20px"><h2>Traslados</h2>${pend?`<span class="chip crit">${pend} por recibir en bodega</span>`:''}</div><div class="caja sin"><div class="scroll"><table class="trl"><thead><tr><th>Traslado</th><th>Fecha</th><th>Productos</th><th class="n">Unidades</th><th>Estado</th><th></th></tr></thead><tbody>`;
@@ -842,7 +848,7 @@ function vEntregas(){if(!vEntregas.t||Date.now()-vEntregas.t>15000){vEntregas.t=
     h+=`</tbody></table></div></div>`;if(TRS.length>15&&!ui.trAll)h+=`<button class="lnk" data-act="trall" id="tr-all" style="margin-top:8px">Ver los ${TRS.length} traslados</button>`}
   const ds=Object.keys(D.deliveries).map(id=>Object.assign({id},D.deliveries[id])).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at<b.at?1:-1)).slice(0,200);
   if(ds.length){const lts=ds.map(x=>{const r=D.schedule[x.sid];return r&&dueOf(r)?dDiff(x.date,dueOf(r)):(x.lt==null?null:x.lt)}),ok=lts.filter(n=>n!=null),avg=ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null;
-    h+=`<div class="cabv" style="margin-top:20px"><h2>Entregas por producto</h2>${avg==null?'':`<span class="chip ${avg>0?'urg':'ok'}">Tiempo promedio: ${avg>0?'+':avg<0?'−':''}${N1(Math.abs(avg))} d</span>`}</div><div class="caja sin"><div class="scroll"><table><thead><tr><th>Fecha</th><th>Producto</th><th class="n">Unidades</th><th>Diferencia</th><th>Traslado</th><th>Prevista</th><th>Tiempo de entrega</th><th>Nota</th><th></th></tr></thead><tbody>`;
+    h+=`<div class="cabv" style="margin-top:20px"><h2>Entregas por producto</h2>${avg==null?'':`<span class="chip ${avg>0?'urg':'ok'}">Tiempo promedio: ${avg===0?'a tiempo':dias(Math.abs(avg))+(avg>0?' tarde':' antes')}</span>`}</div><div class="caja sin"><div class="scroll"><table><thead><tr><th>Fecha</th><th>Producto</th><th class="n">Unidades</th><th>Diferencia</th><th>Traslado</th><th>Prevista</th><th>Tiempo de entrega</th><th>Nota</th><th></th></tr></thead><tbody>`;
     ds.forEach((x,k)=>{const r=D.schedule[x.sid],due=r?dueOf(r):x.due;h+=`<tr><td>${fd(x.date)}</td>${refCell(D.products[x.pid])}<td class="n"><b>${N(x.units)}</b></td><td>${x.dif?difChip(x.dif):'<span class="nota">—</span>'}</td><td>${x.trn?esc(x.trn):'<span class="nota">—</span>'}</td><td>${due?fd(due):'—'}</td><td>${ltChip(lts[k])}</td><td style="white-space:normal">${esc(x.note)}</td><td>${x.tr?'':delBtn('d'+x.id,'deldel',x.id)}</td></tr>`});
     h+=`</tbody></table></div></div>`}
   return h}
@@ -912,7 +918,7 @@ function vImplosion(){const f=ui.imf,t=ui.imt<ui.imf?ui.imf:ui.imt,R=impList(f,t
   if(R.miss.length)h+=`<div class="aviso">Programados sin receta, no entran en el cálculo: ${R.miss.map(p=>esc(p.ref)).join(', ')}.</div>`;
   if(!R.list.length)return h+`<div class="caja vacio">${R.nb?'Los productos programados en estas fechas no tienen receta.':'No hay producción programada en estas fechas.'}</div>`;
   if(ui.imv==='dia'&&nd>31)h+=`<p class="nota">El detalle por día se muestra para rangos de hasta 31 días.</p>`;
-  h+=`<div class="caja sin"><div class="scroll"><table class="${days.length>7?'cmp':''}"><thead><tr><th>Materia prima</th>${days.map(d=>`<th class="n">${fd(d).slice(0,3)} ${+d.slice(8)}</th>`).join('')}<th class="n">Total</th><th>Unidad</th></tr></thead><tbody>`;
+  h+=`<div class="caja sin"><div class="scroll"><table class="${days.length>7?'cmp':''}"><thead><tr><th>Materia prima</th>${days.map(d=>`<th class="n">${fdDia(d)}</th>`).join('')}<th class="n">Total</th><th>Unidad</th></tr></thead><tbody>`;
   R.list.forEach(x=>{h+=`<tr><td style="white-space:normal;min-width:160px"><b>${esc(x.m.name)}</b>${x.m.ref?` <small>${esc(x.m.ref)}</small>`:''}</td>${days.map(d=>`<td class="n">${x.d[d]?N2(x.d[d]):'<span class="nota">·</span>'}</td>`).join('')}<td class="n"><b>${N2(x.tot)}</b></td><td>${esc(x.m.unit)}</td></tr>`});
   return h+`</tbody></table></div></div>`}
 
@@ -944,10 +950,10 @@ function addRow(date){const dr=ui.draft[date]||{},p=D.products[dr.pid];let b=num
   const ch=dr.ch||chFor(p),due=dr.due;if(!inCh(p,ch))return toast(chansOf(p).length?`${p.ref} solo está habilitado para ${chList(p)}. Cambia el canal o habilítalo en Productos.`:`${p.ref} no tiene canales habilitados. Habilítalos en Productos.`);
   if(!due)return toast('Indica la fecha de entrega.');if(due<date)return toast('La fecha de entrega no puede ser anterior al día de producción.');
   const mx=dayInfo(date).max(p.line,ch),used=usedB(date,p.line,ch),LC=LN[p.line]+' '+CHN[ch];
-  if(mx===0)return toast(`${LC} no produce el ${fd(date)}. Se cambia en Capacidad.`);
+  if(mx===0)return toast(`${LC} no produce el ${fdx(date)}. Se cambia en Capacidad.`);
   if(mx!=null&&used+b>mx){const left=Math.max(0,mx-used);
-    if(!left)return toast(`${LC} ya tiene sus ${N1(mx)} baches del ${fd(date)}.`);
-    toast(`El límite de ${LC} el ${fd(date)} es ${N1(mx)} baches. Se programaron ${N1(left)}.`);b=left}
+    if(!left)return toast(`${LC} ya tiene sus ${N1(mx)} baches del ${fdx(date)}.`);
+    toast(`El límite de ${LC} el ${fdx(date)} es ${N1(mx)} baches. Se programaron ${N1(left)}.`);b=left}
   if(put('schedule',uid(),{date,pid:dr.pid,ch,due,batches:b,upb:+p.upb||0,status:'programado',at:new Date().toISOString()}))delete ui.draft[date];render()}
 
 const view=$('#view');
@@ -980,7 +986,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'draft':{const dr=ui.draft[d.date]=ui.draft[d.date]||{};dr[d.k]=v;if(d.k==='q'){const r=findProd(v);dr.pid=r.pid||'';if(r.pid)dr.q=pLabel(D.products[r.pid]);if(!v.trim())delete dr.q;render()}if(d.k==='pid'||d.k==='q'){const p=D.products[dr.pid];if(p){const c=chFor(p,dr.chSet?dr.ch:null);if(c!==dr.ch){dr.ch=c;render()}}}if(d.k==='ch')dr.chSet=true;break}
   case 'row':{const r=D.schedule[d.id];if(!r)break;const n=Object.assign({},r);
     if(d.k==='batches'){let b=num(v)||0;const p=D.products[r.pid],l=p&&p.line,c=r.ch||CH[0][0],mx=l?dayInfo(r.date).max(l,c):null,used=l?usedB(r.date,l,c,d.id):0;
-      if(mx!=null&&used+b>mx){b=Math.max(0,mx-used);toast(`El límite de ${LN[l]} ${CHN[c]} el ${fd(r.date)} es ${N1(mx)} baches. Se ajustó a ${N1(b)}.`)}n.batches=b}
+      if(mx!=null&&used+b>mx){b=Math.max(0,mx-used);toast(`El límite de ${LN[l]} ${CHN[c]} el ${fdx(r.date)} es ${N1(mx)} baches. Se ajustó a ${N1(b)}.`)}n.batches=b}
     else if(d.k==='due'){if(!v||v<r.date){toast('La fecha de entrega no puede ser anterior al día de producción.');render();break}n.due=v}
     else{if(!STM.some(x=>x[0]===v)){toast('El estado Entregado lo da la página Entregas al entregar toda la cantidad.');render();break}n.status=v}put('schedule',d.id,n);break}
   case 'dl':ui.dl[d.k]=v;if(d.k==='sid')delete ui.dl.units;render();break;
