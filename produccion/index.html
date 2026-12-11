@@ -216,7 +216,16 @@ table.trd{width:100%;border-collapse:collapse}table.trd td,table.trd th{padding:
 .trp{display:inline-flex;align-items:center;gap:10px}.trp small{display:block;color:var(--gris,#6b6b6b);font-size:12px}.trps b{font-size:13px;margin-right:8px}.trps .pkc{margin-right:4px}
 table.trl tr.vrow{cursor:pointer}table.trl tr.vrow:hover td,table.trl tr.open td{background:#FCF8F8}table.trl tr.anul td{color:#9a8f90}table.trl tr.anul b{text-decoration:line-through}
 tr.trdet>td{background:#FCF8F8;padding:4px 18px 16px}tr.trdet table.trd{background:#fff;border:1px solid var(--borde);border-radius:10px}b.pos{color:var(--ambar)}
-.difw{display:contents}.seg.vista{margin-right:10px}.seg.vista+h2{margin-right:auto}.refbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 12px}
+.difw{display:contents}
+.flujo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}.fcol{background:#F3ECEC;border-radius:14px;padding:10px}
+.fch{display:flex;align-items:baseline;gap:8px;padding:4px 6px 10px;flex-wrap:wrap}.fch b{font-size:15px}.fch small{color:var(--gris,#6b6b6b);font-size:12px;flex-basis:100%}.fcn{font-weight:700;font-size:13px;background:#fff;border-radius:10px;padding:1px 8px}
+.fc-programado .fch b{color:#6b5f60}.fc-proceso .fch b{color:var(--ambar)}.fc-completado .fch b{color:var(--ok)}.fc-completado{background:#EEF4E6}
+.fcards{display:grid;gap:8px}.fvac{color:#b9adae;text-align:center;padding:14px}
+.fcard{background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(60,20,25,.08);display:grid;gap:6px}
+.fct{display:flex;align-items:center;gap:10px}.fct b{display:block;font-size:14px;line-height:1.25}.fct small{color:var(--gris,#6b6b6b);font-size:12px}
+.fcm{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:#5c5455}.fcm b{color:var(--texto,#313030);font-size:13.5px}
+.fbar{height:5px;border-radius:3px;background:#EEE1E2;overflow:hidden}.fbar i{display:block;height:100%;background:var(--ok)}.fmv{justify-self:start;font-size:12.5px}
+@media(max-width:900px){.flujo{grid-template-columns:1fr}}.seg.vista{margin-right:10px}.seg.vista+h2{margin-right:auto}.refbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 12px}
 table.pref tr.vrow{cursor:pointer}table.pref tr.vrow:hover td,table.pref tr.open td{background:#FCF8F8}tr.prdet>td{background:#FCF8F8;padding:4px 18px 16px}tr.prdet table.trd{background:#fff;border:1px solid var(--borde);border-radius:10px}
 .pdias{white-space:normal}.dch{display:inline-block;font-size:12px;padding:2px 7px;border-radius:6px;background:#F3ECEC;margin:2px 4px 2px 0;white-space:nowrap}.dch.hoy{background:var(--azulf);color:var(--azul);font-weight:600}
 .tile.st{border:2px solid transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}.tile.st:hover{border-color:var(--verde3)}.tile.st.act{border-color:var(--azul)}
@@ -275,7 +284,7 @@ function loadLists(){const ls=cfgLines(),cs=cfgChans().slice().sort((a,b)=>isTri
   CH=cs.map(c=>[c.id,c.name]);CHN=Object.fromEntries(cs.map(c=>[c.id,c.short||c.name]));CHP=[['',cs.length===2?'Ambos':'Todos']].concat(CH)}
 const ST=[['programado','Programado'],['proceso','En proceso'],['completado','Entregado'],['cancelado','Cancelado']],STM=ST.filter(x=>x[0]!=='completado');
 // "Entregado" no se elige: lo da Entregas cuando lo entregado cubre todo lo programado
-const effSt=(r,de)=>r.status==='cancelado'?'cancelado':planned(r)>0&&(de||0)>=planned(r)?'completado':r.status==='completado'?'proceso':(r.status||'programado');
+const effSt=(r,de)=>r.status==='cancelado'?'cancelado':planned(r)>0&&(de||0)>=planned(r)?'completado':r.status==='completado'||(de||0)>0?'proceso':(r.status||'programado');
 const difLbl=(u,pe)=>u==null||u===''||!(pe>=0)||num(u)===pe?'':`<label>Esperado ${N(pe)}<span style="padding:5px 0">${difChip((num(u)||0)-pe)}</span></label>`;
 const difChip=(d,cls='')=>!d?'':d>0?`<span class="chip sel ${cls}" title="Se entregó más de lo esperado">Exceso +${N(d)}</span>`:`<span class="chip urg ${cls}" title="Se entregó menos de lo esperado">Faltante ${N(-d)}</span>`;
 const TABS=[['productos','Productos',1],['ventas','Plan de ventas',1],['inventario','Inventario actual',1],['proyeccion','Disponibilidad',1],['capacidad','Capacidad',1],['programacion','Programación',1],['entregas','Entregas',1],['materias','Materias primas',2],['recetas','Recetas',2],['implosion','Requerimiento',2]],GRP={1:'Planeación de producción',2:'Materiales'};
@@ -691,6 +700,28 @@ function vProgRef(all,fch,fln){const dl=delivered(),td=today(),w0=ui.week,w1=add
       <button class="lnk" data-act="prgo" data-v="${x.rs[0].date}" id="prgo-${x.pid}" style="margin-top:8px">Ver en la programación por día</button></td></tr>`});
   return h+`</tbody></table></div></div>`}
 
+/* Programación en flujo: tarjetas de la semana en Programado → En proceso → Entregado */
+function vProgFlujo(all,w0){const dl=delivered(),td=today(),w1=addD(w0,6),ord=Object.fromEntries(LINES.map((L,i)=>[L[0],i]));
+  const rs=all.filter(r=>r.date>=w0&&r.date<=w1&&D.products[r.pid]),canc=rs.filter(r=>r.status==='cancelado').length;
+  const col={programado:[],proceso:[],completado:[]};
+  rs.forEach(r=>{const e=effSt(r,dl[r.id]);if(col[e])col[e].push(r)});
+  const srt=(a,b)=>a.date<b.date?-1:a.date>b.date?1:(ord[D.products[a.pid].line]??9)-(ord[D.products[b.pid].line]??9);
+  const COLS=[['programado','Programado','Por empezar'],['proceso','En proceso','Producción o entrega en curso'],['completado','Entregado','Toda la cantidad en bodega']];
+  let h=`<div class="flujo">`;
+  COLS.forEach(([k,t,sub])=>{const L=col[k].sort(srt),u=L.reduce((a,r)=>a+planned(r),0);
+    h+=`<section class="fcol fc-${k}"><div class="fch"><b>${t}</b><span class="fcn">${L.length}</span><small>${L.length?N(u)+' unidades':sub}</small></div><div class="fcards">`;
+    if(!L.length)h+=`<div class="fvac">—</div>`;
+    L.forEach(r=>{const p=D.products[r.pid],de=dl[r.id]||0,pl=planned(r),due=dueOf(r),pe=pendRow(r,de),late=pe&&due?dDiff(td,due):0,pc=pl?Math.min(100,Math.round(de/pl*100)):0;
+      h+=`<article class="fcard"><div class="fct">${sq(p)}<span><b>${esc(p.name||p.ref)}</b><small>${esc(p.ref)} · ${CHN[r.ch||CH[0][0]]}</small></span></div>
+        <div class="fcm"><span>${DOW[pd(r.date).getDay()].slice(0,3)} ${+r.date.slice(8)} · ${N1(+r.batches||0)} ${+r.batches===1?'bache':'baches'}</span><b>${N(pl)} und</b></div>
+        ${k==='completado'?`<div class="fcm"><span>Entregado ${N(de)}</span>${de>pl?difChip(de-pl):'<span class="chip ok">Completo</span>'}</div>`
+          :`<div class="fbar" title="Entregado ${N(de)} de ${N(pl)}"><i style="width:${pc}%"></i></div><div class="fcm"><span>${de?`Entregado ${N(de)} de ${N(pl)}`:'Sin entregas'}</span>${due?`<span class="${late>0?'neg':''}">Entrega ${fd(due)}${late>0?' · '+late+' d tarde':''}</span>`:'<span class="chip urg">Sin fecha</span>'}</div>`}
+        ${k==='programado'?`<button class="lnk fmv" data-act="flmv" data-id="${r.id}" data-v="proceso" id="flmv-${r.id}">Pasar a En proceso →</button>`:k==='proceso'&&!de?`<button class="lnk fmv" data-act="flmv" data-id="${r.id}" data-v="programado" id="flmv-${r.id}">← Volver a Programado</button>`:''}
+      </article>`});
+    h+=`</div></section>`});
+  h+=`</div><p class="nota">Pasa a Entregado solo cuando en Entregas se entrega toda la cantidad.${canc?` ${canc} cancelada${canc===1?'':'s'} no se muestra${canc===1?'':'n'}.`:''}</p>`;
+  return h}
+
 function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),fch=ui.pg.ch&&CHN[ui.pg.ch]?ui.pg.ch:'',fln=msSel('pg','line').filter(l=>LN[l]);
   const LV=fln.length?LINES.filter(L=>fln.includes(L[0])):LINES,CV=fch?CH.filter(c=>c[0]===fch):CH;
   const all=rows().filter(r=>{const p=D.products[r.pid];return (!fch||(r.ch||CH[0][0])===fch)&&(!fln.length||(p&&fln.includes(p.line)))});
@@ -698,8 +729,9 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
   const plist=`<datalist id="plist">${ok.map(o=>`<option value="${esc(pLabel(o.p))}"></option>`).join('')}</datalist>`;
   const days=[...Array(7)].map((_,k)=>addD(w0,k)),ord=Object.fromEntries(LINES.map((L,i)=>[L[0],i]));
   const ref=ui.pgv==='ref',navW=!ref||ui.pgsc==='sem';
-  let h=`<div class="cabv"><div class="seg vista" role="tablist" aria-label="Vista"><button role="tab" data-act="pgv" data-v="dia" id="pgv-dia" aria-pressed="${!ref}" aria-selected="${!ref}">Por día</button><button role="tab" data-act="pgv" data-v="ref" id="pgv-ref" aria-pressed="${ref}" aria-selected="${ref}">Por referencia</button></div><h2>${ref&&!navW?'Producción pendiente':`Semana del ${fd(w0)} al ${fd(days[6])}`}</h2><div class="acc2"><div class="seg" role="group" aria-label="Canal">${CH.concat([['','Todos']]).map(c=>`<button data-act="pgch" data-v="${c[0]}" id="pgch-${c[0]||'t'}" aria-pressed="${fch===c[0]}">${esc(c[1])}</button>`).join('')}</div>${ms('pg','line',LINES,'Todas las líneas','Filtrar por línea')}${navW?`<button class="btn" data-act="week" data-v="-7" id="wk-prev" aria-label="Semana anterior">‹</button><button class="btn" data-act="week" data-v="0" id="wk-now">Hoy</button><button class="btn" data-act="week" data-v="7" id="wk-next" aria-label="Semana siguiente">›</button>`:''}</div></div>`;
+  let h=`<div class="cabv"><div class="seg vista" role="tablist" aria-label="Vista"><button role="tab" data-act="pgv" data-v="dia" id="pgv-dia" aria-pressed="${ui.pgv==='dia'}" aria-selected="${ui.pgv==='dia'}">Por día</button><button role="tab" data-act="pgv" data-v="ref" id="pgv-ref" aria-pressed="${ref}" aria-selected="${ref}">Por referencia</button><button role="tab" data-act="pgv" data-v="flujo" id="pgv-flujo" aria-pressed="${ui.pgv==='flujo'}" aria-selected="${ui.pgv==='flujo'}">Flujo</button></div><h2>${ref&&!navW?'Producción pendiente':`Semana del ${fd(w0)} al ${fd(days[6])}`}</h2><div class="acc2"><div class="seg" role="group" aria-label="Canal">${CH.concat([['','Todos']]).map(c=>`<button data-act="pgch" data-v="${c[0]}" id="pgch-${c[0]||'t'}" aria-pressed="${fch===c[0]}">${esc(c[1])}</button>`).join('')}</div>${ms('pg','line',LINES,'Todas las líneas','Filtrar por línea')}${navW?`<button class="btn" data-act="week" data-v="-7" id="wk-prev" aria-label="Semana anterior">‹</button><button class="btn" data-act="week" data-v="0" id="wk-now">Hoy</button><button class="btn" data-act="week" data-v="7" id="wk-next" aria-label="Semana siguiente">›</button>`:''}</div></div>`;
   if(ref)return h+vProgRef(all,fch,fln);
+  if(ui.pgv==='flujo')return h+vProgFlujo(all,w0);
   h+=`<div class="tiles">`;
   LV.forEach(L=>{let b=0,cap=0,capOk=true;days.forEach(d=>CV.forEach(x=>{const m=dayInfo(d).max(L[0],x[0]);if(m==null)capOk=false;else cap+=m}));
     all.forEach(r=>{if(r.date>=w0&&r.date<=days[6]&&r.status!=='cancelado'&&D.products[r.pid]&&D.products[r.pid].line===L[0])b+=+r.batches||0});
@@ -1020,6 +1052,7 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
   case 'pgch':ui.pg.ch=d.v;ui.draft={};render();break;
   case 'pgv':ui.pgv=d.v;try{localStorage.setItem('aspm-pgv',d.v)}catch(e){}render();break;
   case 'pgsc':ui.pgsc=d.v;render();break;
+  case 'flmv':{const r=D.schedule[d.id];if(!r||!STM.some(x=>x[0]===d.v))break;put('schedule',d.id,Object.assign({},r,{status:d.v}));break}
   case 'prsort':ui.prs=ui.prs.k===d.v?{k:d.v,dir:-ui.prs.dir}:{k:d.v,dir:1};render();break;
   case 'propen':ui.prOpen=ui.prOpen===d.v?null:d.v;render();break;
   case 'prgo':ui.pgv='dia';ui.week=monday(d.v);render();break;
