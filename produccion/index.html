@@ -216,7 +216,7 @@ table.trd{width:100%;border-collapse:collapse}table.trd td,table.trd th{padding:
 .trp{display:inline-flex;align-items:center;gap:10px}.trp small{display:block;color:var(--gris,#6b6b6b);font-size:12px}.trps b{font-size:13px;margin-right:8px}.trps .pkc{margin-right:4px}
 table.trl tr.vrow{cursor:pointer}table.trl tr.vrow:hover td,table.trl tr.open td{background:#FCF8F8}table.trl tr.anul td{color:#9a8f90}table.trl tr.anul b{text-decoration:line-through}
 tr.trdet>td{background:#FCF8F8;padding:4px 18px 16px}tr.trdet table.trd{background:#fff;border:1px solid var(--borde);border-radius:10px}b.pos{color:var(--ambar)}
-.difw{display:contents}
+.difw{display:contents}table.cap7 .tot{display:inline!important;white-space:nowrap}table.cap7 .tot b{font-size:16px}table.cap7 .tot small{font-size:12px;color:#8a7f80;margin-left:4px}table.cap7 td.over .tot b{color:var(--mal)}
 .entbar{display:flex;align-items:flex-end;gap:14px;padding:14px 18px;border-bottom:1px solid var(--borde);flex-wrap:wrap}.entbar .esp{flex:1}.entbar label{display:grid;gap:4px;font-size:13px;color:#6b6b6b}
 table.ent th.ck,table.ent td.ck{width:44px;text-align:center}table.ent input[type=checkbox]{width:18px;height:18px;accent-color:var(--azul);cursor:pointer}
 table.ent tr.on td{background:#FCF4F5}table.ent tr:not(.on) .entu{opacity:.55}.entu{width:96px}
@@ -693,28 +693,31 @@ function vInventario(){const i=inv(),fc=fchV(),ps=prods().filter(p=>!fc||inCh(p,
 
 /* ---------- 4. Capacidad: matriz del mes ---------- */
 const addM=(mk,n)=>{const a=mk.split('-').map(Number),d=new Date(a[0],a[1]-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
-function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Number),nd=dim(a[0],a[1]-1),td=today(),fch=ui.pg.ch&&CHN[ui.pg.ch]?ui.pg.ch:defCh(),XC=CH.filter(x=>x[0]===fch);
+function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Number),nd=dim(a[0],a[1]-1),td=today(),fch=ui.pg.ch&&CHN[ui.pg.ch]?ui.pg.ch:defCh(),XC=CH.filter(x=>x[0]===fch),mode=ui.capTab||'ch';
+  const isMq=L=>/maquila/i.test(fold(L[1])),LNM=LINES.filter(L=>!isMq(L)),LMQ=LINES.filter(isMq);
+  const mqRows=[].concat(...LMQ.map(L=>{const cs=CH.filter(x=>prods().some(p=>p.line===L[0]&&inCh(p,x[0])));return (cs.length?cs:CH).map(x=>({L,x}))}));
   const days=[...Array(nd)].map((_,k)=>mk+'-'+pad(k+1));
-  let h=`<div class="chtabs" role="tablist" aria-label="Capacidad por canal">${CH.map(x=>`<button role="tab" data-act="pgch" data-v="${x[0]}" id="capch-${x[0]}" aria-selected="${fch===x[0]}">Capacidad ${esc(x[1])}</button>`).join('')}</div>
+  let h=`<div class="chtabs" role="tablist" aria-label="Capacidad">${CH.map(x=>`<button role="tab" data-act="pgch" data-v="${x[0]}" id="capch-${x[0]}" aria-selected="${mode==='ch'&&fch===x[0]}">Capacidad ${esc(x[1])}</button>`).join('')}${LMQ.length?`<button role="tab" data-act="captab" data-v="mq" id="captab-mq" aria-selected="${mode==='mq'}">Maquilas</button>`:''}<button role="tab" data-act="captab" data-v="tot" id="captab-tot" aria-selected="${mode==='tot'}">Total planta</button></div>
   <div class="cabv"><h2 style="text-transform:capitalize">${MESL[a[1]-1]} ${a[0]}</h2><div class="acc2"><button class="btn" data-act="month" data-v="-1" id="mo-prev" aria-label="Mes anterior">‹</button><button class="btn" data-act="month" data-v="0" id="mo-now">Este mes</button><button class="btn" data-act="month" data-v="1" id="mo-next" aria-label="Mes siguiente">›</button></div></div>`;
   h+=`<div class="caja"><div class="barra" style="margin-bottom:12px"><span class="nota" style="align-self:center;min-width:120px" title="Aplica a TRIBU y ASPM">Días hábiles <small>(ambos canales)</small></span>
    ${[1,2,3,4,5,6,0].map(d=>`<label class="lin"><input type="checkbox" id="wd-${d}" data-f="cfgwd" data-d="${d}"${c.wd.includes(d)?' checked':''}> ${DOW[d]}</label>`).join('')}</div>
-   <div class="barra"><span class="nota" style="align-self:center;min-width:120px">Baches por día</span>${LINES.map(L=>`<span class="lin" style="display:inline-flex;gap:6px;align-items:center"><b>${L[1]}</b>${XC.map(x=>{const k=L[0]+'_'+x[0];return `<label class="lin"><input type="number" min="0" step="0.5" class="s" id="mx-${k}" data-f="cfgmax" data-l="${k}" value="${c.max[k]==null?'':c.max[k]}" placeholder="0" aria-label="Baches por día por defecto, ${L[1]} ${x[1]}"></label>`}).join('')}</span>`).join('<span style="width:10px"></span>')}</div></div>`;
+   <div class="barra"><span class="nota" style="align-self:center;min-width:120px">Baches por día</span>${mode==='tot'?'<span class="nota" style="align-self:center">Suma de la capacidad de todos los canales. Se cambia en cada pestaña.</span>':(mode==='mq'?LMQ:LNM).map(L=>`<span class="lin" style="display:inline-flex;gap:6px;align-items:center"><b>${L[1]}</b>${(mode==='mq'?mqRows.filter(r=>r.L[0]===L[0]).map(r=>r.x):XC).map(x=>{const k=L[0]+'_'+x[0];return `<label class="lin">${mode==='mq'&&mqRows.length>1?esc(CHN[x[0]])+' ':''}<input type="number" min="0" step="0.5" class="s" id="mx-${k}" data-f="cfgmax" data-l="${k}" value="${c.max[k]==null?'':c.max[k]}" placeholder="0" aria-label="Baches por día por defecto, ${L[1]} ${x[1]}"></label>`}).join('')}</span>`).join('<span style="width:10px"></span>')}</div></div>`;
   const weeks=[];for(let w=monday(days[0]);w<=days[nd-1];w=addD(w,7))weeks.push([...Array(7)].map((_,k)=>addD(w,k)));
-  const all=false,rowsDef=LINES.map(L=>({L,x:XC[0]}));
+  const all=mode==='tot',rowsDef=all?LINES.map(L=>({L,x:null})):mode==='mq'?mqRows:LNM.map(L=>({L,x:XC[0]}));
   weeks.forEach((wk,wi)=>{const inM=wk.filter(d=>d.slice(0,7)===mk);
     h+=`<section class="caja sin capw"><div class="capwh"><h3>Semana del ${fdRango(inM[0],inM[inM.length-1])}</h3>${wk.includes(td)?'<span class="chip sel">Esta semana</span>':''}</div>
     <div class="scroll"><table class="cap7"><thead><tr><th class="lh">Línea</th>${wk.map(d=>{const o=d.slice(0,7)!==mk;return `<th class="${d===td?'hoy':''}${o?' out':''}${!o&&!dayInfo(d).working?' nd':''}"><span>${cap1(DOW[pd(d).getDay()])}</span><b>${+d.slice(8)}</b></th>`}).join('')}</tr></thead><tbody>`;
-    rowsDef.forEach((rd,ri)=>{const L=rd.L,x=rd.x,first=true,k=L[0]+'_'+x[0];
-      h+=`<tr class="${first?'g':''}"><td class="lh">${first?`<span class="ln">${esc(L[1])}</span>`:''}</td>`;
+    rowsDef.forEach((rd,ri)=>{const L=rd.L,x=rd.x,first=true,k=x?L[0]+'_'+x[0]:'';
+      h+=`<tr class="${first?'g':''}"><td class="lh">${first?`<span class="ln">${esc(L[1])}</span>`:''}${mode==='mq'&&mqRows.length>1&&x?`<span class="chn">${esc(CHN[x[0]])}</span>`:''}</td>`;
       wk.forEach(d=>{if(d.slice(0,7)!==mk){h+=`<td class="out"></td>`;return}const di=dayInfo(d);
         if(all){const ms=CH.map(z=>di.max(L[0],z[0])),u=CH.reduce((a,z)=>a+usedB(d,L[0],z[0]),0),t=ms.reduce((a,m)=>a+(m||0),0);
-          h+=`<td class="${t===0?'off':''}${u>t?' over':''}"${u>t?` title="${N1(u)} baches programados y la capacidad es ${N1(t)}"`:''}>${u>t?`<span class="ovn">${N1(u)}</span>`:''}<span class="tot">${t===0?'·':N1(t)}</span></td>`;return}
+          h+=`<td class="${t===0&&!u?'off':''}${u>t?' over':''}" title="${N1(u)} baches programados de ${N1(t)} de capacidad">${t===0&&!u?'<span class="tot">·</span>':`<span class="tot"><b>${N1(u)}</b><small>de ${N1(t)}</small></span>`}</td>`;return}
         const o=di.over.max&&di.over.max[k],m=di.max(L[0],x[0]),u=usedB(d,L[0],x[0]),def=di.def?(c.max[k]==null?0:c.max[k]):'·';if(m!=null&&u>m)overs.push({d,L,x,u,m});
         h+=`<td class="${m===0?'off':''}${o!=null?' set':''}${m!=null&&u>m?' over':''}"${m!=null&&u>m?` title="${N1(u)} baches programados y la capacidad es ${N1(m)}"`:''}>${m!=null&&u>m?`<span class="ovn" aria-hidden="true">${N1(u)}</span>`:''}<input type="number" min="0" step="0.5" inputmode="decimal" id="cm-${d}-${k}" data-f="daymax" data-date="${d}" data-l="${k}" value="${o==null?'':o}" placeholder="${def}" aria-label="${L[1]} ${x[1]} ${fd(d)}"></td>`});
       h+=`</tr>`});
     h+=`</tbody></table></div></section>`});
-  h+=`<div class="acc2 nota capley"><span class="lg set">3</span> definido para ese día <span class="lg">2</span> valor por defecto <span class="lg off">·</span> no se produce <span class="lg over">2</span> programado por encima de la capacidad <span style="flex-basis:100%"></span>Flechas o Enter para moverte entre casillas.</div>`;
+  if(mode==='tot')h+=`<p class="nota">Cada casilla muestra los baches programados de todos los canales frente a la capacidad total de la planta ese día.</p>`;
+  else h+=`<div class="acc2 nota capley"><span class="lg set">3</span> definido para ese día <span class="lg">2</span> valor por defecto <span class="lg off">·</span> no se produce <span class="lg over">2</span> programado por encima de la capacidad <span style="flex-basis:100%"></span>Flechas o Enter para moverte entre casillas.</div>`;
   if(overs.length)h+=`<div class="caja" style="margin-top:14px"><div class="cabv" style="margin-bottom:8px"><h3 style="text-transform:none;color:var(--mal)">Días con más baches programados que la capacidad</h3></div><ul class="ovl">${overs.map(o=>`<li><b>${fd(o.d)}</b> · ${esc(o.L[1])}: ${N1(o.u)} ${o.u===1?'bache programado':'baches programados'}, capacidad ${N1(o.m)} <button class="btn mini" data-act="gowk" data-v="${o.d}" id="go-${o.d}-${o.L[0]}-${o.x[0]}">Ver en Programación</button></li>`).join('')}</ul><p class="nota" style="margin:6px 0 0">Sube la capacidad de ese día o quita los baches en Programación.</p></div>`;
   return h}
 
@@ -1106,7 +1109,8 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
   case 'fch':ui.fch=d.v;render();break;
   case 'gowk':ui.week=monday(d.v);ui.pgv='dia';ui.tab='programacion';try{location.hash='programacion'}catch(e){}render();break;
   case 'psort':ui.ps=ui.ps.k===d.v?{k:d.v,dir:-ui.ps.dir}:{k:d.v,dir:1};render();break;
-  case 'pgch':ui.pg.ch=d.v;ui.draft={};render();break;
+  case 'pgch':ui.pg.ch=d.v;ui.capTab='ch';ui.draft={};render();break;
+  case 'captab':ui.capTab=d.v;render();break;
   case 'pgv':ui.pgv=d.v;try{localStorage.setItem('aspm-pgv',d.v)}catch(e){}render();break;
   case 'pgsc':ui.pgsc=d.v;render();break;
   case 'prqclr':ui.prq='';render();break;
