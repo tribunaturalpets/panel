@@ -447,7 +447,7 @@
   .pkc { width:54px; height:54px; border-radius:12px; display:grid; place-items:center; color:#fff; font-size:32px; font-weight:800; flex:none; line-height:1; text-shadow:0 1px 2px rgba(0,0,0,.5), 0 0 1px rgba(0,0,0,.5); }
   .pk-cam { background:#82B927; } .pk-sab { background:#8C2F39; } .pk-mar { background:#12808A; } .pk-otro { background:#5F5E5E; } .pk-mix { background:#4B358B; } .pk-syc { background:#C2570C; } .pk-alb { background:#E0AD00; }
   .pkn { min-width:0; } .pkn b { display:block; font-size:18px; font-weight:600; line-height:1.25; } .pkn small { color:var(--gris); font-size:13px; }
-  .pkpu { margin-left:auto; text-align:right; white-space:nowrap; font-size:15px; } .pkpu small { display:block; color:var(--gris); font-size:12px; }
+  .pkpu { margin-left:auto; text-align:right; white-space:nowrap; font-size:15px; } .pkpu small { display:block; color:var(--gris); font-size:12px; } .pkpu .pktol { font-style:normal; font-size:13px; color:var(--azul); background:var(--azulf); border-radius:6px; padding:1px 6px; margin-left:4px; } .pkpu small.pkrango { color:var(--azul); }
   .pualerta { display:flex; align-items:center; gap:8px; background:#FDECEC; color:var(--mal); font-weight:600; border-radius:8px; padding:8px 10px; margin-bottom:6px; }
   .pkq { font-size:30px; font-weight:700; white-space:nowrap; min-width:64px; text-align:right; }
   .pesosg { display:grid; gap:8px; } .pesoL { display:flex; align-items:center; gap:10px; } .pesoL > span { width:62px; font-weight:500; flex:none; } .pesoL input { flex:1; min-width:0; max-width:220px; }
@@ -989,6 +989,7 @@ const LETRA = { Natural:'N', Deshidratado:'D', 'Albóndigas':'A' };
 const lineaJs = n => { const t = norm(n); return t.includes('deshidrat') ? 'Deshidratado' : t.includes('albondiga') ? 'Albóndigas' : t.includes('natural') ? 'Natural' : 'Otros'; };
 const colorProd = n => { const t = ' ' + norm(n) + ' '; return t.includes('albondiga') ? 'alb' : / mix /.test(t) ? 'mix' : /salmon/.test(t) && /carne/.test(t) ? 'syc' : /salmon| mar /.test(t) ? 'mar' : / sabana |carne/.test(t) ? 'sab' : / campo | pollo /.test(t) ? 'cam' : 'otro'; };
 const cuadroProd = (x, cls = '') => `<span class="pkc ${cls} pk-${colorProd(x.nombre)}" aria-hidden="true">${LETRA[x.linea || lineaJs(x.nombre)] || '·'}</span>`;
+const tolU = x => x.tolerancia_unit_g != null && x.tolerancia_unit_g !== '' ? Number(x.tolerancia_unit_g) : null;     // tolerancia por unidad de la referencia
 const totalPesos = () => S.pesos.reduce((a, v) => a + (parseFloat(v) > 0 ? parseFloat(v) : 0), 0);
 function detalle(p) {
   const k = p.calculo, ed = puedeEditar(), full = veTodo(), w = p.pesajes[0], listo = p.insumos.length > 0;
@@ -1001,8 +1002,9 @@ function detalle(p) {
   let h = `<div class="det"><div class="panel">
     ${verPU ? `<div class="pualerta">${ico('alerta')} Fuera de tolerancia: revisa cada producto con su peso por unidad</div>` : ''}
     <ul class="pk">${[...p.productos].sort(ordenProd).map(x => `<li>${cuadroProd(x)}<span class="pkq">${x.cantidad} ×</span><span class="pkn"><b>${esc(nomProd(x.nombre))}</b></span>
-      ${verPU && x.peso_unit_g != null ? `<span class="pkpu"><b>${g(x.peso_unit_g)}</b> c/u<small>${x.cantidad} × ${g(x.peso_unit_g)} = ${g(x.cantidad * x.peso_unit_g)}</small></span>` : ''}</li>`).join('')}</ul>
-    ${verPU ? `<p class="nota" style="margin:8px 0 0">Productos: <b>${g(p.productos.reduce((a, x) => a + x.cantidad * (Number(x.peso_unit_g) || 0), 0))}</b>${p.insumos.some(i => i.peso_unit_g != null) ? ` · Empaque: <b>${g(p.insumos.reduce((a, i) => a + i.cantidad * (Number(i.peso_unit_g) || 0), 0))}</b>` : ''}</p>` : ''}</div>`;
+      ${verPU && x.peso_unit_g != null ? `<span class="pkpu"><b>${g(x.peso_unit_g)}</b> c/u${tolU(x) != null ? ` <em class="pktol">± ${g(tolU(x))} c/u</em>` : ''}<small>${x.cantidad} × ${g(x.peso_unit_g)} = ${g(x.cantidad * x.peso_unit_g)}${tolU(x) != null ? ` · ± ${g(x.cantidad * tolU(x))}` : ''}</small>
+        ${tolU(x) != null ? `<small class="pkrango">Debe pesar entre ${g(x.cantidad * (x.peso_unit_g - tolU(x)))} y ${g(x.cantidad * (+x.peso_unit_g + tolU(x)))}</small>` : ''}</span>` : ''}</li>`).join('')}</ul>
+    ${verPU ? `<p class="nota" style="margin:8px 0 0">Productos: <b>${g(p.productos.reduce((a, x) => a + x.cantidad * (Number(x.peso_unit_g) || 0), 0))}</b>${p.productos.some(x => tolU(x) != null) ? ` <b>± ${g(p.productos.reduce((a, x) => a + x.cantidad * (tolU(x) || 0), 0))}</b>` : ''}${p.insumos.some(i => i.peso_unit_g != null) ? ` · Empaque: <b>${g(p.insumos.reduce((a, i) => a + i.cantidad * (Number(i.peso_unit_g) || 0), 0))}</b>` : ''}</p>` : ''}</div>`;
 
   // Paso 2: empaque usado
   h += `<div class="cols"><div class="panel">`;
