@@ -1281,6 +1281,7 @@ $('#vista').addEventListener('click', async ev => {
   else if (a === 'confirmar-imp') confirmarImportacion();
   else if (a === 'imp-prod') $('#fProd').click();
   else if (a === 'formato-prod') descargarFormatoProd();
+  else if (a === 'exp-cat') exportarCatalogo(b.dataset.t);
   else if (a === 'confirmar-prod') confirmarProductos();
   else if (a === 'nuevo-cat') fichaCatalogo(b.dataset.t, null);
   else if (a === 'editar-cat') fichaCatalogo(b.dataset.t, id);
@@ -1429,6 +1430,7 @@ async function verCatalogo(t) {
     let tara = null;
     if (t === 'productos') { const aj = await sb.from('ajustes').select('*').eq('clave', 'tara_canasta_g').maybeSingle(); if (!aj.error && aj.data) tara = Number(aj.data.valor); }
     let h = `<div class="cabv"><h2>${ico(ICO_TAB[t])} ${c.titulo} <span class="chip sin_pesar">${data.length}</span></h2><div class="acc2">
+      ${data.length ? `<button data-a="exp-cat" data-t="${t}" title="Descarga en Excel lo que muestra la tabla (con los filtros aplicados)">${ico('descargar')} Exportar Excel</button>` : ''}
       ${t === 'productos' ? `<button data-a="formato-prod">${ico('descargar')} Formato</button><button data-a="imp-prod">${ico('subir')} Importar Excel</button>
         <input type="file" id="fProd" accept=".xlsx,.xls,.csv" hidden>` : ''}
       <button class="pri" data-a="nuevo-cat" data-t="${t}">${ico('mas')} Nuevo</button></div></div>
@@ -1449,11 +1451,14 @@ async function verCatalogo(t) {
     if (data.length) pintarTablaCat(t);
   });
 }
-function pintarTablaCat(t) {
-  const c = CAT[t], o = CATV.orden, q = norm(CATV.q);
-  const l = catDatos.filter(x => (!q || norm([x.codigo, x.nombre, x.descripcion].join(' ')).includes(q))
+function catFiltrados() {
+  const q = norm(CATV.q);
+  return catDatos.filter(x => (!q || norm([x.codigo, x.nombre, x.descripcion].join(' ')).includes(q))
     && (!CATV.linea || lineaProd(x) === CATV.linea) && (CATV.estado === '' || String(+!!x.activo) === CATV.estado)
     && (!CATV.neto || (CATV.neto === 'con' ? x.peso_neto_g != null : x.peso_neto_g == null)));
+}
+function pintarTablaCat(t) {
+  const c = CAT[t], o = CATV.orden, l = catFiltrados();
   const ty = (c.cols.find(([k]) => k === o.k) || [])[2], val = x => o.k === 'activo' ? +!!x.activo : o.k === 'linea' ? lineaProd(x) : x[o.k];
   if (o.k) l.sort((a, b) => { const va = val(a), vb = val(b);
     if (va == null || va === '') return vb == null || vb === '' ? 0 : 1; if (vb == null || vb === '') return -1;     // vacíos al final
@@ -1490,6 +1495,22 @@ async function fichaCatalogo(t, id) {
 }
 
 // ---------- Carga masiva de productos desde Excel ----------
+// Exportar el catálogo a Excel. Productos: mismas columnas del formato de importación (se puede editar y volver a importar), más línea y estado
+function exportarCatalogo(t) {
+  if (!window.XLSX) return aviso('No se pudo cargar el lector de Excel. Recarga la página.', 'mal');
+  const l = catFiltrados().sort(t === 'productos' ? ordenProd : (a, b) => String(a.codigo).localeCompare(String(b.codigo), 'es', { numeric:true }));
+  const n = v => v == null || v === '' ? null : Number(v);
+  const filas = t === 'productos'
+    ? [['Código', 'Nombre', 'Peso bruto (g)', 'Peso neto (g)', 'Tolerancia (g)', 'Unidades por canasta', 'Línea', 'Estado'],
+       ...l.map(x => [x.codigo, x.nombre || '', n(x.peso_bruto_g), n(x.peso_neto_g), n(x.tolerancia_g), n(x.unidades_canasta), lineaProd(x), x.activo ? 'Activo' : 'Inactivo'])]
+    : [[...CAT[t].cols.map(c => c[1]), 'Estado'], ...l.map(x => [...CAT[t].cols.map(([k, , ty]) => ty === 'number' || ty === 'entero' ? n(x[k]) : x[k] ?? ''), x.activo ? 'Activo' : 'Inactivo'])];
+  const ws = XLSX.utils.aoa_to_sheet(filas);
+  ws['!cols'] = filas[0].map((h, i) => ({ wch:Math.min(48, Math.max(String(h).length + 2, ...filas.slice(1).map(r => String(r[i] ?? '').length + 2))) }));
+  ws['!autofilter'] = { ref:XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:filas.length - 1, c:filas[0].length - 1 } }) };
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, CAT[t].titulo.slice(0, 31));
+  XLSX.writeFile(wb, `${CAT[t].titulo} ${S.hoy || ''}.xlsx`.replace(/\s+\.xlsx$/, '.xlsx'));
+  aviso(`${l.length} ${l.length === 1 ? CAT[t].uno : t === 'productos' ? 'productos' : 'insumos'} exportado${l.length === 1 ? '' : 's'}${l.length < catDatos.length ? ' (con los filtros aplicados)' : ''}.`, 'ok');
+}
 function descargarFormatoProd() {
   const ws = XLSX.utils.aoa_to_sheet([['Código', 'Nombre', 'Peso bruto (g)', 'Peso neto (g)', 'Tolerancia (g)', 'Unidades por canasta']]);
   ws['!cols'] = [{ wch:18 }, { wch:36 }, { wch:16 }, { wch:16 }, { wch:16 }, { wch:20 }];
