@@ -672,7 +672,7 @@ async function iniciar(){
   $('kNuevo').hidden=$('cNuevo').hidden=$('cImportar').hidden=!USER.edita;$('pImportar').hidden=!USER.admin;
   try{const [c,cn]=await Promise.all([todos('sac_clientes','nombre'),sb.from('sac_condiciones').select('*'),cargarListas(),cargarTickets()]);D.clientes=c;(ok(cn)||[]).forEach(x=>{D.cond[x.clave]=x;});}
   catch(e){toast('No se pudieron cargar los datos. '+errMsg(e),'err');}
-  if(USER.admin){const pf=await sb.from('perfiles').select('id,nombre,rol,activo').order('nombre');if(!pf.error)D.perfiles=(pf.data||[]).filter(p=>p.activo&&p.nombre);}
+  if(USER.admin){const pf=await sb.from('perfiles').select('id,nombre,rol,activo').order('nombre');if(!pf.error&&Array.isArray(pf.data))D.perfiles=pf.data.filter(p=>p.activo&&p.nombre);}
   pintarTickets();pintarClientes();pintarParametros();
 }
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
