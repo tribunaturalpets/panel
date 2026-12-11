@@ -110,6 +110,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .vis .quien{font-size:14px;color:var(--azul);font-weight:600;margin-bottom:2px}
 .vis .hr{color:var(--gris);font-size:14px;margin-top:2px}
 .chip{border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;background:#EEEDED;color:var(--gris)}
+.bdel{border:0;background:none;color:var(--mal);font-weight:600;font-size:13.5px;padding:6px 4px;border-radius:6px;text-decoration:underline;white-space:nowrap}
+.bdel.conf{background:var(--mal);color:#fff;text-decoration:none;padding:6px 10px}
+.vis .pie{display:flex;justify-content:flex-end;margin-top:8px}
 .chip.ok{background:var(--azulf);color:var(--azul)}.chip.cur{background:var(--ambarf);color:var(--ambar)}
 .fotos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .fotos figure{margin:0;position:relative}
@@ -352,8 +355,9 @@ const fig = (v, cual, quien) => { const ruta = cual === 'i' ? v.foto_inicio : v.
   if (!ruta) return `<figure><div class="falta">Aún sin foto<br>de salida</div><figcaption><span>Salida</span><b>–</b></figcaption></figure>`;
   const u = S.urls[ruta];
   return `<figure><button type="button" data-ver="${esc(ruta)}" data-pie="${esc(t + ' · ' + v.punto + ' · ' + fHora(h) + (quien ? ' · ' + v.mercaderista : ''))}" aria-label="Ver foto de ${t.toLowerCase()}">${u ? `<img src="${esc(u)}" alt="Foto de ${t.toLowerCase()} en ${esc(v.punto)}" loading="lazy">` : ''}</button><figcaption><span>${t}</span><b>${fHora(h)}</b></figcaption></figure>`; };
+const bDel = (t, id) => `<button type="button" class="bdel" data-del="${t}" data-id="${esc(id)}">Borrar</button>`;
 const tarjeta = (v, quien) => `<article class="vis">${quien ? `<div class="quien">${esc(v.mercaderista)}</div>` : ''}<div class="l1"><b>${esc(v.punto)}${v.ciudad ? ` <small style="font-weight:400;color:var(--gris)">· ${esc(v.ciudad)}</small>` : ''}</b>${v.fin_en ? `<span class="chip ok">${dur(new Date(v.fin_en) - new Date(v.inicio_en))}</span>` : '<span class="chip cur">En curso</span>'}</div>
-  <div class="hr">${quien ? fDia(v.inicio_en) + ' · ' : ''}${fHora(v.inicio_en)}${v.fin_en ? ' a ' + fHora(v.fin_en) : ''}</div><div class="fotos">${fig(v, 'i', quien)}${fig(v, 'f', quien)}</div></article>`;
+  <div class="hr">${quien ? fDia(v.inicio_en) + ' · ' : ''}${fHora(v.inicio_en)}${v.fin_en ? ' a ' + fHora(v.fin_en) : ''}</div><div class="fotos">${fig(v, 'i', quien)}${fig(v, 'f', quien)}</div>${quien && S.coordina ? `<div class="pie">${bDel('vis', v.id)}</div>` : ''}</article>`;
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-ver]'); if (!b) return; const u = S.urls[b.dataset.ver]; if (!u) return;
   $('verI').src = u; $('verT').textContent = b.dataset.pie; $('ver').showModal(); });
 $('verX').onclick = () => $('ver').close(); $('ver').addEventListener('click', ev => { if (ev.target === $('verI')) $('ver').close(); });
@@ -610,9 +614,17 @@ function pintarReporte(l, tope) {
     ${rs.map(x => `<tr><td>${esc(x.n)}</td><td class="n">${x.vis}</td><td class="n">${x.pts.size}</td><td class="n">${x.dias.size}</td><td class="n">${x.cer ? dur(x.t) : '–'}</td><td class="n">${x.cer ? dur(x.t / x.cer) : '–'}</td></tr>`).join('')}
     ${rs.length > 1 ? `<tr class="tot"><td>Total</td><td class="n">${l.length}</td><td class="n">${new Set(l.map(v => v.punto_id || v.punto)).size}</td><td class="n">${new Set(l.map(v => ymd(v.inicio_en))).size}</td><td class="n">${cer.length ? dur(tt) : '–'}</td><td class="n">${cer.length ? dur(tt / cer.length) : '–'}</td></tr>` : ''}</table></div></div>
     <div class="cabr"><h3>Detalle de visitas</h3><small style="color:var(--gris)">${esc(tope)}</small></div>
-    <div class="tcaja"><div class="tscroll"><table><tr><th>Fecha</th><th>Mercaderista</th><th>Punto de venta</th><th>Ciudad</th><th class="n">Llegada</th><th class="n">Salida</th><th class="n">Duración</th><th>Foto llegada</th><th>Foto salida</th></tr>
-    ${l.map(v => `<tr><td class="nw">${fFecha(v.inicio_en)}</td><td>${esc(v.mercaderista)}</td><td>${esc(v.punto)}</td><td>${esc(v.ciudad || '')}</td><td class="n">${fHora(v.inicio_en)}</td><td class="n">${v.fin_en ? fHora(v.fin_en) : '<span class="chip cur">En curso</span>'}</td><td class="n">${v.fin_en ? dur(ms(v)) : '–'}</td><td>${lf(v, 'i')}</td><td>${lf(v, 'f')}</td></tr>`).join('')}</table></div></div>`;
+    <div class="tcaja"><div class="tscroll"><table><tr><th>Fecha</th><th>Mercaderista</th><th>Punto de venta</th><th>Ciudad</th><th class="n">Llegada</th><th class="n">Salida</th><th class="n">Duración</th><th>Foto llegada</th><th>Foto salida</th><th></th></tr>
+    ${l.map(v => `<tr><td class="nw">${fFecha(v.inicio_en)}</td><td>${esc(v.mercaderista)}</td><td>${esc(v.punto)}</td><td>${esc(v.ciudad || '')}</td><td class="n">${fHora(v.inicio_en)}</td><td class="n">${v.fin_en ? fHora(v.fin_en) : '<span class="chip cur">En curso</span>'}</td><td class="n">${v.fin_en ? dur(ms(v)) : '–'}</td><td>${lf(v, 'i')}</td><td>${lf(v, 'f')}</td><td class="n">${bDel('vis', v.id)}</td></tr>`).join('')}</table></div></div>`;
 }
+document.addEventListener('click', async ev => { const b = ev.target.closest('[data-del]'); if (!b || !S.coordina) return;
+  if (!b.classList.contains('conf')) { b.classList.add('conf'); b.textContent = 'Confirmar borrado'; setTimeout(() => { if (b.isConnected && !b.disabled) { b.classList.remove('conf'); b.textContent = 'Borrar'; } }, 4000); return; }
+  b.disabled = true; const vis = b.dataset.del === 'vis', id = b.dataset.id;
+  const r = await sb.rpc(vis ? 'b2b_visita_borrar' : 'b2b_jornada_borrar', { p_id:id });
+  if (r.error) { b.disabled = false; b.classList.remove('conf'); b.textContent = 'Borrar'; aviso(traducir(r.error), 'mal', 6000); return; }
+  if (Array.isArray(r.data) && r.data.length) { try { await sb.storage.from('visitas').remove(r.data); } catch (_) {} }   // quita también las fotos
+  if (vis) S.equipo = S.equipo.filter(v => v.id !== id); else S.jorn = S.jorn.filter(j => j.id !== id);
+  aviso(vis ? 'Visita borrada.' : 'Desplazamiento borrado.', 'ok'); pintarEquipo(); });
 document.addEventListener('click', async ev => { const b = ev.target.closest('[data-foto]'); if (!b) return; b.disabled = true; await firmar([b.dataset.foto]); b.disabled = false;
   const u = S.urls[b.dataset.foto]; if (!u) { aviso('No se pudo abrir la foto. Revisa la conexión.', 'mal'); return; } $('verI').src = u; $('verT').textContent = b.dataset.pie; $('ver').showModal(); });
 function excel() {
@@ -650,11 +662,11 @@ function pintarDespl() {
     ${rs.map(x => `<tr><td>${esc(x.n)}${x.abiertos ? ` <span class="chip cur">${x.abiertos} sin finalizar</span>` : ''}</td><td class="n">${x.dias}</td><td class="n">${x.moto}</td><td class="n">${fKm(x.km)}</td><td class="n">${x.pub}</td><td class="n">${x.serv}</td><td class="n">${plata(x.gasto)}</td><td class="n"><b>${plata(x.pago)}</b></td></tr>`).join('')}
     ${rs.length > 1 ? `<tr class="tot"><td>Total</td><td class="n">${tot('dias')}</td><td class="n">${tot('moto')}</td><td class="n">${fKm(tot('km'))}</td><td class="n">${tot('pub')}</td><td class="n">${tot('serv')}</td><td class="n">${plata(tot('gasto'))}</td><td class="n">${plata(tot('pago'))}</td></tr>` : ''}</table></div></div>
     <div class="cabr"><h3>Detalle por día</h3></div>
-    <div class="tcaja"><div class="tscroll"><table><tr><th>Fecha</th><th>Mercaderista</th><th>Medio</th><th class="n">Entrada</th><th class="n">Km inicial</th><th class="n">Fin del día</th><th class="n">Km final</th><th class="n">Km recorridos</th><th class="n">Servicios</th><th class="n">Gasto</th><th class="n">Valor a pagar</th></tr>
+    <div class="tcaja"><div class="tscroll"><table><tr><th>Fecha</th><th>Mercaderista</th><th>Medio</th><th class="n">Entrada</th><th class="n">Km inicial</th><th class="n">Fin del día</th><th class="n">Km final</th><th class="n">Km recorridos</th><th class="n">Servicios</th><th class="n">Gasto</th><th class="n">Valor a pagar</th><th></th></tr>
     ${l.map(j => { const m = j.medio === 'moto', k = kmDe(j); return `<tr><td class="nw">${fFecha(j.fecha + 'T12:00:00-05:00')}</td><td>${esc(j.mercaderista)}</td><td class="nw">${m ? 'Moto' : 'Transporte público'}</td><td class="n">${fHora(j.inicio_en)}</td>
       <td class="n">${m ? fKm(j.km_inicio) + foto(j, 'i') : '–'}</td><td class="n">${j.fin_en ? fHora(j.fin_en) : '<span class="chip cur">Sin finalizar</span>'}</td><td class="n">${m && j.km_fin != null ? fKm(j.km_fin) + foto(j, 'f') : '–'}</td>
       <td class="n">${k != null ? '<b>' + fKm(k) + '</b>' : '–'}</td><td class="n">${!m && j.fin_en ? j.servicios : '–'}</td><td class="n">${!m && j.fin_en ? plata(j.gasto) : '–'}</td>
-      <td class="n" ${m && j.fin_en ? `title="${esc(plata(j.tarifa_base) + ' + ' + fKm(k) + ' km × ' + plata(j.tarifa_km))}"` : ''}>${j.fin_en ? '<b>' + plata(j.pago) + '</b>' : '–'}</td></tr>`; }).join('')}</table></div></div>`}`;
+      <td class="n" ${m && j.fin_en ? `title="${esc(plata(j.tarifa_base) + ' + ' + fKm(k) + ' km × ' + plata(j.tarifa_km))}"` : ''}>${j.fin_en ? '<b>' + plata(j.pago) + '</b>' : '–'}</td><td class="n">${bDel('jor', j.id)}</td></tr>`; }).join('')}</table></div></div>`}`;
 }
 async function guardarTarifa() {
   const n = v => { const x = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isFinite(x) && x >= 0 ? x : NaN; }, b = n($('tBase').value), k = n($('tKm').value);
