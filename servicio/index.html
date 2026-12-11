@@ -175,6 +175,12 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .prt button.x2{border:0;background:none;color:var(--bad);padding:0 6px;height:34px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap}
 .prt button.x2:hover,.prt button.x2.seg{background:var(--malf)}.prt button.x2.seg{font-weight:700}
 .prt button.x2:disabled{color:var(--gris);background:none;cursor:not-allowed}
+/* Lo que llegó en el reporte de la mercaderista para ese producto: las dos fotos y el motivo */
+.prx{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-1px 0 10px;padding:0 0 10px;border-bottom:1px dashed var(--borde);font-size:13.5px}
+.pft{display:inline-flex;align-items:center;gap:8px;min-height:48px;border:1px solid var(--borde);border-radius:10px;padding:3px 12px 3px 3px;background:#fff;color:var(--azul);font-size:12.5px;font-weight:600;text-decoration:none}
+.pft img,.pft i{flex:none;width:40px;height:40px;border-radius:7px;object-fit:cover;background:var(--neuf);display:block}
+.pft[href]:hover{background:var(--azulf);border-color:var(--verde3)}.pft:not([href]){color:var(--gris)}
+.prm{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}.prm b{font-weight:600;color:var(--gris)}
 .pbm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:2px}
 .pbm button{height:34px;padding:0 14px;font-size:13px;font-weight:600;background:#fff}.pbm button:disabled{color:var(--gris);cursor:not-allowed}
 .pbm span{font-size:13px;color:var(--gris)}
@@ -567,6 +573,13 @@ function fechaDeLote(lote,ref){const m=/^P(\d)(\d{3})$/.exec(loteLimpio(lote));i
   const tope=Number(String(ref||'').slice(0,4))||Number(hoyCol().slice(0,4)),anio=tope-(((tope-Number(m[1]))%10)+10)%10,dia=Number(m[2]);
   const bisiesto=(anio%4===0&&anio%100!==0)||anio%400===0;if(dia<1||dia>(bisiesto?366:365))return null;
   return new Date(Date.UTC(anio,0,dia)).toISOString().slice(0,10);}
+/* Fotos de las novedades (bucket privado «novedades»): se piden enlaces temporales y se guardan mientras sirven */
+const FOTOS={};
+async function firmarFotos(raiz){
+  const as=[...raiz.querySelectorAll('a[data-foto]')],pinta=()=>as.forEach(a=>{const f=FOTOS[a.dataset.foto];if(!f)return;a.href=f.url;const h=a.firstChild;if(h&&h.tagName==='I')h.replaceWith(el('img',{src:f.url,alt:'',loading:'lazy'}));});
+  const faltan=[...new Set(as.map(a=>a.dataset.foto))].filter(r=>!FOTOS[r]||FOTOS[r].hasta<Date.now());pinta();if(!faltan.length||!sb.storage)return;
+  try{const r=await sb.storage.from('novedades').createSignedUrls(faltan,3600);(r.data||[]).forEach(x=>{if(x&&x.signedUrl&&x.path)FOTOS[x.path]={url:x.signedUrl,hasta:Date.now()+50*60*1000};});pinta();}catch(e){}
+}
 const nomRef=id=>{const r=D.refs.find(k=>k.id===id);return r?r.nombre+(r.codigo?' · '+r.codigo:''):'';};
 const cliDe=t=>D.clientes.find(c=>c.id===t.cliente_id)||null;
 const nomLista=(tabla,id)=>{const x=(D.listas[tabla]||[]).find(i=>i.id===id);return x?x.nombre:'';};
@@ -731,12 +744,16 @@ function fichaTicket(t){
         try{const r=ok(await sb.from('sac_novedad_productos').delete().eq('id',p.id).select());if(!r.length)throw new Error('No se pudo quitar.');D.productos=D.productos.filter(k=>k.id!==p.id);estado('ok','Guardado a las '+fHoraAhora());pintaProductos();}catch(e){toast(errMsg(e),'err');}};
       lote.setAttribute('aria-label',etq('lote'));fecha.setAttribute('aria-label',etq('fecha de lote'));ref.setAttribute('aria-label',etq('referencia'));cant.setAttribute('aria-label',etq('cantidad'));enl.setAttribute('aria-label',etq('enlace'));
       [lote,fecha,ref,cant,enl,quitar].forEach(k=>{k.disabled=!ed;});
-      return el('div',{className:'prt'},[celda('Lote',lote),celda('Fecha de lote',fecha),celda('Referencia',ref,1),celda('Cantidad',cant),el('div',{className:'pc ancha'},[el('span',{className:'cap',text:'Enlace del producto'}),el('div',{className:'ev'},[enl,abrir])]),quitar]);});
+      const fila=el('div',{className:'prt'},[celda('Lote',lote),celda('Fecha de lote',fecha),celda('Referencia',ref,1),celda('Cantidad',cant),el('div',{className:'pc ancha'},[el('span',{className:'cap',text:'Enlace del producto'}),el('div',{className:'ev'},[enl,abrir])]),quitar]);
+      if(!p.motivo&&!p.foto_producto&&!p.foto_lote)return [fila];
+      const foto=(ruta,tit)=>{const a=el('a',{className:'pft',target:'_blank',rel:'noopener noreferrer',title:'Abrir la '+tit.toLowerCase()},[el('i'),el('span',{text:tit})]);a.dataset.foto=ruta;a.setAttribute('aria-label',etq(tit.toLowerCase()));return a;};
+      return [fila,el('div',{className:'prx'},[...(p.foto_producto?[foto(p.foto_producto,'Foto del producto')]:[]),...(p.foto_lote?[foto(p.foto_lote,'Foto del lote')]:[]),
+        ...(p.motivo?[el('span',{className:'prm'},[el('b',{text:'Motivo de la novedad: '}),p.motivo])]:[])])];}).flat();
     const fl=el('span',{text:'Fecha de lote'});fl.appendChild(el('small',{text:'automática'}));
     cajaP.replaceChildren(el('h4',{text:'Evidencia del problema: productos'+(ps.length?' ('+ps.length+')':'')}),
       el('div',{className:'pbc'},[...(ps.length?[el('div',{className:'prt prc'},[el('span',{text:'Lote'}),fl,el('span',{text:'Referencia'}),el('span',{text:'Cantidad'}),el('span',{text:'Enlace del producto'}),el('span')]),...filas]:[]),
         el('div',{className:'pbm'},[mas,el('span',{text:ps.length?'':(ed?'Sin productos. Añada uno para registrar el lote, la referencia, la cantidad y su enlace.':'Sin productos registrados.')})])]));
-    vacios();if(enfocar){const i=cajaP.querySelector('input[data-prod="'+enfocar+'"]');if(i)i.focus();}
+    vacios();firmarFotos(cajaP);if(enfocar){const i=cajaP.querySelector('input[data-prod="'+enfocar+'"]');if(i)i.focus();}
   }
   const pintaCliente=()=>{const c=cliDe(t);R.nit.value=c?c.identificacion:(R.nit.dataset.pend||'');R.nom.value=c?c.nombre:'';R.wa.value=c?(c.whatsapp||''):'';
     const hay=!!c||!!R.nit.dataset.pend;R.nom.disabled=R.wa.disabled=!ed||!hay;R.nom.placeholder=!c&&R.nit.dataset.pend?'Cliente nuevo: escriba el nombre':'';vacios();};
