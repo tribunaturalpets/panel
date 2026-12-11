@@ -58,8 +58,9 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
   <img class="logo" src="ventas/logo.png" alt="Tribu">
   <h1>Tribu</h1>
   <form id="lForm">
-    <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" required></label>
-    <label for="lPass">Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <label for="lEmail">Correo o usuario<input id="lEmail" type="text" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" required></label>
+    <label for="lPass" id="lPassL">Contraseña<input id="lPass" type="password" autocomplete="current-password"></label>
+    <p id="lUsuNota" hidden style="margin:0;font-size:14px;color:#5b6472">Los domiciliarios ingresan solo con su usuario, sin contraseña.</p>
     <button class="primary" id="lBtn" type="submit">Ingresar</button>
   </form>
   <div class="error" id="lErr" role="alert"></div>
@@ -102,10 +103,23 @@ async function entrar(ses){
   if(!p.data||p.data.activo===false){await sb.auth.signOut({scope:'local'});$('lErr').textContent='Su usuario no está activo. Pídale acceso al coordinador.';show('login');return;}
   const n=p.data.nombre||ses.user.email,rol=p.data.rol||'';
   $('uNombre').textContent=n;$('uRol').textContent=({servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras',supervisor_produccion:'supervisor de producción',operario_produccion:'operario de producción'})[rol]||rol;$('uRol').hidden=!rol;
+  if(rol==='domiciliario'){location.replace('logistica/');return;}
   $('hola').textContent='Hola, '+String(n).split(/[\s@]/)[0];show('app');
 }
-$('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
-  const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
+// Si lo escrito no tiene @, es un usuario de domiciliario: entra sin contraseña
+$('lEmail').addEventListener('input',()=>{const u=$('lEmail').value.trim()!==''&&!$('lEmail').value.includes('@');$('lPassL').hidden=u;$('lUsuNota').hidden=!u;});
+$('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lErr').textContent='';const quien=$('lEmail').value.trim();
+  if(!quien.includes('@')){$('lBtn').disabled=true;
+    try{const {data,error}=await sb.functions.invoke('ingreso-usuario',{body:{usuario:quien}});
+      let m=data&&data.error;if(error){try{m=(await error.context.json()).error;}catch(_){m='No se pudo ingresar. Revise la conexión.';}}
+      if(m){$('lErr').textContent=m;return;}
+      const v=await sb.auth.verifyOtp({token_hash:data.token_hash,type:'magiclink'});
+      if(v.error){$('lErr').textContent='No se pudo iniciar la sesión. Intente de nuevo.';return;}
+      entrar(v.data.session);
+    }catch(e){$('lErr').textContent='No se pudo ingresar. Revise la conexión.';}finally{$('lBtn').disabled=false;}
+    return;}
+  if(!$('lPass').value){$('lErr').textContent='Escriba su contraseña.';return;}
+  $('lBtn').disabled=true;const r=await sb.auth.signInWithPassword({email:quien,password:$('lPass').value});$('lBtn').disabled=false;
   if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
 $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
