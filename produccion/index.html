@@ -241,7 +241,7 @@ table.ent tr.on td{background:#FCF4F5}table.ent tr:not(.on) .entu{opacity:.55}.e
 .fct{display:flex;align-items:center;gap:10px}.fct b{display:block;font-size:14px;line-height:1.25}.fct small{color:var(--gris,#6b6b6b);font-size:12px}
 .fcm{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:#5c5455}.fcm b{color:var(--texto,#313030);font-size:13.5px}
 .fbar{height:5px;border-radius:3px;background:#EEE1E2;overflow:hidden}.fbar i{display:block;height:100%;background:var(--ok)}.fmv{justify-self:start;font-size:12.5px}
-@media(max-width:900px){.flujo{grid-template-columns:1fr}}.seg.vista{margin-right:10px}.seg.vista+h2{margin-right:auto}.refbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 12px}
+@media(max-width:900px){.flujo{grid-template-columns:1fr}}.seg.vista{margin-left:8px}.cabv h2{margin-right:auto}.prflt{margin-bottom:12px}.prflt .tbar .esp{flex:1}.refbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 12px}
 table.pref tr.vrow{cursor:pointer}table.pref tr.vrow:hover td,table.pref tr.open td{background:#FCF8F8}tr.prdet>td{background:#FCF8F8;padding:4px 18px 16px}tr.prdet table.trd{background:#fff;border:1px solid var(--borde);border-radius:10px}
 .pdias{white-space:normal}.dch{display:inline-block;font-size:12px;padding:2px 7px;border-radius:6px;background:#F3ECEC;margin:2px 4px 2px 0;white-space:nowrap}.dch.hoy{background:var(--azulf);color:var(--azul);font-weight:600}
 .tile.st{border:2px solid transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}.tile.st:hover{border-color:var(--verde3)}.tile.st.act{border-color:var(--azul)}
@@ -435,7 +435,7 @@ function pendByPid(){const dl=delivered(),m={};rows().forEach(r=>{m[r.pid]=(m[r.
 
 /* ---------- interfaz: estado local ---------- */
 const w0_=monday(today());
-const ui={pg:{ch:'',line:[]},msOpen:null,ds:{k:'c',dir:1},df:{st:[],q:'',line:[],min:'',max:'',hasta:'',ped:false},is:{k:'c',dir:1},if:{st:[],q:'',line:[],min:'',max:'',hasta:''},ps:{k:'ref',dir:1},pf:{ref:'',name:'',line:[],ch:[]},pcfg:false,accq:'',fch:null,capv:'ch',nm:{},imf:w0_,imt:addD(w0_,6),imv:'dia',acc:null,month:today().slice(0,7),tab:'programacion',week:monday(today()),year:new Date().getFullYear(),chan:null,confirm:null,draft:{},np:{},dl:{date:today()},cfgOpen:false,pgv:(()=>{try{return localStorage.getItem('aspm-pgv')||'dia'}catch(e){return 'dia'}})(),pgsc:'pend',prs:{k:'next',dir:1},prOpen:null};
+const ui={pg:{ch:'',line:[]},msOpen:null,ds:{k:'c',dir:1},df:{st:[],q:'',line:[],min:'',max:'',hasta:'',ped:false},is:{k:'c',dir:1},if:{st:[],q:'',line:[],min:'',max:'',hasta:''},ps:{k:'ref',dir:1},pf:{ref:'',name:'',line:[],ch:[]},pcfg:false,accq:'',fch:null,capv:'ch',nm:{},imf:w0_,imt:addD(w0_,6),imv:'dia',acc:null,month:today().slice(0,7),tab:'programacion',week:monday(today()),year:new Date().getFullYear(),chan:null,confirm:null,draft:{},np:{},dl:{date:today()},cfgOpen:false,pgv:(()=>{try{return localStorage.getItem('aspm-pgv')||'dia'}catch(e){return 'dia'}})(),pgsc:'pend',prf:{est:'pend',desde:'',hasta:'',edesde:'',ehasta:''},prfOpen:false,prs:{k:'next',dir:1},prOpen:null};
 let imp=null,dirtyId=null,rq=0;
 function route(){const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))ui.tab=h}
 addEventListener('hashchange',()=>{route();render()});
@@ -723,8 +723,10 @@ function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Num
 
 /* ---------- 5. Programación ---------- */
 /* Programación por referencia: total programado y próxima entrega de cada producto */
-function vProgRef(all,fch,fln){const dl=delivered(),td=today(),w0=ui.week,w1=addD(w0,6),wk=ui.pgsc==='sem';
-  const sel=all.filter(r=>r.status!=='cancelado'&&D.products[r.pid]&&(wk?r.date>=w0&&r.date<=w1:pendRow(r,dl[r.id])>0));
+function vProgRef(all,fch,fln){const dl=delivered(),td=today(),F=ui.prf,wk=false;
+  const sel=all.filter(r=>{if(r.status==='cancelado'||!D.products[r.pid])return false;const du=dueOf(r);
+    if(F.est==='pend'&&!(pendRow(r,dl[r.id])>0))return false;if(F.est==='ent'&&effSt(r,dl[r.id])!=='completado')return false;
+    if(F.desde&&r.date<F.desde||F.hasta&&r.date>F.hasta)return false;if((F.edesde||F.ehasta)&&(!du||F.edesde&&du<F.edesde||F.ehasta&&du>F.ehasta))return false;return true});
   const by={};sel.forEach(r=>{(by[r.pid]=by[r.pid]||[]).push(r)});
   const ord=Object.fromEntries(LINES.map((L,i)=>[L[0],i]));
   const list=Object.keys(by).map(pid=>{const rs=by[pid].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0),p=D.products[pid];
@@ -737,11 +739,17 @@ function vProgRef(all,fch,fln){const dl=delivered(),td=today(),w0=ui.week,w1=add
   const so=ui.prs,val=x=>so.k==='p'?String(x.p.ref):so.k==='u'?x.u:so.k==='pe'?x.pe:so.k==='b'?x.b:(x.next||(x.pe?'9':'99'));
   list.sort((a,b)=>{const A=val(a),B=val(b);return (typeof A==='number'?A-B:String(A).localeCompare(String(B),'es',{numeric:true}))*so.dir||(ord[a.p.line]??9)-(ord[b.p.line]??9)||String(a.p.ref).localeCompare(String(b.p.ref))});
   const tot=list.reduce((a,x)=>a+x.u,0),tpe=list.reduce((a,x)=>a+x.pe,0);
-  let h=`<div class="refbar"><div class="seg" role="group" aria-label="Qué incluir"><button data-act="pgsc" data-v="pend" id="pgsc-pend" aria-pressed="${!wk}">Todo lo pendiente</button><button data-act="pgsc" data-v="sem" id="pgsc-sem" aria-pressed="${wk}">Semana del ${fdRango(w0,w1)}</button></div>
-    <input type="search" id="pr-q" data-f="prq" value="${esc(ui.prq||'')}" placeholder="Buscar referencia o nombre" aria-label="Filtrar por referencia" style="width:240px">
-    <span class="nota">${q?`${list.length} de ${nAll}`:list.length} ${list.length===1?'referencia':'referencias'} · ${N(tot)} unidades programadas${tpe!==tot?` · ${N(tpe)} por entregar`:''}</span></div>`;
+  const nAdv=fln.length+(F.desde||F.hasta?1:0)+(F.edesde||F.ehasta?1:0)+(F.est!=='pend'?1:0),open=ui.prfOpen||nAdv>0;
+  let h=`<div class="caja sin prflt"><div class="tbar"><input type="search" id="pr-q" data-f="prq" value="${esc(ui.prq||'')}" placeholder="Buscar referencia o nombre" aria-label="Filtrar por referencia" style="width:260px">
+    <button class="btn${open?' on':''}" data-act="prftog" id="prf-tog" aria-expanded="${open}">Más filtros${nAdv?` · ${nAdv}`:''}</button>${nAdv||q?'<button class="lnk" data-act="prfclr" id="prf-clr">Quitar filtros</button>':''}<span class="esp"></span><span class="nota">`;
+  h+=`${q?`${list.length} de ${nAll}`:list.length} ${list.length===1?'referencia':'referencias'} · ${N(tot)} unidades programadas${tpe!==tot?` · ${N(tpe)} por entregar`:''}</span></div>`;
+  if(open)h+=`<div class="tbar adv"><label>Línea ${ms('pg','line',LINES,'Todas','Filtrar por línea')}</label>
+    <label>Entrega a bodega <select id="prf-est" data-f="prf" data-k="est"><option value="pend"${F.est==='pend'?' selected':''}>Pendiente de entregar</option><option value="ent"${F.est==='ent'?' selected':''}>Entregado</option><option value="todos"${F.est==='todos'?' selected':''}>Todo</option></select></label>
+    <label>Producción <span class="rng"><input type="date" id="prf-desde" data-f="prf" data-k="desde" value="${esc(F.desde)}" aria-label="Producción desde"><span class="nota">a</span><input type="date" id="prf-hasta" data-f="prf" data-k="hasta" value="${esc(F.hasta)}" aria-label="Producción hasta"></span></label>
+    <label>Fecha de entrega <span class="rng"><input type="date" id="prf-edesde" data-f="prf" data-k="edesde" value="${esc(F.edesde)}" aria-label="Entrega desde"><span class="nota">a</span><input type="date" id="prf-ehasta" data-f="prf" data-k="ehasta" value="${esc(F.ehasta)}" aria-label="Entrega hasta"></span></label></div>`;
+  h+=`</div>`;
   if(!list.length&&q)return h+`<div class="caja vacio">Ninguna referencia coincide con “${esc(ui.prq)}”. <button class="lnk" data-act="prqclr" id="pr-qclr">Quitar búsqueda</button></div>`;
-  if(!list.length)return h+`<div class="caja vacio">${wk?'No hay producción programada esta semana':'No hay producción pendiente de entregar'}${fch||fln.length?' para el filtro elegido':''}.</div>`;
+  if(!list.length)return h+`<div class="caja vacio">${nAdv?'Ninguna producción coincide con los filtros.':'No hay producción pendiente de entregar.'}</div>`;
   h+=`<div class="caja sin"><div class="scroll"><table class="pref"><thead><tr>${sortTh('prsort',so,'p','Producto')}<th>Días de producción</th>${sortTh('prsort',so,'b','Baches',1)}${sortTh('prsort',so,'u','Programado',1)}${sortTh('prsort',so,'pe','Por entregar',1)}${sortTh('prsort',so,'next','Próxima entrega')}</tr></thead><tbody>`;
   list.forEach(x=>{const op=ui.prOpen===x.pid,n=x.next?dDiff(x.next,td):null;
     h+=`<tr class="vrow${op?' open':''}" data-act="propen" data-v="${x.pid}" id="pr-${x.pid}" tabindex="0" aria-expanded="${op}">${refCell(x.p)}
@@ -780,10 +788,11 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
   const ok=ps.filter(p=>p.line&&p.upb&&(!fch||inCh(p,fch))&&(!fln.length||fln.includes(p.line))).map(p=>{const cv=i?cover(p.id,invQty(p.id),i.date):null;return{p,cv}}).sort((a,b)=>(a.cv==null?1e9:a.cv)-(b.cv==null?1e9:b.cv));
   const plist=`<datalist id="plist">${ok.map(o=>`<option value="${esc(pLabel(o.p))}"></option>`).join('')}</datalist>`;
   const days=[...Array(7)].map((_,k)=>addD(w0,k)),ord=Object.fromEntries(LINES.map((L,i)=>[L[0],i]));
-  const ref=ui.pgv==='ref',navW=!ref||ui.pgsc==='sem';
+  const ref=ui.pgv==='ref',navW=!ref;
+  const vistas=`<div class="seg vista" role="tablist" aria-label="Vista">${[['dia','Por día'],['ref','Por referencia'],['flujo','Flujo']].map(v=>`<button role="tab" data-act="pgv" data-v="${v[0]}" id="pgv-${v[0]}" aria-pressed="${ui.pgv===v[0]}" aria-selected="${ui.pgv===v[0]}">${v[1]}</button>`).join('')}</div>`;
   const pendCh=c=>rows().reduce((a,r)=>a+((r.ch||CH[0][0])===c?pendRow(r,dl[r.id]):0),0);
   let h=`<div class="chtabs" role="tablist" aria-label="Programación por canal">${CH.map(c=>{const n=pendCh(c[0]);return `<button role="tab" data-act="pgch" data-v="${c[0]}" id="pgch-${c[0]}" aria-selected="${fch===c[0]}">Programación ${esc(c[1])}${n?`<small>${N(n)} por entregar</small>`:''}</button>`}).join('')}<span class="esp"></span><button class="btn${ui.rcfg?' on':''}" data-act="rcfg" id="rcfg" aria-expanded="${!!ui.rcfg}">Condiciones${nIncump()?` <span class="chip urg">${nIncump()}</span>`:''}</button></div>${ui.rcfg?panelReglas():''}
-  <div class="cabv"><div class="seg vista" role="tablist" aria-label="Vista"><button role="tab" data-act="pgv" data-v="dia" id="pgv-dia" aria-pressed="${ui.pgv==='dia'}" aria-selected="${ui.pgv==='dia'}">Por día</button><button role="tab" data-act="pgv" data-v="ref" id="pgv-ref" aria-pressed="${ref}" aria-selected="${ref}">Por referencia</button><button role="tab" data-act="pgv" data-v="flujo" id="pgv-flujo" aria-pressed="${ui.pgv==='flujo'}" aria-selected="${ui.pgv==='flujo'}">Flujo</button></div><h2>${ref&&!navW?'Producción pendiente':`Semana del ${fdRango(w0,days[6])}`}</h2><div class="acc2">${ms('pg','line',LINES,'Todas las líneas','Filtrar por línea')}${navW?`<button class="btn" data-act="week" data-v="-7" id="wk-prev" aria-label="Semana anterior">‹</button><button class="btn" data-act="week" data-v="0" id="wk-now">Hoy</button><button class="btn" data-act="week" data-v="7" id="wk-next" aria-label="Semana siguiente">›</button>`:''}</div></div>`;
+  <div class="cabv"><h2>${ref?'Producción por referencia':`Semana del ${fdRango(w0,days[6])}`}</h2><div class="acc2">${ref?'':ms('pg','line',LINES,'Todas las líneas','Filtrar por línea')}${navW?`<button class="btn" data-act="week" data-v="-7" id="wk-prev" aria-label="Semana anterior">‹</button><button class="btn" data-act="week" data-v="0" id="wk-now">Hoy</button><button class="btn" data-act="week" data-v="7" id="wk-next" aria-label="Semana siguiente">›</button>`:''}${vistas}</div></div>`;
   if(ref)return h+vProgRef(all,fch,fln);
   if(ui.pgv==='flujo')return h+vProgFlujo(all,w0);
   h+=`<div class="tiles">`;
@@ -1021,6 +1030,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'entall':{const dl=delivered(),op=rows().filter(r=>pendRow(r,dl[r.id])>0);
     if(t.checked){const have=new Set(CART.map(l=>l.sid));op.forEach(r=>{if(!have.has(r.id))CART.push({sid:r.id,pid:r.pid,units:pendRow(r,dl[r.id]),note:''})})}else CART=[];saveCart();render();break}
   case 'entu':{const l=CART.find(x=>x.sid===d.id),u=num(v);if(!l){render();break}l.units=u!=null&&u>=0?u:0;saveCart();render();break}
+  case 'prf':ui.prf[d.k]=v;render();break;
   case 'rgnofut':{if(!canWrite())break;const m=D.config.main||{},r=Object.assign({},m.rules||{},{noFut:t.checked});put('config','main',Object.assign({},m,{rules:r}));break}
   case 'cfgwd':{const c=cfg(),s=new Set(c.wd);t.checked?s.add(+d.d):s.delete(+d.d);put('config','main',Object.assign({},D.config.main,{wd:[...s],max:c.max}));break}
   case 'cfgmax':{const c=cfg(),m=Object.assign({},c.max),n=num(v);if(n==null)delete m[d.l];else m[d.l]=n;put('config','main',Object.assign({},D.config.main,{wd:c.wd,max:m}));break}
@@ -1112,7 +1122,8 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
   case 'pgch':ui.pg.ch=d.v;ui.capTab='ch';ui.draft={};render();break;
   case 'captab':ui.capTab=d.v;render();break;
   case 'pgv':ui.pgv=d.v;try{localStorage.setItem('aspm-pgv',d.v)}catch(e){}render();break;
-  case 'pgsc':ui.pgsc=d.v;render();break;
+  case 'prftog':ui.prfOpen=!ui.prfOpen;render();break;
+  case 'prfclr':ui.prf={est:'pend',desde:'',hasta:'',edesde:'',ehasta:''};ui.pg.line=[];ui.prq='';ui.prfOpen=false;render();break;
   case 'prqclr':ui.prq='';render();break;
   case 'flmv':{const r=D.schedule[d.id];if(!r||!STM.some(x=>x[0]===d.v))break;if(d.v==='proceso'&&!puedeProc(r)){toast(`No puede estar En proceso: se produce el ${fdx(r.date)}.`);break}put('schedule',d.id,Object.assign({},r,{status:d.v}));break}
   case 'prsort':ui.prs=ui.prs.k===d.v?{k:d.v,dir:-ui.prs.dir}:{k:d.v,dir:1};render();break;
