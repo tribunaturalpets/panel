@@ -205,6 +205,12 @@ table.cap7 .ovn{position:absolute;top:4px;right:4px;min-width:18px;height:18px;b
 table.cap7 .tot{display:block;line-height:46px;font-size:16px;font-weight:600}table.cap7 td.off .tot{color:#b3aeae;font-weight:400}
 .capley{margin-top:4px}.capley .lg{display:inline-grid;place-items:center;min-width:28px;height:24px;border-radius:6px;border:1px solid var(--borde);background:#fff;font-weight:600;color:#8f8a8a;font-size:13px}
 .capley .lg.set{background:var(--azulf);color:var(--azul);font-weight:800}.capley .lg.off{background:var(--neuf);color:#b3aeae}.capley .lg.over{background:var(--malf);color:var(--mal)}
+.addbtn{display:block;width:100%;border:0;border-top:1px solid var(--borde);background:#FCF8F8;color:var(--azul);font:inherit;font-weight:600;font-size:14px;text-align:left;padding:11px 18px;cursor:pointer}.addbtn:hover{background:var(--azulf)}
+.diah .nota{font-size:13px}
+.q td input:not(:focus):not(.bad),.q td select:not(:focus):not(.bad){border-color:transparent;background-color:transparent}
+.q tbody tr:hover td input:not(:focus),.q tbody tr:hover td select:not(:focus){border-color:var(--borde);background-color:#fff}
+.q tr.nw td{background:#FCF8F8}.q tr.nw td input,.q tr.nw td select{border-color:var(--borde)!important;background-color:#fff!important}
+.q td select:not(:focus){-webkit-appearance:none;appearance:none;padding-right:8px}.q tbody tr:hover td select,.q tr.nw td select{-webkit-appearance:auto;appearance:auto}
 .tile.st{border:2px solid transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}.tile.st:hover{border-color:var(--verde3)}.tile.st.act{border-color:var(--azul)}
 .ms{position:relative;display:inline-block}.ms summary{list-style:none;cursor:pointer;border:1px solid var(--borde);border-radius:8px;padding:5px 26px 5px 9px;background:#fff;font-size:13.5px;font-weight:400;min-width:110px;white-space:nowrap;position:relative}
 .ms summary::-webkit-details-marker{display:none}.ms summary::after{content:'▾';position:absolute;right:9px;color:var(--gris)}
@@ -403,7 +409,7 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
      ${cs.map((c,i)=>`<tr><td><input type="text" id="cc-n-${i}" data-f="cfc" data-i="${i}" data-k="name" value="${esc(c.name)}" aria-label="Nombre del canal"></td><td><input type="text" id="cc-s-${i}" data-f="cfc" data-i="${i}" data-k="short" value="${esc(c.short||'')}" maxlength="6" style="width:90px" aria-label="Abreviatura"></td><td>${delBtn('cc'+c.id,'delchan',c.id)}</td></tr>`).join('')}
      <tr><td colspan="3"><button class="btn mini" data-act="addchan" id="cc-add">+ Canal</button></td></tr></tbody></table></div></div></div>`}
   if(inc)h+=`<div class="aviso">${inc} ${inc===1?'producto sin':'productos sin'} línea o unidades por bache.</div>`;
-  h+=`<div class="caja sin"><div class="scroll"><table><thead><tr>${th('ref','Código')}${th('name','Nombre')}${th('line','Línea')}${th('ch','Canales')}${th('net','Peso neto (g)',1)}${th('gross','Peso bruto (g)',1)}${th('upb','Unid. por bache',1)}<th></th></tr>
+  h+=`<div class="caja sin"><div class="scroll"><table class="q"><thead><tr>${th('ref','Código')}${th('name','Nombre')}${th('line','Línea')}${th('ch','Canales')}${th('net','Peso neto (g)',1)}${th('gross','Peso bruto (g)',1)}${th('upb','Unid. por bache',1)}<th></th></tr>
    <tr class="filt"><th><input type="search" id="pf-ref" data-f="pf" data-k="ref" value="${esc(pf.ref)}" placeholder="Filtrar" style="width:120px;margin-left:40px" aria-label="Filtrar por código"></th>
    <th><input type="search" class="w" id="pf-name" data-f="pf" data-k="name" value="${esc(pf.name)}" placeholder="Filtrar" aria-label="Filtrar por nombre"></th>
    <th>${ms('pf','line',LINES.concat([['-','Sin línea']]),'Todas','Filtrar por línea')}</th>
@@ -418,7 +424,7 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
    <td class="n"><input type="number" min="0" class="n${p.upb?'':' bad'}" id="p-upb-${p.id}" data-f="p" data-id="${p.id}" data-k="upb" value="${p.upb||''}"></td>
    <td>${delBtn('p'+p.id,'delprod',p.id)}</td></tr>`});
   if(!ps.length&&all.length)h+=`<tr><td colspan="8" class="vacio">Ningún producto coincide con el filtro.</td></tr>`;
-  h+=`<tr><td><span class="pkc sm pk-otro" aria-hidden="true">+</span><input type="text" id="np-ref" data-f="np" data-k="ref" value="${esc(np.ref)}" placeholder="Código" style="width:120px"></td>
+  h+=`<tr class="nw"><td><span class="pkc sm pk-otro" aria-hidden="true">+</span><input type="text" id="np-ref" data-f="np" data-k="ref" value="${esc(np.ref)}" placeholder="Código" style="width:120px"></td>
    <td><input type="text" class="w" id="np-name" data-f="np" data-k="name" value="${esc(np.name)}" placeholder="Nombre"></td>
    <td><select id="np-line" data-f="np" data-k="line"><option value="">Línea…</option>${opts(LINES,np.line)}</select></td>
    <td><div class="chk">${CH.map(c=>{const on=!np.chs||np.chs.includes(c[0]);return `<label class="${on?'on':''}"><input type="checkbox" id="np-ch-${c[0]}" data-f="npch" data-c="${c[0]}"${on?' checked':''}> ${esc(CHN[c[0]])}</label>`}).join('')}</div></td>
@@ -435,9 +441,9 @@ function vVentas(){if(ui.chan==null||(ui.chan!=='t'&&!CHN[ui.chan]))ui.chan=trib
   let h=`<div class="cabv"><h2>Plan de ventas</h2><span class="nota" style="flex-basis:100%;order:3;margin-top:-4px">Unidades que se espera vender cada mes, por canal: los 3 meses anteriores, el actual y los 3 siguientes.</span><div class="acc2">
   <div class="seg" role="group" aria-label="Canal">${CH.concat([['t','Total']]).map(c=>`<button data-act="chan" data-v="${c[0]}" id="ch-${c[0]}" aria-pressed="${ch===c[0]}">${c[1]}</button>`).join('')}</div>
   <button class="btn" data-act="vmes" data-v="-3" id="vm-prev" aria-label="3 meses antes">‹</button><button class="btn" data-act="vmes" data-v="0" id="vm-now">Mes actual</button><button class="btn" data-act="vmes" data-v="3" id="vm-next" aria-label="3 meses después">›</button>
-  ${window.XLSX?'<button class="btn" data-act="fcfmt" id="fc-fmt">Descargar formato</button>':''}${impBtn('forecast','Importar plan de ventas')}</div></div>${impPanel('forecast')}`;
+  ${window.XLSX?'<button class="lnk" data-act="fcfmt" id="fc-fmt">Descargar formato</button>':''}${impBtn('forecast','Importar')}</div></div>${impPanel('forecast')}`;
   if(!ps.length)return h+`<div class="caja vacio">Primero crea los productos.</div>`;
-  h+=`<div class="caja sin"><div class="scroll"><table class="cmp fc7"><thead><tr><th>Producto</th>${ms7.map(mk=>`<th class="n${mk===cur?' mcur':mk<cur?' mpas':''}">${mkLbl(mk)}${mk===cur?'<small>actual</small>':''}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>`;
+  h+=`<div class="caja sin"><div class="scroll"><table class="cmp fc7 q"><thead><tr><th>Producto</th>${ms7.map(mk=>`<th class="n${mk===cur?' mcur':mk<cur?' mpas':''}">${mkLbl(mk)}${mk===cur?'<small>actual</small>':''}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>`;
   const colT=new Array(ms7.length).fill(0);
   ps.forEach((p,ri)=>{let tot=0;h+=`<tr><td title="${esc(p.name)}"><div class="pc">${sq(p)}<span><b>${esc(p.ref)}</b><small>${esc(p.name||'')}</small></span></div></td>`;
     ms7.forEach((mk,k)=>{const x=(D.forecast[p.id]&&D.forecast[p.id].m&&D.forecast[p.id].m[mk])||{},v=ch==='t'?fcSum(x):x[ch],cls=mk===cur?' mcur':mk<cur?' mpas':'';tot+=v||0;colT[k]+=v||0;
@@ -664,9 +670,9 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
     const wk=LV.some(L=>CV.some(x=>di.max(L[0],x[0])!==0));
     if(!wk&&!rs.length){offs.push(d);return}
     const tu=rs.reduce((a,r)=>a+(r.status==='cancelado'?0:planned(r)),0);
-    h+=`<section class="caja dia"><div class="diah${d===td?' hoy':''}"><h3>${DOW[pd(d).getDay()]} ${+d.slice(8)}</h3>${d===td?'<span class="chip sel">Hoy</span>':''}<span class="esp"></span>`;
-    LV.forEach(L=>{const pr=CV.map(x=>{const u=usedB(d,L[0],x[0]),m=di.max(L[0],x[0]);return{x,u,m}});if(pr.every(q=>q.m===0&&!q.u)){h+=`<span class="cap cero"><i>${LET[L[0]]}</i>—</span>`;return}
-      h+=`<span class="cap${pr.some(q=>q.m!=null&&q.u>q.m)?' over':pr.every(q=>q.m!=null&&q.u>=q.m)?' llena':''}" title="${L[1]}: baches programados / límite por canal"><i>${LET[L[0]]}</i>${pr.filter(q=>q.m!==0||q.u).map(q=>`${CHN[q.x[0]]} ${N1(q.u)}/${q.m==null?'∞':N1(q.m)}`).join(' · ')}</span>`});
+    h+=`<section class="caja dia"><div class="diah${d===td?' hoy':''}"><h3>${DOW[pd(d).getDay()]} ${+d.slice(8)}</h3>${d===td?'<span class="chip sel">Hoy</span>':''}${rs.length?`<span class="nota">${N(tu)} unidades</span>`:''}<span class="esp"></span>`;
+    LV.forEach(L=>{const pr=CV.map(x=>({x,u:usedB(d,L[0],x[0]),m:di.max(L[0],x[0])||0})),u=pr.reduce((a,q)=>a+q.u,0),m=pr.reduce((a,q)=>a+q.m,0);if(!m&&!u)return;
+      h+=`<span class="cap${pr.some(q=>q.u>q.m)?' over':u>=m?' llena':''}" title="${esc(L[1])}: ${pr.map(q=>CHN[q.x[0]]+' '+N1(q.u)+' de '+N1(q.m)).join(' · ')} baches"><i>${LET[L[0]]}</i>${N1(u)}/${N1(m)}</span>`});
     h+=`</div>`;
     if(rs.length){h+=`<div class="scroll"><table class="prog"><thead><tr><th>Producto</th><th>Canal</th><th class="n">Baches</th><th class="n">Unidades</th><th>Fecha de entrega</th><th>Entrega</th><th>Estado</th><th></th></tr></thead><tbody>`;
       rs.forEach(r=>{const p=D.products[r.pid],de=dl[r.id]||0,pe=pendRow(r,de),due=dueOf(r),late=pe&&due?dDiff(td,due):0;
@@ -676,8 +682,9 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
          <td><input type="date" class="${due?'':'bad'}" id="r-d-${r.id}" data-f="row" data-id="${r.id}" data-k="due" value="${esc(due||'')}" min="${esc(r.date)}" aria-label="Fecha de entrega"></td>
          <td>${r.status==='cancelado'?'—':pe?`<span class="chip ${late>0?'urg':'crit'}">Faltan ${N(pe)}${late>0?' · '+late+' d tarde':''}</span>`:(de>0||r.status==='completado'?'<span class="chip ok">Entregado</span>':'—')}</td>
          <td><select id="r-st-${r.id}" data-f="row" data-id="${r.id}" data-k="status">${opts(ST,r.status)}</select></td><td>${delBtn('r'+r.id,'delrow',r.id)}</td></tr>`});
-      h+=`<tr><td colspan="3" class="nota">Total del día</td><td class="n"><b>${N(tu)}</b></td><td colspan="4"></td></tr></tbody></table></div>`}
-    if(wk)h+=`<div class="addrow"><input type="search" list="plist" id="np-${d}" data-f="draft" data-date="${d}" data-k="q" value="${esc(dr.q!=null?dr.q:dr.pid&&D.products[dr.pid]?pLabel(D.products[dr.pid]):'')}" placeholder="Buscar producto por código o nombre" autocomplete="off" class="psearch${dr.q&&!dr.pid?' bad':''}" aria-label="Producto a programar el ${fd(d)}">
+      h+=`</tbody></table></div>`}
+    if(wk&&!(ui.addOpen===d||dr.q||dr.pid||dr.b))h+=`<button class="addbtn" data-act="addopen" data-v="${d}" id="open-${d}">+ Agregar producto</button>`;
+    else if(wk)h+=`<div class="addrow"><input type="search" list="plist" id="np-${d}" data-f="draft" data-date="${d}" data-k="q" value="${esc(dr.q!=null?dr.q:dr.pid&&D.products[dr.pid]?pLabel(D.products[dr.pid]):'')}" placeholder="Buscar producto por código o nombre" autocomplete="off" class="psearch${dr.q&&!dr.pid?' bad':''}" aria-label="Producto a programar el ${fd(d)}">
       <select id="nc-${d}" data-f="draft" data-date="${d}" data-k="ch" aria-label="Canal" style="flex:none;min-width:0">${opts(CH,dr.ch||chFor(D.products[dr.pid],fch||null))}</select>
       <input type="number" min="0" step="0.5" class="n" id="nb-${d}" data-f="draft" data-date="${d}" data-k="b" value="${esc(dr.b)}" placeholder="Baches" aria-label="Baches">
       <label class="nota">Entrega <input type="date" id="nd-${d}" data-f="draft" data-date="${d}" data-k="due" value="${esc(dr.due||'')}" min="${d}" aria-label="Fecha de entrega"></label>
@@ -727,19 +734,20 @@ function vProy(){const i=inv(),o=ords(),ps=prods().filter(p=>!fchV()||inCh(p,fch
       &&(mn==null||x.pr>=mn)&&(mx==null||x.pr<=mx)&&(!f.ped||x.d>0)&&(!f.hasta||x.pr<0||(x.out&&x.out<=f.hasta)))
     .sort((a,b)=>{const v=x=>so.k==='p'?String(x.p.name||x.p.ref):so.k==='line'?(LN[x.p.line]||'~'):so.k==='a'?x.a:so.k==='c2'?x.c:so.k==='d'?x.d:so.k==='pr'?x.pr:cvk(x);
       const A=v(a),B=v(b);return (typeof A==='number'?A-B:String(A).localeCompare(String(B),'es',{numeric:true}))*so.dir||cvk(a)-cvk(b)});
-  const cnt=k=>all.filter(x=>(x.e[0]||'-')===k).length,any=fst.length||f.q||fln.length||f.min||f.max||f.hasta||f.ped;
+  const cnt=k=>all.filter(x=>(x.e[0]||'-')===k).length,adv=fln.length+(f.min||f.max?1:0)+(f.hasta?1:0)+(f.ped?1:0),any=fst.length||f.q||adv,open=ui.dfOpen||adv>0;
   if(!i)h+=`<div class="aviso">Sin inventario importado: existencias en cero.</div>`;
-  const side=`<aside class="side">${fchSide()}${stile('df','urg','!',cnt('urg'),'Urgente o faltante','',fst)}${stile('df','crit','!',cnt('crit'),'Crítico','',fst)}${stile('df','ok','✓',cnt('ok'),'Suficiente','',fst)}${cnt('-')?stile('df','-','?',cnt('-'),'Sin plan de ventas','',fst):''}${sbox('Filtros',`<label class="sinfo" style="display:flex;gap:8px;align-items:center;cursor:pointer;color:var(--texto)"><input type="checkbox" id="df-ped" data-f="dfped"${f.ped?' checked':''} style="accent-color:var(--azul)"> Solo con pedidos pendientes</label><span class="sinfo">Mostrando <b>${list.length} de ${all.length}</b></span>${any?'<button class="btn mini" data-act="dfclear" id="df-clear">Quitar filtros</button>':''}`)}${acts}</aside>`;
-  h+=`<div class="lay"><div class="caja sin"><div class="scroll"><table class="tc"><thead><tr>${sortTh('dsort',so,'st','Estado')}${sortTh('dsort',so,'p','Producto')}${sortTh('dsort',so,'line','Línea')}${sortTh('dsort',so,'a','Existencias',1)}${sortTh('dsort',so,'c2','+ Producción',1)}${sortTh('dsort',so,'d','− Pedidos',1)}${sortTh('dsort',so,'pr','Disponible',1)}${sortTh('dsort',so,'c','Se agota',1)}</tr>
-   <tr class="filt"><th>${ms('df','st',[['urg','Urgente o faltante'],['crit','Crítico'],['ok','Suficiente'],['-','Sin plan de ventas']],'Todos','Filtrar por estado')}</th>
-   <th><input type="search" id="df-q" data-f="df" data-k="q" value="${esc(f.q)}" placeholder="Código o nombre" style="width:100%;min-width:120px" aria-label="Filtrar por producto"></th>
-   <th>${ms('df','line',LINES.concat([['-','Sin línea']]),'Todas','Filtrar por línea')}</th>
-   <th colspan="3"></th>
-   <th class="n"><span class="rng"><input type="number" id="df-min" data-f="df" data-k="min" value="${esc(f.min)}" placeholder="Mín" aria-label="Disponible desde"><input type="number" id="df-max" data-f="df" data-k="max" value="${esc(f.max)}" placeholder="Máx" aria-label="Disponible hasta"></span></th>
-   <th class="n"><input type="date" id="df-hasta" data-f="df" data-k="hasta" value="${esc(f.hasta)}" title="Se agota antes de esta fecha" aria-label="Se agota antes del" style="width:128px;padding:5px 4px"></th></tr></thead><tbody>`;
-  list.forEach(x=>{h+=`<tr><td>${pill(x.e)}</td>${refCell(x.p)}<td>${x.p.line&&LN[x.p.line]?`<span class="chip">${esc(LN[x.p.line])}</span>`:'<span class="nota">—</span>'}</td><td class="n">${N(x.a)}</td><td class="n">${x.c?N(x.c):'—'}</td><td class="n">${x.d?N(x.d):'—'}</td><td class="n ${x.pr<0?'neg':''}"><b>${N(x.pr)}</b></td>
-   <td class="n">${x.pr<0?`<span class="ago neg"><b>0 días</b><small class="neg">Faltan ${N(-x.pr)}</small></span>`:x.cv===Infinity?'<span class="nota">No se agota</span>':x.cv==null?'—':`<span class="ago"><b>${fDays(x.cv)} ${Math.floor(x.cv*10)/10===1?'día':'días'}</b><small>${fdw(x.out)}</small></span>`}</td></tr>`});
-  if(!list.length)h+=`<tr><td colspan="8" class="vacio">Ningún producto coincide con el filtro.</td></tr>`;
+  const est=[['urg','Urgente o faltante','menos de '+URG+' días'],['crit','Crítico','menos de '+CRIT+' días'],['ok','Suficiente',CRIT+' días o más']].concat(cnt('-')?[['-','Sin plan de ventas','']]:[]);
+  const side=`<aside class="side">${fchSide()}${sbox('Estado',`<div class="estl">${est.map(e=>`<button class="estr${fst.includes(e[0])?' act':''}" data-act="stile" data-g="df" data-v="${e[0]}" id="st-df-${e[0]==='-'?'none':e[0]}" aria-pressed="${fst.includes(e[0])}"><i style="background:${ESTC[e[0]]}"></i><span>${e[1]}${e[2]?`<small>${e[2]}</small>`:''}</span><b>${cnt(e[0])}</b></button>`).join('')}</div>`)}${acts}</aside>`;
+  h+=`<div class="lay"><div class="caja sin"><div class="tbar"><input type="search" id="df-q" data-f="df" data-k="q" value="${esc(f.q)}" placeholder="Buscar por código o nombre" aria-label="Buscar producto">
+   <button class="btn${open?' on':''}" data-act="dftog" id="df-tog" aria-expanded="${open}">Más filtros${adv?` · ${adv}`:''}</button><span class="esp"></span><span class="nota">${list.length===all.length?all.length+' productos':list.length+' de '+all.length}</span>${any?'<button class="lnk" data-act="dfclear" id="df-clear">Quitar filtros</button>':''}</div>`;
+  if(open)h+=`<div class="tbar adv"><label>Línea ${ms('df','line',LINES.concat([['-','Sin línea']]),'Todas','Filtrar por línea')}</label>
+   <label>Disponible <span class="rng"><input type="number" id="df-min" data-f="df" data-k="min" value="${esc(f.min)}" placeholder="Mín" aria-label="Disponible desde"><input type="number" id="df-max" data-f="df" data-k="max" value="${esc(f.max)}" placeholder="Máx" aria-label="Disponible hasta"></span></label>
+   <label>Se agota antes del <input type="date" id="df-hasta" data-f="df" data-k="hasta" value="${esc(f.hasta)}"></label>
+   <label style="cursor:pointer"><input type="checkbox" id="df-ped" data-f="dfped"${f.ped?' checked':''} style="accent-color:var(--azul)"> Solo con pedidos pendientes</label></div>`;
+  h+=`<div class="scroll"><table class="invt"><thead><tr>${sortTh('dsort',so,'p','Producto')}${sortTh('dsort',so,'a','Existencias',1)}${sortTh('dsort',so,'c2','+ Producción',1)}${sortTh('dsort',so,'d','− Pedidos',1)}${sortTh('dsort',so,'pr','= Disponible',1)}${sortTh('dsort',so,'c','Se agota en',1)}</tr></thead><tbody>`;
+  list.forEach(x=>{const k=x.e[0]||'-';h+=`<tr class="es-${k==='-'?'none':k}">${refCell(x.p)}<td class="n nota">${N(x.a)}</td><td class="n nota">${x.c?'+'+N(x.c):'—'}</td><td class="n nota">${x.d?'−'+N(x.d):'—'}</td><td class="n"><b class="${x.pr<0?'neg':''}">${N(x.pr)}</b></td>
+   <td class="n">${x.pr<0?`<span class="ago"><b class="neg">0 días</b><small class="neg">Faltan ${N(-x.pr)}</small></span>`:x.cv===Infinity?'<span class="nota">No se agota</span>':x.cv==null?'<span class="nota">Sin plan de ventas</span>':`<span class="ago"><b style="color:${ESTC[k]}">${fDays(x.cv)} ${Math.floor(x.cv*10)/10===1?'día':'días'}</b><small>${fdw(x.out)}</small></span>`}</td></tr>`});
+  if(!list.length)h+=`<tr><td colspan="6" class="vacio">Ningún producto coincide con el filtro.</td></tr>`;
   return h+`</tbody></table></div></div>${side}</div>`}
 
 /* ---------- Recetas y materias primas ---------- */
@@ -755,7 +763,7 @@ function vRecetas(){const ms=mats(),rs=recs(),ps=prods(),nm=ui.nm;
     h+=`<section class="caja"><div class="cabv"><input type="text" id="rc-n-${r.id}" data-f="rc" data-id="${r.id}" value="${esc(r.name)}" placeholder="Nombre de la receta" style="font-weight:600;font-size:16px;flex:1;max-width:360px" aria-label="Nombre de la receta"><div class="acc2"><span class="chip sel">${N2(kg)} kg por bache</span>${delBtn('rc'+r.id,'delrec',r.id)}</div></div>
      <div class="acc2" style="margin-bottom:12px">${mine.map(p=>`<span class="chip pchip">${sq(p)}${esc(p.ref)}<button class="qx" data-act="unrid" data-id="${p.id}" id="un-${p.id}" aria-label="Quitar ${esc(p.ref)} de la receta">✕</button></span>`).join('')}
       <select id="rc-p-${r.id}" data-f="rcp" data-id="${r.id}" aria-label="Agregar producto a la receta"><option value="">+ Producto…</option>${ps.filter(p=>p.rid!==r.id).map(p=>`<option value="${p.id}">${esc(pLabel(p))}${p.rid&&D.recipes[p.rid]?' — hoy en '+esc(D.recipes[p.rid].name||'otra receta'):''}</option>`).join('')}</select></div>
-     <div class="scroll"><table><thead><tr><th>Materia prima</th><th class="n">Cantidad por bache</th><th>Unidad</th><th></th></tr></thead><tbody>`;
+     <div class="scroll"><table class="q"><thead><tr><th>Materia prima</th><th class="n">Cantidad por bache</th><th>Unidad</th><th></th></tr></thead><tbody>`;
     its.forEach((x,i)=>{const m=D.materials[x.mid];h+=`<tr><td><b>${esc(m?m.name:'(materia prima eliminada)')}</b>${m&&m.ref?` <small>${esc(m.ref)}</small>`:''}</td>
       <td class="n"><input type="number" min="0" step="any" class="n" id="rc-q-${r.id}-${i}" data-f="rci" data-id="${r.id}" data-i="${i}" value="${x.qty==null?'':x.qty}" aria-label="Cantidad por bache"></td><td>${esc(m?m.unit:'')}</td><td>${delBtn('ri'+r.id+'-'+i,'delrci',r.id+'|'+i)}</td></tr>`});
     h+=`<tr><td colspan="4"><select id="rc-a-${r.id}" data-f="rcadd" data-id="${r.id}" aria-label="Agregar materia prima"><option value="">+ Materia prima…</option>${ms.filter(m=>!used.has(m.id)).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></td></tr></tbody></table></div></section>`});
@@ -781,11 +789,11 @@ function vImplosion(){const f=ui.imf,t=ui.imt<ui.imf?ui.imf:ui.imt,R=impList(f,t
   return h+`</tbody></table></div></div>`}
 
 function vMaterias(){const ms=mats(),nm=ui.nm;
-  let h=`<div class="cabv"><h2>Materias primas</h2><div class="acc2">${impBtn('materials','Importar materias primas')}</div></div>${impPanel('materials')}<div class="caja sin"><div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th></th></tr></thead><tbody>`;
+  let h=`<div class="cabv"><h2>Materias primas</h2><div class="acc2">${impBtn('materials','Importar materias primas')}</div></div>${impPanel('materials')}<div class="caja sin"><div class="scroll"><table class="q"><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th></th></tr></thead><tbody>`;
   ms.forEach(m=>{h+=`<tr><td><input type="text" id="m-ref-${m.id}" data-f="mat" data-id="${m.id}" data-k="ref" value="${esc(m.ref)}" style="width:130px" aria-label="Código"></td>
    <td><input type="text" class="w" id="m-name-${m.id}" data-f="mat" data-id="${m.id}" data-k="name" value="${esc(m.name)}" aria-label="Nombre"></td>
    <td><select id="m-unit-${m.id}" data-f="mat" data-id="${m.id}" data-k="unit" aria-label="Unidad">${opts(UNITS,m.unit||'kg')}</select></td><td>${delBtn('m'+m.id,'delmat',m.id)}</td></tr>`});
-  h+=`<tr><td><input type="text" id="nm-ref" data-f="nm" data-k="ref" value="${esc(nm.ref)}" placeholder="Código" style="width:130px"></td>
+  h+=`<tr class="nw"><td><input type="text" id="nm-ref" data-f="nm" data-k="ref" value="${esc(nm.ref)}" placeholder="Código" style="width:130px"></td>
    <td><input type="text" class="w" id="nm-name" data-f="nm" data-k="name" value="${esc(nm.name)}" placeholder="Nombre de la materia prima"></td>
    <td><select id="nm-unit" data-f="nm" data-k="unit" aria-label="Unidad">${opts(UNITS,nm.unit||'kg')}</select></td>
    <td><button class="btn pri mini" data-act="addmat" id="nm-add">Agregar</button></td></tr></tbody></table></div></div>`;
@@ -906,7 +914,9 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
   case 'psort':ui.ps=ui.ps.k===d.v?{k:d.v,dir:-ui.ps.dir}:{k:d.v,dir:1};render();break;
   case 'pgch':ui.pg.ch=d.v;ui.draft={};render();break;
   case 'dsort':ui.ds=ui.ds.k===d.v?{k:d.v,dir:-ui.ds.dir}:{k:d.v,dir:1};render();break;
-  case 'dfclear':ui.df={st:[],q:'',line:[],min:'',max:'',hasta:'',ped:false};ui.msOpen=null;render();break;
+  case 'addopen':ui.addOpen=d.v;render();setTimeout(()=>{const n=$('#np-'+d.v);if(n)n.focus()},30);break;
+  case 'dftog':ui.dfOpen=!ui.dfOpen;render();break;
+  case 'dfclear':ui.dfOpen=false;ui.df={st:[],q:'',line:[],min:'',max:'',hasta:'',ped:false};ui.msOpen=null;render();break;
   case 'msclr':ui[d.g][d.k]=[];ui.msOpen=null;render();break;
   case 'stile':{const a=new Set(ui[d.g].st);a.has(d.v)?a.delete(d.v):a.add(d.v);ui[d.g].st=[...a];render();break}
   case 'isort':ui.is=ui.is.k===d.v?{k:d.v,dir:-ui.is.dir}:{k:d.v,dir:1};render();break;
