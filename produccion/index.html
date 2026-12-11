@@ -974,9 +974,8 @@ function addRow(date){const dr=ui.draft[date]||{},p=D.products[dr.pid];let b=num
   if(!due)return toast('Indica la fecha de entrega.');if(due<date)return toast('La fecha de entrega no puede ser anterior al día de producción.');
   const mx=dayInfo(date).max(p.line,ch),used=usedB(date,p.line,ch),LC=LN[p.line]+' '+CHN[ch];
   if(mx===0)return toast(`${LC} no produce el ${fdx(date)}. Se cambia en Capacidad.`);
-  if(mx!=null&&used+b>mx){let left=Math.max(0,mx-used);if(soloEnteros(p.line))left=Math.floor(left);
-    if(!left)return toast(`${LC} ya tiene sus ${N1(mx)} baches del ${fdx(date)}.`);
-    toast(`El límite de ${LC} el ${fdx(date)} es ${N1(mx)} baches. Se programaron ${N1(left)}.`);b=left}
+  if(mx!=null&&used+b>mx){const left=Math.max(0,mx-used);
+    return toast(left?`No se registró: ${LC} permite ${N1(mx)} baches el ${fdx(date)}${used?` y ya hay ${N1(used)} programados`:''}. Puedes programar hasta ${N1(left)}.`:`No se registró: ${LC} ya tiene sus ${N1(mx)} baches del ${fdx(date)}.`)}
   if(bachErr(p.line,b))return toast(bachErr(p.line,b));
   if(put('schedule',uid(),{date,pid:dr.pid,ch,due,batches:b,upb:+p.upb||0,status:'programado',at:new Date().toISOString()}))delete ui.draft[date];render()}
 
@@ -1011,7 +1010,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'draft':{const dr=ui.draft[d.date]=ui.draft[d.date]||{};dr[d.k]=v;if(d.k==='q'){const r=findProd(v);dr.pid=r.pid||'';if(r.pid)dr.q=pLabel(D.products[r.pid]);if(!v.trim())delete dr.q;render()}if(d.k==='pid'||d.k==='q'){const p=D.products[dr.pid];if(p){const c=chFor(p,dr.chSet?dr.ch:null);if(c!==dr.ch){dr.ch=c;render()}}}if(d.k==='ch')dr.chSet=true;break}
   case 'row':{const r=D.schedule[d.id];if(!r)break;const n=Object.assign({},r);
     if(d.k==='batches'){let b=num(v)||0;{const p=D.products[r.pid],e=p&&bachErr(p.line,b);if(e){toast(e);render();break}}const p=D.products[r.pid],l=p&&p.line,c=r.ch||CH[0][0],mx=l?dayInfo(r.date).max(l,c):null,used=l?usedB(r.date,l,c,d.id):0;
-      if(mx!=null&&used+b>mx){b=Math.max(0,mx-used);toast(`El límite de ${LN[l]} ${CHN[c]} el ${fdx(r.date)} es ${N1(mx)} baches. Se ajustó a ${N1(b)}.`)}n.batches=b}
+      if(mx!=null&&used+b>mx){toast(`No se guardó: ${LN[l]} ${CHN[c]} permite ${N1(mx)} baches el ${fdx(r.date)}${used?` y los demás productos ya usan ${N1(used)}`:''}. Para este producto puedes poner hasta ${N1(Math.max(0,mx-used))}.`);render();break}n.batches=b}
     else if(d.k==='due'){if(!v||v<r.date){toast('La fecha de entrega no puede ser anterior al día de producción.');render();break}n.due=v}
     else{if(!STM.some(x=>x[0]===v)){toast('El estado Entregado lo da la página Entregas al entregar toda la cantidad.');render();break}
       if(v==='proceso'&&!puedeProc(r)){toast(`No puede estar En proceso: se produce el ${fdx(r.date)}.`);render();break}n.status=v}put('schedule',d.id,n);break}
