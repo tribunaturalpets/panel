@@ -392,6 +392,15 @@
   .ptabs button b { background:var(--neuf); color:var(--texto); border-radius:99px; padding:1px 8px; font-size:13px; } .ptabs button.act { color:var(--azul); border-bottom-color:var(--azul2); background:#fff; } .ptabs button.act b { background:var(--azul2); color:#fff; }
   .hbus { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; } .hbig { flex:1 1 360px; max-width:none; } .hbig input { font-size:17px; padding:12px 12px 12px 40px; } .htab .hfila { cursor:pointer; } .htab .hfila:hover td { background:#F6F9FD; } .htab small { color:var(--gris); } .rmain > .panel:first-child { margin-top:0; }
   .raside { position:sticky; top:12px; display:grid; gap:12px; } .raside .panel { margin:0; }
+  fieldset.cobro { border:1px solid var(--borde); border-radius:12px; padding:10px 12px; margin:12px 0 0; } fieldset.cobro legend { font-size:14px; color:var(--azul); padding:0 4px; }
+  .cmed { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:4px 0 8px; } .cmed label { display:flex; align-items:center; gap:8px; border:1px solid var(--borde); border-radius:10px; padding:9px 10px; font-size:15px; margin:0; cursor:pointer; }
+  .cmed label:has(input:checked) { border-color:var(--azul); background:var(--azulf); font-weight:600; } .fila2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .fila2 label { margin:0; }
+  .rcdom { margin-bottom:16px; } .rcdom .rccab { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--borde); }
+  .rcdom .rccab h3 { margin:0; font-size:17px; color:var(--azul); display:flex; gap:8px; align-items:center; } .rcdom .rccab small { color:var(--gris); }
+  .rcmet { display:flex; flex-wrap:wrap; gap:8px; } .rcmet span { background:var(--fondo); border-radius:10px; padding:6px 10px; font-size:13px; color:var(--gris); display:flex; flex-direction:column; } .rcmet span b { color:var(--texto); font-size:15px; }
+  .rcmet span.ef { background:var(--azulf); } .rcmet span.ef b { color:var(--azul); } .rcmet span.mal b { color:var(--mal); }
+  .rccua { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:10px 16px; background:#F7FAFE; font-size:14px; } .rccua .chip { font-size:13px; }
+  table.rctab small.sub { display:block; font-weight:400; } table.rctab select { padding:5px 6px; font-size:13.5px; } table.rctab td { vertical-align:middle; } table.rctab td.n input { width:110px; text-align:right; padding:5px 6px; }
   .elay { grid-template-columns:minmax(0, 1fr) 250px; } .efil { display:flex; flex-direction:column; gap:8px; } .efil select { width:100%; } .efil .seg { display:flex; } .efil .seg button { flex:1; padding:7px 4px; font-size:13.5px; }
   .elay .racc { display:flex; flex-direction:column; gap:8px; } .elay .racc button { justify-content:flex-start; } .barra .ebus { flex:1 1 420px; max-width:680px; display:flex; } .barra .ebus input { width:100%; flex:1; } .elay .racc button { text-align:left; } .efil .seg button { white-space:nowrap; font-size:13px; }
   .tiles.et { grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:12px; } .tiles.et .tile { padding:8px 12px; gap:10px; border-radius:12px; }
@@ -553,10 +562,10 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                inventario:{ titulo:'Inventario de producto', desc:'Conteo por peso y cruce con el ERP', ico:'lista' },
                novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Envíos nacionales', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Envíos nacionales', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
-const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente', mercaderista:'Mercaderista', coordinador_b2b:'Coordinador B2B' };
+const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente', mercaderista:'Mercaderista', coordinador_b2b:'Coordinador B2B', contable:'Auxiliar contable' };
 // Permisos del usuario (los entrega la base de datos, que además los hace cumplir). Definen qué módulos y pestañas ve.
 const puede = p => S.perm.has(p);
 function tabsDe(m = S.modulo) {
@@ -569,13 +578,14 @@ function tabsDe(m = S.modulo) {
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
     (puede('validacion.consultar') || puede('validacion.gestionar') || puede('validacion.empaque')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
   if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
-    puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte
+    puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias', puede('entregas.recaudo') && 'e-recaudo'].filter(Boolean)     // "Mis entregas" es para quien reparte
+    .sort((x, y) => (!gest && y === 'e-recaudo') - (!gest && x === 'e-recaudo'));     // Contabilidad entra directo a Recaudo
   if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
     .filter((t, i, l) => t !== 'productos' || l.includes('r-docs'));     // el catálogo solo acompaña a quien entra al módulo
   return [];
 }
 // Módulos divididos en partes, cada una con sus secciones
-const PARTES = { entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
+const PARTES = { entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias', 'e-recaudo']], ['env', 'Envíos', 'caja', ['e-nac', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
 const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
 const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
 const modulosDe = () => ['validacion', 'distribuidores', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades'].filter(m => tabsDe(m).length);
@@ -610,6 +620,8 @@ const num = v => {
 
 // Íconos (SVG en línea, sin dependencias)
 const ICO = {
+  tarjeta:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>', flecha:'<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
+  enlace:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
   copiar:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
   caja:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
   balanza:'<path d="M12 4v16M6 20h12M5 8h14"/><path d="M5 8l-3 6a3 3 0 006 0zM19 8l-3 6a3 3 0 006 0z"/>',
@@ -629,7 +641,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'pin', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'pin', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -786,7 +798,7 @@ function ir(tab) {
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
-     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -1111,6 +1123,11 @@ $('#vista').addEventListener('change', ev => {
   if (ev.target.id === 'nFPlat' || ev.target.id === 'nFTr') { NAC[ev.target.id === 'nFPlat' ? 'fPlat' : 'fTr'] = ev.target.value; return pintarNacionales(); }
   if (['catLin', 'catEst', 'catNeto'].includes(ev.target.id)) { CATV[{ catLin:'linea', catEst:'estado', catNeto:'neto' }[ev.target.id]] = ev.target.value; return pintarTablaCat(CATV.t); }
   const t = ev.target;
+  if (t.id === 'rcFecha' && t.value) { RC.fecha = t.value; return verRecaudo(); }
+  if (t.id === 'rcDom') { RC.fDom = t.value; return pintarRecaudo(); }
+  if (t.dataset.rcm || t.dataset.rcv || t.dataset.rcr) return guardarCobroRC(t.dataset.rcm || t.dataset.rcv || t.dataset.rcr);
+  if (t.dataset.rck) { const p = RC.d.pedidos.find(x => x.id === t.dataset.rck), v = t.checked;
+    return intentar(async () => { await rpc('ent_verificar_cobro', { p_pedido:p.id, p_ok:v }); Object.assign(p, { cobro_ok:v, cobro_ok_nombre:v ? S.perfil.nombre : null }); pintarRecaudo(); }).then(r => { if (r === undefined && p.cobro_ok !== v) t.checked = !v; }); }
   if (t.dataset.ins) { const n = parseInt(t.value, 10); if (n >= 0) ponerInsumo(t.dataset.ins, n); else { aviso('Escribe una cantidad válida.', 'mal'); pintarPedidos(); } }
   if (t.id === 'fFecha' && t.value) { S.fecha = t.value; S.abierto = null; intentar(cargarPedidos); }
   if (t.id === 'fHist' && t.value) { S.fechaHist = t.value; S.histNum = ''; verHistorial(); }
@@ -1190,6 +1207,7 @@ $('#vista').addEventListener('click', async ev => {
   if (a.startsWith('di-')) return accionDist(a, b);
   if (a.startsWith('e-dist-') || a.startsWith('e-terc-')) return accionDistDesp(a, b);
   if (a.startsWith('e-nac-') || a.startsWith('e-mat-') || a.startsWith('e-serv-')) return accionNacionales(a, b);
+  if (a.startsWith('rc-')) return accionRecaudo(a, b);
   if (a.startsWith('e-')) return accionEntregas(a, b);
   if (a === 'prep-alerta') { b.disabled = true; return intentar(async () => { await rpc('prep_alerta_atendida', { p_id:+b.dataset.id }); aviso('Listo, aviso atendido.', 'ok');
     if (S.tab === 'v-emp') await cargarEmpaque(); else await cargarPedidos(); }); }
@@ -1996,6 +2014,29 @@ async function subirFoto(file, pedidoId) {
   return ruta;
 }
 // entregado = true: entrega con foto obligatoria. false: no entregado con motivo (foto opcional).
+// Cómo pagó el cliente al recibir (lo cruza Contabilidad en la pestaña Recaudo)
+const MEDIOS_COBRO = [['efectivo', 'Efectivo', 'dinero'], ['datafono', 'Datáfono', 'tarjeta'], ['transferencia', 'Transferencia', 'flecha'], ['pasarela', 'Pasarela de pago', 'enlace']];
+const nomMedio = m => (MEDIOS_COBRO.find(x => x[0] === m) || [, '—'])[1];
+const camposCobro = (p, sel = '', val = null, ref = '') => `<fieldset class="cobro"><legend>¿Cómo pagó el cliente? · cobrar <b>${cop(porCobrar(p))}</b></legend>
+    <div class="cmed">${MEDIOS_COBRO.map(([k, l]) => `<label><input type="radio" name="cMedio" value="${k}" ${sel === k ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+    <div class="fila2"><label>Valor recibido<input id="cValor" type="number" min="0" step="1" inputmode="numeric" value="${val ?? porCobrar(p)}"></label>
+      <label>Referencia (opcional)<input id="cRef" value="${esc(ref)}" placeholder="N.º de aprobación o transacción"></label></div></fieldset>`;
+function leerCobro(err) {
+  const m = (document.querySelector('[name=cMedio]:checked') || {}).value, v = Number($('#cValor').value);
+  if (!m) { err.textContent = 'Indica cómo pagó el cliente.'; return false; }
+  if (!($('#cValor').value !== '' && v >= 0)) { err.textContent = 'Escribe el valor recibido.'; return false; }
+  return { p_medio:m, p_valor:v, p_ref:$('#cRef').value.trim() || null };
+}
+function dialogoCobro(p, alTerminar) {
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog"><h3>${ico('dinero')} Cobro · ${esc(p.numero)}</h3><p class="nota" style="margin-top:-6px">${esc(nomPropio(p.cliente))}</p>
+    ${camposCobro(p, p.cobro_medio || '', p.cobro_valor, p.cobro_ref || '')}<div class="error" id="dErr"></div>
+    <div class="acc"><button type="button" id="dlgNo">Cancelar</button><button type="button" class="pri" id="dOk">${ico('check')} Guardar</button></div></form>`;
+  $('#dlgNo').onclick = () => d.close(''); d.onclose = null;
+  $('#dOk').onclick = () => { const c = leerCobro($('#dErr')); if (!c) return;
+    intentar(async () => { await rpc('ent_registrar_cobro', { p_pedido:p.id, ...c }); d.close(''); aviso(`Cobro del pedido ${p.numero} guardado.`, 'ok'); await alTerminar(); }); };
+  d.showModal();
+}
 function dialogoEntrega(p, entregado, alTerminar) {
   const d = $('#dlg'); let geo = null, listoGeo = false;
   d.innerHTML = `<form method="dialog"><h3>${entregado ? 'Entregar' : 'No entregado'} · ${esc(p.numero)}</h3>
@@ -2005,6 +2046,7 @@ function dialogoEntrega(p, entregado, alTerminar) {
     <input type="file" id="dFoto" accept="image/*" capture="environment" class="oculto">
     <label class="drop foto" for="dFoto" id="dDrop">${ico('camara')}<b>${entregado ? 'Tomar foto de la entrega' : 'Tomar foto (obligatoria)'}</b></label>
     <img id="dPrev" class="prev" alt="Vista previa de la foto" hidden>
+    ${entregado && porCobrar(p) > 0 ? camposCobro(p) : ''}
     ${entregado ? `<label style="margin-top:12px">Nota <input id="dNota" placeholder="Opcional: quién recibe, portería…"></label>` : ''}
     <div class="geo" id="dGeo">${ico('pin')} Buscando ubicación…</div>
     <div class="error" id="dErr"></div>
@@ -2023,18 +2065,81 @@ function dialogoEntrega(p, entregado, alTerminar) {
     if (!entregado) { const m = $('#dMotivo').value, det = $('#dDetalle').value.trim();
       if (m === 'Otro' && !det) { err.textContent = 'Escribe el detalle del motivo.'; return; }
       motivo = m === 'Otro' ? det : det ? `${m}: ${det}` : m; }
+    const cobro = entregado && porCobrar(p) > 0 ? leerCobro(err) : null; if (cobro === false) return;
     ok.disabled = true; $('#dlgNo').disabled = true; ok.textContent = 'Guardando…';
     try {
       const g = listoGeo ? geo : await geoP;
       const foto = f ? await subirFoto(f, p.id) : null;
       const base = { p_pedido:p.id, p_foto:foto, p_lat:g ? g.lat : null, p_lng:g ? g.lng : null, p_precision:g ? g.pre : null };
-      if (entregado) await rpc('ent_entregar', { ...base, p_nota:$('#dNota').value.trim() || null });
+      if (entregado) { await rpc('ent_entregar', { ...base, p_nota:$('#dNota').value.trim() || null });
+        if (cobro) try { await rpc('ent_registrar_cobro', { p_pedido:p.id, ...cobro }); } catch (e) { aviso('Quedó entregado, pero no se guardó el cobro: regístralo con "Registrar cobro".', 'mal', 8000); } }
       else await rpc('ent_no_entregado', { ...base, p_motivo:motivo });
       d.close(''); aviso(entregado ? `Pedido ${p.numero} entregado.${g ? '' : ' Quedó sin ubicación.'}` : `Pedido ${p.numero} marcado como no entregado.`, entregado ? 'ok' : '', 5000);
       await alTerminar();
     } catch (e) { err.textContent = traducir(e); ok.disabled = false; $('#dlgNo').disabled = false; ok.textContent = entregado ? 'Confirmar entrega' : 'Guardar'; }
   };
   d.showModal();
+}
+
+// ---------- Recaudo de domicilios (Contabilidad) ----------
+// Cruza lo que cada domiciliario cobró al entregar: efectivo (lo entrega a Contabilidad) y datáfono, transferencia o pasarela (se verifican en el banco).
+const RC = { fecha:null, d:null, fDom:'' };
+async function verRecaudo() {
+  if (!S.hoy) S.hoy = await rpc('hoy'); RC.fecha = RC.fecha || S.hoy; $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  await intentar(async () => { RC.d = await rpc('ent_recaudo', { p_fecha:RC.fecha }); if (S.tab === 'e-recaudo') pintarRecaudo(); });
+}
+function pintarRecaudo() {
+  const ped = (RC.d && RC.d.pedidos) || [], cua = (RC.d && RC.d.cuadres) || [], gest = puede('entregas.recaudo');
+  const doms = [...new Map(ped.map(p => [p.domiciliario_id || '-', p.domiciliario || 'Sin domiciliario'])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'));
+  const suma = (l, f) => l.reduce((a, p) => a + (f(p) ? Number(p.cobro_valor || 0) : 0), 0);
+  const ent = p => p.estado === 'entregado', tot = l => l.filter(ent).reduce((a, p) => a + Number(p.por_cobrar || 0), 0);
+  const entAll = ped.filter(ent), sinRep = entAll.filter(p => !p.cobro_medio).length, porVer = entAll.filter(p => p.cobro_medio && p.cobro_medio !== 'efectivo' && !p.cobro_ok).length;
+  let h = `<div class="barra noprint"><label>${ico('calendario')} <input type="date" id="rcFecha" value="${esc(RC.fecha)}" aria-label="Fecha"></label>
+      <select id="rcDom" aria-label="Domiciliario"><option value="">Todos los domiciliarios</option>${doms.map(([k, n]) => `<option value="${k}" ${RC.fDom === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <button data-a="rc-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button><button data-a="rc-copiar">${ico('copiar')} Copiar tabla</button></div>
+    <div class="tiles et">${tileR(cop(tot(ped)), 'Por recaudar (entregados)', 'dinero')}${tileR(cop(suma(entAll, p => p.cobro_medio === 'efectivo')), 'En efectivo', 'dinero')}
+      ${tileR(cop(suma(entAll, p => p.cobro_medio && p.cobro_medio !== 'efectivo')), 'Datáfono, transferencia o pasarela', 'tarjeta')}${tileR(sinRep, 'Sin reportar cómo pagó', 'alerta', sinRep ? 'fuera' : '')}${tileR(porVer, 'Por verificar en el banco', 'check', porVer ? 'sin_pesar' : '')}</div>`;
+  if (!ped.length) h += `<div class="caja"><div class="vacio">${ico('dinero')}<span>No hay domicilios por cobrar en esta fecha</span><small>Aquí aparecen los domicilios con valor a cobrar al entregar (efectivo, mixto…).</small></div></div>`;
+  doms.filter(([k]) => !RC.fDom || RC.fDom === k).forEach(([k, n]) => {
+    const l = ped.filter(p => (p.domiciliario_id || '-') === k), le = l.filter(ent), c = cua.find(x => x.domiciliario_id === k);
+    const ef = suma(le, p => p.cobro_medio === 'efectivo'), med = m => suma(le, p => p.cobro_medio === m), pend = l.filter(p => !ent(p)).length;
+    const dif = c ? Number(c.efectivo_recibido) - ef : null, cambio = c && Number(c.efectivo_esperado) !== ef;
+    h += `<div class="caja sin rcdom"><div class="rccab"><h3>${ico('persona')} ${esc(n)} <small>${[...new Set(l.map(p => p.ruta).filter(Boolean))].map(esc).join(', ')} · ${le.length} entregado${le.length === 1 ? '' : 's'}${pend ? ` · ${pend} sin entregar` : ''}</small></h3>
+      <div class="rcmet"><span>Por recaudar<b>${cop(tot(l))}</b></span><span class="ef">Efectivo a entregar<b>${cop(ef)}</b></span><span>Datáfono<b>${cop(med('datafono'))}</b></span><span>Transferencia<b>${cop(med('transferencia'))}</b></span><span>Pasarela<b>${cop(med('pasarela'))}</b></span></div></div>
+      <div class="rccua">${c ? `${ico('check')} Efectivo recibido <b>${cop(Number(c.efectivo_recibido))}</b> <span class="chip ${dif === 0 ? 'dentro' : 'fuera'}">${dif === 0 ? 'Cuadra' : (dif > 0 ? 'Sobran ' : 'Faltan ') + cop(Math.abs(dif))}</span>
+          <small class="nota" style="margin:0">${esc(c.registrado_nombre || '')} · ${esc(hora(c.registrado_en))}${c.nota ? ' · ' + esc(c.nota) : ''}${cambio ? ' · el efectivo reportado cambió después del cuadre' : ''}</small>`
+        : `<span class="nota" style="margin:0">${ico('reloj')} Pendiente recibir el efectivo de ${esc(n)}</span>`}
+        ${gest && k !== '-' ? `<button class="mini ${c ? '' : 'pri'}" data-a="rc-cuadrar" data-d="${k}">${ico('dinero')} ${c ? 'Corregir' : 'Registrar efectivo recibido'}</button>` : ''}</div>
+      <div class="scroll"><table class="vtab rctab" data-rc="${k}"><tr><th>Pedido</th><th>Cliente</th><th>Ruta</th><th>Estado</th><th class="n">A cobrar</th><th>Cómo pagó</th><th class="n">Recibido</th><th>Referencia</th><th class="c">Verificado</th></tr>
+      ${l.map(p => { const ed = gest && ent(p); return `<tr><td><b>${esc(p.numero)}</b><small class="sub">${esc(p.forma_pago || '')}${Number(p.pago_valor) ? ' · abonó ' + cop(Number(p.pago_valor)) : ''}</small></td>
+        <td>${esc(nomPropio(p.cliente))}</td><td>${esc(p.ruta || '')}</td><td><span class="chip ${CHIP_ENT[p.estado]}">${EST_ENT[p.estado]}</span></td><td class="n"><b>${cop(Number(p.por_cobrar || 0))}</b></td>
+        <td>${ed ? `<select data-rcm="${p.id}" aria-label="Cómo pagó el pedido ${esc(p.numero)}"><option value="">${p.cobro_medio ? '' : 'Sin reportar'}</option>${MEDIOS_COBRO.map(([m, t]) => `<option value="${m}" ${p.cobro_medio === m ? 'selected' : ''}>${t}</option>`).join('')}</select>`
+          : p.cobro_medio ? nomMedio(p.cobro_medio) : ent(p) ? '<span class="chip fuera">Sin reportar</span>' : '—'}${p.cobro_nombre ? `<small class="sub">${esc(p.cobro_nombre)}</small>` : ''}</td>
+        <td class="n">${ed ? `<input type="number" min="0" step="1" data-rcv="${p.id}" value="${p.cobro_valor ?? ''}" aria-label="Valor recibido del pedido ${esc(p.numero)}">` : p.cobro_valor != null ? cop(Number(p.cobro_valor)) : '—'}
+          ${p.cobro_medio && Number(p.cobro_valor) !== Number(p.por_cobrar) ? `<small class="sub" style="color:var(--mal)">${Number(p.cobro_valor) > Number(p.por_cobrar) ? 'Más' : 'Menos'} de lo que debía cobrar</small>` : ''}</td>
+        <td>${ed ? `<input data-rcr="${p.id}" value="${esc(p.cobro_ref || '')}" placeholder="Referencia" aria-label="Referencia del pedido ${esc(p.numero)}" style="width:130px">` : esc(p.cobro_ref || '')}</td>
+        <td class="c">${p.cobro_medio === 'efectivo' ? `<small class="nota" style="margin:0">${c ? 'En el cuadre' : 'Al cuadrar'}</small>` : p.cobro_medio ? (gest ? `<input type="checkbox" data-rck="${p.id}" ${p.cobro_ok ? 'checked' : ''} aria-label="Verificado en el banco">` : p.cobro_ok ? '✓' : '—') : ''}
+          ${p.cobro_ok && p.cobro_ok_nombre ? `<small class="sub">${esc(p.cobro_ok_nombre)}</small>` : ''}</td></tr>`; }).join('')}</table></div></div>`; });
+  $('#vista').innerHTML = h + `<p class="nota">El domiciliario reporta cómo pagó cada cliente al entregar. El efectivo se cuadra con lo que entrega a Contabilidad; datáfono, transferencia y pasarela se marcan como verificados al confirmarlos en el banco.</p>`;
+}
+const tileR = (n, t, i, cls = '') => `<div class="tile ${cls}"><span class="tico">${ico(i)}</span><span><b>${n}</b><small>${t}</small></span></div>`;
+async function guardarCobroRC(id) {
+  const p = RC.d.pedidos.find(x => x.id === id), m = document.querySelector(`[data-rcm="${id}"]`).value, v = document.querySelector(`[data-rcv="${id}"]`).value, r = document.querySelector(`[data-rcr="${id}"]`).value.trim();
+  if (!m) return; const val = v === '' ? Number(p.por_cobrar || 0) : Number(v);
+  await intentar(async () => { await rpc('ent_registrar_cobro', { p_pedido:id, p_medio:m, p_valor:val, p_ref:r || null }); Object.assign(p, { cobro_medio:m, cobro_valor:val, cobro_ref:r || null, cobro_nombre:S.perfil.nombre }); aviso(`Cobro del pedido ${p.numero} guardado.`, 'ok', 2500); pintarRecaudo(); });
+}
+async function accionRecaudo(a, b) {
+  if (a === 'rc-recargar') return verRecaudo();
+  if (a === 'rc-copiar') return copiarTabla('#vista table.rctab');
+  if (a === 'rc-cuadrar') {
+    const k = b.dataset.d, l = RC.d.pedidos.filter(p => p.domiciliario_id === k && p.estado === 'entregado'), ef = l.reduce((x, p) => x + (p.cobro_medio === 'efectivo' ? Number(p.cobro_valor || 0) : 0), 0);
+    const c = (RC.d.cuadres || []).find(x => x.domiciliario_id === k), nom = (l[0] || RC.d.pedidos.find(p => p.domiciliario_id === k) || {}).domiciliario || '';
+    const r = await pedir(`Efectivo recibido de ${nom}`, [{ id:'v', label:`Efectivo que entregó (reportado: ${cop(ef)})`, type:'number', value:c ? c.efectivo_recibido : ef, attrs:'min="0" step="1" required' },
+      { id:'nota', label:'Nota (opcional)', value:c ? c.nota || '' : '' }], 'Guardar');
+    if (!r) return;
+    await intentar(async () => { const x = await rpc('ent_cuadrar', { p_fecha:RC.fecha, p_domiciliario:k, p_recibido:Number(r.v), p_nota:r.nota || null });
+      aviso(x.diferencia === 0 ? 'Efectivo cuadrado.' : `Registrado: ${x.diferencia > 0 ? 'sobran' : 'faltan'} ${cop(Math.abs(x.diferencia))}.`, x.diferencia === 0 ? 'ok' : 'mal', 6000); await verRecaudo(); });
+  }
 }
 
 // ---------- Vista del domiciliario ----------
@@ -2076,9 +2181,11 @@ function pintarMias() {
       ${p.observacion ? `<div class="mlin obs">${ico('lapiz')} <span>${esc(p.observacion)}</span></div>` : ''}`;
     if (p.estado === 'entregado') h += `<div class="mlin hecho">${ico('check')} <span>Entregado a las ${esc(hora(p.gestionado_en))}${p.nota ? ' · ' + esc(p.nota) : ''}</span></div>`;
     if (p.estado === 'no_entregado') h += `<div class="mlin mal">${ico('alerta')} <span>${esc(p.motivo || '')} · ${esc(hora(p.gestionado_en))}</span></div>`;
+    if (p.estado === 'entregado' && p.cobro_medio) h += `<div class="mlin">${ico('dinero')} <span>Cobrado: <b>${nomMedio(p.cobro_medio)} ${cop(Number(p.cobro_valor || 0))}</b>${p.cobro_ok ? ' · verificado' : ''}</span></div>`;
     const bot = [];
     if (MI.editable && p.estado !== 'entregado') bot.push(`<button class="pri" data-a="m-entregar" data-id="${p.id}">${ico('camara')} ${p.estado === 'no_entregado' ? 'Entregar ahora' : 'Entregar'}</button>`);
     if (MI.editable && p.estado === 'asignado') bot.push(`<button data-a="m-no" data-id="${p.id}">No entregado</button>`);
+    if (MI.editable && p.estado === 'entregado' && porCobrar(p) > 0 && !p.cobro_ok) bot.push(`<button class="${p.cobro_medio ? '' : 'pri'}" data-a="m-cobro" data-id="${p.id}">${ico('dinero')} ${p.cobro_medio ? 'Cambiar cobro' : 'Registrar cobro'}</button>`);
     if (p.foto_path) bot.push(`<button data-a="e-foto" data-p="${esc(p.foto_path)}">${ico('camara')} Ver foto</button>`);
     if (MI.editable && p.estado !== 'asignado') bot.push(`<button class="pel" data-a="m-desmarcar" data-id="${p.id}">${ico('refrescar')} Desmarcar</button>`);
     if (bot.length) h += `<div class="macc">${bot.join('')}</div>`;
@@ -2198,6 +2305,7 @@ async function accionMias(a, b) {
   const p = MIAS.find(x => x.id === b.dataset.id);
   if (a === 'm-recargar') intentar(cargarMias);
   else if (a === 'm-entregar' || a === 'm-no') dialogoEntrega(p, a === 'm-entregar', cargarMias);
+  else if (a === 'm-cobro') dialogoCobro(p, cargarMias);
   else if (a === 'm-entrada' || a === 'm-salida') dialogoJornada(a === 'm-entrada');
   else if (a === 'm-desmarcar') {
     const r = await pedir(`Desmarcar pedido ${p.numero}`, [{ id:'motivo', label:`Motivo (hoy está como ${EST_ENT[p.estado].toLowerCase()})`, required:true }], 'Desmarcar');
