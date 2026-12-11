@@ -3849,6 +3849,7 @@ async function accionDist(a, b) {
   // Validación
   if (a === 'di-v-recargar') return verDistVal();
   if (a === 'di-v-descartar') { DI.arch = {}; return pintarDistVal(); }
+  if (a === 'di-v-formato') return descargarFormatoDist();
   if (a === 'di-v-cargar') return intentar(async () => {
     const r = await rpc('dist_cargar', { p_onyx:DI.arch.onyx ? DI.arch.onyx.filas : null, p_items:DI.arch.items ? DI.arch.items.filas : null });
     DI.arch = {};
@@ -3863,13 +3864,35 @@ async function accionDist(a, b) {
   if (a === 'di-v-desaprobar') return intentar(async () => { await rpc('val_aprobar', { p_id:d.val.id, p_motivo:null, p_aprobar:false }); await cargarDist(); pintarDistVal(); });
 }
 async function verDistVal() { $('#vista').innerHTML = '<p class="nota">Cargando…</p>'; await intentar(async () => { await cargarDist(); pintarDistVal(); }); }
+// Formato para validar distribuidores: mismas columnas que exporta Onyx (Pedidos e Ítems), en un solo archivo
+function descargarFormatoDist() {
+  if (!window.XLSX) return aviso('No se pudo cargar el lector de Excel. Recarga la página.', 'mal');
+  const hoja = (cab, anchos) => { const ws = XLSX.utils.aoa_to_sheet([cab]); ws['!cols'] = anchos.map(wch => ({ wch })); ws['!autofilter'] = { ref:XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:0, c:cab.length - 1 } }) }; return ws; };
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, hoja(['Nº Pedido', 'Cód. Cliente', 'Cliente', 'Representante', 'Tipo de pedido', 'Alm.', 'Importe total', 'Observaciones'], [12, 16, 34, 26, 16, 8, 16, 34]), 'Pedidos Onyx');
+  XLSX.utils.book_append_sheet(wb, hoja(['Nº Pedido', 'Código artículo', 'Artículo', 'Cantidad', 'Alm.', 'Importe total'], [12, 16, 40, 10, 8, 16]), 'Ítems Onyx');
+  const ins = XLSX.utils.aoa_to_sheet([['Formato de validación de pedidos de distribuidores'], [],
+    ['Hoja', 'Qué llevar'],
+    ['Pedidos Onyx', 'Una fila por pedido. Nº Pedido: el mismo número registrado en Distribuidores. Cód. Cliente: NIT del distribuidor. Alm.: bodega (DP). Importe total: valor del pedido sin IVA, como sale de Onyx.'],
+    ['Ítems Onyx', 'Una fila por producto de cada pedido. Código artículo: código del producto en el catálogo (p. ej., NC300). Cantidad: unidades. Alm.: bodega (DP). Importe total: valor de la línea sin IVA.'],
+    [], ['No cambies los títulos de las columnas. Llena desde la fila 2 y sube este mismo archivo en Distribuidores → Validación con Onyx.'],
+    ['Solo se validan los pedidos registrados en Distribuidores que aparezcan en el archivo.']]);
+  ins['!cols'] = [{ wch:16 }, { wch:120 }];
+  XLSX.utils.book_append_sheet(wb, ins, 'Instrucciones');
+  XLSX.writeFile(wb, 'Formato validacion distribuidores.xlsx');
+}
 async function leerArchivosDist(input) {
   for (const f of [...input.files]) {
     try {
-      const wb = XLSX.read(await f.arrayBuffer()), r = extraerValidacion(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, raw:true, defval:'' }));
-      if (!r || r.tipo === 'respond') aviso(`"${f.name}" no es un archivo de Onyx. Sube los Pedidos de Onyx y los Ítems de Onyx.`, 'mal', 7000);
-      else if (!r.filas.length) aviso(`"${f.name}" (${ARCH[r.tipo]}) no tiene filas con número de pedido.`, 'mal', 7000);
-      else DI.arch[r.tipo] = { nombre:f.name, filas:r.filas };
+      // Lee todas las hojas: sirve el archivo de Onyx (una hoja) o el formato (hojas Pedidos Onyx e Ítems Onyx)
+      const wb = XLSX.read(await f.arrayBuffer()); let hay = 0;
+      for (const hoja of wb.SheetNames) {
+        const r = extraerValidacion(XLSX.utils.sheet_to_json(wb.Sheets[hoja], { header:1, raw:true, defval:'' }));
+        if (!r || r.tipo === 'respond') continue; hay++;
+        if (!r.filas.length) aviso(`"${f.name}"${wb.SheetNames.length > 1 ? ` (hoja ${hoja})` : ''}: ${ARCH[r.tipo]} sin filas con número de pedido.`, 'mal', 7000);
+        else DI.arch[r.tipo] = { nombre:f.name + (wb.SheetNames.length > 1 ? ` · ${hoja}` : ''), filas:r.filas };
+      }
+      if (!hay) aviso(`"${f.name}" no es un archivo de Onyx. Sube los Pedidos de Onyx y los Ítems de Onyx, o usa el formato.`, 'mal', 7000);
     } catch (e) { aviso(`No se pudo leer "${f.name}".`, 'mal', 6000); }
   }
   input.value = ''; pintarDistVal();
@@ -3886,7 +3909,8 @@ function pintarDistVal() {
       <label class="drop" for="diArch">${ico('subir')}<b>Seleccionar los archivos de Onyx</b>
         <span class="cols3" style="flex-wrap:wrap;justify-content:center">${['onyx', 'items'].map(k => `<i class="${DI.arch[k] ? 'listo' : ''}">${DI.arch[k] ? '✓ ' : ''}${ARCH[k]}${DI.arch[k] ? ' · ' + esc(DI.arch[k].nombre) : ''}</i>`).join('')}</span></label>
       <p class="nota centro" style="margin:6px 0 0">Se validan los pedidos registrados en Distribuidores que estén en los archivos: NIT, valor con IVA, bodega DP e ítems. Los demás pedidos de Onyx no se tienen en cuenta.${por ? ` Hay ${por} ${por === 1 ? 'pedido registrado' : 'pedidos registrados'} por validar.` : ''}</p>
-      ${cargados.length ? `<div class="fila centro"><button class="pri" data-a="di-v-cargar">${ico('check')} Validar</button><button data-a="di-v-descartar">Descartar</button></div>` : ''}</div>`;
+      <div class="fila centro">${cargados.length ? `<button class="pri" data-a="di-v-cargar">${ico('check')} Validar</button><button data-a="di-v-descartar">Descartar</button>` : ''}
+        <button data-a="di-v-formato" title="Excel con las hojas Pedidos Onyx e Ítems Onyx para llenar y subir">${ico('descargar')} Descargar formato</button></div></div>`;
   if (!hoyL.length) h += `<div class="caja"><div class="vacio">${ico('ok')}<span>Hoy no hay pedidos de distribuidores en validación</span></div></div>`;
   else {
     const sel = hoyL.filter(listo);
