@@ -77,7 +77,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 <main class="home"><h2 id="hola">Hola</h2><p style="color:var(--gris);margin:6px 0 0">¿A qué parte de Ventas quiere entrar?</p>
 <div class="mods">
   <a class="mod" href="ecommerce/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.6 12h11l2-8H6.2"/></svg></span><b>Ecommerce</b><small>Cotizador, comisiones y bitácora de los asesores</small></a>
-  <a class="mod" href="b2b/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/></svg></span><b>B2B</b><small>Mercaderistas: visitas a puntos de venta con foto de llegada y de salida</small></a>
+  <a class="mod" href="b2b/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/></svg></span><b>B2B</b><small>Cotizador y mercaderistas: visitas a puntos de venta con fotos</small></a>
 </div>
 </main>
 </div>
@@ -94,8 +94,8 @@ async function entrar(ses){
   if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revise la conexión.';show('login');return;}
   const ac=a.data||{};
   /* La mercaderista (solo reporta visitas) va directo a su pantalla */
-  if(ac.visitas&&!ac.coordina&&!ac.ecommerce){location.replace('b2b/mercaderistas/');return;}
-  if(!ac.ecommerce&&!ac.visitas&&!ac.coordina){await sb.auth.signOut({scope:'local'});$('lErr').textContent='Su usuario no tiene acceso a Ventas. Pídalo al coordinador.';show('login');return;}
+  if(ac.visitas&&!ac.coordina&&!ac.ecommerce&&!ac.cotizador_b2b){location.replace('b2b/mercaderistas/');return;}
+  if(!ac.ecommerce&&!ac.visitas&&!ac.coordina&&!ac.cotizador_b2b){await sb.auth.signOut({scope:'local'});$('lErr').textContent='Su usuario no tiene acceso a Ventas. Pídalo al coordinador.';show('login');return;}
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol};
   $('uNombre').textContent=USER.nombre;$('uRol').textContent=(({servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B'})[USER.rol]||USER.rol||'');$('uRol').hidden=!USER.rol;show('app');iniciar();

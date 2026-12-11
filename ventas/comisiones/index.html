@@ -138,7 +138,7 @@ const show=id=>['login','app'].forEach(x=>$(x).hidden=x!==id);
 let USER=null;
 async function entrar(ses){
   $('lErr').textContent='';
-  const a=await sb.rpc('cot_acceso');
+  const a=await sb.rpc('com_acceso');
   if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revise la conexión.';show('login');return;}
   if(!a.data){await sb.auth.signOut({scope:'local'});$('lErr').textContent='Su usuario no tiene acceso a Ventas. Pídalo al coordinador.';show('login');return;}
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
