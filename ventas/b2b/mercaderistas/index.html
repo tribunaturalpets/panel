@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#3F6212">
 <title>Tribu · Visitas de mercaderistas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Visitas de mercaderistas (Ventas · B2B). Pensada primero para el celular: una sola columna, botones grandes y un paso a la vez. */
 :root{color-scheme:light;--azul:#3F6212;--azul2:#4A7313;--azulf:#EAF6D5;--fondo:#F4F7EE;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--verde:#94D32C;--verde3:#C9E996;
@@ -192,6 +192,105 @@ tr.off td{color:#9a9898}
 .sin{max-width:420px;margin:8vh auto;background:#fff;border-radius:16px;padding:28px;box-shadow:var(--sombra);text-align:center}
 .sin b{display:block;font-size:18px;color:var(--azul);margin-bottom:6px}.sin p{color:var(--gris);margin:0 0 16px}
 .sin a{display:inline-block;background:var(--azul);color:#fff;border-radius:10px;padding:11px 16px;text-decoration:none;font-weight:600}
+
+/* ===== Diseño (dic 2026): el día de la mercaderista como una ruta. Encabezado oscuro con el resumen del día, la acción actual en una tarjeta elevada
+   y, debajo, la ruta en orden: entrada, cada visita y fin del día. Para el coordinador: filtros en una sola barra, indicadores en una banda y visitas agrupadas por día. ===== */
+:root{--bosque:#1F3A0D;--tinta:#1E2A14;--fondo:#EEF3E4;--disp:"Bricolage Grotesque","Inter",system-ui,sans-serif;
+  --sombra:0 1px 1px rgba(31,58,13,.05),0 6px 18px -6px rgba(31,58,13,.18);--sombra2:0 2px 4px rgba(31,58,13,.08),0 18px 36px -14px rgba(31,58,13,.38)}
+body{background:var(--fondo);color:var(--tinta)}
+.cab{border-bottom:0;box-shadow:0 1px 0 rgba(31,58,13,.09)}
+.cab h1{font:700 18px var(--disp);border-left-color:var(--verde)}
+.tabs{border-bottom:0;box-shadow:0 1px 0 rgba(31,58,13,.09);padding:0 6px}
+.tabs button{flex:0 0 auto;padding:13px 16px}
+.tabs button[aria-selected="true"]{border-bottom-color:var(--bosque);color:var(--bosque)}
+/* Encabezado del día */
+#pYo{padding-top:0}
+.hero{margin:0 -14px;padding:20px 20px 60px;background:var(--bosque);color:#fff;border-radius:0 0 28px 28px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-46px;top:-58px;width:190px;height:190px;border-radius:50%;border:26px solid rgba(148,211,44,.15);pointer-events:none}
+.hero .hfe{margin:0;font-size:13.5px;color:#C9E996;font-weight:500}
+.hero h2{margin:2px 0 16px;font:700 28px/1.1 var(--disp);letter-spacing:-.01em}
+.hst{display:grid;grid-template-columns:.8fr 1.25fr 1.15fr;position:relative;z-index:1}
+.hst div{padding:0 12px;border-left:1px solid rgba(255,255,255,.18);min-width:0}.hst div:first-child{padding-left:0;border-left:0}
+.hst b{display:block;font:700 19px/1.25 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hst span{display:block;font-size:12.5px;color:#D6E6C0;line-height:1.3}
+#zona{margin-top:-42px;position:relative;z-index:2}
+#zona>section{box-shadow:var(--sombra2)}
+.caja{border-radius:20px;border:1px solid rgba(31,58,13,.06);box-shadow:var(--sombra)}
+.caja h2{font:700 20px/1.2 var(--disp);color:var(--tinta)}
+.curso{border:1px solid rgba(31,58,13,.06)}
+.curso .pto{font:700 24px/1.15 var(--disp)}
+.curso .info b{font-family:var(--disp)}
+.gran{background:var(--bosque);box-shadow:0 10px 20px -10px rgba(31,58,13,.7)}.gran:active{background:#16290A}
+.gran .ico{color:var(--verde)}
+.gran.salida{background:#B45309;box-shadow:0 10px 20px -10px rgba(180,83,9,.7)}.gran.salida .ico{color:#FFE0B8}
+.gran:disabled{box-shadow:none}
+.medios button{background:#F7F9F2;border-color:#E3E9D8}
+.medios button[aria-checked="true"]{background:#fff;border-color:var(--bosque);box-shadow:0 0 0 4px rgba(148,211,44,.3);color:var(--bosque)}
+.lpts button{background:#F7F9F2;border-color:#E3E9D8}
+.eleg{border-color:var(--bosque);background:#F3F8E8}
+.mas{border-radius:14px}
+.mas.fin{background:#fff;border:1.5px dashed #D9A45B;color:#92400E;margin:0 0 6px}
+/* Ruta del día */
+.tit{margin:24px 2px 12px}.tit h3{font:700 19px var(--disp)}
+.ruta{list-style:none;margin:0;padding:0}
+.ruta .tl{position:relative;padding:0 0 12px 30px}
+.ruta .tl::before{content:"";position:absolute;left:8px;top:24px;bottom:-12px;width:2px;background:repeating-linear-gradient(to bottom,#B3C992 0 5px,transparent 5px 10px)}
+.ruta .tl:last-child::before{display:none}
+.ruta .dot{position:absolute;left:1px;top:14px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--azul)}
+.ruta .ent .dot{background:var(--verde);border-color:var(--bosque)}
+.ruta .fin .dot{background:var(--bosque);border-color:var(--bosque)}
+.ruta .cur .dot{border-color:#B45309;box-shadow:0 0 0 5px rgba(180,83,9,.16)}
+.tlc{background:#fff;border-radius:16px;border:1px solid rgba(31,58,13,.06);padding:11px 12px 11px 14px;box-shadow:var(--sombra);display:flex;gap:10px;align-items:center}
+.tlc .tx{flex:1;min-width:0}
+.tlc b{display:block;font-size:15.5px;font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+.tlc .tls{font-size:13.5px;color:var(--gris);margin-top:1px}
+.tlc .tls i{font-style:normal;color:var(--azul);font-weight:600}
+.ths{display:flex;gap:6px;flex:none}
+.th{width:48px;height:48px;border-radius:11px;border:0;padding:0;overflow:hidden;background:#E4EBD8;display:block}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th.no{border:2px dashed #C6D3B2;background:none}
+.ruta .ent .tlc,.ruta .fin .tlc{background:none;border:0;box-shadow:none;padding:9px 2px 9px 0}
+.ruta .vacio{padding:14px 6px;text-align:left}
+/* Tarjeta de visita: las fotos arriba, con la hora sobre cada una */
+.vis{padding:0;overflow:hidden;border-radius:18px;border:1px solid rgba(31,58,13,.06);box-shadow:var(--sombra)}
+.vis .fotos{margin:0;gap:2px}
+.fotos figure{position:relative}
+.fotos button{border-radius:0}
+.fotos figcaption{position:absolute;left:0;right:0;bottom:0;margin:0;padding:20px 10px 7px;background:linear-gradient(transparent,rgba(15,25,8,.8));color:#fff;font-size:12.5px;pointer-events:none;align-items:baseline}
+.fotos figcaption b{color:#fff;font-size:13.5px}
+.fotos .falta{border:0;border-radius:0;background:repeating-linear-gradient(135deg,#F4F7EE 0 10px,#EAF0DF 10px 20px);align-content:start;padding-top:22%}
+.fotos figure:has(.falta) figcaption{background:none;color:var(--gris)}.fotos figure:has(.falta) figcaption b{color:var(--gris)}
+.vb{padding:12px 14px}
+.vis .l1 b{font:700 16.5px/1.25 var(--disp)}
+.vis .hr{font-size:13.5px}
+.vq{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #EDF1E6;font-size:14px;font-weight:500}
+.vq .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ava{width:26px;height:26px;border-radius:50%;background:var(--azulf);color:var(--azul);display:grid;place-items:center;font-size:12.5px;font-weight:700;flex:none}
+.bdel{font-size:13px;text-decoration:none;color:#9B2C2C;padding:5px 8px;border-radius:8px}.bdel:hover{background:var(--malf)}
+.gd,.dia{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;margin:16px 2px 0;font:700 16.5px var(--disp);color:var(--tinta);text-transform:none;letter-spacing:0}
+.gd small{font:500 13px "Inter",sans-serif;color:var(--gris)}
+.rej .gd:first-child{margin-top:0}
+#tEquipo{display:none}#vEquipo>.tit{margin:14px 2px 10px;min-height:0}#vEquipo>.tit:has(#nEquipo:empty){display:none}
+.dia{margin:18px 2px 10px}
+/* Coordinador: filtros en una barra e indicadores en una banda */
+.tool{background:#fff;border-radius:18px;box-shadow:var(--sombra);border:1px solid rgba(31,58,13,.06);padding:14px;margin-bottom:14px}
+.tool .rangos{margin-bottom:12px}.tool .filtros{margin-bottom:0}
+.filtros{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filtros label{min-width:0}
+@media (min-width:720px){.filtros{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.rangos button{background:#F3F6EC;border-color:transparent;color:var(--tinta)}
+.rangos button[aria-pressed="true"]{background:var(--bosque);border-color:var(--bosque)}
+.filtros input,.filtros select,.fpto input,.tarifa input{background:#F7F9F2;border-color:#E3E9D8}
+.tiles{gap:0;background:var(--bosque);border-radius:18px;overflow:hidden;box-shadow:var(--sombra2);margin-bottom:8px}
+.tile{background:none;box-shadow:none;border-radius:0;text-align:left;padding:15px 18px;border-left:1px solid rgba(255,255,255,.14)}.tile:first-child{border-left:0}
+.tile b{color:#fff;font:700 28px/1.1 var(--disp)}.tile small{color:#D6E6C0}
+.tile:nth-child(2) b{color:var(--verde)}
+.tcaja{border-radius:18px;border:1px solid rgba(31,58,13,.06);box-shadow:var(--sombra)}
+th{background:#F3F6EC;color:var(--bosque)}
+tr.tot td{background:#F7F9F2}
+.btn.pri{background:var(--bosque);border-color:var(--bosque)}
+.cabr h3{font:700 18px var(--disp)}
+#login{border-radius:22px;box-shadow:var(--sombra2)}#login h1{font:700 22px var(--disp);color:var(--bosque)}
+@media (max-width:560px){.tile{padding:12px 12px}.tile b{font-size:22px}.rej{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -224,25 +323,25 @@ tr.off td{color:#9a9898}
 
   <!-- Mercaderista: reportar visita -->
   <main class="pag" id="pYo" hidden>
-    <div class="hola" id="hola">Hola</div>
-    <div id="diaInfo"></div>
+    <section class="hero"><p class="hfe" id="hFecha"></p><h2 id="hola">Hola</h2><div class="hst" id="hStats"></div></section>
+    <div id="diaInfo" hidden></div>
     <div id="zona"></div>
+    <div class="tit"><h3>Tu ruta de hoy</h3><small id="nHoy"></small></div>
+    <ol class="ruta" id="lHoy"></ol>
     <div id="zonaDia"></div>
-    <div class="tit"><h3>Hoy</h3><small id="nHoy"></small></div>
-    <div id="lHoy"></div>
     <div id="lAntes"></div>
     <button class="mas" id="bAntes" type="button">Ver visitas anteriores</button>
   </main>
 
   <!-- Coordinador B2B: visitas del equipo -->
   <main class="pag ancha" id="pEquipo" hidden>
-    <div class="rangos" id="rangos" role="group" aria-label="Periodo"><button type="button" data-r="hoy" aria-pressed="true">Hoy</button><button type="button" data-r="ayer" aria-pressed="false">Ayer</button><button type="button" data-r="semana" aria-pressed="false">Esta semana</button><button type="button" data-r="mes" aria-pressed="false">Este mes</button></div>
+    <div class="tool"><div class="rangos" id="rangos" role="group" aria-label="Periodo"><button type="button" data-r="hoy" aria-pressed="true">Hoy</button><button type="button" data-r="ayer" aria-pressed="false">Ayer</button><button type="button" data-r="semana" aria-pressed="false">Esta semana</button><button type="button" data-r="mes" aria-pressed="false">Este mes</button></div>
     <div class="filtros">
       <label>Desde<input type="date" id="fDesde"></label>
       <label>Hasta<input type="date" id="fHasta"></label>
       <label class="todo">Mercaderista<select id="fQuien"><option value="">Todas</option></select></label>
       <label class="todo" id="fPuntoL">Punto de venta<input type="search" id="fPunto" placeholder="Buscar" autocomplete="off"></label>
-    </div>
+    </div></div>
     <div class="tiles" id="tilesV"><div class="tile"><b id="kVis">0</b><small>visitas</small></div><div class="tile"><b id="kCur">0</b><small>en curso</small></div><div class="tile"><b id="kProm">–</b><small>promedio por visita</small></div></div>
     <div id="vEquipo"><div class="tit"><h3 id="tEquipo">Visitas</h3><small id="nEquipo"></small></div>
       <div class="rej" id="lEquipo"></div></div>
@@ -356,8 +455,11 @@ const fig = (v, cual, quien) => { const ruta = cual === 'i' ? v.foto_inicio : v.
   const u = S.urls[ruta];
   return `<figure><button type="button" data-ver="${esc(ruta)}" data-pie="${esc(t + ' · ' + v.punto + ' · ' + fHora(h) + (quien ? ' · ' + v.mercaderista : ''))}" aria-label="Ver foto de ${t.toLowerCase()}">${u ? `<img src="${esc(u)}" alt="Foto de ${t.toLowerCase()} en ${esc(v.punto)}" loading="lazy">` : ''}</button><figcaption><span>${t}</span><b>${fHora(h)}</b></figcaption></figure>`; };
 const bDel = (t, id) => `<button type="button" class="bdel" data-del="${t}" data-id="${esc(id)}">Borrar</button>`;
-const tarjeta = (v, quien) => `<article class="vis">${quien ? `<div class="quien">${esc(v.mercaderista)}</div>` : ''}<div class="l1"><b>${esc(v.punto)}${v.ciudad ? ` <small style="font-weight:400;color:var(--gris)">· ${esc(v.ciudad)}</small>` : ''}</b>${v.fin_en ? `<span class="chip ok">${dur(new Date(v.fin_en) - new Date(v.inicio_en))}</span>` : '<span class="chip cur">En curso</span>'}</div>
-  <div class="hr">${quien ? fDia(v.inicio_en) + ' · ' : ''}${fHora(v.inicio_en)}${v.fin_en ? ' a ' + fHora(v.fin_en) : ''}</div><div class="fotos">${fig(v, 'i', quien)}${fig(v, 'f', quien)}</div>${quien && S.coordina ? `<div class="pie">${bDel('vis', v.id)}</div>` : ''}</article>`;
+const capital = t => t.charAt(0).toUpperCase() + t.slice(1);
+const chipDur = v => v.fin_en ? `<span class="chip ok">${dur(new Date(v.fin_en) - new Date(v.inicio_en))}</span>` : '<span class="chip cur">En curso</span>';
+const tarjeta = (v, quien) => `<article class="vis"><div class="fotos">${fig(v, 'i', quien)}${fig(v, 'f', quien)}</div>
+  <div class="vb"><div class="l1"><b>${esc(v.punto)}</b>${chipDur(v)}</div>${v.ciudad ? `<div class="hr">${esc(v.ciudad)}</div>` : ''}
+  ${quien ? `<div class="vq"><span class="ava" aria-hidden="true">${esc((String(v.mercaderista).trim()[0] || '?').toUpperCase())}</span><span class="nm">${esc(v.mercaderista)}</span>${S.coordina ? bDel('vis', v.id) : ''}</div>` : ''}</div></article>`;
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-ver]'); if (!b) return; const u = S.urls[b.dataset.ver]; if (!u) return;
   $('verI').src = u; $('verT').textContent = b.dataset.pie; $('ver').showModal(); });
 $('verX').onclick = () => $('ver').close(); $('ver').addEventListener('click', ev => { if (ev.target === $('verI')) $('ver').close(); });
@@ -429,7 +531,8 @@ function pintarFinDia(j, forzar) {
 function pintarMias() {
   clearInterval(S.reloj); $('zonaDia').innerHTML = ''; $('diaInfo').innerHTML = ''; $('zona').onclick = null;
   const v = S.abierta, j = S.jornada, jh = S.jHoy;
-  if (j) $('diaInfo').innerHTML = `<div class="diaj"><b>${medioTxt(j)}</b><span>· Entrada ${j.fecha === hoy() ? '' : esc(fDia(j.fecha + 'T12:00:00-05:00')) + ', '}${fHora(j.inicio_en)}${j.medio === 'moto' ? ' · ' + fKm(j.km_inicio) + ' km' : ''}</span></div>`;
+  pintarHero(); $(j && j.fecha !== hoy() ? 'zona' : 'lHoy').after($('zonaDia'));
+  if (false) $('diaInfo').innerHTML = `<div class="diaj"><b>${medioTxt(j)}</b><span>· Entrada ${j.fecha === hoy() ? '' : esc(fDia(j.fecha + 'T12:00:00-05:00')) + ', '}${fHora(j.inicio_en)}${j.medio === 'moto' ? ' · ' + fKm(j.km_inicio) + ' km' : ''}</span></div>`;
   if (!v) {
     if (!j && jh) { // día de hoy ya finalizado
       $('zona').innerHTML = `<section class="caja"><span class="listo">✓ Día finalizado</span><div class="resu">
@@ -476,10 +579,23 @@ function pintarMias() {
   }
   pintarLista();
 }
+// Resumen del día en el encabezado
+function pintarHero() {
+  const j = S.jHoy, cer = S.mias.filter(v => v.fin_en), t = cer.reduce((s, v) => s + (new Date(v.fin_en) - new Date(v.inicio_en)), 0), st = (n, l) => `<div><b>${n}</b><span>${l}</span></div>`;
+  $('hFecha').textContent = capital(fDia(Date.now()));
+  $('hStats').innerHTML = st(S.mias.length, S.mias.length === 1 ? 'visita hoy' : 'visitas hoy') + st(cer.length ? dur(t) : '–', 'en puntos de venta')
+    + (!j ? st('–', 'sin marcar entrada') : j.medio !== 'moto' ? st('🚌', 'transporte público') : j.km_fin != null ? st(fKm(j.km_fin - j.km_inicio) + ' km', 'recorridos hoy') : st(fKm(j.km_inicio), 'km al entrar'));
+}
+// La ruta del día en orden: entrada, cada visita y fin del día
 function pintarLista() {
-  const cerradas = S.mias.filter(x => x.fin_en);
+  const j = S.jHoy, it = [], mini = (v, c) => { const r = c === 'i' ? v.foto_inicio : v.foto_fin, t = c === 'i' ? 'Llegada' : 'Salida'; if (!r) return '<span class="th no" title="Aún sin foto de salida"></span>';
+    return `<button type="button" class="th" data-ver="${esc(r)}" data-pie="${esc(t + ' · ' + v.punto + ' · ' + fHora(c === 'i' ? v.inicio_en : v.fin_en))}" aria-label="Ver foto de ${t.toLowerCase()} en ${esc(v.punto)}">${S.urls[r] ? `<img src="${esc(S.urls[r])}" alt="" loading="lazy">` : ''}</button>`; };
+  if (j) it.push(`<li class="tl ent"><span class="dot"></span><div class="tlc"><div class="tx"><b>Entrada</b><div class="tls">${fHora(j.inicio_en)} · ${j.medio === 'moto' ? 'en moto, ' + fKm(j.km_inicio) + ' km' : 'en transporte público'}</div></div></div></li>`);
+  [...S.mias].sort((a, b) => a.inicio_en < b.inicio_en ? -1 : 1).forEach(v => it.push(`<li class="tl ${v.fin_en ? '' : 'cur'}"><span class="dot"></span><div class="tlc"><div class="tx"><b>${esc(v.punto)}</b>
+    <div class="tls">${fHora(v.inicio_en)}${v.fin_en ? ' a ' + fHora(v.fin_en) + ' · <i>' + dur(new Date(v.fin_en) - new Date(v.inicio_en)) + '</i>' : ' · <i style="color:#B45309">en curso</i>'}</div></div><div class="ths">${mini(v, 'i')}${mini(v, 'f')}</div></div></li>`));
+  if (j && j.fin_en) it.push(`<li class="tl fin"><span class="dot"></span><div class="tlc"><div class="tx"><b>Fin del día</b><div class="tls">${fHora(j.fin_en)} · ${j.medio === 'moto' ? fKm(j.km_fin - j.km_inicio) + ' km recorridos' : '$ ' + Math.round(j.gasto).toLocaleString('es-CO') + ' en ' + j.servicios + (j.servicios === 1 ? ' servicio' : ' servicios')}</div></div></div></li>`);
   $('nHoy').textContent = S.mias.length ? S.mias.length + (S.mias.length === 1 ? ' visita' : ' visitas') : '';
-  $('lHoy').innerHTML = cerradas.length ? cerradas.map(x => tarjeta(x)).join('') : `<div class="vacio">${S.mias.length ? 'Cuando cierres la visita en curso aparecerá aquí.' : 'Aún no has registrado visitas hoy.'}</div>`;
+  $('lHoy').innerHTML = it.length ? it.join('') : '<li class="vacio">Aquí verás tu entrada y cada visita del día, en orden.</li>';
 }
 $('bAntes').onclick = async () => {
   const b = $('bAntes'); b.disabled = true; b.textContent = 'Cargando…';
@@ -488,7 +604,7 @@ $('bAntes').onclick = async () => {
   b.disabled = false; b.textContent = 'Ver visitas anteriores';
   if (r.error) { aviso(traducir(r.error), 'mal'); return; }
   await firmar(r.data.flatMap(v => [v.foto_inicio, v.foto_fin]));
-  let h = '', d = ''; r.data.forEach(v => { const k = ymd(v.inicio_en); if (k !== d) { d = k; h += `<div class="dia">${fDia(v.inicio_en)}</div>`; } h += tarjeta(v); });
+  let h = '', d = ''; r.data.forEach(v => { const k = ymd(v.inicio_en); if (k !== d) { d = k; h += `<div class="dia">${capital(fDia(v.inicio_en))}</div>`; } h += tarjeta(v); });
   $('lAntes').innerHTML = h || '<div class="vacio">No hay visitas de días anteriores.</div>'; b.hidden = true;
 };
 
@@ -598,7 +714,8 @@ function pintarEquipo() {
   $('nEquipo').textContent = tope;
   const ver = l.slice(0, 120);
   firmar(ver.flatMap(v => [v.foto_inicio, v.foto_fin])).then(() => { if (S.tab !== 'equipo') return;
-    $('lEquipo').innerHTML = ver.length ? ver.map(v => tarjeta(v, true)).join('') + (l.length > ver.length ? `<div class="vacio" style="grid-column:1/-1">Se muestran las ${ver.length} visitas más recientes de ${l.length}. Acorta el periodo o usa la pestaña Reporte para verlas todas.</div>` : '') : '<div class="vacio" style="grid-column:1/-1">No hay visitas con estos filtros.</div>'; });
+    let hg = '', dg = ''; ver.forEach(v => { const k = ymd(v.inicio_en); if (k !== dg) { dg = k; const n = l.filter(x => ymd(x.inicio_en) === k).length; hg += `<h4 class="gd">${capital(fDia(v.inicio_en))}<small>${n} ${n === 1 ? 'visita' : 'visitas'}</small></h4>`; } hg += tarjeta(v, true); });
+    $('lEquipo').innerHTML = ver.length ? hg + (l.length > ver.length ? `<div class="vacio" style="grid-column:1/-1">Se muestran las ${ver.length} visitas más recientes de ${l.length}. Acorta el periodo o usa la pestaña Reporte para verlas todas.</div>` : '') : '<div class="vacio" style="grid-column:1/-1">No hay visitas con estos filtros.</div>'; });
 }
 // Reporte: resumen por mercaderista y detalle de cada visita, con descarga a Excel
 function resumen(l) { const m = new Map();
