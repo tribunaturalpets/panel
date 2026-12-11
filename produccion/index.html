@@ -183,6 +183,28 @@ tr.filt th{background:#fff;padding:6px 12px;text-transform:none;letter-spacing:0
 .estl{display:grid;gap:2px}.estr{display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:center;border:1px solid transparent;background:none;border-radius:8px;padding:7px 8px;cursor:pointer;font:inherit;color:var(--texto);text-align:left;width:100%}
 .estr i{width:10px;height:10px;border-radius:50%}.estr span{font-size:14px;line-height:1.2}.estr small{display:block;font-size:11.5px;color:var(--gris)}.estr b{font-size:18px}
 .estr:hover{background:var(--azulf)}.estr.act{border-color:var(--azul2);background:var(--azulf)}
+.capw{margin-bottom:12px}.capwh{display:flex;gap:10px;align-items:center;padding:12px 16px}.capwh h3{font-size:15px;text-transform:none}
+table.cap7{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;min-width:760px}
+table.cap7 th,table.cap7 td{border:0;border-top:1px solid var(--borde);border-left:1px solid var(--borde);padding:0;text-align:center;vertical-align:middle;white-space:nowrap}
+table.cap7 th{background:#F8F1F2;padding:8px 4px;font-size:12px;text-transform:none;letter-spacing:0;color:var(--gris);font-weight:500}
+table.cap7 th span{display:block;text-transform:capitalize}table.cap7 th b{display:block;font-size:17px;color:var(--texto);line-height:1.2}
+table.cap7 th.hoy{background:var(--verde3)}table.cap7 th.hoy b{color:var(--azul)}table.cap7 th.nd b{color:#a7a3a3}table.cap7 th.out,table.cap7 td.out{background:#FBF9F9}table.cap7 th.out span,table.cap7 th.out b{visibility:hidden}
+table.cap7 .lh{width:190px;text-align:left;padding:8px 14px;border-left:0;background:#fff}table.cap7 th.lh{background:#F8F1F2;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;font-weight:700}
+table.cap7 .ln{display:flex;align-items:center;font-weight:700;margin-bottom:2px}table.cap7 .ln .pkc.sm{font-style:normal;width:22px;height:22px;font-size:12px;margin-right:8px;text-shadow:none}
+table.cap7 .chn{display:inline-block;font-size:12.5px;color:var(--gris);padding-left:30px}
+table.cap7 tr.g td{border-top:2px solid #E2CFD1}
+table.cap7 td{height:46px;position:relative}
+table.cap7 td input{display:block;width:100%;height:46px;border:0;border-radius:0;background:transparent;text-align:center;font-size:16px;font-weight:600;color:var(--texto);padding:0;-moz-appearance:textfield}
+table.cap7 td input::-webkit-outer-spin-button,table.cap7 td input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+table.cap7 td input::placeholder{color:#8f8a8a;font-weight:500;opacity:1}
+table.cap7 td:hover{background:#FDF7F7}table.cap7 td input:focus{outline:2px solid var(--azul2);outline-offset:-2px;background:#fff}
+table.cap7 td.off{background:var(--neuf)}table.cap7 td.off input::placeholder{color:#b3aeae}
+table.cap7 td.set{background:var(--azulf)}table.cap7 td.set input{color:var(--azul);font-weight:800}
+table.cap7 td.over{background:var(--malf)}table.cap7 td.over input{color:var(--mal)}
+table.cap7 .ovn{position:absolute;top:4px;right:4px;min-width:18px;height:18px;border-radius:99px;background:var(--mal);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px;z-index:1;pointer-events:none}
+table.cap7 .tot{display:block;line-height:46px;font-size:16px;font-weight:600}table.cap7 td.off .tot{color:#b3aeae;font-weight:400}
+.capley{margin-top:4px}.capley .lg{display:inline-grid;place-items:center;min-width:28px;height:24px;border-radius:6px;border:1px solid var(--borde);background:#fff;font-weight:600;color:#8f8a8a;font-size:13px}
+.capley .lg.set{background:var(--azulf);color:var(--azul);font-weight:800}.capley .lg.off{background:var(--neuf);color:#b3aeae}.capley .lg.over{background:var(--malf);color:var(--mal)}
 .tile.st{border:2px solid transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}.tile.st:hover{border-color:var(--verde3)}.tile.st.act{border-color:var(--azul)}
 .ms{position:relative;display:inline-block}.ms summary{list-style:none;cursor:pointer;border:1px solid var(--borde);border-radius:8px;padding:5px 26px 5px 9px;background:#fff;font-size:13.5px;font-weight:400;min-width:110px;white-space:nowrap;position:relative}
 .ms summary::-webkit-details-marker{display:none}.ms summary::after{content:'▾';position:absolute;right:9px;color:var(--gris)}
@@ -606,15 +628,21 @@ function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Num
   h+=`<div class="caja"><div class="barra" style="margin-bottom:12px"><span class="nota" style="align-self:center;min-width:120px">Días hábiles</span>
    ${[1,2,3,4,5,6,0].map(d=>`<label class="lin"><input type="checkbox" id="wd-${d}" data-f="cfgwd" data-d="${d}"${c.wd.includes(d)?' checked':''}> ${DOW[d].slice(0,3)}</label>`).join('')}</div>
    <div class="barra"><span class="nota" style="align-self:center;min-width:120px">Baches por día</span>${LINES.map(L=>`<span class="lin" style="display:inline-flex;gap:6px;align-items:center"><b>${L[1]}</b>${CH.map(x=>{const k=L[0]+'_'+x[0];return `<label class="lin">${CHN[x[0]]} <input type="number" min="0" step="0.5" class="s" id="mx-${k}" data-f="cfgmax" data-l="${k}" value="${c.max[k]==null?'':c.max[k]}" placeholder="0" aria-label="Baches por día por defecto, ${L[1]} ${x[1]}"></label>`}).join('')}</span>`).join('<span style="width:10px"></span>')}</div></div>`;
-  h+=`<div class="caja sin"><div class="scroll"><table class="mat"><thead><tr><th>${ui.capv==='all'?'Línea':'Línea · canal'}</th>${days.map(d=>{const w=pd(d).getDay();return `<th class="${d===td?'hoy':''}${dayInfo(d).working?'':' nd'}">${DOW[w][0].toUpperCase()}<b>${+d.slice(8)}</b></th>`}).join('')}</tr></thead><tbody>`;
-  if(ui.capv==='all')LINES.forEach(L=>{h+=`<tr class="g"><td>${L[1]}</td>`;
-    days.forEach(d=>{const di=dayInfo(d),ms=CH.map(x=>di.max(L[0],x[0])),u=CH.reduce((a,x)=>a+usedB(d,L[0],x[0]),0),inf=ms.some(m=>m==null),t=ms.reduce((a,m)=>a+(m||0),0);
-      h+=`<td class="${!inf&&t===0?'off':''}${!inf&&u>t?' over':''}"><span class="tot">${inf?'∞':t===0?'·':N1(t)}</span></td>`});h+=`</tr>`});
-  else LINES.forEach(L=>CH.forEach((x,xi)=>{const k=L[0]+'_'+x[0];h+=`<tr class="${xi?'':'g'}"><td>${xi?'<span style="visibility:hidden">'+L[1]+'</span>':L[1]} <small>${CHN[x[0]]}</small></td>`;
-    days.forEach(d=>{const di=dayInfo(d),o=di.over.max&&di.over.max[k],m=di.max(L[0],x[0]),u=usedB(d,L[0],x[0]),def=di.def?(c.max[k]==null?0:c.max[k]):'·';if(m!=null&&u>m)overs.push({d,L,x,u,m});
-      h+=`<td class="${m===0?'off':''}${o!=null?' set':''}${m!=null&&u>m?' over':''}"${m!=null&&u>m?` title="${N1(u)} baches programados y la capacidad es ${N1(m)}"`:''}>${m!=null&&u>m?`<span class="ovn" aria-hidden="true">${N1(u)}</span>`:''}<input type="number" min="0" step="0.5" id="cm-${d}-${k}" data-f="daymax" data-date="${d}" data-l="${k}" value="${o==null?'':o}" placeholder="${def}" aria-label="${L[1]} ${x[1]} ${fd(d)}"></td>`});
-    h+=`</tr>`}));
-  h+=`</tbody></table></div></div><div class="acc2 nota"><span class="chip sel">3</span> cambiado para ese día <span class="chip">·</span> no se produce (0) <span class="chip urg">2</span> baches programados por encima de la capacidad</div>`;
+  const weeks=[];for(let w=monday(days[0]);w<=days[nd-1];w=addD(w,7))weeks.push([...Array(7)].map((_,k)=>addD(w,k)));
+  const all=ui.capv==='all',rowsDef=all?LINES.map(L=>({L,x:null})):[].concat(...LINES.map(L=>CH.map(x=>({L,x}))));
+  weeks.forEach((wk,wi)=>{const inM=wk.filter(d=>d.slice(0,7)===mk);
+    h+=`<section class="caja sin capw"><div class="capwh"><h3>Semana del ${+inM[0].slice(8)} al ${fd(inM[inM.length-1]).replace(/^\S+ /,'')}</h3>${wk.includes(td)?'<span class="chip sel">Esta semana</span>':''}</div>
+    <div class="scroll"><table class="cap7"><thead><tr><th class="lh">${all?'Línea':'Línea · canal'}</th>${wk.map(d=>{const o=d.slice(0,7)!==mk;return `<th class="${d===td?'hoy':''}${o?' out':''}${!o&&!dayInfo(d).working?' nd':''}"><span>${DOW[pd(d).getDay()].slice(0,3)}</span><b>${+d.slice(8)}</b></th>`}).join('')}</tr></thead><tbody>`;
+    rowsDef.forEach((rd,ri)=>{const L=rd.L,x=rd.x,first=all||CH[0][0]===x[0],k=x?L[0]+'_'+x[0]:'';
+      h+=`<tr class="${first?'g':''}"><td class="lh">${first?`<span class="ln"><i class="pkc sm pk-otro" style="background:var(--azul)">${esc(LET[L[0]]||'·')}</i>${esc(L[1])}</span>`:''}${x?`<span class="chn">${esc(CHN[x[0]])}</span>`:''}</td>`;
+      wk.forEach(d=>{if(d.slice(0,7)!==mk){h+=`<td class="out"></td>`;return}const di=dayInfo(d);
+        if(all){const ms=CH.map(z=>di.max(L[0],z[0])),u=CH.reduce((a,z)=>a+usedB(d,L[0],z[0]),0),t=ms.reduce((a,m)=>a+(m||0),0);
+          h+=`<td class="${t===0?'off':''}${u>t?' over':''}"${u>t?` title="${N1(u)} baches programados y la capacidad es ${N1(t)}"`:''}>${u>t?`<span class="ovn">${N1(u)}</span>`:''}<span class="tot">${t===0?'·':N1(t)}</span></td>`;return}
+        const o=di.over.max&&di.over.max[k],m=di.max(L[0],x[0]),u=usedB(d,L[0],x[0]),def=di.def?(c.max[k]==null?0:c.max[k]):'·';if(m!=null&&u>m)overs.push({d,L,x,u,m});
+        h+=`<td class="${m===0?'off':''}${o!=null?' set':''}${m!=null&&u>m?' over':''}"${m!=null&&u>m?` title="${N1(u)} baches programados y la capacidad es ${N1(m)}"`:''}>${m!=null&&u>m?`<span class="ovn" aria-hidden="true">${N1(u)}</span>`:''}<input type="number" min="0" step="0.5" inputmode="decimal" id="cm-${d}-${k}" data-f="daymax" data-date="${d}" data-l="${k}" value="${o==null?'':o}" placeholder="${def}" aria-label="${L[1]} ${x[1]} ${fd(d)}"></td>`});
+      h+=`</tr>`});
+    h+=`</tbody></table></div></section>`});
+  h+=`<div class="acc2 nota capley"><span class="lg set">3</span> definido para ese día <span class="lg">2</span> valor por defecto <span class="lg off">·</span> no se produce <span class="lg over">2</span> programado por encima de la capacidad <span style="flex-basis:100%"></span>Flechas o Enter para moverte entre casillas.</div>`;
   if(overs.length)h+=`<div class="caja" style="margin-top:14px"><div class="cabv" style="margin-bottom:8px"><h3 style="text-transform:none;color:var(--mal)">Días con más baches programados que la capacidad</h3></div><ul class="ovl">${overs.map(o=>`<li><b>${fd(o.d)}</b> · ${esc(o.L[1])} ${esc(CHN[o.x[0]])}: ${N1(o.u)} ${o.u===1?'bache programado':'baches programados'}, capacidad ${N1(o.m)} <button class="btn mini" data-act="gowk" data-v="${o.d}" id="go-${o.d}-${o.L[0]}-${o.x[0]}">Ver en Programación</button></li>`).join('')}</ul><p class="nota" style="margin:6px 0 0">Sube la capacidad de ese día o quita los baches en Programación.</p></div>`;
   return h}
 
@@ -791,6 +819,14 @@ function placeMs(){const d=document.querySelector('details.ms[open]');if(!d)retu
   pp.style.top=Math.min(r.bottom+4,innerHeight-pp.offsetHeight-8)+'px';pp.style.left=Math.max(8,Math.min(r.left,innerWidth-pp.offsetWidth-8))+'px'}
 addEventListener('scroll',placeMs,true);addEventListener('resize',placeMs);
 view.addEventListener('toggle',e=>{const t=e.target;if(t.matches&&t.matches('details.ms')){if(t.open){ui.msOpen=t.dataset.ms;placeMs()}else if(ui.msOpen===t.dataset.ms)ui.msOpen=null}},true);
+view.addEventListener('keydown',e=>{const t=e.target;if(!t.matches||!t.matches('table.cap7 td input'))return;const k=e.key;if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(k))return;
+  const td=t.closest('td'),tr=td.parentElement,ci=[...tr.children].indexOf(td);let n=null;
+  const cell=(row,i)=>row&&row.children[i]&&row.children[i].querySelector('input');
+  if(k==='ArrowLeft'||k==='ArrowRight'){let x=td;do{x=k==='ArrowLeft'?x.previousElementSibling:x.nextElementSibling}while(x&&!x.querySelector('input'));n=x&&x.querySelector('input')}
+  else{const up=k==='ArrowUp'||(k==='Enter'&&e.shiftKey);let r=up?tr.previousElementSibling:tr.nextElementSibling;
+    if(!r){const tbs=[...view.querySelectorAll('table.cap7 tbody')],bi=tbs.indexOf(tr.parentElement),nb=tbs[bi+(up?-1:1)];if(nb)r=up?nb.lastElementChild:nb.firstElementChild}
+    n=cell(r,ci)}
+  e.preventDefault();if(n){n.focus();try{n.select()}catch(_){}}});
 view.addEventListener('input',e=>{const t=e.target;if(t.id)dirtyId=t.id;if(t.dataset.f==='pf'){ui.pf[t.dataset.k]=t.value;render()}else if(t.dataset.f==='if'||t.dataset.f==='df'){ui[t.dataset.f][t.dataset.k]=t.value;render()}else if(t.dataset.f==='accq'){ui.accq=t.value;render()}});
 view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;if(!f)return;if(dirtyId===t.id)dirtyId=null;
   switch(f){
