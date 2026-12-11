@@ -693,19 +693,20 @@ function vInventario(){const i=inv(),fc=fchV(),ps=prods().filter(p=>!fc||inCh(p,
 
 /* ---------- 4. Capacidad: matriz del mes ---------- */
 const addM=(mk,n)=>{const a=mk.split('-').map(Number),d=new Date(a[0],a[1]-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
-function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Number),nd=dim(a[0],a[1]-1),td=today();
+function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Number),nd=dim(a[0],a[1]-1),td=today(),fch=ui.pg.ch&&CHN[ui.pg.ch]?ui.pg.ch:defCh(),XC=CH.filter(x=>x[0]===fch);
   const days=[...Array(nd)].map((_,k)=>mk+'-'+pad(k+1));
-  let h=`<div class="cabv"><h2 style="text-transform:capitalize">${MESL[a[1]-1]} ${a[0]}</h2><div class="acc2"><div class="seg" role="group" aria-label="Vista">${[['ch','Por canal'],['all','Todo junto']].map(c=>`<button data-act="capv" data-v="${c[0]}" id="capv-${c[0]}" aria-pressed="${ui.capv===c[0]}">${c[1]}</button>`).join('')}</div><button class="btn" data-act="month" data-v="-1" id="mo-prev" aria-label="Mes anterior">‹</button><button class="btn" data-act="month" data-v="0" id="mo-now">Este mes</button><button class="btn" data-act="month" data-v="1" id="mo-next" aria-label="Mes siguiente">›</button></div></div>`;
-  h+=`<div class="caja"><div class="barra" style="margin-bottom:12px"><span class="nota" style="align-self:center;min-width:120px">Días hábiles</span>
+  let h=`<div class="chtabs" role="tablist" aria-label="Capacidad por canal">${CH.map(x=>`<button role="tab" data-act="pgch" data-v="${x[0]}" id="capch-${x[0]}" aria-selected="${fch===x[0]}">Capacidad ${esc(x[1])}</button>`).join('')}</div>
+  <div class="cabv"><h2 style="text-transform:capitalize">${MESL[a[1]-1]} ${a[0]}</h2><div class="acc2"><button class="btn" data-act="month" data-v="-1" id="mo-prev" aria-label="Mes anterior">‹</button><button class="btn" data-act="month" data-v="0" id="mo-now">Este mes</button><button class="btn" data-act="month" data-v="1" id="mo-next" aria-label="Mes siguiente">›</button></div></div>`;
+  h+=`<div class="caja"><div class="barra" style="margin-bottom:12px"><span class="nota" style="align-self:center;min-width:120px" title="Aplica a TRIBU y ASPM">Días hábiles <small>(ambos canales)</small></span>
    ${[1,2,3,4,5,6,0].map(d=>`<label class="lin"><input type="checkbox" id="wd-${d}" data-f="cfgwd" data-d="${d}"${c.wd.includes(d)?' checked':''}> ${DOW[d]}</label>`).join('')}</div>
-   <div class="barra"><span class="nota" style="align-self:center;min-width:120px">Baches por día</span>${LINES.map(L=>`<span class="lin" style="display:inline-flex;gap:6px;align-items:center"><b>${L[1]}</b>${CH.map(x=>{const k=L[0]+'_'+x[0];return `<label class="lin">${CHN[x[0]]} <input type="number" min="0" step="0.5" class="s" id="mx-${k}" data-f="cfgmax" data-l="${k}" value="${c.max[k]==null?'':c.max[k]}" placeholder="0" aria-label="Baches por día por defecto, ${L[1]} ${x[1]}"></label>`}).join('')}</span>`).join('<span style="width:10px"></span>')}</div></div>`;
+   <div class="barra"><span class="nota" style="align-self:center;min-width:120px">Baches por día</span>${LINES.map(L=>`<span class="lin" style="display:inline-flex;gap:6px;align-items:center"><b>${L[1]}</b>${XC.map(x=>{const k=L[0]+'_'+x[0];return `<label class="lin"><input type="number" min="0" step="0.5" class="s" id="mx-${k}" data-f="cfgmax" data-l="${k}" value="${c.max[k]==null?'':c.max[k]}" placeholder="0" aria-label="Baches por día por defecto, ${L[1]} ${x[1]}"></label>`}).join('')}</span>`).join('<span style="width:10px"></span>')}</div></div>`;
   const weeks=[];for(let w=monday(days[0]);w<=days[nd-1];w=addD(w,7))weeks.push([...Array(7)].map((_,k)=>addD(w,k)));
-  const all=ui.capv==='all',rowsDef=all?LINES.map(L=>({L,x:null})):[].concat(...LINES.map(L=>CH.map(x=>({L,x}))));
+  const all=false,rowsDef=LINES.map(L=>({L,x:XC[0]}));
   weeks.forEach((wk,wi)=>{const inM=wk.filter(d=>d.slice(0,7)===mk);
     h+=`<section class="caja sin capw"><div class="capwh"><h3>Semana del ${fdRango(inM[0],inM[inM.length-1])}</h3>${wk.includes(td)?'<span class="chip sel">Esta semana</span>':''}</div>
-    <div class="scroll"><table class="cap7"><thead><tr><th class="lh">${all?'Línea':'Línea · canal'}</th>${wk.map(d=>{const o=d.slice(0,7)!==mk;return `<th class="${d===td?'hoy':''}${o?' out':''}${!o&&!dayInfo(d).working?' nd':''}"><span>${cap1(DOW[pd(d).getDay()])}</span><b>${+d.slice(8)}</b></th>`}).join('')}</tr></thead><tbody>`;
-    rowsDef.forEach((rd,ri)=>{const L=rd.L,x=rd.x,first=all||CH[0][0]===x[0],k=x?L[0]+'_'+x[0]:'';
-      h+=`<tr class="${first?'g':''}"><td class="lh">${first?`<span class="ln"><i class="pkc sm pk-otro" style="background:var(--azul)">${esc(LET[L[0]]||'·')}</i>${esc(L[1])}</span>`:''}${x?`<span class="chn">${esc(CHN[x[0]])}</span>`:''}</td>`;
+    <div class="scroll"><table class="cap7"><thead><tr><th class="lh">Línea</th>${wk.map(d=>{const o=d.slice(0,7)!==mk;return `<th class="${d===td?'hoy':''}${o?' out':''}${!o&&!dayInfo(d).working?' nd':''}"><span>${cap1(DOW[pd(d).getDay()])}</span><b>${+d.slice(8)}</b></th>`}).join('')}</tr></thead><tbody>`;
+    rowsDef.forEach((rd,ri)=>{const L=rd.L,x=rd.x,first=true,k=L[0]+'_'+x[0];
+      h+=`<tr class="${first?'g':''}"><td class="lh">${first?`<span class="ln">${esc(L[1])}</span>`:''}</td>`;
       wk.forEach(d=>{if(d.slice(0,7)!==mk){h+=`<td class="out"></td>`;return}const di=dayInfo(d);
         if(all){const ms=CH.map(z=>di.max(L[0],z[0])),u=CH.reduce((a,z)=>a+usedB(d,L[0],z[0]),0),t=ms.reduce((a,m)=>a+(m||0),0);
           h+=`<td class="${t===0?'off':''}${u>t?' over':''}"${u>t?` title="${N1(u)} baches programados y la capacidad es ${N1(t)}"`:''}>${u>t?`<span class="ovn">${N1(u)}</span>`:''}<span class="tot">${t===0?'·':N1(t)}</span></td>`;return}
@@ -714,7 +715,7 @@ function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Num
       h+=`</tr>`});
     h+=`</tbody></table></div></section>`});
   h+=`<div class="acc2 nota capley"><span class="lg set">3</span> definido para ese día <span class="lg">2</span> valor por defecto <span class="lg off">·</span> no se produce <span class="lg over">2</span> programado por encima de la capacidad <span style="flex-basis:100%"></span>Flechas o Enter para moverte entre casillas.</div>`;
-  if(overs.length)h+=`<div class="caja" style="margin-top:14px"><div class="cabv" style="margin-bottom:8px"><h3 style="text-transform:none;color:var(--mal)">Días con más baches programados que la capacidad</h3></div><ul class="ovl">${overs.map(o=>`<li><b>${fd(o.d)}</b> · ${esc(o.L[1])} ${esc(CHN[o.x[0]])}: ${N1(o.u)} ${o.u===1?'bache programado':'baches programados'}, capacidad ${N1(o.m)} <button class="btn mini" data-act="gowk" data-v="${o.d}" id="go-${o.d}-${o.L[0]}-${o.x[0]}">Ver en Programación</button></li>`).join('')}</ul><p class="nota" style="margin:6px 0 0">Sube la capacidad de ese día o quita los baches en Programación.</p></div>`;
+  if(overs.length)h+=`<div class="caja" style="margin-top:14px"><div class="cabv" style="margin-bottom:8px"><h3 style="text-transform:none;color:var(--mal)">Días con más baches programados que la capacidad</h3></div><ul class="ovl">${overs.map(o=>`<li><b>${fd(o.d)}</b> · ${esc(o.L[1])}: ${N1(o.u)} ${o.u===1?'bache programado':'baches programados'}, capacidad ${N1(o.m)} <button class="btn mini" data-act="gowk" data-v="${o.d}" id="go-${o.d}-${o.L[0]}-${o.x[0]}">Ver en Programación</button></li>`).join('')}</ul><p class="nota" style="margin:6px 0 0">Sube la capacidad de ese día o quita los baches en Programación.</p></div>`;
   return h}
 
 /* ---------- 5. Programación ---------- */
@@ -1103,7 +1104,7 @@ document.addEventListener('click',e=>{if(ui.msOpen&&!e.target.closest('details.m
   case 'doimp':doImport();break;
   case 'cancelimp':imp=null;render();break;
   case 'fch':ui.fch=d.v;render();break;
-  case 'gowk':ui.week=monday(d.v);ui.tab='programacion';try{location.hash='programacion'}catch(e){}render();break;
+  case 'gowk':ui.week=monday(d.v);ui.pgv='dia';ui.tab='programacion';try{location.hash='programacion'}catch(e){}render();break;
   case 'psort':ui.ps=ui.ps.k===d.v?{k:d.v,dir:-ui.ps.dir}:{k:d.v,dir:1};render();break;
   case 'pgch':ui.pg.ch=d.v;ui.draft={};render();break;
   case 'pgv':ui.pgv=d.v;try{localStorage.setItem('aspm-pgv',d.v)}catch(e){}render();break;
