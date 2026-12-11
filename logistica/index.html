@@ -586,7 +586,7 @@ const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despacho
 const puede = p => S.perm.has(p);
 function tabsDe(m = S.modulo) {
   const gest = puede('entregas.gestionar');
-  if (m === 'distribuidores') return veDist() ? ['di-pedidos', puede('validacion.gestionar') || puede('validacion.consultar') ? 'di-val' : ''].filter(Boolean) : [];
+  if (m === 'distribuidores') return veDist() ? ['di-pedidos', puede('validacion.gestionar') || puede('validacion.consultar') || puede('distribuidores.validar') ? 'di-val' : ''].filter(Boolean) : [];
   if (m === 'novedades') return puede('novedades.consultar') || puede('novedades.gestionar') ? ['nv-tickets'] : [];
   if (m === 'inventario') return puede('inventario.consultar') || puede('inventario.registrar') ? ['i-conteos'] : [];
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
@@ -3749,7 +3749,7 @@ async function accionValidacion(a, b) {
 // Pedidos que se registran aquí; se validan contra Onyx (pedidos e ítems) en el grupo "Distribuidores" de la validación
 // y, al pasar a preparación, siguen el mismo camino que los demás: Preparación de pedidos y Despachos.
 const DI = { lista:[], filtro:'', buscar:'', arch:{}, sel:new Set() };
-const veDist = () => puede('distribuidores.consultar') || puede('distribuidores.registrar') || puede('validacion.gestionar');
+const veDist = () => puede('distribuidores.consultar') || puede('distribuidores.registrar') || puede('distribuidores.validar') || puede('validacion.gestionar');
 function estDist(d) {
   const v = d.val, e = d.ent;
   if (d.estado === 'cancelado') return ['cancelado', 'fuera', 'Cancelado'];
@@ -3876,7 +3876,7 @@ async function leerArchivosDist(input) {
 }
 const CHK_DIST = [['cruce', 'Onyx'], ['cliente', 'NIT'], ['valor', 'Valor'], ['bodega', 'Bodega DP'], ['items', 'Ítems'], ['catalogo', 'Catálogo']];
 function pintarDistVal() {
-  const gest = puede('validacion.gestionar'), apr = puede('validacion.aprobar');
+  const gest = puede('validacion.gestionar') || puede('distribuidores.validar'), apr = puede('validacion.aprobar') || puede('distribuidores.validar');
   const hoyL = DI.lista.filter(d => d.estado !== 'cancelado' && d.val && d.val.fecha === S.hoy);
   const por = DI.lista.filter(d => estDist(d)[0] === 'registrado').length, listo = d => d.val && !d.val.enviado && (d.val.estado === 'ok' || d.val.aprobado) && d.val.items > 0;
   DI.sel = new Set([...DI.sel].filter(n => hoyL.some(d => d.numero === n && listo(d))));
