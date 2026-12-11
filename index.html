@@ -101,7 +101,7 @@ async function entrar(ses){
   if(p.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revise la conexión.';show('login');return;}
   if(!p.data||p.data.activo===false){await sb.auth.signOut({scope:'local'});$('lErr').textContent='Su usuario no está activo. Pídale acceso al coordinador.';show('login');return;}
   const n=p.data.nombre||ses.user.email,rol=p.data.rol||'';
-  $('uNombre').textContent=n;$('uRol').textContent=({servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras'})[rol]||rol;$('uRol').hidden=!rol;
+  $('uNombre').textContent=n;$('uRol').textContent=({servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras',supervisor_produccion:'supervisor de producción',operario_produccion:'operario de producción'})[rol]||rol;$('uRol').hidden=!rol;
   $('hola').textContent='Hola, '+String(n).split(/[\s@]/)[0];show('app');
 }
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
