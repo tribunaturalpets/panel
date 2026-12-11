@@ -1991,13 +1991,13 @@ function dialogoEntrega(p, entregado, alTerminar) {
     ${entregado ? '' : `<label>Motivo<select id="dMotivo">${MOTIVOS.map(m => `<option>${m}</option>`).join('')}</select></label>
       <label>Detalle <input id="dDetalle" placeholder="Opcional (obligatorio si eliges Otro)"></label>`}
     <input type="file" id="dFoto" accept="image/*" capture="environment" class="oculto">
-    <label class="drop foto" for="dFoto" id="dDrop">${ico('camara')}<b>${entregado ? 'Tomar foto de la entrega' : 'Tomar foto (opcional)'}</b></label>
+    <label class="drop foto" for="dFoto" id="dDrop">${ico('camara')}<b>${entregado ? 'Tomar foto de la entrega' : 'Tomar foto (obligatoria)'}</b></label>
     <img id="dPrev" class="prev" alt="Vista previa de la foto" hidden>
     ${entregado ? `<label style="margin-top:12px">Nota <input id="dNota" placeholder="Opcional: quién recibe, portería…"></label>` : ''}
     <div class="geo" id="dGeo">${ico('pin')} Buscando ubicación…</div>
     <div class="error" id="dErr"></div>
     <div class="acc"><button type="button" id="dlgNo">Cancelar</button>
-      <button type="button" class="pri" id="dOk" ${entregado ? 'disabled' : ''}>${ico(entregado ? 'check' : 'alerta')} ${entregado ? 'Confirmar entrega' : 'Guardar'}</button></div></form>`;
+      <button type="button" class="pri" id="dOk" disabled>${ico(entregado ? 'check' : 'alerta')} ${entregado ? 'Confirmar entrega' : 'Guardar'}</button></div></form>`;
   const geoP = ubicar().then(g => { geo = g; listoGeo = true; const el = $('#dGeo');
     if (el) { el.className = 'geo ' + (g ? 'ok' : 'mal'); el.innerHTML = g ? `${ico('pin')} Ubicación lista (± ${Math.round(g.pre)} m)` : `${ico('alerta')} Sin ubicación: se guardará sin GPS`; } return g; });
   $('#dFoto').onchange = () => { const f = $('#dFoto').files[0]; if (!f) return;
@@ -2007,7 +2007,7 @@ function dialogoEntrega(p, entregado, alTerminar) {
   $('#dOk').onclick = async () => {
     const f = $('#dFoto').files[0], err = $('#dErr'), ok = $('#dOk'); err.textContent = '';
     let motivo = null;
-    if (entregado && !f) { err.textContent = 'Toma la foto de la entrega.'; return; }
+    if (!f) { err.textContent = entregado ? 'Toma la foto de la entrega.' : 'Toma la foto: es obligatoria para marcar el pedido como no entregado.'; return; }
     if (!entregado) { const m = $('#dMotivo').value, det = $('#dDetalle').value.trim();
       if (m === 'Otro' && !det) { err.textContent = 'Escribe el detalle del motivo.'; return; }
       motivo = m === 'Otro' ? det : det ? `${m}: ${det}` : m; }
