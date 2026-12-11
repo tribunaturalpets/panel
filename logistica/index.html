@@ -405,6 +405,11 @@
   .ptabs button b { background:var(--neuf); color:var(--texto); border-radius:99px; padding:1px 8px; font-size:13px; } .ptabs button.act { color:var(--azul); border-bottom-color:var(--azul2); background:#fff; } .ptabs button.act b { background:var(--azul2); color:#fff; }
   .hbus { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; } .hbig { flex:1 1 360px; max-width:none; } .hbig input { font-size:17px; padding:12px 12px 12px 40px; } .htab .hfila { cursor:pointer; } .htab .hfila:hover td { background:#F6F9FD; } .htab small { color:var(--gris); } .rmain > .panel:first-child { margin-top:0; }
   .raside { position:sticky; top:12px; display:grid; gap:12px; } .raside .panel { margin:0; }
+  h3.msec { display:flex; align-items:center; gap:8px; margin:18px 2px 8px; font-size:17px; color:var(--azul); position:sticky; top:0; background:var(--fondo); padding:6px 0; z-index:2; } h3.msec small { margin-left:auto; font-size:13px; font-weight:500; color:var(--gris); } h3.msec .ico { width:18px; height:18px; }
+  .pdlbl { display:flex; flex-direction:column; gap:4px; margin-top:10px; font-size:13.5px; color:var(--gris); } .pdlbl select { width:100%; } .pdlbl > span { display:flex; align-items:center; gap:6px; } .pdlbl .ico { width:15px; height:15px; }
+  .chip.pdesp { font-size:12px; vertical-align:middle; margin-left:4px; } .chip.pdesp.tra { background:#EEF0FF; color:#3B3F9E; }
+  .obsonx { display:inline-flex; gap:5px; align-items:flex-start; margin-top:3px; background:#FFF4D6; color:#7A5300; border-radius:8px; padding:3px 8px; font-size:13px; line-height:1.35; overflow-wrap:anywhere; } .obsonx .ico { width:14px; height:14px; flex:none; margin-top:2px; } .obsonx b { flex:none; white-space:nowrap; }
+  td .obsonx { display:flex; max-width:320px; } p.obs.onx { background:#FFF4D6; color:#7A5300; }
   .ealerta { display:flex; gap:12px; align-items:center; flex-wrap:wrap; background:var(--malf); border:1px solid #F3B9B9; color:var(--mal); border-radius:12px; padding:10px 14px; margin-bottom:12px; }
   .ealerta > .ico { width:22px; height:22px; flex:none; } .ealerta div { flex:1; min-width:220px; } .ealerta small { display:block; color:var(--texto); } .ealerta .eacc { display:flex; gap:6px; flex-wrap:wrap; }
   label.chk.r0chk { display:flex; gap:8px; align-items:flex-start; background:var(--azulf); border-radius:10px; padding:10px; margin-top:10px; font-size:14.5px; } label.chk.r0chk input { margin-top:3px; }
@@ -882,7 +887,12 @@ function pintarPedidos() {
       <div class="fila" style="margin:0;flex-wrap:nowrap">${veTodo() ? `<input type="date" id="fFecha" value="${esc(S.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha" style="flex:1;min-width:0">`
         : `<span class="hoyp" style="flex:1">${ico('calendario')} ${esc(fechaLarga(S.hoy))}</span>`}<button data-a="recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
       <span class="busca nbus">${ico('buscar')}<input id="fBuscar" type="search" placeholder="Pedido, cliente o ciudad" value="${esc(S.buscar)}" aria-label="Buscar pedido"></span>
-      <div class="nfils">${fil(enG.length, 'Todos', '')}${fil(c.sin_pesar, 'En preparación', 'sin_pesar')}${fil(c.dentro + c.fuera, 'Empacados', 'emp', 'dentro')}${fil(c.fuera, 'Fuera de tolerancia', 'fuera', c.fuera ? 'fuera' : '')}</div></div>
+      <div class="nfils">${fil(enG.length, 'Todos', '')}${fil(c.sin_pesar, 'En preparación', 'sin_pesar')}${fil(c.dentro + c.fuera, 'Empacados', 'emp', 'dentro')}${fil(c.fuera, 'Fuera de tolerancia', 'fuera', c.fuera ? 'fuera' : '')}</div>
+      ${(() => { const m = new Map(); enG.forEach(p => { const kk = despClave(p); if (kk) { const x = m.get(kk) || { n:0, s:0, l:despDe(p) }; x.n++; if (p.calculo.estado === 'sin_pesar') x.s++; m.set(kk, x); } });
+        if (!m.size) { S.fDesp = ''; return ''; } if (S.fDesp && !m.has(S.fDesp)) S.fDesp = '';
+        const nac = S.grupoP === 'nacional', ord = [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es', { numeric:true }));
+        return `<label class="pdlbl"><span>${ico(nac ? 'camion' : 'pin')} Empacar por ${nac ? 'transportadora' : 'ruta'}</span><select id="fDesp" aria-label="Empacar por ruta o transportadora">
+          <option value="">${nac ? 'Todas las transportadoras' : 'Todas las rutas'}</option>${ord.map(([kk, x]) => `<option value="${esc(kk)}" ${S.fDesp === kk ? 'selected' : ''}>${esc(x.l[1])} · ${x.n}${x.s ? ` (${x.s} por empacar)` : ''}</option>`).join('')}</select></label>`; })()}</div>
     ${S.pedidos.length ? `<div class="panel"><div class="racc"><button class="pri" data-a="rotulos-todos">${ico('etiqueta')} Imprimir rótulos</button>
       ${tabsDe().includes('v-emp') ? `<button data-a="prep-emp">${ico('caja')} Lista de empaque${S.grupoP ? ' · ' + esc(GRUPOS[S.grupoP].toLowerCase()) : ''}</button>` : ''}</div></div>` : ''}</aside>`;
   const html = [pestanasPrep(nG), `<div class="rlay nlay play"><div class="rmain">`, bannerAlertasPrep()];
@@ -931,7 +941,7 @@ function pintarHistoricoPedidos() {
 function filtrar() {
   const q = norm(S.buscar);
   document.querySelectorAll('.pedido').forEach(el => {
-    el.hidden = (!!S.grupoP && el.dataset.grupo !== S.grupoP) || (!!q && !norm(el.dataset.num + ' ' + el.dataset.txt).includes(q)) || (!!S.filtro && (S.filtro === 'emp' ? el.dataset.est === 'sin_pesar' : el.dataset.est !== S.filtro) && el.dataset.id !== S.abierto); });
+    el.hidden = (!!S.grupoP && el.dataset.grupo !== S.grupoP) || (!!S.fDesp && el.dataset.desp !== S.fDesp) || (!!q && !norm(el.dataset.num + ' ' + el.dataset.txt).includes(q)) || (!!S.filtro && (S.filtro === 'emp' ? el.dataset.est === 'sin_pesar' : el.dataset.est !== S.filtro) && el.dataset.id !== S.abierto); });
   const v = $('#lpeVacio'); if (v) v.hidden = !S.pedidos.some(p => p.grupo === S.grupoP) || [...document.querySelectorAll('.pedido')].some(el => !el.hidden);
 }
 async function cargarHistPedido(id) {
@@ -953,12 +963,16 @@ function tablaHistorial(data) {
     <td>${esc(x.valor_anterior ?? '—')}</td><td>${esc(x.valor_nuevo ?? '—')}</td><td>${esc(x.usuario_nombre)}</td><td>${esc(x.motivo ?? '')}</td></tr>`);
   return h + `</table></div>`;
 }
+// Ruta (domicilios) o transportadora (envíos) con la que sale el pedido: para empacar por grupo
+const despDe = p => { const d = p.despacho || {}; if (d.modo === 'domicilio') return ['r', d.ruta || 'Sin ruta'];
+  if (d.modo === 'envio') return ['t', d.transportadora || d.plataforma || 'Sin transportadora']; return d.modo === 'tercerizado' ? ['x', 'Tercerizado'] : ['', ''] };
+const despClave = p => { const [t, n] = despDe(p); return t ? t + ':' + n : ''; };
 function tarjeta(p) {
-  const k = p.calculo, und = p.productos.reduce((a, x) => a + x.cantidad, 0), ab = S.abierto === p.id;
-  return `<section class="pedido ${k.estado} ${ab ? 'abierto' : ''}" data-num="${esc(p.numero)}" data-txt="${esc(norm([p.cliente, p.ciudad].join(' ')))}" data-est="${k.estado}" data-grupo="${esc(p.grupo || '')}" data-id="${p.id}">
+  const k = p.calculo, und = p.productos.reduce((a, x) => a + x.cantidad, 0), ab = S.abierto === p.id, [dt, dn] = despDe(p);
+  return `<section class="pedido ${k.estado} ${ab ? 'abierto' : ''}" data-num="${esc(p.numero)}" data-txt="${esc(norm([p.cliente, p.ciudad, dn].join(' ')))}" data-est="${k.estado}" data-grupo="${esc(p.grupo || '')}" data-desp="${esc(despClave(p))}" data-id="${p.id}">
     <button class="cab" data-a="abrir" data-id="${p.id}" aria-expanded="${ab}">
       <span class="estico">${ico(ICO_EST[k.estado])}</span>
-      <span class="pid"><span class="num">${esc(p.numero)}</span><span class="inf">${esc([p.cliente, p.ciudad].filter(Boolean).join(' · ') || ' ')}</span></span>
+      <span class="pid"><span class="num">${esc(p.numero)}${dt ? ` <span class="chip pdesp ${dt === 'r' ? 'ruta' : 'tra'}">${ico(dt === 'r' ? 'pin' : 'camion')} ${esc(dn)}</span>` : ''}</span><span class="inf">${esc([p.cliente, p.ciudad].filter(Boolean).join(' · ') || ' ')}</span></span>
       <span class="pmet">${und} und · ${k.n_pesajes ? g(k.peso_final_g) : 'sin peso'}${veTodo() && k.n_pesajes && k.esperado_g != null ? (() => { const d = Math.round(Number(k.peso_final_g) - Number(k.esperado_g));
         return ` · <b class="pdif ${k.estado}" title="Diferencia contra el peso esperado (${g(k.esperado_g)})">${d > 0 ? '+' : d < 0 ? '−' : '±'}${g(Math.abs(d))}</b>`; })() : ''}</span>
       <span class="pasos"><span class="paso ${p.insumos.length ? 'hecho' : ''}" title="Cajas y bolsas ${p.insumos.length ? 'registradas' : 'pendientes'}">${ico('caja')}</span>
@@ -1148,6 +1162,7 @@ $('#vista').addEventListener('change', ev => {
     return intentar(async () => { await rpc('ent_verificar_cobro', { p_pedido:p.id, p_ok:v }); Object.assign(p, { cobro_ok:v, cobro_ok_nombre:v ? S.perfil.nombre : null }); pintarRecaudo(); }).then(r => { if (r === undefined && p.cobro_ok !== v) t.checked = !v; }); }
   if (t.dataset.ins) { const n = parseInt(t.value, 10); if (n >= 0) ponerInsumo(t.dataset.ins, n); else { aviso('Escribe una cantidad válida.', 'mal'); pintarPedidos(); } }
   if (t.id === 'fFecha' && t.value) { S.fecha = t.value; S.abierto = null; intentar(cargarPedidos); }
+  if (t.id === 'fDesp') { S.fDesp = t.value; filtrar(); }
   if (t.id === 'fHist' && t.value) { S.fechaHist = t.value; S.histNum = ''; verHistorial(); }
   if (t.id === 'fArchivo') leerArchivo();
   if (t.id === 'fProd') leerProductos();
@@ -1698,7 +1713,7 @@ async function verEntregas() {
 async function cargarEntregas() {
   if (!S.hoy) S.hoy = await rpc('hoy');
   E.fecha = E.fecha || S.hoy;
-  let qp = sb.from('ent_pedidos').select('*,estado_pedido,grupo_val').order('numero').limit(2000);
+  let qp = sb.from('ent_pedidos').select('*,estado_pedido,grupo_val,obs_onyx').order('numero').limit(2000);
   qp = E.verAtrasados ? qp.lt('fecha', S.hoy).neq('estado', 'entregado') : qp.eq('fecha', E.fecha);
   const [p, r, rd, d, at, jo] = await Promise.all([qp, sb.from('ent_rutas').select('*').order('nombre'),
     sb.from('ent_ruta_dia').select('*').eq('fecha', E.fecha), sb.rpc('lista_domiciliarios'),
@@ -1815,7 +1830,7 @@ function filaEntrega(p, gest) {
         <span class="c-est"><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${EST_ENT[p.estado]}</span>${p.adicional ? '<span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? `<span class="chip poremp">${ico('caja')} Por empacar</span>` : ''}</span></span>
       <span class="c-cli"><b>${esc(nomPropio(p.cliente) || 'Sin nombre')}</b>
         <span class="c-dir">${ico('pin')} ${esc(p.direccion || 'Sin dirección')}${p.direccion ? ` <button class="cpy" data-a="e-copiar-dir" data-id="${p.id}" title="Copiar dirección" aria-label="Copiar la dirección del pedido ${esc(p.numero)}">${ico('copiar')}</button>` : ''}</span>
-        <small class="c-ciu">${esc(ciuCorta(p.ciudad) || 'Sin ciudad')}${p.transportadora ? ` · <span class="chip ruta">${ico('camion')} ${esc(p.transportadora)}</span>` : ''}</small></span>
+        <small class="c-ciu">${esc(ciuCorta(p.ciudad) || 'Sin ciudad')}${p.transportadora ? ` · <span class="chip ruta">${ico('camion')} ${esc(p.transportadora)}</span>` : ''}</small>${obsOnyx(p)}</span>
       <span class="c-zona">${(() => { const z = zonaDe(p), sg = z ? null : zonaSugerida(p);
         if (puede('entregas.zona') && p.estado !== 'entregado') return `<span class="zsel">${sg ? `<button class="zok" data-a="e-zona-ok" data-id="${p.id}" data-z="${sg.id}" title="Aceptar la zona sugerida según la dirección">${ico('check')} ${esc(sg.nombre)}</button>` : ''}
           <select class="zcmb ${z ? 'con' : ''}" data-ez="${p.id}" aria-label="Zona del pedido ${esc(p.numero)}">${opcZonas(p, p.zona_id, true)}</select></span>`;
@@ -1834,6 +1849,7 @@ function detalleEntrega(p, gest) {
   if (p.direccion) h += `<p class="cel">${ico('pin')} ${esc(p.direccion)}, ${esc(ciuCorta(p.ciudad))} <button class="mini" data-a="e-copiar-dir" data-id="${p.id}">${ico('copiar')} Copiar dirección</button></p>`;
   if (p.celular) h += `<p class="cel">${ico('telefono')} ${enlacesCel(p.celular)}</p>`;
   if (p.observacion) h += `<p class="obs">${ico('lapiz')} ${esc(p.observacion)}</p>`;
+  if (p.obs_onyx) h += `<p class="obs onx">${ico('alerta')} <b>Observación en Onyx:</b> ${esc(p.obs_onyx)}</p>`;
   const pPago = puede('entregas.pago') && p.estado !== 'entregado';
   if (pagoAnt(p)) h += `<div class="epago">${ico('ok')} <span>Pago anticipado <b>${cop(pagoAnt(p))}</b> · ${porCobrar(p) ? `falta cobrar <b>${cop(porCobrar(p))}</b>` : 'no se cobra al entregar'}</span>
       <small>${esc(p.pago_nombre || '')}${p.pago_en ? ' · ' + esc(hora(p.pago_en)) : ''}${p.pago_nota ? ' · ' + esc(p.pago_nota) : ''}</small>
@@ -2217,7 +2233,11 @@ function pintarMias() {
   else h += `<div class="caja jcard"><span class="jico">${ico('reloj')}</span><div><b>Sin registro de entrada</b><small>Ese día no se marcó jornada</small></div></div>`;
   if (MIAS.length && !pend) h += `<button class="pri ancho" data-a="m-reporte">${ico('lista')} Generar reporte del día</button>`;
   if (!MIAS.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>${esHoy ? 'Aún no tienes pedidos asignados para hoy' : 'No tuviste pedidos asignados ese día'}</span></div></div>`;
-  [...MIAS].sort((a, b) => orden[a.estado] - orden[b.estado]).forEach(p => {
+  // Una sección por ruta (Ruta 0 primero), y dentro de cada una: por entregar, no entregados y entregados
+  const secs = [...new Set(MIAS.map(p => p.ruta || 'Sin ruta'))].sort((x, y) => x.localeCompare(y, 'es', { numeric:true }));
+  secs.forEach(rn => { const l = MIAS.filter(p => (p.ruta || 'Sin ruta') === rn), e = l.filter(p => p.estado === 'entregado').length;
+  h += `<h3 class="msec">${ico('camion')} ${esc(rn)} <small>${e} de ${l.length} entregado${l.length === 1 ? '' : 's'}</small></h3>`;
+  [...l].sort((a, b) => orden[a.estado] - orden[b.estado]).forEach(p => {
     h += `<article class="mcard ${p.estado}"><div class="mtop"><b class="mped">${esc(p.numero)}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}</b><span class="chip ${CHIP_ENT[p.estado]}">${ico(ICO_ENT[p.estado])} ${p.estado === 'asignado' ? 'Por entregar' : EST_ENT[p.estado]}</span></div>
       <div class="mlin">${ico('persona')} <span>${esc(nomPropio(p.cliente) || 'Sin nombre')}</span></div>
       ${p.celular ? `<div class="mlin cel">${ico('telefono')} <span>${enlacesCel(p.celular)}</span></div>` : ''}
@@ -2237,7 +2257,7 @@ function pintarMias() {
     if (bot.length) h += `<div class="macc">${bot.join('')}</div>`;
     else if (esHoy && p.estado === 'asignado') h += `<div class="candado">${ico('candado')} ${j ? 'Ya marcaste la salida: la ruta está cerrada' : 'Marca tu entrada para empezar a entregar'}</div>`;
     h += `</article>`;
-  });
+  }); });
   $('#vista').innerHTML = h + `</div>`;
 }
 // Entrada o salida de la jornada: foto del kilometraje (obligatoria), km (opcional) y ubicación
@@ -2724,6 +2744,8 @@ async function verNacionales() {
     await cargarEntregas();
   });
 }
+// Observación que trae el pedido en Onyx: se muestra al asignar ruta o transportadora
+const obsOnyx = p => p.obs_onyx ? `<span class="obsonx" title="Observación del pedido en Onyx">${ico('alerta')} <b>Onyx:</b> ${esc(p.obs_onyx)}</span>` : '';
 function pintarNacionales() {
   const gest = puede('entregas.gestionar'), l = E.nac, plats = [...new Set(l.map(p => p.plataforma).filter(Boolean))].sort(), sin = l.filter(p => !p.plataforma).length;
   const trTxt = p => p.transportadora ? p.transportadora + (p.servicio ? ' ' + p.servicio : '') : '';
@@ -2751,7 +2773,7 @@ function pintarNacionales() {
     <div class="caja sin"><div class="scroll"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso teórico', 'n')}${th('valor', 'Valor', 'n')}${th('pago', 'Forma de pago')}${thf('plat', 'Plataforma', fsel('nFPlat', NAC.fPlat || '', [['', `Todas (${l.length})`], ...plats.map(x => [x, `${x} (${l.filter(p => p.plataforma === x).length})`]), ...(sin ? [['-', `Sin asignar (${sin})`]] : [])], 'Filtrar por plataforma'))}${thf('transp', 'Transportadora', fsel('nFTr', NAC.fTr || '', [['', `Todas (${l.length})`], ...trs.map(x => [x, `${x} (${l.filter(p => p.transportadora === x).length})`]), ...(sinTr ? [['-', `Sin asignar (${sinTr})`]] : [])], 'Filtrar por transportadora'))}<th>Estado del pedido</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado', [ciu, dep] = String(p.ciudad || '').split(',').map(x => x.trim());
       return `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora, p.plataforma, p.forma_pago].join(' ')))}">
       ${gest ? `<td class="c">${ed ? `<input type="checkbox" data-nk="${p.id}" ${NAC.sel.has(p.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(p.numero)}">` : ''}</td>` : ''}
-      <td><b>${esc(p.numero)}</b>${p.adicional ? ' <span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small></td>
+      <td><b>${esc(p.numero)}</b>${p.adicional ? ' <span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small>${obsOnyx(p)}</td>
       <td class="nciu">${esc(ciu || '')}${dep ? `<small class="sub">${esc(DEPTOS[dep.toUpperCase()] || dep)}</small>` : ''}</td>
       <td class="n nw">${kgR ? `<b>${kgR} kg</b>${p.kg_guia && p.kg_guia !== kgR ? `<small class="sub">guía ${p.kg_guia} kg</small>` : ''}` : '—'}</td>
       <td class="n nw"><b>${p.valor != null ? cop(p.valor) : '—'}</b></td>
@@ -3316,7 +3338,7 @@ function extraerValidacion(m) {
         transportadora:cel(row, ix.tra), observacion:cel(row, ix.obs), tipo_pago:cel(row, ix.tp), valor:val(row, ix.va), cuenta:cel(row, ix.cu), url:cel(row, ix.url), vendedor:cel(row, ix.ven) };
         if (ix.fe >= 0) o.forma_entrega = cel(row, ix.fe); return o; };
     } else if (col('n pedido', emp('n pedido')) >= 0 && col(emp('importe total')) >= 0 && col('representante') >= 0) {
-      tipo = 'onyx'; const ix = { pe:col('n pedido', emp('n pedido')), cc:col(emp('cod cliente')), cl:col('cliente'), re:col('representante'), r2:col('rep 2'), tp:col(emp('tipo de pedido')), al:col('alm', 'almacen'), im:col(emp('importe total')), ob:col(emp('observ')) };
+      tipo = 'onyx'; const ix = { pe:col('n pedido', emp('n pedido')), cc:col(emp('cod cliente')), cl:col('cliente'), re:col('representante'), r2:col('rep 2'), tp:col(emp('tipo de pedido')), al:col('alm', 'almacen'), im:col(emp('importe total')), ob:col(emp('observ'), emp('obs'), emp('comentario'), emp('nota')) };
       f = row => ({ observacion:cel(row, ix.ob), pedido:cel(row, ix.pe), cod_cliente:cel(row, ix.cc), cliente:cel(row, ix.cl), representante:cel(row, ix.re), rep2:cel(row, ix.r2), tipo_pedido:cel(row, ix.tp), almacen:cel(row, ix.al), importe:val(row, ix.im) });
     }
     if (!tipo) continue;
