@@ -90,7 +90,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
    todo alineado. Lo que se está llenando se resalta (fila y título de la columna). Cada campo se guarda solo al salir de él. */
 .wrap{max-width:none}.wrap.pant{padding-bottom:0}#vClientes,#vParametros{max-width:1100px;margin:0 auto}
 #kPan{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
-.lst{background:#fff;border:1px solid var(--borde);border-radius:14px;box-shadow:var(--sombra);display:flex;flex-direction:column;overflow:hidden;min-height:0;max-height:320px}
+.lst{background:#fff;border:1px solid var(--borde);border-radius:14px;box-shadow:var(--sombra);display:flex;flex-direction:column;overflow:hidden;min-height:0;max-height:460px}
 .lst .lh2{padding:10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--borde);background:var(--zebra)}
 .lst .lh2 button,.lst .lh2 input{width:100%}
 #kLista{overflow:auto;flex:1 1 auto;min-height:0}
@@ -106,6 +106,15 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .lst .pie2{padding:7px 10px;font-size:12px;color:var(--gris);border-top:1px solid var(--borde);display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:38px}
 .lst .pie2 button{padding:3px 10px;font-size:12px}
 .lst .vacio{padding:22px 14px;font-size:14px}
+/* ---- Lista: filtro por estado y orden ---- */
+.fl{display:flex;border:1px solid var(--borde);border-radius:8px;overflow:hidden;background:#fff}
+.lst .lh2 .fl button{flex:1 1 auto;width:auto;border:0;border-right:1px solid var(--borde);border-radius:0;padding:6px 3px;font-size:12.5px;font-weight:400;background:none;color:var(--gris);white-space:nowrap}
+.lst .lh2 .fl button:last-child{border-right:0}.lst .lh2 .fl button:hover{background:var(--azulf)}
+.lst .lh2 .fl button[aria-pressed="true"]{background:var(--verde);color:#3A2A00;font-weight:700}
+.lst .lh2 .fl button:focus-visible{outline:2px solid var(--azul2);outline-offset:-2px}
+.ord{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--gris)}.ord label{white-space:nowrap}
+.lst .lh2 .ord select{flex:1 1 auto;width:auto;min-width:0;height:32px;padding:0 6px;font-size:13px;border:1px solid var(--borde);border-radius:8px;background:#fff}
+.lst .lh2 .ord button{flex:none;width:34px;height:32px;padding:0;font-size:15px;line-height:1;background:#fff}
 #kFicha{min-width:0;padding:1px 3px 10px 1px}
 .ficha{max-width:1500px}.fvac{background:#fff;border:1px dashed var(--borde);border-radius:14px}
 .fh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 0 10px;padding:8px 14px;background:#fff;border:1px solid var(--borde);border-left:6px solid var(--verde);border-radius:12px;box-shadow:var(--sombra)}
@@ -147,9 +156,10 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 /* ---- Productos como evidencia: franja de ancho completo bajo problema, motivo y solución; crece hacia abajo ---- */
 .pb{grid-column:1 / -1;min-width:0;border-top:1px solid var(--borde)}
 .pbc{padding:10px 14px 12px}
-.prt{display:grid;grid-template-columns:minmax(110px,1fr) minmax(140px,1fr) minmax(200px,2.4fr) minmax(90px,.8fr) 78px;gap:10px;align-items:center;margin:0 -4px 6px;padding:0 4px;border-radius:8px}
+.prt{display:grid;grid-template-columns:minmax(96px,.9fr) minmax(140px,1fr) minmax(190px,2.4fr) minmax(76px,.7fr) minmax(150px,1.5fr) 78px;gap:10px;align-items:center;margin:0 -4px 6px;padding:0 4px;border-radius:8px}
 .prt:not(.prc):focus-within{background:var(--azulf);box-shadow:0 0 0 3px var(--azulf)}
 .prt.prc{margin-bottom:4px}.prt.prc span{font-size:12.5px;font-weight:600;color:#4A4848;padding-left:2px}.prt.prc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prt.prc small{font-size:11.5px;font-weight:400;color:var(--gris);margin-left:5px}
+@media (max-width:1499px){.prt.prc small{display:none}}
 .pc{display:block;min-width:0;margin:0;font-weight:400}.pc .cap{display:none}
 .prt button.x2{border:0;background:none;color:var(--bad);padding:0 6px;height:34px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap}
 .prt button.x2:hover,.prt button.x2.seg{background:var(--malf)}.prt button.x2.seg{font-weight:700}
@@ -177,6 +187,16 @@ dialog label select{display:block;width:100%;margin-top:4px;font-weight:400;colo
 .kpi span{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--azul)}
 .kpi b{display:block;font-size:30px;line-height:1.25;font-variant-numeric:tabular-nums}.kpi small{display:block;color:var(--gris);font-size:13px}
 .qg{display:grid;grid-template-columns:480px minmax(0,1fr);gap:14px;align-items:start}
+/* ---- Inicio: resumen de tickets ---- */
+#vInicio{max-width:1100px;margin:0 auto}
+.ig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:12px 22px;margin-bottom:22px}
+.icap{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gris)}
+.ik3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpi.kab{background:var(--verde);border-color:#E0AD00;border-left-color:var(--azul)}.kpi.kab span,.kpi.kab b,.kpi.kab small{color:#3A2A00}.kpi.kab small.alerta{font-weight:700}
+.iact{font-size:13px;color:var(--gris)}.imas{margin:10px 0 0}
+#iFilas td.viejo{color:#8A4B08;font-weight:600}
+@media (max-width:799px){.ig,.ik3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:599px){#vInicio table.t th:nth-child(4),#vInicio table.t td:nth-child(4){display:none}#vInicio table.t th,#vInicio table.t td{padding:9px 10px}}
 .qg table.t th,.qg table.t td{padding:9px 10px}#qMeses td:first-child{white-space:nowrap}
 .sub{color:var(--gris);font-size:12.5px}
 table.t td.num,table.t th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}table.t td.nw{white-space:nowrap}
@@ -220,19 +240,42 @@ table.t tr.desc td{color:var(--gris)}
 <header class="lh"><h1><a href="../" title="Todas las apps"><img src="logo.png" alt="Tribu"></a><span>Servicio al cliente</span></h1>
   <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"><a href="../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Apps</a><a href="../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a><a href="../ventas/" title="Ir a la app de Ventas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg> Ventas</a><a href="../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a><a href="../usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/></svg> Usuarios</a></nav><a id="bCuenta" href="../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
 <nav class="ln" role="tablist" aria-label="Secciones">
-  <button type="button" role="tab" id="tTickets" data-v="tickets" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg> Tickets</button>
+  <button type="button" role="tab" id="tInicio" data-v="inicio" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Inicio</button>
+  <button type="button" role="tab" id="tTickets" data-v="tickets" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg> Tickets</button>
   <button type="button" role="tab" id="tConsulta" data-v="consulta" aria-selected="false" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> <span id="tConsultaT">Consulta por asesor</span></button>
   <button type="button" role="tab" id="tClientes" data-v="clientes" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> Clientes</button>
   <button type="button" role="tab" id="tParametros" data-v="parametros" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Parámetros</button>
   <button type="button" role="tab" id="tCondiciones" data-v="condiciones" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17"/></svg> Condiciones</button>
 </nav>
-<main class="wrap pant">
-  <section id="vTickets">
+<main class="wrap">
+  <section id="vInicio">
+    <div class="barra"><h2 class="tit">Resumen de tickets</h2><span class="sp"></span><span class="iact" id="iAct">Cargando…</span><button type="button" id="iRef">Actualizar</button></div>
+    <div class="ig">
+      <div>
+        <p class="icap">Ahora</p>
+        <div class="kpi kab"><span>Abiertos</span><b id="iAb">0</b><small id="iAbD">sin resolver</small></div>
+      </div>
+      <div>
+        <p class="icap" id="iRango">Últimos 3 días</p>
+        <div class="ik3">
+          <div class="kpi"><span>Reportados</span><b id="iRep">0</b><small id="iRepD"></small></div>
+          <div class="kpi"><span>Resueltos</span><b id="iRes">0</b><small id="iResD"></small></div>
+          <div class="kpi"><span>Descartados</span><b id="iDes">0</b><small id="iDesD"></small></div>
+        </div>
+      </div>
+    </div>
+    <h3 class="qmes" id="iTit">Tickets abiertos</h3>
+    <div class="tw"><table class="t" aria-labelledby="iTit"><thead><tr><th>N.º</th><th>Cliente</th><th>Problema</th><th>Fecha de reporte</th><th class="num">Tiempo abierto</th></tr></thead><tbody id="iFilas"></tbody></table><div class="vacio" id="iVacio" hidden>No hay tickets abiertos.</div></div>
+    <p class="imas"><button type="button" id="iVer" hidden></button></p>
+  </section>
+  <section id="vTickets" hidden>
     <div id="kPan">
       <aside class="lst" aria-label="Lista de tickets">
         <div class="lh2">
           <button type="button" class="primary" id="kNuevo" hidden>+ Nuevo ticket</button>
           <input type="search" id="kBuscar" placeholder="Buscar ticket, cliente, pedido, guía, lote…" aria-label="Buscar tickets">
+          <div class="fl" id="kFiltro" role="group" aria-label="Filtrar por estado"><button type="button" data-f="" aria-pressed="true">Todos</button><button type="button" data-f="En revisión" aria-pressed="false">Abiertos</button><button type="button" data-f="Resuelta" aria-pressed="false">Resueltos</button><button type="button" data-f="Descartada" aria-pressed="false">Descartados</button></div>
+          <div class="ord"><label for="kOrden">Ordenar por</label><select id="kOrden"><option value="numero">N.º de ticket</option><option value="fecha">Fecha de reporte</option><option value="impacto">Impacto</option></select><button type="button" id="kSentido">↓</button></div>
         </div>
         <div id="kLista" role="listbox" aria-label="Tickets"></div>
         <div class="pie2"><span id="kPie"></span><button type="button" id="kMasB" hidden>Ver más</button></div>
@@ -524,20 +567,36 @@ const FICHA=[
   [{t:'Guías, pedidos y factura',campos:[{k:'guias',l:'Guías asociadas',tipo:'varios'},{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'}]},
    {t:'Nota crédito y cupón',campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'txt'}]},
    {t:'Deducciones',campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
-let kSel=null,kLimite=100;
+let kSel=null,kLimite=100,kEstado='',kOrden='numero',kDesc=true; // kEstado: filtro por estado ('' = todos); kOrden y kDesc: orden de la lista
 function marcarOk(x){x.classList.add('okc');setTimeout(()=>x.classList.remove('okc'),900);}
 
 /* ----- Lista ----- */
-function filtrados(){const q=norm($('kBuscar').value);if(!q)return D.tickets;
-  return D.tickets.filter(t=>{const c=cliDe(t)||{};return norm([t.numero,c.nombre,c.identificacion,nomLista('sac_problemas',t.tipo_id),nomLista('sac_categorias',t.categoria_id),t.descripcion,nomLista('sac_motivos',t.motivo_id),t.pedido,t.pedido2,t.factura,(t.notas_credito||[]).join(' '),(t.guias||[]).join(' '),t.cupon,...D.productos.filter(p=>p.novedad_id===t.id).map(p=>(p.lote||'')+' '+nomRef(p.producto_id))].join(' ')).includes(q);});}
+/* Orden de la lista: por número de ticket, fecha de reporte o impacto (por sus puntos). Los tickets sin el dato por el que se ordena
+   (sin fecha o sin impacto) quedan siempre al final, en cualquier sentido; los empates se resuelven por número de ticket. */
+const impDe=t=>(D.listas.sac_impactos||[]).find(k=>k.id===t.impacto_id)||null;
+function ordenados(lista){const s=kDesc?-1:1,num=(a,b)=>s*(a.numero-b.numero),alFinal=(x,y,a,b)=>x?-1:y?1:num(a,b);
+  const cmp=kOrden==='fecha'?(a,b)=>{const x=a.fecha_reporte,y=b.fecha_reporte;return x&&y?s*x.localeCompare(y)||num(a,b):alFinal(x,y,a,b);}
+    :kOrden==='impacto'?(a,b)=>{const x=impDe(a),y=impDe(b);return x&&y?s*((x.puntos==null?-1:Number(x.puntos))-(y.puntos==null?-1:Number(y.puntos)))||s*norm(x.nombre).localeCompare(norm(y.nombre))||num(a,b):alFinal(x,y,a,b);}
+    :num;
+  return lista.slice().sort(cmp);}
+function filtrados(){const q=norm($('kBuscar').value);
+  return ordenados(D.tickets.filter(t=>{if(kEstado&&t.estado!==kEstado)return false;if(!q)return true;const c=cliDe(t)||{};return norm([t.numero,c.nombre,c.identificacion,nomLista('sac_problemas',t.tipo_id),nomLista('sac_categorias',t.categoria_id),t.descripcion,nomLista('sac_motivos',t.motivo_id),t.pedido,t.pedido2,t.factura,(t.notas_credito||[]).join(' '),(t.guias||[]).join(' '),t.cupon,...D.productos.filter(p=>p.novedad_id===t.id).map(p=>(p.lote||'')+' '+nomRef(p.producto_id))].join(' ')).includes(q);}));}
 function contenidoItem(t){const c=cliDe(t);
   return [el('div',{className:'a'},[el('span',{className:'n',text:String(t.numero)}),el('span',{className:'nom'+(c?'':' sin'),text:c?c.nombre:'Sin cliente'}),el('span',{className:'chip '+CHIP[t.estado],text:t.estado})]),
     el('div',{className:'b',text:[fFecha(t.fecha_reporte),nomLista('sac_problemas',t.tipo_id)||'Sin problema registrado'].filter(Boolean).join(' · ')})];}
 function itemTicket(t){const b=el('button',{type:'button',className:'it'},contenidoItem(t));b.setAttribute('role','option');b.setAttribute('aria-selected',String(t.id===kSel));b.dataset.id=t.id;b.tabIndex=t.id===kSel?0:-1;b.onclick=()=>elegir(t.id);return b;}
-function pintarLista(){const lista=filtrados(),ver=lista.slice(0,kLimite);
-  $('kLista').replaceChildren(...(ver.length?ver.map(itemTicket):[el('div',{className:'vacio',text:D.tickets.length?'Ningún ticket coincide con la búsqueda.':'Todavía no hay tickets.'})]));
+const SIN_F={'En revisión':'No hay tickets abiertos.','Resuelta':'No hay tickets resueltos.','Descartada':'No hay tickets descartados.'};
+function pintaFiltro(){$('kFiltro').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===kEstado)));$('kOrden').value=kOrden;
+  const b=$('kSentido'),tx=kDesc?'de mayor a menor (lo más reciente primero)':'de menor a mayor (lo más antiguo primero)';b.textContent=kDesc?'↓':'↑';b.title='Orden '+tx+'. Clic para invertirlo';b.setAttribute('aria-label','Orden '+tx+'. Clic para invertirlo');}
+function pintarLista(){pintaFiltro();const lista=filtrados(),ver=lista.slice(0,kLimite),hayQ=!!norm($('kBuscar').value),n=x=>x.toLocaleString('es-CO');
+  $('kLista').replaceChildren(...(ver.length?ver.map(itemTicket):[el('div',{className:'vacio',text:!D.tickets.length?'Todavía no hay tickets.':hayQ?'Ningún ticket coincide con la búsqueda.':SIN_F[kEstado]||'Todavía no hay tickets.'})]));
   if(ver.length&&!ver.some(t=>t.id===kSel))$('kLista').firstChild.tabIndex=0;
-  $('kMasB').hidden=lista.length<=ver.length;$('kPie').textContent=lista.length.toLocaleString('es-CO')+(lista.length===1?' ticket':' tickets');}
+  $('kMasB').hidden=lista.length<=ver.length;
+  $('kPie').textContent=(kEstado||hayQ)&&lista.length!==D.tickets.length?n(lista.length)+' de '+n(D.tickets.length)+' tickets':n(lista.length)+(lista.length===1?' ticket':' tickets');}
+// Deja a la vista en la lista el ticket indicado (aunque esté más allá de los que se muestran de entrada) y devuelve su elemento
+function mostrarEnLista(id){const i=filtrados().findIndex(t=>t.id===id);if(i>=kLimite){kLimite=i+1;pintarLista();}const b=$('kLista').querySelector('.it[data-id="'+id+'"]');if(b)b.scrollIntoView({block:'nearest'});return b;}
+// Cambia el filtro por estado. Si el ticket que está en la ficha no queda en lo filtrado, se pasa al primero de la lista
+function filtrar(estado){kEstado=estado;kLimite=100;pintarLista();$('kLista').scrollTop=0;const l=filtrados();if(l.length&&!l.some(t=>t.id===kSel))elegir(l[0].id);}
 function actualizaItem(t){const b=$('kLista').querySelector('.it[data-id="'+t.id+'"]');if(b)b.replaceChildren(...contenidoItem(t));}
 const primerCampo=()=>$('kFicha').querySelector('input:not(:disabled),select:not(:disabled),textarea:not(:disabled)');
 function elegir(id,alCampo){kSel=id;$('kLista').querySelectorAll('.it').forEach(b=>{const on=Number(b.dataset.id)===id;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});pintarFicha();
@@ -569,7 +628,9 @@ function fichaTicket(t){
   const estado=(clase,txt)=>{est.className='fg'+(clase?' '+clase:'');est.textContent=txt;};
   async function guardar(cambios,ctl,alFallar){
     estado('','Guardando…');
-    try{const r=ok(await sb.from('sac_novedades').update(cambios).eq('id',t.id).select().single());Object.assign(t,r);if(ctl)marcarOk(ctl);estado('ok','Guardado a las '+fHoraAhora());pintaMeta();actualizaItem(t);vacios();return true;}
+    try{const r=ok(await sb.from('sac_novedades').update(cambios).eq('id',t.id).select().single());Object.assign(t,r);
+      const enLista=D.tickets.find(x=>x.id===t.id);if(enLista&&enLista!==t)Object.assign(enLista,r); // si el resumen de Inicio recargó los tickets mientras se guardaba
+      if(ctl)marcarOk(ctl);estado('ok','Guardado a las '+fHoraAhora());pintaMeta();actualizaItem(t);vacios();return true;}
     catch(e){estado('mal','No se guardó el último cambio');toast('Ticket '+t.numero+': '+errMsg(e),'err');if(alFallar)alFallar();vacios();return false;}
   }
   // Evidencia en productos: franja de ancho completo dentro del bloque de problema, motivo y solución. Cada producto es una fila
@@ -598,16 +659,23 @@ function fichaTicket(t){
       cant.addEventListener('change',()=>{const tx=limpio(cant.value).replace(',','.'),num=tx===''?null:Number(tx);
         if(num!==null&&!(num>=0)){toast('La cantidad debe ser un número.','err');cant.value=fCant(p.cantidad);return;}
         gp({cantidad:num},cant,()=>{}).then(()=>{cant.value=fCant(p.cantidad);});});
+      // Enlace de evidencia propio de este producto (distinto de los enlaces de evidencia del problema)
+      const enl=el('input',{type:'text',autocomplete:'off',value:p.enlace||'',placeholder:'https://…'});enl.setAttribute('inputmode','url');
+      const abrir=el('a',{target:'_blank',rel:'noopener noreferrer',text:'Abrir ↗',title:'Abrir el enlace de este producto'});abrir.setAttribute('aria-label',etq('abrir el enlace'));
+      const pintaEnl=()=>{abrir.hidden=!p.enlace;if(p.enlace)abrir.href=p.enlace;else abrir.removeAttribute('href');};pintaEnl();
+      enl.addEventListener('change',async()=>{const v=limpio(enl.value);
+        if(v&&!/^https?:\/\/\S+$/i.test(v)){toast('El enlace del producto debe ir completo (que empiece por https://).','err');enl.value=p.enlace||'';return;}
+        await gp({enlace:v||null},enl,()=>{});enl.value=p.enlace||'';pintaEnl();vacios();});
       const quitar=el('button',{type:'button',className:'x2',text:'Quitar',title:'Quitar este producto'});quitar.setAttribute('aria-label',etq('quitar'));
       quitar.onclick=async()=>{if(!quitar.dataset.seguro){quitar.dataset.seguro='1';quitar.textContent='¿Seguro?';quitar.classList.add('seg');setTimeout(()=>{if(quitar.isConnected){quitar.dataset.seguro='';quitar.textContent='Quitar';quitar.classList.remove('seg');}},4000);return;}
         try{const r=ok(await sb.from('sac_novedad_productos').delete().eq('id',p.id).select());if(!r.length)throw new Error('No se pudo quitar.');D.productos=D.productos.filter(k=>k.id!==p.id);estado('ok','Guardado a las '+fHoraAhora());pintaProductos();}catch(e){toast(errMsg(e),'err');}};
-      lote.setAttribute('aria-label',etq('lote'));fecha.setAttribute('aria-label',etq('fecha de lote'));ref.setAttribute('aria-label',etq('referencia'));cant.setAttribute('aria-label',etq('cantidad'));
-      [lote,fecha,ref,cant,quitar].forEach(k=>{k.disabled=!ed;});
-      return el('div',{className:'prt'},[celda('Lote',lote),celda('Fecha de lote',fecha),celda('Referencia',ref,1),celda('Cantidad',cant),quitar]);});
+      lote.setAttribute('aria-label',etq('lote'));fecha.setAttribute('aria-label',etq('fecha de lote'));ref.setAttribute('aria-label',etq('referencia'));cant.setAttribute('aria-label',etq('cantidad'));enl.setAttribute('aria-label',etq('enlace'));
+      [lote,fecha,ref,cant,enl,quitar].forEach(k=>{k.disabled=!ed;});
+      return el('div',{className:'prt'},[celda('Lote',lote),celda('Fecha de lote',fecha),celda('Referencia',ref,1),celda('Cantidad',cant),el('div',{className:'pc ancha'},[el('span',{className:'cap',text:'Enlace del producto'}),el('div',{className:'ev'},[enl,abrir])]),quitar]);});
     const fl=el('span',{text:'Fecha de lote'});fl.appendChild(el('small',{text:'automática'}));
     cajaP.replaceChildren(el('h4',{text:'Evidencia del problema: productos'+(ps.length?' ('+ps.length+')':'')}),
-      el('div',{className:'pbc'},[...(ps.length?[el('div',{className:'prt prc'},[el('span',{text:'Lote'}),fl,el('span',{text:'Referencia'}),el('span',{text:'Cantidad'}),el('span')]),...filas]:[]),
-        el('div',{className:'pbm'},[mas,el('span',{text:ps.length?'':(ed?'Sin productos. Añada uno para registrar el lote, la referencia y la cantidad.':'Sin productos registrados.')})])]));
+      el('div',{className:'pbc'},[...(ps.length?[el('div',{className:'prt prc'},[el('span',{text:'Lote'}),fl,el('span',{text:'Referencia'}),el('span',{text:'Cantidad'}),el('span',{text:'Enlace del producto'}),el('span')]),...filas]:[]),
+        el('div',{className:'pbm'},[mas,el('span',{text:ps.length?'':(ed?'Sin productos. Añada uno para registrar el lote, la referencia, la cantidad y su enlace.':'Sin productos registrados.')})])]));
     vacios();if(enfocar){const i=cajaP.querySelector('input[data-prod="'+enfocar+'"]');if(i)i.focus();}
   }
   const pintaCliente=()=>{const c=cliDe(t);R.nit.value=c?c.identificacion:(R.nit.dataset.pend||'');R.nom.value=c?c.nombre:'';R.wa.value=c?(c.whatsapp||''):'';
@@ -679,7 +747,7 @@ function fichaTicket(t){
 // Al crear, el ticket queda de una vez en la lista con su número y su ficha abierta; la información se completa después, campo por campo.
 async function nuevoTicket(){
   $('kNuevo').disabled=true;
-  try{const r=ok(await sb.from('sac_novedades').insert({}).select().single());D.tickets.unshift(r);$('kBuscar').value='';kSel=r.id;pintarLista();$('kLista').scrollTop=0;pintarFicha();const p=primerCampo();if(p)p.focus();}
+  try{const r=ok(await sb.from('sac_novedades').insert({}).select().single());D.tickets.unshift(r);$('kBuscar').value='';if(kEstado&&kEstado!==r.estado)kEstado='';kSel=r.id;pintarLista();mostrarEnLista(r.id);pintarFicha();const p=primerCampo();if(p)p.focus();}
   catch(e){toast(errMsg(e),'err');}finally{$('kNuevo').disabled=false;}
 }
 // Teclado en la lista: ↑ ↓ cambian de ticket; Enter o → pasan a la ficha.
@@ -712,8 +780,12 @@ $('kFicha').addEventListener('keydown',e=>{
   if(!horiz){const f=mejor.k.closest('.prt');if(f&&!x.closest('.prt')){const p=f.querySelector('input:not(:disabled)');if(p)mejor.k=p;}} // al entrar a los productos con ↑ ↓ se llega al lote de esa fila
   mejor.k.focus();if(mejor.k.select&&mejor.k.type!=='date')mejor.k.select();mejor.k.scrollIntoView({block:'nearest',inline:'nearest'});
 });
-$('kBuscar').addEventListener('input',()=>{kLimite=100;pintarLista();});$('kNuevo').onclick=nuevoTicket;$('kMasB').onclick=()=>{kLimite+=100;pintarLista();};
-async function cargarTickets(){const out=[];for(let d=0;;d+=1000){const r=ok(await sb.from('sac_novedades').select('*').order('numero',{ascending:false}).range(d,d+999));out.push(...r);if(r.length<1000)break;}D.tickets=out;}
+$('kBuscar').addEventListener('input',()=>{kLimite=100;pintarLista();});
+$('kFiltro').addEventListener('click',e=>{const b=e.target.closest('button');if(b)filtrar(b.dataset.f);});
+$('kOrden').addEventListener('change',()=>{kOrden=$('kOrden').value;kLimite=100;pintarLista();$('kLista').scrollTop=0;});
+$('kSentido').onclick=()=>{kDesc=!kDesc;kLimite=100;pintarLista();$('kLista').scrollTop=0;};$('kNuevo').onclick=nuevoTicket;$('kMasB').onclick=()=>{kLimite+=100;pintarLista();};
+async function traerTickets(){const out=[];for(let d=0;;d+=1000){const r=ok(await sb.from('sac_novedades').select('*').order('numero',{ascending:false}).range(d,d+999));out.push(...r);if(r.length<1000)break;}return out;}
+async function cargarTickets(){D.tickets=await traerTickets();}
 
 /* ===================== Panel de condiciones ===================== */
 const CONDS=[
@@ -786,11 +858,54 @@ function pintarConsulta(){
 }
 
 /* ----- Pestañas e inicio ----- */
-function irA(v){document.querySelector('main.wrap').classList.toggle('pant',v==='tickets');['tickets','consulta','clientes','parametros','condiciones'].forEach(k=>{const on=k===v;$('v'+k[0].toUpperCase()+k.slice(1)).hidden=!on;$('t'+k[0].toUpperCase()+k.slice(1)).setAttribute('aria-selected',String(on));});if(v==='tickets')pintarTickets();if(v==='consulta')cargarConsulta();if(v==='parametros')pintarParametros();if(v==='condiciones')pintarCondiciones();}
-$('tTickets').onclick=()=>irA('tickets');$('tClientes').onclick=()=>irA('clientes');$('tParametros').onclick=()=>irA('parametros');$('tConsulta').onclick=()=>irA('consulta');$('tCondiciones').onclick=()=>irA('condiciones');
+/* ----- Inicio: resumen de tickets -----
+   «Abiertos» son todos los que están En revisión en este momento. Los otros tres cuentan la actividad de hoy y los dos días anteriores:
+   reportados según su fecha de reporte; resueltos y descartados según el día en que pasaron a ese estado. */
+const DIAS_INICIO=3,MAX_INICIO=5,ETQ_DIA=['Hoy','ayer','anteayer'];
+const diaCol=ts=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date(ts)); // día, en hora de Colombia, de una marca de tiempo
+const sumaDias=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const diasEntre=(a,b)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5);
+const fDiaMes=iso=>Number(iso.slice(8,10))+' de '+MESES[Number(iso.slice(5,7))-1].toLowerCase();
+let iHora=null,iListo=false;
+function pintarInicio(){
+  const hoy=hoyCol(),dias=Array.from({length:DIAS_INICIO},(_,i)=>sumaDias(hoy,-i)),desde=dias[DIAS_INICIO-1],enRango=d=>!!d&&d>=desde&&d<=hoy,n=x=>x.toLocaleString('es-CO');
+  const ab=D.tickets.filter(t=>t.estado==='En revisión');
+  const cerrados=e=>D.tickets.filter(t=>t.estado===e).map(t=>diaCol(t.estado_desde||t.actualizado_en||t.creado_en)).filter(enRango);
+  const rep=D.tickets.map(t=>t.fecha_reporte).filter(enRango),res=cerrados('Resuelta'),des=cerrados('Descartada');
+  const porDia=fs=>dias.map((d,i)=>(ETQ_DIA[i]||fFecha(d))+' '+fs.filter(x=>x===d).length).join(' · ');
+  $('iRango').textContent='Últimos '+DIAS_INICIO+' días · '+(desde.slice(0,7)===hoy.slice(0,7)?'del '+Number(desde.slice(8,10)):'del '+fDiaMes(desde))+' al '+fDiaMes(hoy);
+  const viejos=ab.filter(t=>t.fecha_reporte&&diasEntre(t.fecha_reporte,hoy)>DIAS_INICIO).length;
+  $('iAb').textContent=n(ab.length);$('iAbD').classList.toggle('alerta',viejos>0);
+  $('iAbD').textContent=!ab.length?'Ninguno pendiente':viejos?(viejos===1?'1 lleva':n(viejos)+' llevan')+' más de '+DIAS_INICIO+' días':'Ninguno lleva más de '+DIAS_INICIO+' días';
+  $('iRep').textContent=n(rep.length);$('iRepD').textContent=porDia(rep);$('iRes').textContent=n(res.length);$('iResD').textContent=porDia(res);$('iDes').textContent=n(des.length);$('iDesD').textContent=porDia(des);
+  // Debajo, los abiertos que llevan más tiempo: primero el de fecha de reporte más antigua
+  const ver=ab.slice().sort((a,b)=>(a.fecha_reporte||'9999').localeCompare(b.fecha_reporte||'9999')||a.numero-b.numero).slice(0,MAX_INICIO);
+  $('iTit').textContent=ab.length>MAX_INICIO?'Los '+MAX_INICIO+' tickets abiertos más antiguos':'Tickets abiertos';
+  $('iFilas').replaceChildren(...ver.map(t=>{const c=cliDe(t),d=t.fecha_reporte?diasEntre(t.fecha_reporte,hoy):null;
+    const tr=el('tr',{className:'clic',tabIndex:0},[el('td',{className:'nw',text:String(t.numero)}),el('td',{text:c?c.nombre:'Sin cliente'}),el('td',{text:nomLista('sac_problemas',t.tipo_id)||'Sin problema registrado'}),
+      el('td',{className:'nw',text:fFecha(t.fecha_reporte)||'—'}),el('td',{className:'num'+(d>DIAS_INICIO?' viejo':''),text:d==null?'—':d<=0?'Hoy':d===1?'1 día':n(d)+' días'})]);
+    tr.title='Abrir el ticket '+t.numero;tr.onclick=()=>abrirTicket(t.id);tr.onkeydown=e=>{if(e.key==='Enter')abrirTicket(t.id);};return tr;}));
+  $('iFilas').closest('table').hidden=!ver.length;$('iVacio').hidden=!!ver.length;
+  $('iVer').hidden=ab.length<=MAX_INICIO;$('iVer').textContent='Ver los '+n(ab.length)+' tickets abiertos';
+  $('iAct').textContent=iHora?'Actualizado a las '+iHora:'';
+}
+// Vuelve a traer los tickets y los clientes, por si otra persona registró o cerró algo mientras tanto
+async function refrescarInicio(){$('iRef').disabled=true;
+  try{const [c,ts]=await Promise.all([todos('sac_clientes','nombre'),traerTickets()]);
+    // Solo se aplica si la persona sigue en Inicio (en Tickets podría estar editando), y sin pisar un cambio que se haya guardado mientras llegaba la respuesta
+    if(!$('vInicio').hidden){const antes=new Map(D.tickets.map(t=>[t.id,t]));
+      D.tickets=ts.map(r=>{const v=antes.get(r.id);return v&&Date.parse(v.actualizado_en)>Date.parse(r.actualizado_en)?v:r;});D.clientes=c;iHora=fHoraAhora();pintarClientes();}}
+  catch(e){toast('No se pudo actualizar el resumen. '+errMsg(e),'err');}
+  $('iRef').disabled=false;if(!$('vInicio').hidden)pintarInicio();}
+// Abre un ticket en la página Tickets; si el filtro que está puesto lo dejaría por fuera, se quita
+function abrirTicket(id){const t=D.tickets.find(x=>x.id===id);if(!t)return;$('kBuscar').value='';if(kEstado&&kEstado!==t.estado)kEstado='';kSel=id;irA('tickets');const b=mostrarEnLista(id);if(b)b.focus();}
+$('iRef').onclick=refrescarInicio;$('iVer').onclick=()=>{$('kBuscar').value='';irA('tickets');filtrar('En revisión');};
+
+function irA(v){document.querySelector('main.wrap').classList.toggle('pant',v==='tickets');['inicio','tickets','consulta','clientes','parametros','condiciones'].forEach(k=>{const on=k===v;$('v'+k[0].toUpperCase()+k.slice(1)).hidden=!on;$('t'+k[0].toUpperCase()+k.slice(1)).setAttribute('aria-selected',String(on));});if(v==='inicio'){pintarInicio();if(iListo)refrescarInicio();}if(v==='tickets')pintarTickets();if(v==='consulta')cargarConsulta();if(v==='parametros')pintarParametros();if(v==='condiciones')pintarCondiciones();}
+$('tInicio').onclick=()=>irA('inicio');$('tTickets').onclick=()=>irA('tickets');$('tClientes').onclick=()=>irA('clientes');$('tParametros').onclick=()=>irA('parametros');$('tConsulta').onclick=()=>irA('consulta');$('tCondiciones').onclick=()=>irA('condiciones');
 async function iniciar(){
   // Quien solo tiene el permiso de consultar sus propias novedades entra directo a esa página y no ve lo demás
-  ['tTickets','tClientes','tParametros','tCondiciones'].forEach(id=>{$(id).hidden=!USER.ver;});
+  ['tInicio','tTickets','tClientes','tParametros','tCondiciones'].forEach(id=>{$(id).hidden=!USER.ver;});
   $('tConsulta').hidden=false;$('tConsultaT').textContent=USER.ver?'Consulta por asesor':'Mis novedades';
   if(!USER.ver){irA('consulta');return;}
   $('kNuevo').hidden=$('cNuevo').hidden=$('cImportar').hidden=!USER.edita;$('pImportar').hidden=!USER.admin;
@@ -799,6 +914,7 @@ async function iniciar(){
   catch(e){toast('No se pudieron cargar los datos. '+errMsg(e),'err');}
   if(USER.admin){const pf=await sb.from('perfiles').select('id,nombre,rol,activo').order('nombre');if(!pf.error&&Array.isArray(pf.data))D.perfiles=pf.data.filter(p=>p.activo&&p.nombre);}
   pintarTickets();pintarClientes();pintarParametros();
+  iHora=fHoraAhora();irA('inicio');iListo=true; // quien gestiona tickets entra por el resumen
 }
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
 </script>
