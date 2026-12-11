@@ -215,7 +215,7 @@
   .mod.big { grid-column:span 2; grid-row:span 2; background:var(--azul); padding:26px; } .mod.big:hover { border-color:var(--verde); }
   .mod.big .mico { width:64px; height:64px; font-size:32px; border-radius:18px; background:var(--verde); color:var(--azul); } .mod.big b { color:#fff; font-size:24px; } .mod.big small { color:#CFE2F7; } .mod.big .mdesc { display:block; font-size:14px; }
   .mod.big .mest { gap:14px; } .mod.big .mlin { display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:4px 10px; color:#fff; } .mod.big .mlin > span { font-size:15px; } .mod.big .mlin b { color:var(--verde2); font-size:30px; font-weight:700; }
-  .mod.big .mlin .hbar { grid-column:1 / -1; background:rgba(255,255,255,.18); } .mod.big .hbar i { background:var(--verde); } .mod.big .mtag { background:rgba(255,255,255,.14); color:#fff; }
+  .mod.big .mlin .hbar { grid-column:1 / -1; background:rgba(255,255,255,.18); } .mod.big .hbar i { background:var(--verde); } .mod.big .mtag { background:rgba(255,255,255,.14); color:#fff; } .mod.big .mtag.mal { background:var(--malf); color:var(--mal); display:inline-flex; gap:5px; align-items:center; } .mtag .ico { width:14px; height:14px; }
   @media (max-width:760px) { .bento { grid-template-columns:repeat(2, minmax(0, 1fr)); } .mod.big { grid-row:span 1; } .hero { padding:18px; } .hstats { gap:18px; } }
 
   /* ---------- Entregas: gestión ---------- */
@@ -405,6 +405,9 @@
   .ptabs button b { background:var(--neuf); color:var(--texto); border-radius:99px; padding:1px 8px; font-size:13px; } .ptabs button.act { color:var(--azul); border-bottom-color:var(--azul2); background:#fff; } .ptabs button.act b { background:var(--azul2); color:#fff; }
   .hbus { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; } .hbig { flex:1 1 360px; max-width:none; } .hbig input { font-size:17px; padding:12px 12px 12px 40px; } .htab .hfila { cursor:pointer; } .htab .hfila:hover td { background:#F6F9FD; } .htab small { color:var(--gris); } .rmain > .panel:first-child { margin-top:0; }
   .raside { position:sticky; top:12px; display:grid; gap:12px; } .raside .panel { margin:0; }
+  .ealerta { display:flex; gap:12px; align-items:center; flex-wrap:wrap; background:var(--malf); border:1px solid #F3B9B9; color:var(--mal); border-radius:12px; padding:10px 14px; margin-bottom:12px; }
+  .ealerta > .ico { width:22px; height:22px; flex:none; } .ealerta div { flex:1; min-width:220px; } .ealerta small { display:block; color:var(--texto); } .ealerta .eacc { display:flex; gap:6px; flex-wrap:wrap; }
+  label.chk.r0chk { display:flex; gap:8px; align-items:flex-start; background:var(--azulf); border-radius:10px; padding:10px; margin-top:10px; font-size:14.5px; } label.chk.r0chk input { margin-top:3px; }
   fieldset.cobro { border:1px solid var(--borde); border-radius:12px; padding:10px 12px; margin:12px 0 0; } fieldset.cobro legend { font-size:14px; color:var(--azul); padding:0 4px; }
   .cmed { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:4px 0 8px; } .cmed label { display:flex; align-items:center; gap:8px; border:1px solid var(--borde); border-radius:10px; padding:9px 10px; font-size:15px; margin:0; cursor:pointer; }
   .cmed label:has(input:checked) { border-color:var(--azul); background:var(--azulf); font-weight:600; } .fila2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .fila2 label { margin:0; }
@@ -788,7 +791,7 @@ function pintarResumenInicio(r) {
       : n(v.activos) ? `${barra(n(v.enviados), n(v.activos))}<small>${n(v.enviados)} de ${n(v.activos)} en preparación</small>` : '<small>Sin pedidos hoy</small>',
     pesos: n(p.pedidos) ? `${barra(n(p.empacados), n(p.pedidos))}<small>${n(p.empacados)} de ${n(p.pedidos)} empacados</small>` : '<small>Sin pedidos hoy</small>',
     entregas: `<span class="mlin"><span><b>${n(e.entregados)}</b> de ${n(e.domicilios)}</span><small>domicilios entregados</small>${barra(n(e.entregados), n(e.domicilios))}</span>
-      <span class="mlin"><span><b>${n(e.envios)}</b></span><small>envíos nacionales${n(e.sin_transporte) ? ` · ${n(e.sin_transporte)} sin transporte` : ''}</small></span>${n(e.sin_ruta) ? `<span class="mtag">${n(e.sin_ruta)} domicilios sin ruta</span>` : ''}`,
+      <span class="mlin"><span><b>${n(e.envios)}</b></span><small>envíos nacionales${n(e.sin_transporte) ? ` · ${n(e.sin_transporte)} sin transporte` : ''}</small></span>${n(e.sin_ruta) ? `<span class="mtag">${n(e.sin_ruta)} domicilios sin ruta</span>` : ''}${n(e.no_entregados) ? `<span class="mtag mal">${ico('alerta')} ${n(e.no_entregados)} no entregado${n(e.no_entregados) === 1 ? '' : 's'} sin reprogramar</span>` : ''}${n(e.ruta0) ? `<span class="mtag">${n(e.ruta0)} en la Ruta 0</span>` : ''}`,
     recepcion: n(r.recepcion) ? `<span class="mtag">${n(r.recepcion)} en curso</span>` : '<small>Sin recepciones abiertas</small>',
     inventario: n(r.inventario) ? `<span class="mtag">${n(r.inventario)} conteo${n(r.inventario) === 1 ? '' : 's'} en curso</span>` : '<small>Sin conteos abiertos</small>',
     novedades: n(r.novedades) ? `<span class="mtag mal">${n(r.novedades)} abierta${n(r.novedades) === 1 ? '' : 's'}</span>` : '<small>Sin novedades abiertas</small>',
@@ -1699,7 +1702,7 @@ async function cargarEntregas() {
   qp = E.verAtrasados ? qp.lt('fecha', S.hoy).neq('estado', 'entregado') : qp.eq('fecha', E.fecha);
   const [p, r, rd, d, at, jo] = await Promise.all([qp, sb.from('ent_rutas').select('*').order('nombre'),
     sb.from('ent_ruta_dia').select('*').eq('fecha', E.fecha), sb.rpc('lista_domiciliarios'),
-    sb.from('ent_pedidos').select('id', { count:'exact', head:true }).lt('fecha', S.hoy).neq('estado', 'entregado'),
+    sb.from('ent_pedidos').select('id,fecha,estado,ciudad,modo,ruta_id').lte('fecha', S.hoy).in('estado', ['no_entregado', 'pendiente', 'asignado']).limit(3000),
     sb.from('ent_jornadas').select('*').eq('fecha', E.fecha)]);
   for (const x of [p, r, rd, d, at, jo]) if (x.error) throw x.error;
   if (!E.zonas.length) { const z = await sb.from('ent_zonas').select('*').order('nombre'); E.zonas = z.error ? [] : z.data; }
@@ -1707,7 +1710,11 @@ async function cargarEntregas() {
   // Pedidos de distribuidores: esperan en Despachos → Distribuidores hasta que se muevan a domicilio, envío o tercerizado
   const esDist = x => x.grupo_val === 'distribuidores';
   E.dist = p.data.filter(x => esDist(x) && !x.modo); E.distAsig = p.data.filter(x => esDist(x) && x.modo); E.terc = p.data.filter(x => x.modo === 'tercerizado');
-  E.nac = p.data.filter(x => x.modo === 'envio' || (!x.modo && !esDist(x) && !esLocal(x.ciudad))); E.loc = p.data.filter(x => x.modo === 'domicilio' || (!x.modo && !esDist(x) && esLocal(x.ciudad))); filtrarGrupoEnt(); E.rutas = r.data; E.doms = d.data; E.atrasados = at.count || 0;
+  E.nac = p.data.filter(x => x.modo === 'envio' || (!x.modo && !esDist(x) && !esLocal(x.ciudad))); E.loc = p.data.filter(x => x.modo === 'domicilio' || (!x.modo && !esDist(x) && esLocal(x.ciudad))); filtrarGrupoEnt(); E.rutas = r.data; E.doms = d.data;
+  const locAt = at.data.filter(x => x.modo === 'domicilio' || (!x.modo && esLocal(x.ciudad))), r0 = (r.data.find(x => x.nombre === 'Ruta 0') || {}).id;
+  E.atrasados = at.data.filter(x => x.fecha < S.hoy).length;
+  E.alerta = { hoy:locAt.filter(x => x.estado === 'no_entregado' && x.fecha === S.hoy).length, antes:locAt.filter(x => x.estado === 'no_entregado' && x.fecha < S.hoy).length,
+    r0:r0 ? locAt.filter(x => x.fecha === S.hoy && x.ruta_id === r0 && x.estado === 'asignado').length : 0 };
   E.rutaDia = {}; rd.data.forEach(x => E.rutaDia[x.ruta_id] = x.domiciliario_id);
   const vivos = new Set(E.pedidos.filter(x => x.estado !== 'entregado').map(x => x.id));
   E.sel = new Set([...E.sel].filter(id => vivos.has(id)));
@@ -1742,7 +1749,7 @@ function pintarEntregas() {
     const acc = [nZ ? `<button data-a="e-zona-ok" title="Asigna a cada pedido la zona sugerida según su dirección">${ico('check')} Aceptar zonas sugeridas (${nZ})</button>` : '',
       gest && !E.verAtrasados && E.fecha >= S.hoy ? `<button data-a="e-adicional">${ico('mas')} Domicilio adicional</button>` : '',
       !E.verAtrasados && E.pedidos.some(p => p.ruta_id) ? `<button data-a="e-recaudo" data-g="">${ico('lista')} Reporte de recaudo</button>` : '',
-      gest && !E.verAtrasados && E.atrasados ? `<button class="pel" data-a="e-atrasados">${ico('alerta')} ${E.atrasados} de días anteriores</button>` : ''].filter(Boolean);
+      gest && !E.verAtrasados ? `<button class="${E.atrasados ? 'pel' : ''}" data-a="e-atrasados">${ico('calendario')} Días anteriores${E.atrasados ? ` · ${E.atrasados} sin entregar` : ''}</button>` : ''].filter(Boolean);
     return `<aside class="raside noprint"><div class="panel efil"><div class="ptit">${ico('filtro')} Filtros</div>
       <span class="seg" role="group" aria-label="Ver pedidos">${[['', 'Todos'], ['pend', 'Sin entregar'], ['ent', 'Entregados']].map(([k, l]) => `<button class="${E.vista === k ? 'act' : ''}" data-a="e-vista" data-e="${k}" aria-pressed="${E.vista === k}">${l}</button>`).join('')}</span>
       ${E.verAtrasados ? '' : `<select id="eFRuta" aria-label="Filtrar por ruta"><option value="">Todas las rutas</option>${E.rutas.filter(r => E.pedidos.some(p => p.ruta_id === r.id)).map(r => `<option value="${r.id}" ${E.fRuta === r.id ? 'selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>
@@ -1750,6 +1757,10 @@ function pintarEntregas() {
       <select id="eFCiu" aria-label="Filtrar por ciudad"><option value="">Todas las ciudades</option>${cius.map(c => `<option ${E.fCiu === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <select id="eFZona" aria-label="Filtrar por zona"><option value="">Todas las zonas</option><option value="-" ${E.fZona === '-' ? 'selected' : ''}>Sin zona</option>${zs.map(z => `<option value="${z.id}" ${String(E.fZona) === String(z.id) ? 'selected' : ''}>${esc(z.nombre)}</option>`).join('')}</select></div>
       ${acc.length ? `<div class="panel"><div class="ptit">${ico('lista')} Acciones</div><div class="racc">${acc.join('')}</div></div>` : ''}</aside>`; })();
+  const al = E.alerta || {}, r0Dom = E.rutaDia[(E.rutas.find(r => r.nombre === 'Ruta 0') || {}).id];
+  if (gest && (al.hoy || al.antes || al.r0)) h += `<div class="ealerta" role="alert">${ico('alerta')}<div><b>${al.hoy + al.antes ? `${al.hoy + al.antes} pedido${al.hoy + al.antes === 1 ? '' : 's'} no entregado${al.hoy + al.antes === 1 ? '' : 's'} sin reprogramar` : 'Pedidos en la Ruta 0'}</b>
+      <small>${[al.hoy ? `${al.hoy} de hoy` : '', al.antes ? `${al.antes} de días anteriores` : '', al.r0 ? `${al.r0} en la Ruta 0 de hoy${r0Dom ? '' : ' sin domiciliario'}` : ''].filter(Boolean).join(' · ')}. Pásalos a la Ruta 0 o a hoy para volver a programarlos.</small></div>
+    <span class="eacc">${al.hoy ? `<button class="mini" data-a="e-ver-noent">Ver de hoy</button>` : ''}${al.antes && !E.verAtrasados ? `<button class="mini" data-a="e-atrasados">Ver días anteriores</button>` : ''}${al.r0 ? `<button class="mini" data-a="e-ver-r0">Ver Ruta 0</button>` : ''}</span></div>`;
   h += `<div class="rlay elay"><div class="rmain"><div id="eSel"></div>`;
   if (!E.pedidos.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>${E.verAtrasados ? 'No hay pedidos pendientes de días anteriores' : 'No hay pedidos para esta fecha'}</span>
     ${E.verAtrasados ? '' : '<small>Los pedidos de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small>'}</div></div>`;
@@ -1838,7 +1849,8 @@ function detalleEntrega(p, gest) {
   h += `<div id="eEventos"><p class="nota">Cargando historial…</p></div>`;
   if (gest) {
     h += `<div class="fila">`;
-    if (p.estado === 'asignado' && !E.verAtrasados) h += `<button data-a="e-entregar" data-id="${p.id}">${ico('camara')} Registrar entrega</button>`;
+    if (p.estado === 'asignado') h += `<button data-a="e-entregar" data-id="${p.id}">${ico('camara')} Registrar entrega</button><button data-a="e-noent" data-id="${p.id}">${ico('alerta')} No entregado</button>`;
+    if (p.estado === 'no_entregado') h += `<button class="pri" data-a="e-ruta0" data-id="${p.id}">${ico('camion')} Pasar a Ruta 0</button>`;
     if (p.estado === 'entregado' || p.estado === 'no_entregado') h += `<button data-a="e-reabrir" data-id="${p.id}">${ico('refrescar')} Reabrir</button>`;
     if (p.estado !== 'entregado' && (p.fecha < S.hoy || p.estado === 'no_entregado')) h += `<button data-a="e-reprogramar" data-id="${p.id}">${ico('calendario')} Pasar a hoy</button>`;
     if (p.estado !== 'entregado') h += `<button class="pel" data-a="e-eliminar" data-id="${p.id}">${ico('basura')} Eliminar</button>`;
@@ -1865,7 +1877,7 @@ function pintarSeleccion() {
   const n = E.sel.size;
   if (!n || !puede('entregas.gestionar')) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="selbar"><b>${n} seleccionado${n === 1 ? '' : 's'}</b>` + (E.verAtrasados
-    ? `<button class="pri" data-a="e-reprogramar-sel">${ico('calendario')} Pasar a hoy</button>`
+    ? `<button class="pri" data-a="e-reprogramar-sel">${ico('calendario')} Pasar a hoy</button>${[...E.sel].some(id => (E.pedidos.find(x => x.id === id) || {}).estado === 'no_entregado') ? `<button data-a="e-ruta0-sel">${ico('camion')} No entregados a Ruta 0</button>` : ''}`
     : `<select id="eDom" aria-label="Domiciliario"><option value="">Domiciliario…</option>${E.doms.filter(d => d.activo).map(d => `<option value="${d.id}">${esc(d.nombre)}</option>`).join('')}</select>
        <select id="eRuta" aria-label="Ruta"><option value="">Ruta…</option>${E.rutas.filter(r => r.activo).map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join('')}</select>
        <button class="pri" data-a="e-asignar">${ico('camion')} Asignar</button><button data-a="e-quitar">Quitar de ruta</button>
@@ -1956,6 +1968,11 @@ async function accionEntregas(a, b) {
     const n = await rpc('ent_asignar', { p_fecha:E.fecha, p_pedidos:[...E.sel], p_ruta:null });
     E.sel.clear(); aviso(`${n} pedido${n === 1 ? '' : 's'} sin ruta.`, 'ok'); await cargarEntregas();
   });
+  else if (a === 'e-ruta0-sel') intentar(async () => {
+    const l = E.pedidos.filter(x => E.sel.has(x.id) && x.estado === 'no_entregado'); let ok = 0; const fallos = [];
+    for (const x of l) try { await rpc('ent_a_ruta0', { p_pedido:x.id }); ok++; } catch (e) { fallos.push(`${x.numero}: ${traducir(e)}`); }
+    E.sel.clear(); aviso(`${ok} pedido${ok === 1 ? '' : 's'} pasado${ok === 1 ? '' : 's'} a la Ruta 0 de hoy.` + (fallos.length ? ` ${fallos.length} no se pudieron: ${fallos[0]}` : ''), fallos.length ? 'mal' : 'ok', 7000);
+    await cargarEntregas(); });
   else if (a === 'e-reprogramar-sel') intentar(async () => {
     let ok = 0; const fallos = [];
     for (const i of [...E.sel]) { try { await rpc('ent_reprogramar', { p_pedido:i }); ok++; } catch (e) { fallos.push(traducir(e)); } }
@@ -1972,6 +1989,10 @@ async function accionEntregas(a, b) {
     if (r) intentar(async () => { await rpc('ent_eliminar', { p_pedido:id, p_motivo:r.motivo }); E.abierto = null; aviso('Pedido eliminado.', 'ok'); await cargarEntregas(); });
   }
   else if (a === 'e-entregar') dialogoEntrega(p, true, cargarEntregas);
+  else if (a === 'e-noent') dialogoEntrega(p, false, cargarEntregas);
+  else if (a === 'e-ruta0') pasarRuta0(p, cargarEntregas);
+  else if (a === 'e-ver-noent') { E.verAtrasados = false; E.fecha = S.hoy; E.grupo = ''; E.grupoElegido = true; E.filtro = 'no_entregado'; E.vista = ''; E.abierto = null; verEntregas(); }
+  else if (a === 'e-ver-r0') { E.verAtrasados = false; E.fecha = S.hoy; E.grupo = ''; E.grupoElegido = true; E.filtro = ''; E.fRuta = (E.rutas.find(r => r.nombre === 'Ruta 0') || {}).id || ''; E.abierto = null; verEntregas(); }
   else if (a === 'e-foto') abrirFoto(b.dataset.p);
   else if (a === 'e-pago' && p) registrarPagoAnt(p);
   else if (a === 'e-pago-ver') { if (/^https?:\/\//i.test(b.dataset.p || '')) window.open(b.dataset.p, '_blank', 'noopener'); else aviso('Este pago no tiene un enlace de comprobante válido.', 'mal'); }
@@ -2052,12 +2073,18 @@ function dialogoCobro(p, alTerminar) {
     intentar(async () => { await rpc('ent_registrar_cobro', { p_pedido:p.id, ...c }); d.close(''); aviso(`Cobro del pedido ${p.numero} guardado.`, 'ok'); await alTerminar(); }); };
   d.showModal();
 }
+// Pedido no entregado → Ruta 0 (va antes de las demás rutas) para volver a programarlo hoy
+async function pasarRuta0(p, alTerminar) {
+  if (!await pedir(`¿Pasar el pedido ${p.numero} a la Ruta 0?`, [], 'Pasar a Ruta 0')) return;     // queda en la Ruta 0 de hoy; motivo y foto del intento quedan en el historial
+  await intentar(async () => { await rpc('ent_a_ruta0', { p_pedido:p.id }); aviso(`Pedido ${p.numero} pasó a la Ruta 0.`, 'ok'); await alTerminar(); });
+}
 function dialogoEntrega(p, entregado, alTerminar) {
   const d = $('#dlg'); let geo = null, listoGeo = false;
   d.innerHTML = `<form method="dialog"><h3>${entregado ? 'Entregar' : 'No entregado'} · ${esc(p.numero)}</h3>
     <p class="nota" style="margin-top:-6px">${esc(nomPropio(p.cliente))}${p.direccion ? ' · ' + esc(p.direccion) : ''}</p>
     ${entregado ? '' : `<label>Motivo<select id="dMotivo">${MOTIVOS.map(m => `<option>${m}</option>`).join('')}</select></label>
-      <label>Detalle <input id="dDetalle" placeholder="Opcional (obligatorio si eliges Otro)"></label>`}
+      <label>Detalle <input id="dDetalle" placeholder="Opcional (obligatorio si eliges Otro)"></label>
+      <label class="chk r0chk"><input type="checkbox" id="dRuta0" checked> Pasar el pedido a la <b>Ruta 0</b> para volver a programarlo</label>`}
     <input type="file" id="dFoto" accept="image/*" capture="environment" class="oculto">
     <label class="drop foto" for="dFoto" id="dDrop">${ico('camara')}<b>${entregado ? 'Tomar foto de la entrega' : 'Tomar foto (obligatoria)'}</b></label>
     <img id="dPrev" class="prev" alt="Vista previa de la foto" hidden>
@@ -2088,8 +2115,11 @@ function dialogoEntrega(p, entregado, alTerminar) {
       const base = { p_pedido:p.id, p_foto:foto, p_lat:g ? g.lat : null, p_lng:g ? g.lng : null, p_precision:g ? g.pre : null };
       if (entregado) { await rpc('ent_entregar', { ...base, p_nota:$('#dNota').value.trim() || null });
         if (cobro) try { await rpc('ent_registrar_cobro', { p_pedido:p.id, ...cobro }); } catch (e) { aviso('Quedó entregado, pero no se guardó el cobro: regístralo con "Registrar cobro".', 'mal', 8000); } }
-      else await rpc('ent_no_entregado', { ...base, p_motivo:motivo });
-      d.close(''); aviso(entregado ? `Pedido ${p.numero} entregado.${g ? '' : ' Quedó sin ubicación.'}` : `Pedido ${p.numero} marcado como no entregado.`, entregado ? 'ok' : '', 5000);
+      let r0 = null;
+      if (!entregado) { await rpc('ent_no_entregado', { ...base, p_motivo:motivo });
+        if ($('#dRuta0').checked) try { await rpc('ent_a_ruta0', { p_pedido:p.id }); r0 = true; } catch (e) { r0 = traducir(e); } }
+      d.close(''); aviso(entregado ? `Pedido ${p.numero} entregado.${g ? '' : ' Quedó sin ubicación.'}`
+        : `Pedido ${p.numero} marcado como no entregado.` + (r0 === true ? ' Pasó a la Ruta 0.' : typeof r0 === 'string' ? ` No se pasó a la Ruta 0: ${r0}` : ''), entregado ? 'ok' : typeof r0 === 'string' ? 'mal' : '', 6000);
       await alTerminar();
     } catch (e) { err.textContent = traducir(e); ok.disabled = false; $('#dlgNo').disabled = false; ok.textContent = entregado ? 'Confirmar entrega' : 'Guardar'; }
   };
@@ -2202,6 +2232,7 @@ function pintarMias() {
     if (MI.editable && p.estado === 'asignado') bot.push(`<button data-a="m-no" data-id="${p.id}">No entregado</button>`);
     if (MI.editable && p.estado === 'entregado' && porCobrar(p) > 0 && !p.cobro_ok) bot.push(`<button class="${p.cobro_medio ? '' : 'pri'}" data-a="m-cobro" data-id="${p.id}">${ico('dinero')} ${p.cobro_medio ? 'Cambiar cobro' : 'Registrar cobro'}</button>`);
     if (p.foto_path) bot.push(`<button data-a="e-foto" data-p="${esc(p.foto_path)}">${ico('camara')} Ver foto</button>`);
+    if (MI.editable && p.estado === 'no_entregado') bot.push(`<button class="pri" data-a="m-ruta0" data-id="${p.id}">${ico('camion')} Pasar a Ruta 0</button>`);
     if (MI.editable && p.estado !== 'asignado') bot.push(`<button class="pel" data-a="m-desmarcar" data-id="${p.id}">${ico('refrescar')} Desmarcar</button>`);
     if (bot.length) h += `<div class="macc">${bot.join('')}</div>`;
     else if (esHoy && p.estado === 'asignado') h += `<div class="candado">${ico('candado')} ${j ? 'Ya marcaste la salida: la ruta está cerrada' : 'Marca tu entrada para empezar a entregar'}</div>`;
@@ -2321,6 +2352,7 @@ async function accionMias(a, b) {
   if (a === 'm-recargar') intentar(cargarMias);
   else if (a === 'm-entregar' || a === 'm-no') dialogoEntrega(p, a === 'm-entregar', cargarMias);
   else if (a === 'm-cobro') dialogoCobro(p, cargarMias);
+  else if (a === 'm-ruta0') pasarRuta0(p, cargarMias);
   else if (a === 'm-entrada' || a === 'm-salida') dialogoJornada(a === 'm-entrada');
   else if (a === 'm-desmarcar') {
     const r = await pedir(`Desmarcar pedido ${p.numero}`, [{ id:'motivo', label:`Motivo (hoy está como ${EST_ENT[p.estado].toLowerCase()})`, required:true }], 'Desmarcar');
@@ -2693,7 +2725,7 @@ async function verNacionales() {
   });
 }
 function pintarNacionales() {
-  const gest = puede('entregas.gestionar') && E.fecha === S.hoy, l = E.nac, plats = [...new Set(l.map(p => p.plataforma).filter(Boolean))].sort(), sin = l.filter(p => !p.plataforma).length;
+  const gest = puede('entregas.gestionar'), l = E.nac, plats = [...new Set(l.map(p => p.plataforma).filter(Boolean))].sort(), sin = l.filter(p => !p.plataforma).length;
   const trTxt = p => p.transportadora ? p.transportadora + (p.servicio ? ' ' + p.servicio : '') : '';
   const vacioAl = (a, b) => (!a) - (!b);     // sin dato siempre al final
   const o = NAC.orden, ver = l.filter(p => (NAC.fPlat === '-' ? !p.plataforma : !NAC.fPlat || p.plataforma === NAC.fPlat) && (NAC.fTr === '-' ? !p.transportadora : !NAC.fTr || p.transportadora === NAC.fTr))
