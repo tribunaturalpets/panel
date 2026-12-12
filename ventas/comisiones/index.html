@@ -450,6 +450,7 @@ function sospechas(){
   const R=reglas().filter(r=>r.a);
   return Object.values(fac).map(f=>{const enPlat=f.plat&&f.plat!=='Directa';
     const m=R.filter(r=>(!(num(r.mayor)>0)||f.valor>num(r.mayor))&&(!(r.pagos||[]).length||(r.modo==='no'?!enLista(f.pago,r.pagos):enLista(f.pago,r.pagos)))&&(r.plat!=='sin'||!enPlat)&&(r.plat!=='con'||enPlat)).map(r=>r.n||textoRegla(r));
+    if(!m.length&&f.validacion)m.push('Ya no cumple las condiciones actuales (se conserva la decisión tomada)');
     return Object.assign(f,{motivos:m,nivel:m.length>1?'Alta':'Media'});}).filter(f=>f.motivos.length)
     .sort((x,y)=>({Alta:0,Media:1}[x.nivel]-{Alta:0,Media:1}[y.nivel])||y.comBase-x.comBase);
 }
