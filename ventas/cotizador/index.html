@@ -62,6 +62,11 @@ table{border-collapse:collapse;width:100%}
 [hidden]{display:none!important}
 .cap{color-scheme:light;--bg:#ffffff;--paper:#ffffff;--ink:#17231d;--muted:#5d6b63;--line:#d5dcd6;--accent:#3f7d14;--accent-ink:#ffffff;--soft:#e9f3df;--zebra:#f6faf2;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.safa-in{display:grid;grid-template-columns:1fr auto;gap:6px}.safa-in input{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;text-transform:uppercase}
+.safa-box{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);font-size:13.5px}.safa-box b{display:block}.safa-box code{font-size:12px;word-break:break-all}
+.safa-box .acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.safa-box .acc button{padding:5px 10px;font-size:13px}.safa-box .acc .mal{color:var(--bad)}
+.safa-msg{margin:6px 0 0;font-size:13px;color:var(--muted);min-height:0}.safa-msg.err{color:var(--bad)}
+.tot .r.safa>span:first-child{color:var(--ink)}.tot .r .num{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -219,6 +224,8 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
   <div class="tot">
     <div class="r"><span>Subtotal</span><span class="num" id="tSub">$ 0</span></div>
     <div class="r"><span id="cupLbl">Cupón</span><span class="num" id="tCup">− $ 0</span></div>
+    <div class="r safa" id="rSafaP" hidden><span id="safaPL">Producto con saldo a favor</span><span class="num" id="safaPV">$ 0</span></div>
+    <div class="r safa" id="rSafaD" hidden><span id="safaDL">Saldo a favor</span><span class="num" id="safaDV">− $ 0</span></div>
     <div class="r"><span id="envLbl">Envío</span><span class="num" id="tEnv">$ 0</span></div>
     <div class="r total"><span>Total</span><span class="num" id="tTot">$ 0</span></div>
   </div>
@@ -324,6 +331,12 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
     <div class="field"><label for="cupNombre">Cupón</label>
       <div class="cup"><input id="cupNombre" placeholder="Código" autocomplete="off"><input id="cupVal" inputmode="numeric" placeholder="0" style="text-align:right" aria-label="Valor del cupón"><select id="cupTipo" aria-label="Tipo de cupón"><option value="pct">%</option><option value="val">$</option></select></div>
     </div>
+  </section>
+
+  <section class="psec" aria-label="Cupón de saldo a favor">
+    <div class="field"><label for="safaIn">Cupón de saldo a favor</label>
+      <div class="safa-in"><input id="safaIn" placeholder="SAFA-…" autocomplete="off" spellcheck="false"><button type="button" id="safaAp">Aplicar</button></div>
+      <div class="safa-box" id="safaBox" hidden></div><p class="safa-msg" id="safaMsg" role="status"></p></div>
   </section>
 
   <section class="psec" aria-label="Envío">
@@ -490,6 +503,8 @@ function listPct(p,l,tu,sus){
 function tierUnits(l){let n=0;if(l&&l.rules)S.q.rows.forEach(r=>{const ru=l.rules[r.c];if(ru&&isN(ru.t)&&prod(r.c))n+=num(r.q);});return n;}
 const clone=o=>JSON.parse(JSON.stringify(o));
 
+/* IVA de los productos (configuración del cotizador B2B: tarifa general y por producto). El cupón de saldo a favor viene sin IVA */
+const IVA={g:5,p:{}};const ivaDe=c=>{const o=IVA.p[c];return Math.max(0,isN(o)?num(o):num(IVA.g));};
 const S={kits:clone(DEF_KITS),vol:clone(DEF_VOL),tar:clone(DEF_TAR),empaque:0,cat:clone(DEF_CAT),lis:clone(DEF_LIS),logo:null,lisSel:'general',
   qs:[],qi:0,q:null};
 /* existencias: S.inv.map[código] = unidades (null si no hay datos) */
@@ -499,7 +514,7 @@ function invAviso(r){if(!S.inv.map||!r||!prod(r.c))return null;const u=S.inv.map
   if(u<num(S.vol.invMin||30))return{k:'low',t:'Bajo: quedan '+u.toLocaleString('es-CO')};return null;}
 const maxMan=()=>{const m=num(S.vol&&S.vol.maxMan);return m>0?Math.min(100,m):25;};
 const AHORRO_MIN=10000; /* el ahorro solo se menciona desde este valor */
-const NQ=4,NEWQ=()=>({gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false});
+const NQ=4,NEWQ=()=>({gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false,safa:null});
 for(let i=0;i<NQ;i++)S.qs.push(NEWQ());S.q=S.qs[0];
 
 /* ---------- borrador local de la cotización ---------- */
@@ -537,6 +552,10 @@ function calc(){
     const pct=man?Math.min(maxMan(),Math.max(0,num(r.dm))):auto;
     const unit=Math.round(base*(1-pct/100)),s=q*unit;sub+=s;bruto+=q*base;peso+=q*num(p.g);
     return{pct:Math.round(pct*10)/10,auto:Math.round(auto*10)/10,man,price:base,sub:s,name:p.n};});
+  /* cupón de saldo a favor (SAFA): el producto del cupón entra con el valor del cupón más IVA y se paga con ese saldo (no suma al subtotal ni al envío gratis) */
+  let safa=null;const sf=S.q.safa;
+  if(sf&&sf.producto){const p=prod(sf.producto),q=Math.max(1,num(sf.cantidad)||1),val=Math.round(num(sf.saldo)*(1+ivaDe(sf.producto)/100));
+    safa={c:sf.producto,name:p?p.n:sf.producto,q,val,unit:Math.round(val/q),iva:ivaDe(sf.producto),saldo:num(sf.saldo),codigo:sf.codigo,falta:!p};if(p)peso+=q*num(p.g);}
   if(peso>0)peso+=num(S.empaque);
   const kg=peso>0?Math.max(1,Math.ceil(peso/1000-1e-9)):0;
   const cv=num(S.q.cupVal);
@@ -550,7 +569,7 @@ function calc(){
   else if(t){const v=t.v[Math.min(kg,20)-1];if(v!=null&&v!=='')env=num(v);}
   if(env===null)aviso=S.q.depto?'No hay tarifa para '+S.q.depto+' con '+kg+' kg. Escriba el valor en Envío manual.':'Elija el destino para calcular el envío.';
   else if(kg>20&&!manual&&!free)aviso='El pedido pesa más de 20 kg. Se usó la tarifa de 20 kg; confirme el valor con la transportadora.';
-  return{rows,sub,bruto,ahorro:Math.max(0,bruto-sub+cup),peso,kg,cup,env,aviso,free,units,volPct,sus,zona:t&&t.z?t.z:'—',total:sub-cup+(env||0)};
+  return{rows,sub,bruto,ahorro:Math.max(0,bruto-sub+cup),peso,kg,cup,env,aviso,free,units,volPct,sus,safa,zona:t&&t.z?t.z:'—',total:sub-cup+(env||0)};
 }
 const kgTxt=g=>(g>0?Math.max(1,Math.ceil(g/1000-1e-9)):0)+' kg'; /* entero, igual al peso que se cobra */
 
@@ -657,6 +676,9 @@ function update(){
     if(d){d.classList.toggle('on',r.pct>0);d.classList.toggle('man',!!r.man);d.title=r.man?'Descuento manual (automático: '+pctTxt(r.auto)+'). Bórrelo para volver al automático.':'Descuento automático. Escriba otro porcentaje para cambiarlo.';}
     $('p'+i).textContent=r.name?money(r.price):'';$('s'+i).textContent=r.name?money(r.sub):'';});
   $('tSub').textContent=money(c.sub);$('tCup').textContent='− '+money(c.cup);$('cupLbl').textContent='Cupón'+(S.q.cupNombre?' '+S.q.cupNombre:'');
+  {const f=c.safa;$('rSafaP').hidden=$('rSafaD').hidden=!f;
+    if(f){$('safaPL').textContent=f.q+' × '+f.name+' ('+f.c+')';$('safaPV').textContent=money(f.val);$('safaDL').textContent='Saldo a favor · cupón '+f.codigo;$('safaDV').textContent='− '+money(f.val);}}
+  pintaSafa(c.safa);
   const te=$('tEnv');te.textContent='';
   if(c.free)te.appendChild(el('span',{className:'free',text:'Gratis'}));else te.textContent=c.env===null?'Por confirmar':money(c.env);
   $('tTot').textContent=money(c.total);
@@ -691,7 +713,7 @@ function update(){
   return c;
 }
 function syncQuoteUI(){
-  ['cupNombre','cupVal','envManual'].forEach(k=>$(k).value=S.q[k]||'');$('racG').value=S.q.gd||'';renderRacion();$('cupTipo').value=S.q.cupTipo||'pct';
+  ['cupNombre','cupVal','envManual'].forEach(k=>$(k).value=S.q[k]||'');$('racG').value=S.q.gd||'';renderRacion();$('cupTipo').value=S.q.cupTipo||'pct';$('safaIn').value=S.q.safa?S.q.safa.codigo:'';safaMsg('');
   $('sus').checked=!!S.q.sus;fillParams();renderRows();
 }
 function selQ(i){if(i===S.qi)return;S.qi=i;S.q=S.qs[i];closeSug();syncQuoteUI();try{localStorage.setItem(draftKey,JSON.stringify({qi:S.qi,qs:S.qs}));}catch(e){}}
@@ -740,6 +762,7 @@ function bindQuote(){
   const vence=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+7);
   $('fecha').textContent=fmt(hoy);$('valida').textContent='Precios válidos hasta el '+fmt(vence)+'.';
   ['cupNombre','cupVal','cupTipo','envManual'].forEach(k=>{$(k).oninput=$(k).onchange=()=>{S.q[k]=$(k).value;update();saveDraft();};});
+  $('safaAp').onclick=aplicarSafa;$('safaIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplicarSafa();}});
   $('depto').onchange=()=>{S.q.depto=$('depto').value;update();saveDraft();};
   $('lista').onchange=()=>{S.q.lista=$('lista').value;update();saveDraft();};
   $('kitAdd').onclick=()=>{
@@ -752,13 +775,14 @@ function bindQuote(){
   };
   $('racG').oninput=()=>{S.q.gd=$('racG').value.trim();$('racMsg').textContent='';renderRacion();saveDraft();};
   $('sus').onchange=()=>{S.q.sus=$('sus').checked;update();saveDraft();};
-  $('clear').onclick=()=>{Object.assign(S.q,NEWQ());fillParams();S.q.rows=[];S.q.gd='';$('racG').value='';renderRacion();S.q.cupNombre=S.q.cupVal=S.q.envManual='';S.q.sus=false;$('sus').checked=false;['cupNombre','cupVal','envManual'].forEach(i=>$(i).value='');renderRows();saveDraft();focusCode(0);};
+  $('clear').onclick=()=>{Object.assign(S.q,NEWQ());fillParams();S.q.rows=[];S.q.gd='';$('racG').value='';renderRacion();S.q.cupNombre=S.q.cupVal=S.q.envManual='';S.q.safa=null;$('safaIn').value='';safaMsg('');S.q.sus=false;$('sus').checked=false;['cupNombre','cupVal','envManual'].forEach(i=>$(i).value='');renderRows();saveDraft();focusCode(0);};
   if($('copy'))$('copy').onclick=()=>{
     const c=calc(),L=[];
     L.push('*Plan de alimentación · Tribu*');L.push($('fecha').textContent);L.push($('valida').textContent);L.push('');
     S.q.rows.forEach((r,i)=>{const x=c.rows[i];if(!x.name||!num(r.q))return;L.push(num(r.q)+' × '+x.name+' ('+r.c+') · '+money(x.price)+' c/u'+(x.pct?' · '+pctTxt(x.pct)+' dcto':'')+' = '+money(x.sub));});
     L.push('');L.push('Subtotal: '+money(c.sub));
     if(c.cup>0)L.push('Cupón'+(S.q.cupNombre?' '+S.q.cupNombre:'')+': − '+money(c.cup));
+    if(c.safa){L.push(c.safa.q+' × '+c.safa.name+' ('+c.safa.c+') con tu saldo a favor: '+money(c.safa.val));L.push('Saldo a favor (cupón '+c.safa.codigo+'): − '+money(c.safa.val));}
     L.push('Envío ('+kgTxt(c.peso)+'): '+(c.free?'gratis':c.env===null?'por confirmar':money(c.env)));
     L.push('*Total: '+money(c.total)+'*');L.push('');
     if(c.ahorro>=AHORRO_MIN){L.push('Con este plan ahorras '+money(c.ahorro)+' (ya descontados del total).');L.push('');}
@@ -784,6 +808,27 @@ function bindQuote(){
     catch(e){say(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo descargar la imagen.');}
   };
 }
+/* ---------- cupón de saldo a favor (repositorio de cupones de Servicio al cliente) ---------- */
+let CUPAC={desactiva:false};
+function pintaSafa(f){const b=$('safaBox');if(!b)return;const sf=S.q.safa;b.hidden=!sf;if(!sf){b.textContent='';return;}
+  b.innerHTML='';b.append(el('code',{text:sf.codigo}),el('b',{text:(f?f.q+' × '+f.name:sf.cantidad+' × '+sf.producto)}),
+    el('span',{text:'Saldo '+money(sf.saldo)+' sin IVA'+(f?' → '+money(f.val)+' con IVA ('+f.iva+' %)':'')}));
+  if(f&&f.falta)b.appendChild(el('p',{className:'safa-msg err',text:'El producto '+sf.producto+' no está en el catálogo del cotizador.'}));
+  const acc=el('div',{className:'acc'});const qu=el('button',{type:'button',text:'Quitar'});qu.onclick=()=>{S.q.safa=null;$('safaIn').value='';safaMsg('');update();saveDraft();};acc.appendChild(qu);
+  if(CUPAC.desactiva&&sf.id){const dz=el('button',{type:'button',className:'mal',text:'Desactivar (ya se usó)'});dz.onclick=desactivarSafa;acc.appendChild(dz);}
+  b.appendChild(acc);}
+function safaMsg(t,err){const m=$('safaMsg');if(!m)return;m.textContent=t||'';m.classList.toggle('err',!!err);}
+async function aplicarSafa(){const cod=$('safaIn').value.toUpperCase().replace(/\s+/g,'');$('safaIn').value=cod;if(!cod){safaMsg('Escriba o pegue el código del cupón.',true);return;}
+  if(!sb){safaMsg('Para validar cupones hay que entrar con usuario.',true);return;}
+  safaMsg('Validando…');const r=await sb.rpc('cup_consultar',{p_codigo:cod});
+  if(r.error){safaMsg('No se pudo validar el cupón. Revise la conexión.',true);return;}
+  const d=r.data||{};if(!d.ok){safaMsg(d.motivo||'El cupón no se puede usar.',true);return;}
+  S.q.safa={id:d.id,codigo:d.codigo,producto:d.producto,cantidad:d.cantidad||1,saldo:num(d.saldo),ticket:d.ticket};
+  safaMsg('Cupón aplicado'+(d.ticket?' (ticket #'+d.ticket+')':'')+'. Cuando el cliente lo use, desactívelo.');update();saveDraft();}
+async function desactivarSafa(){const sf=S.q.safa;if(!sf)return;const mot=prompt('Motivo para desactivar el cupón '+sf.codigo+' (por ejemplo, el pedido donde se usó):','Usado en la cotización');if(mot==null)return;
+  if(!mot.trim()){safaMsg('Escriba el motivo para desactivarlo.',true);return;}
+  const r=await sb.rpc('cup_desactivar',{p_id:sf.id,p_motivo:mot.trim()});if(r.error){safaMsg(String(r.error.message||'No se pudo desactivar el cupón.'),true);return;}
+  sf.id=null;safaMsg('Cupón desactivado: ya no se puede volver a aplicar. Queda en esta cotización como referencia.');update();saveDraft();}
 let sayT=0;function say(t){$('copiado').textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>$('copiado').textContent='',5000);}
 /* imagen de la cotización: copia limpia de la hoja, siempre en tema claro */
 async function snapshot(){
@@ -915,7 +960,7 @@ async function load(){
     const iv=await sb.rpc('cot_inventario');
     if(!iv.error&&Array.isArray(iv.data)&&iv.data.length){S.inv.map={};iv.data.forEach(x=>{S.inv.map[String(x.codigo)]=num(x.unidades);S.inv.fecha=x.fecha||'';});}
     const d=await sb.from('cot_docs').select('clave,data');
-    if(d.error)ok=false;else{const m=Object.fromEntries((d.data||[]).map(x=>[x.clave,x.data]));ORDEN.forEach(k=>{try{apply(k,m[k]);}catch(e){ok=false;}});}
+    if(d.error)ok=false;else{const m=Object.fromEntries((d.data||[]).map(x=>[x.clave,x.data]));ORDEN.forEach(k=>{try{apply(k,m[k]);}catch(e){ok=false;}});const bv=m.bb_vol;if(bv){if(isN(bv.iva))IVA.g=num(bv.iva);if(bv.ivaP&&typeof bv.ivaP==='object')IVA.p=bv.ivaP;}}
   }else ORDEN.forEach(k=>{try{apply(k,JSON.parse(localStorage.getItem(LSC+k)||'null'));}catch(e){ok=false;}});
   $('estado').textContent=!ok?'No se pudo leer todo de la base de datos; revise la conexión.':sb?(edita?'Conectado a Supabase':'Solo cotizar'):'Modo local';
   renderAll();
@@ -930,6 +975,7 @@ async function entrar(ses){
   if(!a.data){await sb.auth.signOut();$('lErr').textContent='Su usuario no tiene acceso al cotizador. Pídalo al coordinador.';show('login');return;}
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   const e=await sb.rpc('cot_edita');edita=!e.error&&!!e.data;
+  try{const ca=await sb.rpc('cup_acceso');if(!ca.error&&ca.data)CUPAC=ca.data;}catch(_){}
   $('uNombre').textContent=(p.data&&p.data.nombre)||ses.user.email;const rol=p.data&&p.data.rol;$('uRol').textContent=rol==='servicio'?'servicio al cliente':rol==='coordinador'?'coordinador de procesos':(rol||'');$('uRol').hidden=!rol;$('bSalir').hidden=false;
   document.querySelectorAll('.cfgtab').forEach(b=>b.hidden=!edita);
   ['logoFile','logoDel'].forEach(i=>$(i).hidden=!edita);

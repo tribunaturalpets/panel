@@ -2520,7 +2520,7 @@ function htmlRecaudoConta(grupos, fecha, idT) {
         <div class="rrefx"><div class="rrefx1"><small>EFECTIVO RECAUDADO EN LA RUTA</small><b>${cop(ef)}</b><span>${nEf} ${nEf === 1 ? 'pedido pagó' : 'pedidos pagaron'} en efectivo</span></div>
           <div class="rrefx2"><small>${varias ? `Efectivo recibido de ${esc(g.dom)} (sus ${d.rutas.size} rutas)` : 'Efectivo recibido por Contabilidad'}</small><b>${recibido == null ? '$ ____________' : cop(recibido)}</b>
             ${varias ? `<span>Debe entregar en total ${cop(efDom)}</span>` : ''}</div>
-          <div class="rrefx3 ${recibido == null ? '' : dif === 0 ? 'ok' : 'mal'}"><small>Cuadre del efectivo</small><b>${recibido == null ? 'Pendiente' : dif === 0 ? 'Cuadra' : `${dif > 0 ? 'Sobran' : 'Faltan'} ${cop(Math.abs(dif))}`}</b>${varias ? '<span>Ver el resumen</span>' : ''}</div></div></div>
+          <div class="rrefx3 ${recibido == null ? '' : dif === 0 ? 'ok' : 'mal'}"><small>¿Entregó todo el efectivo?</small><b>${recibido == null ? 'Sin registrar' : dif === 0 ? 'Sí, completo' : dif > 0 ? `Entregó ${cop(dif)} de más` : `No, faltan ${cop(-dif)}`}</b><span>${recibido == null ? 'Contabilidad aún no registra lo recibido' : varias ? `Cuenta el efectivo de sus ${d.rutas.size} rutas` : 'Recibido comparado con lo recaudado'}</span></div></div></div>
       <div class="rrley rrotros"><span>Otros medios (se verifican en el banco):</span><span>Datáfono ${cop(sumaCobro(le, 'datafono'))}</span><span>Transferencia ${cop(sumaCobro(le, 'transferencia'))}</span><span>Pasarela ${cop(sumaCobro(le, 'pasarela'))}</span>
         ${porVer ? `<span>${porVer} por verificar</span>` : ''}<span>· Total recaudado ${cop(totR)}</span><span>· Por recaudar (entregados) ${cop(totE)}</span><span>· Total a cobrar de la ruta ${cop(totC)}</span>${sinRep ? `<span><b>${sinRep} sin reportar cómo pagó</b></span>` : ''}</div>
       <table class="rrtab rctab2" id="${idT}-${gi}"><colgroup><col style="width:7%"><col style="width:17%"><col style="width:9%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:10%"><col style="width:9%"><col style="width:7%"></colgroup>
@@ -2539,9 +2539,9 @@ function htmlRecaudoConta(grupos, fecha, idT) {
   // Resumen por domiciliario: el efectivo se entrega y se cuadra una vez por domiciliario, sumando todas sus rutas
   const ds = [...doms.values()].filter(d => d.ped.some(ent));
   if (ds.length) h += `<section class="rrec" data-ruta="Resumen por domiciliario"><div class="rrhead"><div class="rrtit"><img src="${$('header h1 img').src}" alt="Tribu"><b>RESUMEN DEL RECAUDO · ${esc(fechaLarga(fecha).toUpperCase())}</b></div></div>
-    <table class="rrtab rctab2"><thead><tr><th>Domiciliario</th><th>Rutas</th><th class="n">Efectivo recaudado</th><th class="n">Efectivo recibido</th><th class="n">Cuadre</th><th class="n rrsecc">Datáfono</th><th class="n rrsecc">Transferencia</th><th class="n rrsecc">Pasarela</th><th class="n rrsecc">Total recaudado</th></tr></thead><tbody>
+    <table class="rrtab rctab2"><thead><tr><th>Domiciliario</th><th>Rutas</th><th class="n">Efectivo recaudado</th><th class="n">Efectivo recibido</th><th class="n">¿Entregó todo?</th><th class="n rrsecc">Datáfono</th><th class="n rrsecc">Transferencia</th><th class="n rrsecc">Pasarela</th><th class="n rrsecc">Total recaudado</th></tr></thead><tbody>
     ${ds.map(d => { const c = cuadreDe(d), ef = sumaCobro(d.ped, 'efectivo'), r = c ? Number(c.efectivo_recibido || 0) : null, df = r == null ? null : r - ef;
-      return `<tr><td><b>${esc(d.nombre)}</b></td><td>${esc([...d.rutas].join(', '))}</td><td class="n"><b class="rrval">${cop(ef)}</b></td><td class="n"><b>${r == null ? 'Pendiente' : cop(r)}</b></td><td class="n"><b>${df == null ? '—' : df === 0 ? 'Cuadra' : (df > 0 ? 'Sobran ' : 'Faltan ') + cop(Math.abs(df))}</b></td>
+      return `<tr><td><b>${esc(d.nombre)}</b></td><td>${esc([...d.rutas].join(', '))}</td><td class="n"><b class="rrval">${cop(ef)}</b></td><td class="n"><b>${r == null ? 'Pendiente' : cop(r)}</b></td><td class="n"><b>${df == null ? 'Sin registrar' : df === 0 ? 'Sí, completo' : df > 0 ? 'Entregó ' + cop(df) + ' de más' : 'No, faltan ' + cop(-df)}</b></td>
         <td class="n rrsecc">${cop(sumaCobro(d.ped, 'datafono'))}</td><td class="n rrsecc">${cop(sumaCobro(d.ped, 'transferencia'))}</td><td class="n rrsecc">${cop(sumaCobro(d.ped, 'pasarela'))}</td><td class="n rrsecc">${cop(sumaCobro(d.ped))}</td></tr>`; }).join('')}
     <tr class="rrtef"><td colspan="2"><b>Total efectivo del día</b></td><td class="n"><b class="rrval">${cop(ds.reduce((a, d) => a + sumaCobro(d.ped, 'efectivo'), 0))}</b></td><td class="n"><b>${ds.every(d => cuadreDe(d)) ? cop(ds.reduce((a, d) => a + Number(cuadreDe(d).efectivo_recibido || 0), 0)) : 'Pendiente'}</b></td><td colspan="5"></td></tr></tbody></table>
     <div class="rrfirmas"><div><span></span><small>Entregó</small></div><div><span></span><small>Recibió (Contabilidad)</small></div></div></section>`;
@@ -3757,12 +3757,13 @@ function pintarValidacion() {
   const cargados = Object.keys(V.arch), verSubir = gest && (V.subir || cargados.length > 0 || !f.length);
   if (verSubir) {
     subir += `<div class="caja"><input type="file" id="vArch" accept=".xlsx,.xls,.csv" multiple class="oculto">
-      <label class="drop" for="vArch">${ico('subir')}<b>Seleccionar los archivos de ${esc(GRUPOS[V.grupo].toLowerCase())}</b>
+      ${V.agregar ? `<p class="nota centro" style="margin:0 0 8px"><b>Agregar pedidos a ${esc(GRUPOS[V.grupo].toLowerCase())}:</b> sube solo los archivos con el pedido nuevo (Respond, Onyx e ítems). Los pedidos que ya están en la validación no se tocan; si el pedido ya estaba, se actualiza.</p>` : ''}
+      <label class="drop" for="vArch">${ico('subir')}<b>${V.agregar ? 'Seleccionar los archivos del pedido adicional' : `Seleccionar los archivos de ${esc(GRUPOS[V.grupo].toLowerCase())}`}</b>
         <span class="cols3" style="flex-wrap:wrap;justify-content:center">${Object.entries(ARCH).map(([k, l]) => `<i class="${V.arch[k] ? 'listo' : ''}">${V.arch[k] ? '✓ ' : ''}${l}${V.arch[k] ? ` · ${V.arch[k].partes ? Object.entries(V.arch[k].partes).map(([t, x]) => `${x.filas.length} ${t === 'local' ? 'locales' : 'nacionales'}`).join(' y ') : V.arch[k].filas.length + ' filas'}` : ''}</i>`).join('')}</span></label>
       <div class="fila centro"><span class="nota" style="margin:0">Descargar formatos:</span>${[['respond', 'Respond nacionales'], ['respondLocal', 'Respond locales'], ['onyx', ARCH.onyx], ['items', ARCH.items]].map(([k, l]) => `<button class="mini" data-a="v-formato" data-t="${k}">${ico('descargar')} ${l}</button>`).join('')}</div>
       <p class="nota centro" style="margin:4px 0 0">${V.grupo === 'nacional' ? 'Sube aquí los Respond nacionales con su Onyx: todo pedido de Onyx debe estar en Respond.' : `Sube aquí los Respond locales de ${esc(GRUPOS[V.grupo].toLowerCase())} con su Onyx: solo se valida lo que está en Respond.`} Cada grupo se valida, se envía a preparación y tiene su lista de empaque por separado.</p>
-      ${cargados.length ? `<div class="fila centro"><button class="pri" data-a="v-cargar">${ico('check')} Validar ${cargados.length === 3 ? 'los 3 archivos' : cargados.length + ' archivo' + (cargados.length === 1 ? '' : 's')}</button>
-        <button data-a="v-descartar">Descartar</button>${cargados.length < 3 ? `<span class="nota" style="margin:0">Faltan: ${Object.keys(ARCH).filter(k => !V.arch[k]).map(k => ARCH[k]).join(', ')}. Lo que no subas se conserva como está.</span>` : ''}</div>` : ''}</div>`;
+      ${cargados.length ? `<div class="fila centro"><button class="pri" data-a="v-cargar">${ico('check')} ${V.agregar ? 'Agregar y validar' : 'Validar'} ${cargados.length === 3 ? 'los 3 archivos' : cargados.length + ' archivo' + (cargados.length === 1 ? '' : 's')}</button>
+        <button data-a="v-descartar">Descartar</button>${cargados.length < 3 ? `<span class="nota" style="margin:0">Faltan: ${Object.keys(ARCH).filter(k => !V.arch[k]).map(k => ARCH[k]).join(', ')}. ${V.agregar ? 'Sin los 3 archivos el pedido nuevo queda con inconsistencias.' : 'Lo que no subas se conserva como está.'}</span>` : ''}</div>` : ''}</div>`;
   }
   const fil = (num, label, est, cls = '') => `<button class="nfil ${cls} ${V.filtro === est ? 'act' : ''}" data-a="v-filtro" data-e="${est}" aria-pressed="${V.filtro === est}"><span>${label}</span><b>${num}</b></button>`;
   const empOk = res.activos > 0 && !res.mal, masivo = hoy && S.perfil.rol === 'coordinador';
@@ -3778,7 +3779,7 @@ function pintarValidacion() {
       ${f.length ? `<p class="nota" style="margin:0">${ico('caja')} Cada pedido validado y con la dirección confirmada pasa solo a Preparación de pedidos y a Despachos.</p>` : ''}
       ${V.chkDir && f.length ? `<button data-a="v-ir" data-t="v-dir">${ico('pin')} Confirmar direcciones${res.dir ? ` (${res.dir})` : ''}</button>` : ''}
       ${f.length && veEmp() ? `<button data-a="v-ir" data-t="v-emp" ${empOk ? '' : 'disabled'}>${ico('caja')} Lista de empaque</button>` : ''}${V.nFalt && veEmp() ? `<button class="pel" data-a="v-ir-falt">${ico('alerta')} Productos que no alcanzan (${V.nFalt})</button>` : ''}
-      ${gest && f.length ? `<button data-a="v-subir" aria-expanded="${verSubir}">${ico('subir')} Subir archivos</button><button data-a="v-revalidar">${ico('refrescar')} Revalidar</button>` : ''}</div></div>` : ''}
+      ${gest && f.length ? `<button data-a="v-subir" aria-expanded="${verSubir && !V.agregar}">${ico('subir')} Subir archivos</button><button data-a="v-agregar" aria-expanded="${verSubir && !!V.agregar}" title="Sube solo el pedido nuevo, sin volver a subir toda la validación">${ico('mas')} Agregar pedido</button><button data-a="v-revalidar">${ico('refrescar')} Revalidar</button>` : ''}</div></div>` : ''}
     ${V.ignorados ? `<p class="nota">${V.ignorados === 1 ? '1 pedido no se tuvo en cuenta porque solo está' : V.ignorados + ' pedidos no se tuvieron en cuenta porque solo están'} en los ítems de Onyx.</p>` : ''}
     ${(V.soloOnyx || []).length ? `<details class="nota"><summary>${V.soloOnyx.length === 1 ? '1 pedido de Onyx no está' : V.soloOnyx.length + ' pedidos de Onyx no están'} en Respond y no se validan (locales)</summary>
       <p style="margin:6px 0">En los locales la validación parte de Respond: estos pedidos no pasan a Preparación. Si alguno sí debía ir, regístralo en Respond y vuelve a subir el archivo. En los nacionales, un pedido de Onyx sin Respond sí aparece como inconsistente.</p>
@@ -4059,10 +4060,11 @@ async function accionValidacion(a, b) {
       aviso(`${x.eliminados} pedido${x.eliminados === 1 ? '' : 's'} eliminado${x.eliminados === 1 ? '' : 's'}. Quedan en el historial.` + (x.fallas.length ? ` No se pudieron eliminar: ${x.fallas.map(f => f.numero + ' (' + f.error + ')').join(', ')}.` : ''), x.fallas.length ? 'mal' : 'ok', 8000);
       await cargarValidacion(); }); }
   else if (a === 'v-recargar') intentar(cargarValidacion);
-  else if (a === 'v-descartar') { V.arch = {}; V.subir = false; pintarValidacion(); }
-  else if (a === 'v-subir') { V.subir = !V.subir; pintarValidacion(); }
+  else if (a === 'v-descartar') { V.arch = {}; V.subir = false; V.agregar = false; pintarValidacion(); }
+  else if (a === 'v-subir') { V.subir = V.agregar ? true : !V.subir; V.agregar = false; pintarValidacion(); }
+  else if (a === 'v-agregar') { V.subir = !V.agregar || !V.subir; V.agregar = V.subir; V.arch = {}; pintarValidacion(); }
   else if (a === 'v-ir') { if (b.dataset.t === 'v-emp') { V.empGrupo = V.grupo; V.empElegido = true; } ir(b.dataset.t); }
-  else if (a === 'v-grupo') { V.grupo = b.dataset.e; V.grupoElegido = true; V.abierto = null; V.sel = new Set(); V.dirSel = null; V.arch = {}; V.subir = false; V.filtro = '';
+  else if (a === 'v-grupo') { V.grupo = b.dataset.e; V.grupoElegido = true; V.abierto = null; V.sel = new Set(); V.dirSel = null; V.arch = {}; V.subir = false; V.agregar = false; V.filtro = '';
     filtrarGrupoVal(); if (S.tab === 'v-dir') pintarDirecciones(); else pintarValidacion(); }
   else if (a === 'v-emp-recargar') intentar(cargarEmpaque);
   else if (a === 'v-emp-chk') { b.disabled = true; await intentar(() => rpc('val_empaque_marcar', { p_codigo:b.dataset.k, p_marcar:b.dataset.m === '1', p_grupo:V.empGrupo })); await intentar(cargarEmpaque); }
@@ -4112,8 +4114,9 @@ async function accionValidacion(a, b) {
     const otro = fr.find(x => x !== esperado);
     if (otro) return aviso(`Estás en ${GRUPOS[g]} y el archivo de Respond es de pedidos ${otro === 'local' ? 'locales' : 'nacionales'}. Cámbiate a ${otro === 'local' ? 'Domicilios mañana o tarde' : 'Envíos nacionales'} y súbelo allí.`, 'mal', 9000);
     const q = k => !V.arch[k] ? null : V.arch[k].filas.map(x => ({ ...x, grupo:g, formato:esperado }));
-    const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items') });
-    V.arch = {}; V.subir = false; V.abierto = null;
+    const agregar = !!V.agregar;   // agregar: solo suma o actualiza los pedidos del archivo, sin quitar los demás del grupo
+    const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items'), p_agregar:agregar });
+    V.arch = {}; V.subir = false; V.agregar = false; V.abierto = null;
     aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido en Respond, no se validan)` : ''}.${r.restaurados ? ` ${r.restaurados === 1 ? '1 pedido que estaba eliminado volvió' : r.restaurados + ' pedidos que estaban eliminados volvieron'} con la información nueva.` : ''}`, r.inconsistentes ? '' : 'ok', 9000);
     await cargarValidacion();
   });

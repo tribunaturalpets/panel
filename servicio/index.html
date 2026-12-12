@@ -349,6 +349,10 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 .kpi{border-left-color:#E9D9A6}.kpi.kab{background:#FFF8E3;border-color:#F0DC9C;border-left-color:var(--verde)}
 .cn{background:#F4F3EF;color:var(--azul);border:1px solid var(--borde)}
 .lh{border-bottom-width:3px}
+.cupu{display:contents}.cupu a.cupa{grid-column:1 / -1;justify-self:end;font-size:12.5px;font-weight:600;color:var(--azul,#5b4a00);margin-top:-2px}
+.cupest{display:block;font-size:12px;margin-top:3px;color:var(--gris,#666)}.cupest.desactivado{color:#B42318;font-weight:600}.cupest.activo{color:#1B7F3B}
+.crm{margin:14px 0 0;border:1px solid var(--line,#e6e2d6);border-radius:12px;padding:14px 16px;background:#fff}.crmh{display:flex;align-items:center;justify-content:space-between;gap:10px}.crmh h4{margin:0}.crmn{margin:4px 0 8px;font-size:13px;color:var(--gris,#666)}
+.crm textarea{width:100%;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line,#e6e2d6);border-radius:8px;padding:10px;resize:vertical;background:#FBFAF6}.crmf{margin:8px 0 0;font-size:13px;color:#B42318;font-weight:600}.crmok{margin:8px 0 0;font-size:13px;color:#1B7F3B}
 </style>
 </head>
 <body>
@@ -772,7 +776,7 @@ function formatosImp(){const wb=XLSX.utils.book_new();
   const ej=['NL3055','35328134','Concepción Milke','573167500766',1,'28/12/2026','Resuelta','3 Medio','Ok, cupón enviado','Producción','Producto en mal estado','Inflado','','Defecto en la preparación o esterilización del producto.','Inflado','Producción','Producción','Nota de crédito','Cupón de descuento','','Garantía','-','-','-','39702','-','2925','4976','-','SAFA-2925-1NGM150-4976','-','-','-'];
   const w1=XLSX.utils.aoa_to_sheet([g,IMP_H,ej]);w1['!merges']=IMP_GR.map(([i],n)=>({s:{r:0,c:i},e:{r:0,c:(IMP_GR[n+1]?IMP_GR[n+1][0]:IMP_H.length)-1}}));w1['!cols']=IMP_H.map(h=>({wch:Math.max(10,h.length+2)}));
   XLSX.utils.book_append_sheet(wb,w1,'Tickets');
-  const w2=XLSX.utils.aoa_to_sheet([['ID del ticket','Referencia (código o nombre)','Lote','Fecha del lote','Cantidad','Motivo','Enlace'],['NL3055','Natural Campo 150','P6330','',2,'Inflado','']]);
+  const w2=XLSX.utils.aoa_to_sheet([['ID del ticket','Referencia (código o nombre)','Lote','Fecha del lote','Cantidad','Motivo','Enlace'],['NL3055','Natural Campo 150','L6330','',2,'Inflado','']]);
   w2['!cols']=[{wch:14},{wch:30},{wch:10},{wch:14},{wch:10},{wch:30},{wch:40}];XLSX.utils.book_append_sheet(wb,w2,'Evidencia productos');
   XLSX.writeFile(wb,'Formatos importar tickets.xlsx');}
 $('kFmt').onclick=()=>{cerrarMenuK();formatosImp();};
@@ -863,12 +867,12 @@ async function cargarListas(){const r=await Promise.all(LISTAS.map(([t])=>todos(
 
 /* ===================== Tickets: lista a la izquierda y ficha del ticket elegido a la derecha ===================== */
 const hoyCol=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date());
-/* Fecha de un lote. El lote vigente es del tipo P6330: P de Producido, 6 = último dígito del año (2026) y 330 = día del año (26 de noviembre).
+/* Fecha de un lote. El lote vigente es del tipo L6330: L + 6 = último dígito del año (2026) y 330 = día del año (26 de noviembre).
    Devuelve la fecha como 'AAAA-MM-DD', o null si el lote es de otro tipo. Como el año es un solo dígito, se toma el año más reciente
    que termina en ese dígito sin pasar del año de referencia (el de la fecha de reporte del ticket, o el actual). */
 const loteLimpio=lote=>String(lote||'').replace(/[\s.\-]/g,'').toUpperCase();
-const RE_LOTE=/^P\s*(\d)\s*(\d{3})(?:\s*[-\/ ]\s*\S.*)?$/i; // P6330, P6330-1 o P6330 NC300: P + año (1 dígito) + día del año
-const loteNorm=l=>String(l||'').trim().replace(/^P\s*(\d)\s*(\d{3})/i,'P$1$2').toUpperCase();
+const RE_LOTE=/^L\s*(\d)\s*(\d{3})(?:\s*[-\/ ]\s*\S.*)?$/i; // L6330, L6330-1 o L6330 NC300: L + año (1 dígito) + día del año
+const loteNorm=l=>String(l||'').trim().replace(/^L\s*(\d)\s*(\d{3})/i,'L$1$2').toUpperCase();
 function fechaDeLote(lote,ref){const m=RE_LOTE.exec(String(lote||'').trim());if(!m)return null;
   const tope=Number(String(ref||'').slice(0,4))||Number(hoyCol().slice(0,4)),anio=tope-(((tope-Number(m[1]))%10)+10)%10,dia=Number(m[2]);
   const bisiesto=(anio%4===0&&anio%100!==0)||anio%400===0;if(dia<1||dia>(bisiesto?366:365))return null;
@@ -894,7 +898,7 @@ const fHoraAhora=()=>new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',
 // La ficha: tres bloques y, en cada uno, tres columnas. tipo: nit, cliNom, cliWa (datos del cliente) · date · sel (opciones fijas) ·
 // lista (tabla de Parámetros) · area (texto largo; alto = filas que ocupa) · txt · varios · links · money
 // Campos que se habilitan según la solución del ticket (condición «campos_por_solucion»; qué habilita cada solución se configura en Parámetros → Soluciones)
-const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['pedido2','Segundo pedido'],['guias','Guías asociadas']];
+const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['cupon_url','Enlace del cupón en Shopify'],['pedido2','Segundo pedido'],['guias','Guías asociadas']];
 const reglasSol=()=>{const c=cond('campos_por_solucion');return c?(c.reglas||{}):null;};
 // Cupón de saldo a favor: SAFA-<notas crédito separadas por NC>-<cantidad y código del producto a redimir>-<valor de las NC sin IVA>
 const ncCupon=t=>(t.notas_credito||[]).map(n=>String(n).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^NC/,'')).filter(Boolean).join('NC');
@@ -919,7 +923,7 @@ const FICHA=[
    {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
    {t:'Solución',campos:[SOL(1),SOL(2),SOL(3),SOL(4),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2}]}],
   [{t:'Guías, pedidos y factura',campos:[{k:'guias',l:'Guías asociadas',tipo:'varios'},{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'}]},
-   {t:'Nota crédito y cupón',campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3}]},
+   {t:'Nota crédito y cupón',campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
    {t:'Deducciones',campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
 /* ----- Áreas que gestionan tickets -----
    Cada ticket lo gestiona Servicio al cliente (sac) o B2B. Todos los que entran ven los de ambas áreas; cada quien crea y edita los de la suya.
@@ -1004,6 +1008,44 @@ function pintarTickets(){pintaArea();const l=filtrados();if(!l.some(t=>t.id===kS
 function ajustaAlto(){if($('vTickets').hidden)return;const p=$('kPan');p.style.setProperty('--arriba',Math.round(p.getBoundingClientRect().top+window.scrollY+12)+'px');}
 window.addEventListener('resize',ajustaAlto);
 
+/* ----- Resumen del ticket cerrado para pegar en el CRM: sirve para revisar que SAC haya registrado bien la novedad ----- */
+const CRM_CLAVE=[['motivo_id','motivo'],['responsable_id','responsable'],['solucion1_id','solución'],['solucion_argumento','argumento de la solución'],['pedido','pedido afectado'],['descripcion','descripción del problema']];
+function resumenCRM(t){
+  const L=[],j=(...xs)=>xs.filter(x=>x!=null&&String(x).trim()!=='').join(' · '),lst=(tb,id)=>id?nomLista(tb,id):'',cli=cliDe(t)||{};
+  const ln=(et,v)=>{if(v!=null&&String(v).trim()!=='')L.push(et+': '+String(v).trim());};
+  L.push('Ticket '+t.numero+(t.codigo?' (alterno '+t.codigo+')':'')+' · '+(t.estado||'')+' · '+AREAS[areaDe(t)]);
+  ln('Cliente',j(cli.nombre,cli.identificacion?'NIT/CC '+cli.identificacion:'',cli.whatsapp?'WhatsApp '+cli.whatsapp:''));
+  ln('Fecha de reporte',j(fFecha(t.fecha_reporte),lst('sac_impactos',t.impacto_id)?'Impacto: '+lst('sac_impactos',t.impacto_id):''));
+  ln('Problema',j(lst('sac_problemas',t.tipo_id),lst('sac_categorias',t.categoria_id)));
+  ln('Descripción',t.descripcion);
+  const ps=D.productos.filter(p=>p.novedad_id===t.id).map(p=>{const n=p.cantidad!=null?String(p.cantidad).replace('.',',')+' × ':'';
+    const lo=p.sin_lote?'sin lote':p.lote?'lote '+p.lote+(p.fecha_lote?' del '+fFecha(p.fecha_lote):''):'';return n+(nomRef(p.producto_id)||'Producto sin referencia')+(lo?' ('+lo+')':'');});
+  ln('Productos afectados',ps.join('; '));
+  ln('Evidencia',(t.evidencias||[]).join(' '));
+  ln('Motivo',j(lst('sac_motivos',t.motivo_id),t.explicacion));
+  ln('Responsable',j(lst('sac_areas',t.area_id),lst('sac_responsables',t.responsable_id)));
+  ln('Solución',[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].filter(Boolean).map(id=>nomLista('sac_soluciones',id)).join(', '));
+  ln('Argumento',t.solucion_argumento);
+  ln('Pedidos y factura',j(t.pedido?'Pedido '+t.pedido:'',t.factura?'Factura '+t.factura:'',(t.guias||[]).length?'Guías '+t.guias.join(', '):'',t.pedido2?'Segundo pedido '+t.pedido2:''));
+  ln('Notas crédito',j((t.notas_credito||[]).join(', '),t.saldo_favor!=null?'Saldo a favor '+fPesos(t.saldo_favor)+' sin IVA':''));
+  ln('Cupón',j(t.cupon,t.cupon_url));
+  ln('Deducción',j(t.deduccion_concepto,t.deduccion_valor!=null?fPesos(t.deduccion_valor):'',t.deduccion_estado));
+  ln('Observaciones',t.observaciones);
+  ln('Cerrado',j(t.actualizado_por_nombre,fMomento(t.estado_desde||t.actualizado_en)));
+  return L.join('\n');
+}
+function cajaCRM(t){
+  const caja=el('section',{className:'crm'});
+  const pinta=()=>{const cerrado=t.estado==='Resuelta'||t.estado==='Descartada';caja.hidden=!cerrado;if(!cerrado){caja.replaceChildren();return;}
+    const txt=resumenCRM(t),ta=el('textarea',{readOnly:true,value:txt,rows:Math.min(16,txt.split('\n').length+1)});ta.setAttribute('aria-label','Resumen del ticket '+t.numero+' para el CRM');
+    const cp=el('button',{type:'button',className:'primary',text:'Copiar resumen'});
+    cp.onclick=async()=>{try{await navigator.clipboard.writeText(ta.value);cp.textContent='¡Copiado!';}catch(e){ta.select();document.execCommand('copy');cp.textContent='¡Copiado!';}setTimeout(()=>cp.textContent='Copiar resumen',1600);};
+    const falt=CRM_CLAVE.filter(([k])=>t[k]==null||String(t[k]).trim()==='').map(([,n])=>n);
+    caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Resumen para el CRM'}),cp]),
+      el('p',{className:'crmn',text:'Pégalo en la nota del contacto en el CRM. Sirve para revisar que el ticket quedó bien registrado.'}),ta,
+      falt.length?el('p',{className:'crmf',text:'Sin registrar: '+falt.join(', ')+'.'}):el('p',{className:'crmok',text:'Los campos principales están completos.'}));};
+  pinta();caja.pinta=pinta;return caja;
+}
 /* ----- Ficha del ticket elegido: cada campo guarda solo al cambiar; si falla, vuelve al valor anterior y avisa ----- */
 function fichaTicket(t){
   // Condiciones del panel que aplican a la ficha
@@ -1070,8 +1112,8 @@ function fichaTicket(t){
         try{const r=ok(await sb.from('sac_novedad_productos').update(cambios).eq('id',p.id).select().single());Object.assign(p,r);marcarOk(ctl);estado('ok','Guardado a las '+fHoraAhora());vacios();return true;}
         catch(e){estado('mal','No se guardó el último cambio');toast('Ticket '+t.numero+': '+errMsg(e),'err');alFallar();vacios();return false;}};
       const fCant=v=>v==null?'':String(v).replace('.',',');
-      const lote=el('input',{type:'text',autocomplete:'off',value:p.lote||'',placeholder:'Ej.: P6330'});lote.dataset.prod=p.id;
-      const fecha=el('input',{type:'date',max:hoyCol(),value:p.fecha_lote||'',title:'Se calcula del lote cuando es del tipo P6330 (P + año + día del año). Si el lote es de otro tipo, escriba la fecha.'});
+      const lote=el('input',{type:'text',autocomplete:'off',value:p.lote||'',placeholder:'Ej.: L6330'});lote.dataset.prod=p.id;
+      const fecha=el('input',{type:'date',max:hoyCol(),value:p.fecha_lote||'',title:'Se calcula del lote cuando es del tipo L6330 (L + año + día del año). Si el lote es de otro tipo, escriba la fecha.'});
       // Al escribir el lote se calcula su fecha. Si el lote nuevo es de otro tipo y la fecha venía del lote anterior, se borra para no dejar una fecha que ya no corresponde
       lote.addEventListener('change',async()=>{const tx=limpio(lote.value),f=fechaDeLote(tx,t.fecha_reporte),c={lote:(f?loteNorm(tx):tx)||null};
         if(f)c.fecha_lote=f;else if(p.fecha_lote&&p.fecha_lote===fechaDeLote(p.lote,t.fecha_reporte))c.fecha_lote=null;
@@ -1097,7 +1139,7 @@ function fichaTicket(t){
       // Sin lote: el cliente ya botó el producto o el empaque. Entonces no se piden el lote ni su fecha
       const sinC=el('input',{type:'checkbox'});sinC.checked=!!p.sin_lote;sinC.setAttribute('aria-label',etq('sin lote'));
       const sinL=el('label',{className:'sinl',title:'Marque si no hay lote: el cliente ya botó el producto o el empaque'},[sinC,el('span',{text:'Sin lote'})]);
-      const pintaSin=()=>{const si=!!p.sin_lote;sinC.checked=si;lote.disabled=fecha.disabled=!ed||si;lote.placeholder=si?'Sin lote':'Ej.: P6330';
+      const pintaSin=()=>{const si=!!p.sin_lote;sinC.checked=si;lote.disabled=fecha.disabled=!ed||si;lote.placeholder=si?'Sin lote':'Ej.: L6330';
         if(si){lote.value='';fecha.value='';}lote.dataset.novac=fecha.dataset.novac=si?'1':'';};
       sinC.addEventListener('change',async()=>{const si=sinC.checked;
         if(si&&(p.lote||p.fecha_lote)&&!confirm('Se borrarán el lote y la fecha del lote de este producto. ¿Continuar?')){sinC.checked=false;return;}
@@ -1142,7 +1184,7 @@ function fichaTicket(t){
         if(x.value!=='En revisión'&&!t.impacto_id){toast('Para cerrar la novedad primero indique el impacto.','err');x.value=t.estado;R.imp.focus();return;}
         if(x.value==='Resuelta'){const f=faltanPorSol(t);if(f.length){x.value=t.estado;
           toast('Para marcarla como resuelta falta: '+f.map(z=>z.campo+' (lo exige «'+z.sol+'»)').join(', ')+'.','err');const c=(R.campos||{})[f[0].k];if(c&&!c.disabled)c.focus();return;}}
-        const antes=t.estado;const bien=await guardar({estado:x.value},x,()=>{x.value=t.estado;});x.className=CHIP[x.value]||'';pintaEst();
+        const antes=t.estado;const bien=await guardar({estado:x.value},x,()=>{x.value=t.estado;});x.className=CHIP[x.value]||'';pintaEst();if(R.crm)R.crm.pinta();
         if(bien&&esBloq(antes)!==esBloq(t.estado)){ // al cerrar o reabrir cambia qué se puede editar: se vuelve a pintar la ficha
           pintarFicha();const s=$('kFicha').querySelector('[aria-label^="Reporte: Estado"]');if(s)s.focus();
           toast(esBloq(t.estado)?'Ticket '+t.numero+' en estado '+t.estado+': quedó cerrado para edición.':'Ticket '+t.numero+' reabierto: ya se puede editar.','ok');}});}
@@ -1154,6 +1196,13 @@ function fichaTicket(t){
         await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();if(/^solucion\d_id$/.test(c.k))ajustaCampos();},crear);
       if(c.k==='impacto_id')R.imp=x;}
     else if(c.tipo==='area'){x=el('textarea',{value:t[c.k]||''});x.addEventListener('change',()=>guardar({[c.k]:x.value.trim()||null},x,()=>{x.value=t[c.k]||'';}));}
+    else if(c.tipo==='url'){   // un solo enlace completo (https://), por ejemplo el del cupón creado en Shopify
+      x=el('input',{type:'url',autocomplete:'off',value:t[c.k]||'',placeholder:'https://admin.shopify.com/…'});
+      const ab=el('a',{className:'cupa',text:'Abrir el cupón en Shopify ↗',target:'_blank',rel:'noopener'});const pintaA=()=>{ab.href=t[c.k]||'#';ab.hidden=!t[c.k];x.title=t[c.k]||'Pegue el enlace del cupón creado en Shopify';};pintaA();
+      x.addEventListener('change',async()=>{const v=limpio(x.value)||null;
+        if(v&&!/^https:\/\/\S+$/i.test(v)){toast('Pegue el enlace completo del cupón en Shopify (empieza por https://).','err');x.value=t[c.k]||'';return;}
+        await guardar({[c.k]:v},x,()=>{x.value=t[c.k]||'';});pintaA();vacios();});
+      extra=el('div',{className:'cupu'},[x,ab]);}
     else if(c.tipo==='txt'){x=el('input',{type:'text',autocomplete:'off',value:t[c.k]||''});x.addEventListener('change',()=>guardar({[c.k]:limpio(x.value)||null},x,()=>{x.value=t[c.k]||'';}));}
     else if(c.tipo==='varios'){x=el('input',{type:'text',autocomplete:'off',value:(t[c.k]||[]).join(', '),placeholder:'Varias: separe con coma'});
       x.addEventListener('change',async()=>{const v=varios(x.value);const cambios={[c.k]:v};if(c.k==='notas_credito'&&!v.length&&sn)cambios.saldo_favor=null;
@@ -1188,7 +1237,12 @@ function fichaTicket(t){
         pinta(a.falta.length?'Falta '+a.falta.join(', ').replace(/, ([^,]*)$/,' y $1'):'');};
       red.addEventListener('change',()=>{R.recup().then(vacios);});
       pinta(t.cupon?'':(()=>{const a=armarCupon(t,redDeCupon(t.cupon));return a.falta.length?'Falta '+a.falta.join(', ').replace(/, ([^,]*)$/,' y $1'):'';})());
-      x=red;extra=el('div',{className:'cup'},[red,el('div',{className:'cupr'},[cod,cp])]);}
+      // Estado del cupón en el repositorio de cupones (Ventas → Cupones de saldo a favor)
+      const est=el('small',{className:'cupest'});
+      if(t.cupon)sb.from('sac_cupones').select('estado,desactivado_por,motivo').eq('novedad_id',t.id).maybeSingle().then(({data})=>{if(!data)return;
+        est.textContent=data.estado==='activo'?'Activo en el repositorio de cupones':data.estado==='desactivado'?'Desactivado'+(data.desactivado_por?' por '+data.desactivado_por:'')+(data.motivo?': '+data.motivo:''):'';
+        est.className='cupest '+data.estado;}).catch(()=>{});
+      x=red;extra=el('div',{className:'cup'},[red,el('div',{className:'cupr'},[cod,cp]),est]);}
     if(!ed)x.disabled=true;if(c.k==='estado')x.disabled=!mia||pre; // el estado sigue disponible para poder reabrir; de preliminar se sale con «Recibir ticket»
     if(c.k&&c.k.startsWith('deduccion_'))R.ded.push(x);if(c.k&&CAMPOS_SOL.some(([k])=>k===c.k))(R.campos=R.campos||{})[c.k]=x;return [x,extra];
   }
@@ -1200,6 +1254,7 @@ function fichaTicket(t){
     if(bloque.some(col=>col.productos))sec.appendChild(cajaP); // los productos van al pie del mismo bloque, a todo el ancho
     art.appendChild(sec);});
   pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();vacios();
+  const crm=cajaCRM(t);art.appendChild(crm);R.crm=crm;
   if(USER.admin){const b=el('button',{type:'button',className:'x',text:'Eliminar ticket'});
     b.onclick=async()=>{if(!b.dataset.seguro){b.dataset.seguro='1';b.textContent='¿Seguro? Eliminar';setTimeout(()=>{b.dataset.seguro='';b.textContent='Eliminar ticket';},4000);return;}
       try{const r=ok(await sb.from('sac_novedades').delete().eq('id',t.id).select());if(!r.length)throw new Error('No se pudo eliminar.');
