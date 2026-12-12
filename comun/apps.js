@@ -122,7 +122,7 @@
   var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY_SB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
   var ROLES = { logistica: 'Logística', despachos: 'Auxiliar de empaque', domiciliario: 'Domiciliario', asesor: 'Asesor comercial', servicio: 'Servicio al cliente',
     mercaderista: 'Mercaderista', coordinador_b2b: 'Coordinador B2B', contable: 'Auxiliar contable', lider_produccion: 'Líder de producción', compras: 'Compras',
-    supervisor_produccion: 'Supervisor de producción', operario_produccion: 'Operario de producción', calidad: 'Calidad' };
+    supervisor_produccion: 'Supervisor de producción', operario_produccion: 'Operario de producción', calidad: 'Calidad', coord_administrativa: 'Coordinadora administrativa' };
   function sesion() { try { var s = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'); return s && s.access_token ? s : null; } catch (e) { return null; } }
   function rpc(n, body) { var s = sesion(); return fetch(URL_SB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY_SB, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
     .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); }); }

@@ -508,7 +508,7 @@ async function entrar(ses){
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,ver:!!a.data.ver,informes:!!a.data.informes,mias:!!a.data.mias,edita:!!a.data.edita,admin:!!a.data.admin,
     editaSac:a.data.edita_sac==null?!!a.data.edita:!!a.data.edita_sac,editaB2b:!!a.data.edita_b2b}; // qué tickets puede crear y editar: los de Servicio al cliente, los de B2B o ambos
-  $('uNombre').textContent=USER.nombre;$('uRol').textContent=USER.rol==='servicio'?'servicio al cliente':(USER.rol||'');$('uRol').hidden=!USER.rol;show('app');iniciar();
+  $('uNombre').textContent=USER.nombre;$('uRol').textContent=(({servicio:'servicio al cliente',contable:'auxiliar contable',calidad:'calidad',lider_produccion:'líder de producción',coord_administrativa:'coordinadora administrativa',coordinador_b2b:'coordinador B2B'})[USER.rol]||USER.rol||'');$('uRol').hidden=!USER.rol;show('app');iniciar();
 }
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
   const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
