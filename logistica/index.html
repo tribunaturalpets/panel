@@ -557,7 +557,13 @@
   .dtab .sub { display:block; font-size:12px; color:var(--gris); margin-top:2px; font-weight:400; } .dtab td { vertical-align:top; } .dtab tr.drow { cursor:pointer; } .dtab tr.drow:hover td { background:var(--azulf, #EEF4FB); }
 .saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 64%,rgba(255,206,0,.42) 64%,rgba(255,206,0,.42) 92%,transparent 92%)}
   input.bloq { background:var(--neuf); color:var(--gris); }
-  .rcfull { display:inline-flex; flex-direction:column; align-items:flex-end; gap:4px; } .rcfull .pcomp { font-size:12px; font-weight:500; color:var(--gris); display:inline-flex; flex-direction:row; gap:6px; align-items:center; white-space:nowrap; cursor:pointer; margin:0; } table.rctab td.n .pcomp input[type=checkbox] { width:auto; margin:0; padding:0; }
+  .rcfull { display:inline-flex; align-items:center; gap:8px; }
+  .rcfull .pcomp { display:inline-flex; align-items:center; gap:5px; margin:0; padding:6px 11px; border:1.5px solid var(--borde); border-radius:999px; background:#fff; color:var(--azul); font-size:13.5px; font-weight:600; white-space:nowrap; cursor:pointer; user-select:none; transition:background .12s, border-color .12s; }
+  .rcfull .pcomp:hover { border-color:var(--verde); } .rcfull .pcomp .ico { width:15px; height:15px; opacity:.35; }
+  .rcfull .pcomp:has(input:checked) { background:#E3F4E1; border-color:#2E7D32; color:#1E5E22; } .rcfull .pcomp:has(input:checked) .ico { opacity:1; }
+  .rcfull .pcomp:has(input:focus-visible) { outline:2px solid var(--verde); outline-offset:2px; }
+  table.rctab td.n .rcfull input[type=number] { width:96px; }
+  table.rctab td.n .pcomp input[type=checkbox] { position:absolute; opacity:0; width:1px; height:1px; margin:0; padding:0; }
   .rcdia { display:inline-flex; align-items:center; gap:4px; } .rcdia > button { padding:6px 8px; }
 </style>
 </head>
@@ -2261,8 +2267,8 @@ function pintarRecaudo() {
         <td>${ed ? `<select data-rcm="${p.id}" aria-label="Cómo pagó el pedido ${esc(p.numero)}"><option value="">${p.cobro_medio ? '' : 'Sin reportar'}</option>${MEDIOS_COBRO.map(([m, t]) => `<option value="${m}" ${p.cobro_medio === m ? 'selected' : ''}>${t}</option>`).join('')}</select>`
           : p.cobro_medio ? nomMedio(p.cobro_medio) : ent(p) ? '<span class="chip fuera">Sin reportar</span>' : '—'}${p.cobro_nombre ? `<small class="sub">${esc(p.cobro_nombre)}</small>` : ''}</td>
         <td class="n">${ed ? (() => { const full = p.cobro_valor != null && Number(p.cobro_valor) === Number(p.por_cobrar);
-            return `<span class="rcfull"><input type="number" min="0" step="1" data-rcv="${p.id}" value="${p.cobro_valor ?? ''}" ${full ? 'readonly class="bloq"' : ''} aria-label="Valor recibido del pedido ${esc(p.numero)}">
-            <label class="pcomp" title="El cliente pagó lo que debía pagar (${cop(Number(p.por_cobrar || 0))})"><input type="checkbox" data-rcc="${p.id}" ${full ? 'checked' : ''}> Pago completo</label></span>`; })() : p.cobro_valor != null ? cop(Number(p.cobro_valor)) : '—'}
+            return `<span class="rcfull"><label class="pcomp" title="El cliente pagó lo que debía pagar (${cop(Number(p.por_cobrar || 0))})"><input type="checkbox" data-rcc="${p.id}" ${full ? 'checked' : ''} aria-label="Pago completo del pedido ${esc(p.numero)}">${ico('check')} Completo</label>
+            <input type="number" min="0" step="1" data-rcv="${p.id}" value="${p.cobro_valor ?? ''}" ${full ? 'readonly class="bloq"' : ''} aria-label="Valor recibido del pedido ${esc(p.numero)}"></span>`; })() : p.cobro_valor != null ? cop(Number(p.cobro_valor)) : '—'}
           ${p.cobro_medio && Number(p.cobro_valor) !== Number(p.por_cobrar) ? `<small class="sub" style="color:var(--mal)">${Number(p.cobro_valor) > Number(p.por_cobrar) ? 'Más' : 'Menos'} de lo que debía cobrar</small>` : ''}</td>
         <td>${ed ? `<input data-rcr="${p.id}" value="${esc(p.cobro_ref || '')}" placeholder="Referencia" aria-label="Referencia del pedido ${esc(p.numero)}" style="width:130px">` : esc(p.cobro_ref || '')}</td>
         <td class="c">${p.cobro_medio === 'efectivo' ? `<small class="nota" style="margin:0">${c ? 'En el cuadre' : 'Al cuadrar'}</small>` : p.cobro_medio ? (gest ? `<input type="checkbox" data-rck="${p.id}" ${p.cobro_ok ? 'checked' : ''} aria-label="Verificado en el banco">` : p.cobro_ok ? '✓' : '—') : ''}
