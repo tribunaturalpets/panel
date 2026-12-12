@@ -132,12 +132,13 @@
     rpc('ver_como_estado').then(function (e) {
       if (!e || !e.rol || document.getElementById('tbPrueba')) return;
       var st = document.createElement('style');
-      st.textContent = '#tbPrueba{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2147482000;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;' +
-        'max-width:calc(100vw - 24px);padding:9px 10px 9px 16px;border-radius:999px;background:#7A2E0E;color:#fff;font:600 14px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.28)}' +
-        '#tbPrueba button{border:0;border-radius:999px;padding:7px 14px;background:#fff;color:#7A2E0E;font:700 13px/1 system-ui,sans-serif;cursor:pointer}#tbPrueba button:disabled{opacity:.6}';
+      st.textContent = '#tbPrueba{position:fixed;right:12px;bottom:12px;z-index:2147482000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);' +
+        'padding:5px 6px 5px 12px;border-radius:999px;background:rgba(60,58,55,.82);color:#fff;font:500 12px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.18);opacity:.85;backdrop-filter:blur(4px)}' +
+        '#tbPrueba:hover{opacity:1}#tbPrueba b{font-weight:600}#tbPrueba button{border:0;border-radius:999px;padding:5px 10px;background:rgba(255,255,255,.92);color:#3c3a37;font:600 12px/1 system-ui,sans-serif;cursor:pointer}#tbPrueba button:disabled{opacity:.6}' +
+        '@media print{#tbPrueba{display:none}}';
       document.head.appendChild(st);
       var d = document.createElement('div'); d.id = 'tbPrueba'; d.setAttribute('role', 'status');
-      d.innerHTML = '<span>Modo prueba: viendo la app como <b></b></span><button type="button">Volver a mi rol</button>';
+      d.innerHTML = '<span>Prueba: <b></b></span><button type="button" title="Salir del modo prueba">Volver</button>';
       d.querySelector('b').textContent = (e.nombre ? e.nombre + ' (' + (ROLES[e.rol] || e.rol) + ')' : (ROLES[e.rol] || e.rol));
       d.querySelector('button').onclick = function () { var b = this; b.disabled = true;
         rpc('ver_como', { p_rol: null }).then(function () { try { sessionStorage.removeItem('tribu-mis-apps'); } catch (x) {} location.reload(); })
