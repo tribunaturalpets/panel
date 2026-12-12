@@ -291,6 +291,7 @@ function vHorBase(){
   const act=activos();
   let h=`<div class="panel"><div class="bar">${segHor()}</div><h2>Horario base</h2><p class="n">Horario habitual de cada persona. Rige en las semanas que no se programan. Toque una fila para editarla. Se compara con la jornada de su cargo.</p>`;
   if(!act.length){$('vista').innerHTML=h+'<div class="vacio">Primero agregue personas en “Equipo y jerarquía”.</div></div>';return;}
+  h+=faltanEq();
   h+=`<div class="scroll"><table class="tbl semana"><thead><tr><th>Persona</th><th>Cargo</th>${DIAS.map(([,,l])=>`<th style="text-align:center">${l}</th>`).join('')}<th class="num">Horas/sem</th><th class="num">Jornada</th></tr></thead><tbody>`+
     act.map(e=>{const c=cargoDe(e.cargo_id),hs=horasSem(e.usuario_id),j=c?Number(c.jornada_semanal):null,sin=!G.hor.some(x=>x.usuario_id===e.usuario_id);
       return `<tr class="${G.sel===e.usuario_id?'sel':''}" data-a="hor-sel" data-id="${e.usuario_id}" style="cursor:pointer"><td><b>${esc(nombreDe(e.usuario_id))}</b></td><td>${esc(c?c.nombre:'Sin cargo')}</td>
@@ -323,6 +324,7 @@ const jornadaDe=uid=>{const c=cargoDe((empDe(uid)||{}).cargo_id);return c&&c.jor
 async function cargarSem(){const fs=fechasSem();
   const [d,r]=await Promise.all([q(sb.from('gh_semana_dia').select('*').gte('fecha',fs[0]).lte('fecha',fs[6])),q(sb.from('gh_semana').select('*').eq('semana',G.sw))]);
   G.sd=d||[];G.srol={};(r||[]).forEach(x=>{G.srol[x.usuario_id]=x.rol;});}
+const faltanEq=()=>{const ids=new Set(G.emp.map(e=>e.usuario_id)),f=G.users.filter(u=>u.activo&&!ids.has(u.id));return f.length?`<p class="n" style="background:#fff7e0;border-radius:10px;padding:8px 12px">${f.length===1?'1 persona con usuario no está':f.length+' personas con usuario no están'} en el equipo y por eso no aparece${f.length===1?'':'n'} aquí (${esc(f.slice(0,4).map(u=>u.nombre).join(', '))}${f.length>4?'…':''}). <button type="button" class="lnk" data-a="ir-equipo" style="background:none;border:0;color:#1d4f8c;font-weight:600;cursor:pointer;padding:0">Agregar en Equipo y jerarquía</button></p>`:'';};
 function vHorarios(){
   if(G.hm==='base')return vHorBase();
   if(!G.sw){G.sw=semanaDe(hoyCO());$('vista').innerHTML='<p class="n">Cargando…</p>';cargarSem().then(vHorarios).catch(()=>{});return;}
@@ -330,6 +332,7 @@ function vHorarios(){
   let h=`<div class="panel"><div class="bar">${segHor()}<span class="sp"></span><div class="qnav"><button type="button" data-a="sw-ant" aria-label="Semana anterior">◀</button><b>Semana ${esc(nomSem())}</b><button type="button" data-a="sw-sig" aria-label="Semana siguiente">▶</button><button type="button" data-a="sw-hoy">Esta semana</button></div></div>
     <h2>Programación semanal</h2><p class="n">Turno, rol y horario de cada persona en esta semana. Lo que no se programa sigue su horario base (en gris). Toque una fila para programar la semana o ajustar un día: el horario base no cambia. Máximo ${hN(42)} h por semana sin contar extras.</p>`;
   if(!act.length){$('vista').innerHTML=h+'<div class="vacio">Primero agregue personas en “Equipo y jerarquía”.</div></div>';return;}
+  h+=faltanEq();
   h+=`<div class="scroll"><table class="tbl semana sprog"><thead><tr><th>Persona</th><th>Cargo · rol</th>${fs.map((f,i)=>`<th style="text-align:center" class="${f===hoy?'hoy':''}">${DIAS[i][2]} ${Number(f.slice(8))}</th>`).join('')}<th class="num">Horas/sem</th><th class="num">Jornada</th></tr></thead><tbody>`+
     act.map(e=>{const uid=e.usuario_id,c=cargoDe(e.cargo_id),hs=horasEf(uid),j=jornadaDe(uid),ase=esAsesor(uid);
       return `<tr class="${G.sel===uid?'sel':''}" data-a="hor-sel" data-id="${uid}" style="cursor:pointer"><td><b>${esc(nombreDe(uid))}</b></td><td>${esc(c?c.nombre:'Sin cargo')}${ase?` <span class="chip ${G.srol[uid]?'vi':''}">${G.srol[uid]?ROLES[G.srol[uid]]:'Sin rol'}</span>`:''}</td>
@@ -495,6 +498,7 @@ $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-
   else if(a==='sem-base'){if(!confirm(`¿Quitar la programación de ${nombreDe(G.sel)} en la semana ${nomSem()}? Vuelve a regir su horario base.`))return;const fs=fechasSem();
     await q(sb.from('gh_semana_dia').delete().eq('usuario_id',G.sel).gte('fecha',fs[0]).lte('fecha',fs[6]));await q(sb.from('gh_semana').delete().eq('usuario_id',G.sel).eq('semana',G.sw));await cargarSem();aviso('Volvió a su horario base en esta semana.');vHorarios();}
   else if(a==='hor-cerrar'){G.sel=null;vHorarios();}
+  else if(a==='ir-equipo'){document.querySelector('[data-tab=equipo]').click();}
   else if(a==='hor-guardar')await guardarHor();
   else if(a==='hor-cargo'){const c=cargoDe((empDe(G.sel)||{}).cargo_id);if(!c)return;horarioCargo(c).forEach(h=>{const tr=document.querySelector(`#hEd tr[data-dia="${h.dia}"]`);tr.querySelector('[data-h=trabaja]').checked=h.trabaja;tr.querySelector('[data-h=entrada]').value=hT(h.entrada);tr.querySelector('[data-h=salida]').value=hT(h.salida);tr.querySelector('[data-h=almuerzo_min]').value=h.almuerzo_min;});totHor();aviso('Se aplicó el horario base del cargo. Revise y guarde.');}
   else if(a==='ext-reportar'){const uid=$('xEmp').value,f=$('xFecha').value,h=Number($('xHoras').value);if(!uid||!f||!(h>0)){aviso('Complete persona, fecha y horas.',true);return;}
