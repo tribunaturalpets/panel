@@ -103,12 +103,21 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 /* ---- Tickets: lista a la izquierda (una línea por ticket) y, a la derecha, la ficha del ticket elegido ----
    La ficha usa siempre la misma rejilla: bloques de tres columnas iguales, el nombre del campo a la izquierda y la casilla a la derecha,
    todo alineado. Lo que se está llenando se resalta (fila y título de la columna). Cada campo se guarda solo al salir de él. */
-.wrap{max-width:none}.wrap.pant{padding-bottom:0}#vClientes,#vParametros{max-width:1100px;margin:0 auto}
+.wrap{max-width:none}.wrap.pant{padding-bottom:0}#vTickets{max-width:none;margin:0}#vClientes,#vParametros{max-width:1100px;margin:0 auto}
 #kPan{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
 .lst{background:#fff;border:1px solid var(--borde);border-radius:14px;box-shadow:var(--sombra);display:flex;flex-direction:column;overflow:hidden;min-height:0;max-height:460px}
 .lst .lh2{padding:10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--borde);background:var(--zebra)}
 .lst .lh2 button,.lst .lh2 input{width:100%}
-.lst .lh2 .kimp{display:flex;gap:6px;flex-wrap:wrap}.lst .lh2 .kimp button{flex:1 1 auto;width:auto;font-size:12.5px;padding:6px 8px}
+.lst .lh2{gap:10px}
+.lst .lh2 .knew{display:flex;gap:6px;align-items:stretch}.lst .lh2 .knew #kNuevo{flex:1 1 auto}
+.lst .lh2 .kmenu{position:relative;flex:none}.lst .lh2 .kmenu>#kMas{width:42px;height:100%;min-height:40px;padding:0;display:grid;place-items:center;background:#fff}
+.lst .lh2 .kmenu-l{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:240px;display:flex;flex-direction:column;gap:2px;padding:6px;background:#fff;border:1px solid var(--borde);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.14)}
+.lst .lh2 .kmenu-l[hidden]{display:none}
+.lst .lh2 .kmenu-l button{width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:9px 10px;font-size:13.5px;font-weight:500;color:var(--texto)}
+.lst .lh2 .kmenu-l button:hover{background:var(--azulf)}
+.lst .lh2 .kbus{position:relative;display:block}.lst .lh2 .kbus .ico{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--gris);pointer-events:none}
+.lst .lh2 .kbus input{padding-left:34px}
+.lst .lh2 .ord{justify-content:flex-end}.lst .lh2 .ord label{margin-right:auto}
 #dImp{max-width:560px;width:calc(100vw - 32px);border:0;border-radius:14px;padding:18px 20px}#dImp ul{max-height:260px;overflow:auto;padding-left:18px;font-size:13.5px}#dImp .acc{display:flex;margin-top:12px}
 #kLista{overflow:auto;flex:1 1 auto;min-height:0}
 .it{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--borde);border-left:5px solid transparent;border-radius:0;background:#fff;padding:9px 10px 9px 9px;font-weight:400}
@@ -340,13 +349,15 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
     <div id="kPan">
       <aside class="lst" aria-label="Lista de tickets">
         <div class="lh2">
-          <button type="button" class="primary" id="kNuevo" hidden>+ Nuevo ticket</button>
-          <div class="kimp" id="kImp" hidden><button type="button" id="kImpT" title="Importar tickets desde Excel (formato del registro anterior)">Importar tickets</button><button type="button" id="kImpP" title="Importar la evidencia de productos de los tickets">Importar evidencia</button><button type="button" id="kFmt" title="Descargar los formatos de Excel">Formatos</button>
-            <input type="file" id="kArchT" accept=".xlsx,.xls,.csv" hidden><input type="file" id="kArchP" accept=".xlsx,.xls,.csv" hidden></div>
-          <input type="search" id="kBuscar" placeholder="Buscar ticket, cliente, pedido, guía, lote…" aria-label="Buscar tickets">
+          <div class="knew"><button type="button" class="primary" id="kNuevo" hidden>+ Nuevo ticket</button>
+            <div class="kmenu" id="kImp" hidden><button type="button" id="kMas" aria-haspopup="menu" aria-expanded="false" title="Importar desde Excel y descargar formatos" aria-label="Importar y formatos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg></button>
+              <div class="kmenu-l" id="kMenu" role="menu" hidden><button type="button" role="menuitem" id="kImpT">Importar tickets</button><button type="button" role="menuitem" id="kImpP">Importar evidencia de productos</button><button type="button" role="menuitem" id="kFmt">Descargar formatos de Excel</button></div>
+              <input type="file" id="kArchT" accept=".xlsx,.xls,.csv" hidden><input type="file" id="kArchP" accept=".xlsx,.xls,.csv" hidden></div></div>
+          <label class="kbus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" id="kBuscar" placeholder="Buscar ticket, cliente, pedido, lote…" aria-label="Buscar tickets"></label>
           <button type="button" class="kpre" id="kPre" aria-pressed="false" hidden></button>
           <div class="fl" id="kFiltro" role="group" aria-label="Filtrar por estado"><button type="button" data-f="" aria-pressed="true">Todos</button><button type="button" data-f="En revisión" aria-pressed="false">Abiertos</button><button type="button" data-f="Resuelta" aria-pressed="false">Resueltos</button><button type="button" data-f="Descartada" aria-pressed="false">Descartados</button></div>
-          <div class="ord"><label for="kOrden">Ordenar por</label><select id="kOrden"><option value="numero">N.º de ticket</option><option value="fecha">Fecha de reporte</option><option value="impacto">Impacto</option></select><button type="button" id="kSentido">↓</button></div>
+          <div class="ord"><label for="kOrden">Orden</label><select id="kOrden"><option value="numero">N.º de ticket</option><option value="fecha">Fecha de reporte</option><option value="impacto">Impacto</option></select><button type="button" id="kSentido">↓</button></div>
         </div>
         <div id="kLista" role="listbox" aria-label="Tickets"></div>
         <div class="pie2"><span id="kPie"></span><button type="button" id="kMasB" hidden>Ver más</button></div>
@@ -678,8 +689,11 @@ function formatosImp(){const wb=XLSX.utils.book_new();
   const w2=XLSX.utils.aoa_to_sheet([['ID del ticket','Referencia (código o nombre)','Lote','Fecha del lote','Cantidad','Motivo','Enlace'],['NL3055','Natural Campo 150','P6330','',2,'Inflado','']]);
   w2['!cols']=[{wch:14},{wch:30},{wch:10},{wch:14},{wch:10},{wch:30},{wch:40}];XLSX.utils.book_append_sheet(wb,w2,'Evidencia productos');
   XLSX.writeFile(wb,'Formatos importar tickets.xlsx');}
-$('kFmt').onclick=formatosImp;
-$('kImpT').onclick=()=>$('kArchT').click();$('kImpP').onclick=()=>$('kArchP').click();
+$('kFmt').onclick=()=>{cerrarMenuK();formatosImp();};
+const cerrarMenuK=()=>{$('kMenu').hidden=true;$('kMas').setAttribute('aria-expanded','false');};
+$('kMas').onclick=ev=>{ev.stopPropagation();const ab=$('kMenu').hidden;$('kMenu').hidden=!ab;$('kMas').setAttribute('aria-expanded',String(ab));};
+document.addEventListener('click',ev=>{if(!ev.target.closest('#kImp'))cerrarMenuK();});document.addEventListener('keydown',ev=>{if(ev.key==='Escape')cerrarMenuK();});
+$('kImpT').onclick=()=>{cerrarMenuK();$('kArchT').click();};$('kImpP').onclick=()=>{cerrarMenuK();$('kArchP').click();};
 [['kArchT',importarTickets,'kImpT'],['kArchP',importarEvidencia,'kImpP']].forEach(([inp,fn,btn])=>$(inp).addEventListener('change',async()=>{const f=$(inp).files[0];$(inp).value='';if(!f)return;
   $(btn).disabled=true;try{await fn(f);}catch(e){toast(errMsg(e),'err');}finally{$(btn).disabled=false;}}));
 
