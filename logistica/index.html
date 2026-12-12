@@ -410,6 +410,14 @@
   .chip.pdesp { font-size:12px; vertical-align:middle; margin-left:4px; } .chip.pdesp.tra { background:#EEF0FF; color:#3B3F9E; }
   .obsonx { display:inline-flex; gap:5px; align-items:flex-start; margin-top:3px; background:#FFF4D6; color:#7A5300; border-radius:8px; padding:3px 8px; font-size:13px; line-height:1.35; overflow-wrap:anywhere; } .obsonx .ico { width:14px; height:14px; flex:none; margin-top:2px; } .obsonx b { flex:none; white-space:nowrap; }
   td .obsonx { display:flex; max-width:320px; } p.obs.onx { background:#FFF4D6; color:#7A5300; }
+  .incav { margin-bottom:14px; } h3.incsec { display:flex; gap:8px; align-items:center; font-size:16px; color:var(--azul); margin:18px 2px 8px; }
+  article.inc { padding:14px 16px; margin-bottom:12px; } article.inc .incab { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; flex-wrap:wrap; margin-bottom:8px; } .incnum { font-size:17px; }
+  .incfila { display:grid; grid-template-columns:150px 1fr auto; gap:10px; padding:10px 0; border-top:1px solid var(--borde); align-items:start; } .incfila .inclab { display:flex; gap:6px; align-items:center; font-weight:600; color:var(--mal); } .incfila.ok .inclab { color:var(--ok); }
+  .incfila .inclab .ico { width:16px; height:16px; } .incd { color:var(--texto); } .incops { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:stretch; }
+  label.incop { display:flex; gap:8px; align-items:flex-start; border:1px solid var(--borde); border-radius:10px; padding:8px 10px; margin:0; cursor:pointer; min-width:150px; } label.incop:has(input:checked) { border-color:var(--azul); background:var(--azulf); }
+  label.incop span { display:flex; flex-direction:column; gap:2px; } label.incop small { color:var(--gris); font-size:12.5px; } label.incop input[type=radio] { margin-top:3px; } label.incop .incman { padding:5px 8px; width:170px; }
+  .incops button { align-self:center; } .increc { display:flex; gap:6px; align-items:center; color:#7A5300; background:#FFF4D6; border-radius:8px; padding:3px 8px; margin:4px 0; font-size:13.5px; width:fit-content; } .increc .ico { width:14px; height:14px; }
+  @media (max-width:700px) { .incfila { grid-template-columns:1fr; } }
   .ealerta { display:flex; gap:12px; align-items:center; flex-wrap:wrap; background:var(--malf); border:1px solid #F3B9B9; color:var(--mal); border-radius:12px; padding:10px 14px; margin-bottom:12px; }
   .ealerta > .ico { width:22px; height:22px; flex:none; } .ealerta div { flex:1; min-width:220px; } .ealerta small { display:block; color:var(--texto); } .ealerta .eacc { display:flex; gap:6px; flex-wrap:wrap; }
   label.chk.r0chk { display:flex; gap:8px; align-items:flex-start; background:var(--azulf); border-radius:10px; padding:10px; margin-top:10px; font-size:14.5px; } label.chk.r0chk input { margin-top:3px; }
@@ -583,7 +591,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                inventario:{ titulo:'Inventario de producto', desc:'Conteo por peso y cruce con el ERP', ico:'lista' },
                novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Envíos nacionales', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Envíos nacionales', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
 const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente', mercaderista:'Mercaderista', coordinador_b2b:'Coordinador B2B', contable:'Auxiliar contable', lider_produccion:'Líder de producción', compras:'Compras', supervisor_produccion:'Supervisor de producción', operario_produccion:'Operario de producción' };
@@ -595,7 +603,7 @@ function tabsDe(m = S.modulo) {
   if (m === 'novedades') return puede('novedades.consultar') || puede('novedades.gestionar') ? ['nv-tickets'] : [];
   if (m === 'inventario') return puede('inventario.consultar') || puede('inventario.registrar') ? ['i-conteos'] : [];
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
-    return [ve && 'v-val', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
+    return [ve && 'v-val', ve && 'v-inc', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
     (puede('validacion.consultar') || puede('validacion.gestionar') || puede('validacion.empaque')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
   if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
@@ -662,7 +670,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'pin', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'pin', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-inc':'alerta', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -819,7 +827,7 @@ function ir(tab) {
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
-     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -1227,6 +1235,7 @@ $('#vista').addEventListener('click', async ev => {
   if (a.startsWith('i-')) return accionInventario(a, b);
   if (a.startsWith('nv-')) return accionNovedades(a, b);
   if (a === 'vc-guardar') return guardarConfigVal(b.dataset.k, $('#vc-' + b.dataset.k).value.split('\n').map(x => x.trim()).filter(Boolean));
+  if (a.startsWith('vi-')) return accionInconsistencias(a, b);
   if (a.startsWith('v-')) return accionValidacion(a, b);
   if (a === 'tara') return cambiarTara();
   if (a === 'borrar-prod') return borrarProducto(id);
@@ -3382,6 +3391,98 @@ async function leerArchivosVal(input) {
   }
   input.value = ''; pintarValidacion();
 }
+// ---------- Inconsistencias: elegir el dato correcto (Respond, Onyx o manual) ----------
+// Corregir aquí no corrige el CRM ni el ERP: el asesor debe hacerlo también allá (se le pide confirmarlo)
+const CORRIGE = ['cliente', 'valor', 'vendedor', 'bodega'];
+const AYUDA_INC = { cruce:'Falta en uno de los archivos: créalo o corrígelo en Respond u Onyx y vuelve a subir los archivos. Si es correcto así, apruébalo con novedad.',
+  items:'Onyx no trae productos para despachar: revisa los ítems del pedido en Onyx y vuelve a subirlos.',
+  catalogo:'Hay códigos que no están en el catálogo: corrige el código en Onyx o crea el producto en Preparación → Productos.' };
+async function verInconsistencias() {
+  $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  await intentar(async () => { const cf = await sb.from('val_config').select('clave,valor').eq('clave', 'bodegas_permitidas').maybeSingle();
+    V.bodegas = (cf.data && Array.isArray(cf.data.valor) ? cf.data.valor : ['DP']).filter(Boolean); await cargarValidacion(); });
+}
+const opcionesInc = (v, k) => {
+  const r = v.respond || {}, o = v.onyx || {};
+  if (k === 'cliente') return [['respond', r.documento, 'Respond'], ['onyx', String(o.cod_cliente || '').split('-')[0], 'Onyx']];
+  if (k === 'valor') return [['respond', r.valor != null && r.valor !== '' ? String(Math.round(Number(r.valor))) : '', 'Respond'],
+    ['onyx', o.importe != null && o.importe !== '' ? String(Math.round(Number(o.importe) * (1 + (V.iva ?? 5) / 100))) : '', `Onyx + IVA ${V.iva ?? 5} %`]];
+  if (k === 'vendedor') return [['respond', r.vendedor, 'Respond'], ['onyx', o.representante, 'Onyx'], ...(o.rep2 ? [['onyx', o.rep2, 'Onyx · Rep 2']] : [])];
+  if (k === 'bodega') return (V.bodegas || ['DP']).map(b => ['manual', b, 'Bodega permitida']);
+  return [];
+};
+const verDato = (k, x) => k === 'valor' && /^\d+$/.test(String(x)) ? cop(Number(x)) : esc(x || '—');
+function pintarInconsistencias() {
+  const hoy = V.fecha === S.hoy, act = (V.datos || []).filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
+  const malos = act.filter(v => Object.values(v.checks || {}).some(c => c.ok === false)), corr = act.filter(v => Object.values(v.checks || {}).some(c => c.corregido));
+  const por = malos.filter(v => !v.aprobado), apr = malos.filter(v => v.aprobado);
+  const puedeCorr = v => hoy && !v.enviado && (puede('validacion.gestionar') || (v.grupo === 'distribuidores' && puede('distribuidores.validar')));
+  const nomChk = (v, k) => ((v.grupo === 'distribuidores' ? CHK_DIST : CHK).find(c => c[0] === k) || [k, k])[1];
+  const tarj = v => {
+    const cs = Object.entries(v.checks || {}), r = v.respond || {}, o = v.onyx || {};
+    let h = `<article class="caja inc ${v.aprobado ? 'apr' : ''}"><div class="incab"><div><b class="incnum">${esc(v.numero)}</b> <span class="chip">${esc(GRUPOS[v.grupo] || v.grupo || '')}</span>
+        ${v.enviado ? `<span class="chip dentro">Enviado a preparación</span>` : v.aprobado ? `<span class="chip sin_pesar">Aprobado con novedad</span>` : v.estado === 'ok' ? `<span class="chip dentro">${ico('check')} Corregido</span>` : `<span class="chip fuera">Por corregir</span>`}
+        <small class="sub">${esc(nomPropio(r.nombre || o.cliente || ''))}${r.vendedor || o.representante ? ' · Asesor: ' + esc(r.vendedor || o.representante) : ''}</small></div>
+      ${!v.enviado && v.estado !== 'ok' && hoy && puede('validacion.aprobar') ? (v.aprobado ? `<button class="mini" data-a="vi-desaprobar" data-id="${v.id}">Quitar aprobación</button>` : `<button class="mini" data-a="vi-aprobar" data-id="${v.id}">${ico('check')} Aprobar con novedad</button>`) : ''}</div>`;
+    cs.filter(([, c]) => c.ok === false || c.corregido).forEach(([k, c]) => {
+      if (c.corregido) { const z = c.corregido;
+        h += `<div class="incfila ok"><span class="inclab">${ico('check')} ${esc(nomChk(v, k))}</span><div><b>${verDato(k, z.valor)}</b> <small>(${z.fuente === 'manual' ? 'dato manual' : 'dato de ' + (z.fuente === 'respond' ? 'Respond' : 'Onyx')} · ${esc(z.por || '')} · ${esc(hora(z.en))})</small>
+          <div class="increc">${ico('alerta')}<span>Debe quedar corregido también en <b>${esc(z.corregir_en)}</b>.</span></div><small class="sub">Antes: ${esc(z.d0 || '')}${z.nota ? ' · ' + esc(z.nota) : ''}</small></div>
+          ${puedeCorr(v) ? `<button class="mini" data-a="vi-deshacer" data-id="${v.id}" data-k="${k}">Deshacer</button>` : ''}</div>`;
+        return; }
+      h += `<div class="incfila"><span class="inclab">${ico('alerta')} ${esc(nomChk(v, k))}</span><div><span class="incd">${esc(c.d || 'No coincide')}</span>`;
+      if (CORRIGE.includes(k) && puedeCorr(v)) {
+        const ops = opcionesInc(v, k);
+        h += `<div class="incops" data-id="${v.id}" data-k="${k}">${ops.map(([f, val, lab], i) => `<label class="incop"><input type="radio" name="io-${v.id}-${k}" value="${i}" data-f="${f}" data-v="${esc(val || '')}" ${val ? '' : 'disabled'}>
+            <span><small>${esc(lab)}</small><b>${val ? verDato(k, val) : 'sin dato'}</b></span></label>`).join('')}
+          <label class="incop otro"><input type="radio" name="io-${v.id}-${k}" value="m" data-f="manual"><span><small>Otro dato</small>
+            <input class="incman" onfocus="this.closest('label').querySelector('input[type=radio]').checked = true" ${k === 'valor' ? 'type="number" min="1" step="1" inputmode="numeric"' : ''} placeholder="${k === 'valor' ? 'Valor correcto' : k === 'cliente' ? 'Documento correcto' : k === 'bodega' ? 'Bodega' : 'Nombre correcto'}" aria-label="Dato correcto de ${esc(nomChk(v, k))}"></span></label>
+          <button class="pri mini" data-a="vi-guardar" data-id="${v.id}" data-k="${k}">${ico('check')} Usar este dato</button></div>`;
+      } else if (AYUDA_INC[k]) h += `<p class="nota" style="margin:4px 0 0">${AYUDA_INC[k]}</p>`;
+      h += `</div></div>`;
+    });
+    return h + `</article>`;
+  };
+  let h = `<div class="cabv"><h2>${ico('alerta')} Inconsistencias · ${esc(fechaLarga(V.fecha))}</h2><div class="acc2"><input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"><button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div></div>
+    <div class="alerta incav">${ico('alerta')}<div><b>Lo que corrijas aquí también se debe corregir en el CRM (Respond) o en el ERP (Onyx).</b> Elige el dato correcto de cada inconsistencia; la app te dirá dónde debe quedar corregido.</div></div>`;
+  if (!por.length && !apr.length && !corr.length) h += `<div class="caja"><div class="vacio">${ico('check')}<span>No hay inconsistencias en la validación de este día</span></div></div>`;
+  if (por.length) h += `<h3 class="incsec">Por corregir <span class="chip fuera">${por.length}</span></h3>` + por.map(tarj).join('');
+  if (apr.length) h += `<h3 class="incsec">Aprobados con novedad <span class="chip sin_pesar">${apr.length}</span></h3>` + apr.map(tarj).join('');
+  const soloCorr = corr.filter(v => !malos.includes(v));
+  if (soloCorr.length) h += `<h3 class="incsec">Corregidos <span class="chip dentro">${soloCorr.length}</span></h3>` + soloCorr.map(tarj).join('');
+  $('#vista').innerHTML = h;
+}
+async function confirmarCorreccion(v, k, f, val) {
+  const donde = k === 'bodega' ? 'Onyx (ERP)' : f === 'respond' ? 'Onyx (ERP)' : f === 'onyx' ? 'Respond (CRM)' : 'Respond (CRM) y Onyx (ERP)';
+  return new Promise(res => {
+    const d = $('#dlg');
+    d.innerHTML = `<form method="dialog"><h3>${ico('alerta')} Corrige también en ${donde}</h3>
+      <p>Pedido <b>${esc(v.numero)}</b> · ${esc(((v.grupo === 'distribuidores' ? CHK_DIST : CHK).find(c => c[0] === k) || [k, k])[1])}: se usará <b>${verDato(k, val)}</b>.</p>
+      <div class="alerta">${ico('alerta')}<span>Esto solo corrige la validación. El asesor debe dejar el mismo dato en <b>${donde}</b>; si no, el error vuelve a aparecer y la información queda distinta en los sistemas.</span></div>
+      <label>Nota (opcional)<input id="ciNota" placeholder="Ej.: confirmado con el cliente"></label>
+      <label class="chk r0chk"><input type="checkbox" id="ciOk"> Entiendo que este dato debe quedar corregido en ${donde}</label>
+      <div class="acc"><button type="button" id="dlgNo">Cancelar</button><button type="button" class="pri" id="dOk" disabled>${ico('check')} Usar este dato</button></div></form>`;
+    $('#ciOk').onchange = () => $('#dOk').disabled = !$('#ciOk').checked;
+    $('#dlgNo').onclick = () => d.close(''); d.onclose = () => res(d.returnValue === 'ok' ? { nota:$('#ciNota').value.trim() } : null);
+    $('#dOk').onclick = () => d.close('ok'); d.showModal();
+  });
+}
+async function accionInconsistencias(a, b) {
+  if (a === 'vi-ir') return ir('v-inc');
+  const v = (V.datos || []).find(x => x.id === b.dataset.id); if (!v) return;
+  if (a === 'vi-guardar') {
+    const k = b.dataset.k, box = b.closest('.incops'), sel = box.querySelector(`input[name="io-${v.id}-${k}"]:checked`);
+    if (!sel) return aviso('Elige cuál es el dato correcto.', 'mal');
+    const val = sel.value === 'm' ? box.querySelector('.incman').value.trim() : sel.dataset.v;
+    if (!val) return aviso('Escribe el dato correcto.', 'mal');
+    const c = await confirmarCorreccion(v, k, sel.dataset.f, val); if (!c) return;
+    await intentar(async () => { const x = await rpc('val_corregir', { p_id:v.id, p_check:k, p_fuente:sel.dataset.f, p_valor:val, p_nota:c.nota || null });
+      aviso(`Listo. Recuerda: el pedido ${v.numero} debe quedar corregido en ${x.corregir_en}.${x.estado === 'ok' ? ' El pedido ya no tiene inconsistencias.' : ''}`, 'ok', 9000); await cargarValidacion(); });
+  } else if (a === 'vi-deshacer') intentar(async () => { await rpc('val_quitar_correccion', { p_id:v.id, p_check:b.dataset.k }); aviso('Corrección retirada: la inconsistencia vuelve a aparecer.', 'ok'); await cargarValidacion(); });
+  else if (a === 'vi-aprobar') { const r = await pedir(`Aprobar el pedido ${v.numero} con novedad`, [{ id:'motivo', label:'Motivo de la aprobación', required:true }], 'Aprobar');
+    if (r) intentar(async () => { await rpc('val_aprobar', { p_id:v.id, p_motivo:r.motivo }); aviso('Pedido aprobado con novedad.', 'ok'); await cargarValidacion(); }); }
+  else if (a === 'vi-desaprobar') intentar(async () => { await rpc('val_aprobar', { p_id:v.id, p_motivo:null, p_aprobar:false }); aviso('Aprobación retirada.', 'ok'); await cargarValidacion(); });
+}
 async function verValidacion() {
   $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
   await intentar(cargarValidacion);
@@ -3399,7 +3500,7 @@ async function cargarValidacion() {
   V.nGrupo = {}; act.forEach(v => V.nGrupo[v.grupo] = (V.nGrupo[v.grupo] || 0) + 1);
   if (!V.grupo || !GRUPOS_VAL.includes(V.grupo) || (!V.grupoElegido && !V.nGrupo[V.grupo])) V.grupo = GRUPOS_VAL.find(k => V.nGrupo[k]) || (GRUPOS_VAL.includes(V.grupo) ? V.grupo : 'manana');
   filtrarGrupoVal();
-  if (S.tab === 'v-val') pintarValidacion(); else if (S.tab === 'v-dir') pintarDirecciones();
+  if (S.tab === 'v-val') pintarValidacion(); else if (S.tab === 'v-dir') pintarDirecciones(); else if (S.tab === 'v-inc') pintarInconsistencias();
 }
 function filtrarGrupoVal() {
   const data = (V.datos || []).filter(v => v.grupo === V.grupo);
@@ -3436,7 +3537,7 @@ function pintarValidacion() {
       <select id="vVend" aria-label="Filtrar por vendedor"><option value="">Todos los vendedores</option>${vends.map(x => `<option ${V.vend === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
       <div class="nfils">${fil(f.length, 'Todos', '')}${fil(n.ok, 'Correctos', 'ok', 'dentro')}${fil(n.mal, 'Con inconsistencias', 'mal', n.mal ? 'fuera' : '')}${fil(n.apr, 'Aprobados con novedad', 'apr')}
         ${V.chkDir ? fil(res.dir, 'Direcciones por confirmar', 'dir', res.dir ? 'fuera' : '') : ''}${fil(n.env, 'Enviados a preparación', 'env')}</div></div>
-    ${f.length ? `<div class="panel"><div class="racc">
+    ${f.length ? `<div class="panel"><div class="racc">${n.mal ? `<button class="pel" data-a="vi-ir">${ico('alerta')} Corregir inconsistencias · ${n.mal}</button>` : ''}
       ${res.completa ? `<span class="chip dentro" style="justify-self:start">${ico('check')} Validación finalizada</span>` : f.length ? `<p class="nota" style="margin:0">Falta: ${faltaVal(res)}.</p>` : ''}
       ${f.length ? `<p class="nota" style="margin:0">${ico('caja')} Cada pedido validado y con la dirección confirmada pasa solo a Preparación de pedidos y a Despachos.</p>` : ''}
       ${V.chkDir && f.length ? `<button data-a="v-ir" data-t="v-dir">${ico('pin')} Confirmar direcciones${res.dir ? ` (${res.dir})` : ''}</button>` : ''}
@@ -3710,6 +3811,7 @@ function descargarFormatoVal(t) {
   aviso('Formato descargado. La fila 2 es un ejemplo: bórrala antes de usarlo.', 'ok', 6000);
 }
 async function accionValidacion(a, b) {
+  if (a.startsWith('vi-')) return accionInconsistencias(a, b);
   const id = b.dataset.id, v = V.filas.find(x => x.id === id);
   if (a === 'v-formato') return descargarFormatoVal(b.dataset.t);
   if (a === 'v-abrir') { V.abierto = V.abierto === id ? null : id; pintarValidacion(); }
