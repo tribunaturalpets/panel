@@ -409,7 +409,8 @@ function iniciarVentas(){
   $('bBorrar').onclick=async()=>{const d=$('fDesde').value,h=$('fHasta').value;
     if(!confirm(`¿Borrar todas las facturas importadas del ${fCorta(d)} al ${fCorta(h)}? Después puede volver a importarlas.`))return;
     const r=await sb.rpc('com_borrar',{p_desde:d,p_hasta:h});$('mImp').className=r.error?'msg mal':'msg';$('mImp').textContent=r.error?'No se pudo borrar.':`Se borraron ${r.data} renglones.`;cargarVentas();};
-  cargarVentas();
+  /* abre en el mes actual; si aún no hay facturas de este mes, en el mes de la última factura importada */
+  (async()=>{try{const u=await sb.rpc('com_ultima_fecha');const f=u&&u.data;if(f&&f<$('fDesde').value){const d=new Date(f.slice(0,7)+'-01T12:00:00Z');const ini=d.toISOString().slice(0,10);d.setUTCMonth(d.getUTCMonth()+1);d.setUTCDate(0);$('fDesde').value=ini;$('fHasta').value=d.toISOString().slice(0,10);}}catch(e){}cargarVentas();})();
 }
 
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
