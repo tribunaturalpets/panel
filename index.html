@@ -27,7 +27,7 @@
 .lh .usr .ico{width:1.2em;height:1.2em;vertical-align:-.22em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .lh #bCuenta{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:6px 8px;color:var(--texto);font-weight:500;text-decoration:none;white-space:nowrap}.lh #bCuenta:hover{background:var(--azulf)}
 @media (max-width:700px){.lh nav.apps{border:0;padding:0}}
-.lh .rolp{background:var(--azulf);color:var(--azul);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:bold;text-transform:capitalize}
+.lh .rolp{display:inline-block;background:var(--azulf);color:var(--azul);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:bold}.lh .rolp::first-letter{text-transform:uppercase}
 .lh button{background:#fff;color:var(--gris);border-color:var(--borde);padding:6px 10px;font-weight:400}
 .ln{background:#fff;border-bottom:1px solid var(--borde);padding:0 12px;display:flex;flex-wrap:wrap;align-items:center}
 .ln button,.ln a{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 14px;background:none;color:var(--gris);font-weight:400;text-decoration:none;display:inline-flex;gap:7px;align-items:center;font-size:15px}
@@ -122,7 +122,7 @@ async function entrar(ses){
   if(p.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revise la conexión.';show('login');return;}
   if(!p.data||p.data.activo===false){await sb.auth.signOut({scope:'local'});$('lErr').textContent='Su usuario no está activo. Pídale acceso al coordinador.';show('login');return;}
   const n=p.data.nombre||ses.user.email,rol=p.data.rol||'';
-  $('uNombre').textContent=n;$('uRol').textContent=({despachos:'auxiliar de empaque',contable:'auxiliar contable',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras',supervisor_produccion:'supervisor de producción',operario_produccion:'operario de producción',calidad:'calidad',coord_administrativa:'coordinadora administrativa'})[rol]||rol;$('uRol').hidden=!rol;
+  $('uNombre').textContent=n;$('uRol').textContent=({coordinador:'coordinador de procesos',despachos:'auxiliar de empaque',contable:'auxiliar contable',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras',supervisor_produccion:'supervisor de producción',operario_produccion:'operario de producción',calidad:'calidad',coord_administrativa:'coordinadora administrativa'})[rol]||rol;$('uRol').hidden=!rol;
   $('vPrueba').hidden=!(rol==='coordinador'&&!p.data.rol_real);
   if(rol==='coordinador'&&!p.data.rol_real)(async()=>{const NR={logistica:'Logística',despachos:'Auxiliar de empaque',domiciliario:'Domiciliario',asesor:'Asesor comercial',servicio:'Servicio al cliente',mercaderista:'Mercaderista',coordinador_b2b:'Coordinador B2B',contable:'Auxiliar contable',lider_produccion:'Líder de producción',compras:'Compras',supervisor_produccion:'Supervisor de producción',operario_produccion:'Operario de producción',calidad:'Calidad',coord_administrativa:'Coordinadora administrativa'};
     const u=await sb.from('perfiles').select('id,nombre,rol,activo').eq('activo',true).order('nombre');const es=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

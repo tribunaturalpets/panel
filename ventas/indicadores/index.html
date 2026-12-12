@@ -21,7 +21,7 @@
 .lh h1{font-size:17px;font-weight:600;margin:0;display:flex;align-items:center;gap:14px;color:var(--azul)}
 .lh h1 img{height:30px;width:auto;display:block}.lh h1 span{border-left:2px solid var(--verde3);padding-left:14px}
 .lh .usr{font-size:14px;display:flex;gap:12px;align-items:center}
-.lh .rolp{background:var(--azulf);color:var(--azul);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:bold;text-transform:capitalize}
+.lh .rolp{display:inline-block;background:var(--azulf);color:var(--azul);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:bold}.lh .rolp::first-letter{text-transform:uppercase}
 .lh button{background:#fff;color:var(--gris);border-color:var(--borde);padding:6px 10px;font-weight:400}
 .ln{background:#fff;border-bottom:1px solid var(--borde);padding:0 12px;display:flex;flex-wrap:wrap;align-items:center}
 .ln button,.ln a{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 14px;background:none;color:var(--gris);font-weight:400;text-decoration:none;display:inline-flex;gap:7px;align-items:center;font-size:15px}
@@ -125,7 +125,7 @@ async function entrar(ses){
   const ac=a.data||{};
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,ok:!!ac.indicadores};
-  $('uNombre').textContent=USER.nombre;$('uRol').textContent=(({despachos:'auxiliar de empaque',contable:'auxiliar contable',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B'})[USER.rol]||USER.rol||'');$('uRol').hidden=!USER.rol;
+  $('uNombre').textContent=USER.nombre;$('uRol').textContent=(({coordinador:'coordinador de procesos',despachos:'auxiliar de empaque',contable:'auxiliar contable',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B'})[USER.rol]||USER.rol||'');$('uRol').hidden=!USER.rol;
   show('app');$('home').hidden=!USER.ok;$('sin').hidden=USER.ok;if(USER.ok)cargar();
 }
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
