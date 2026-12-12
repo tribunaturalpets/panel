@@ -556,6 +556,7 @@
   .vcf.lista { display:block; } .vcf.lista textarea { display:block; width:100%; margin:8px 0; font:inherit; border:1px solid var(--borde); border-radius:8px; padding:9px 11px; resize:vertical; }
   .dtab .sub { display:block; font-size:12px; color:var(--gris); margin-top:2px; font-weight:400; } .dtab td { vertical-align:top; } .dtab tr.drow { cursor:pointer; } .dtab tr.drow:hover td { background:var(--azulf, #EEF4FB); }
 .saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 64%,rgba(255,206,0,.42) 64%,rgba(255,206,0,.42) 92%,transparent 92%)}
+  dialog input.bloq { background:var(--neuf); color:var(--gris); }
 </style>
 </head>
 <body>
@@ -2282,8 +2283,15 @@ async function accionRecaudo(a, b) {
   if (a === 'rc-cuadrar') {
     const k = b.dataset.d, l = RC.d.pedidos.filter(p => p.domiciliario_id === k && p.estado === 'entregado'), ef = l.reduce((x, p) => x + (p.cobro_medio === 'efectivo' ? Number(p.cobro_valor || 0) : 0), 0);
     const c = (RC.d.cuadres || []).find(x => x.domiciliario_id === k), nom = (l[0] || RC.d.pedidos.find(p => p.domiciliario_id === k) || {}).domiciliario || '';
-    const r = await pedir(`Efectivo recibido de ${nom}`, [{ id:'v', label:`Efectivo que entregó (reportado: ${cop(ef)})`, type:'number', value:c ? c.efectivo_recibido : ef, attrs:'min="0" step="1" required' },
+    const pr = pedir(`Efectivo recibido de ${nom}`, [{ id:'todo', type:'checkbox', label:`Recibí todo el efectivo que debía entregar (${cop(ef)})`, value:c ? Number(c.efectivo_recibido) === ef : false },
+      { id:'v', label:`Efectivo que entregó (reportado: ${cop(ef)})`, type:'number', value:c ? c.efectivo_recibido : '', attrs:'min="0" step="1" required' },
       { id:'nota', label:'Nota (opcional)', value:c ? c.nota || '' : '' }], 'Guardar');
+    {   // la casilla llena el valor completo y bloquea el campo; al quitarla se escribe lo que entregó
+      const dg = $('#dlg'), chk = dg.querySelector('[name=todo]'), inp = dg.querySelector('[name=v]');
+      const sync = () => { if (chk.checked) inp.value = ef; inp.readOnly = chk.checked; inp.classList.toggle('bloq', chk.checked); if (!chk.checked) inp.focus(); };
+      chk.addEventListener('change', sync); if (chk.checked) sync(); else inp.focus();
+    }
+    const r = await pr;
     if (!r) return;
     await intentar(async () => { const x = await rpc('ent_cuadrar', { p_fecha:RC.fecha, p_domiciliario:k, p_recibido:Number(r.v), p_nota:r.nota || null });
       aviso(x.diferencia === 0 ? 'Efectivo cuadrado.' : `Registrado: ${x.diferencia > 0 ? 'sobran' : 'faltan'} ${cop(Math.abs(x.diferencia))}.`, x.diferencia === 0 ? 'ok' : 'mal', 6000); await verRecaudo(); });
