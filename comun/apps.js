@@ -115,3 +115,35 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
+
+/* Modo prueba del coordinador ("ver la app como" otro rol): aviso fijo en todas las páginas con el botón para volver a su rol */
+(function () {
+  'use strict';
+  var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY_SB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
+  var ROLES = { logistica: 'Logística', despachos: 'Auxiliar de empaque', domiciliario: 'Domiciliario', asesor: 'Asesor comercial', servicio: 'Servicio al cliente',
+    mercaderista: 'Mercaderista', coordinador_b2b: 'Coordinador B2B', contable: 'Auxiliar contable', lider_produccion: 'Líder de producción', compras: 'Compras',
+    supervisor_produccion: 'Supervisor de producción', operario_produccion: 'Operario de producción' };
+  function sesion() { try { var s = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'); return s && s.access_token ? s : null; } catch (e) { return null; } }
+  function rpc(n, body) { var s = sesion(); return fetch(URL_SB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY_SB, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+    .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); }); }
+  var intentos = 0;
+  function revisar() {
+    if (!sesion()) { if (++intentos < 30) setTimeout(revisar, 2000); return; }
+    rpc('ver_como_estado').then(function (e) {
+      if (!e || !e.rol || document.getElementById('tbPrueba')) return;
+      var st = document.createElement('style');
+      st.textContent = '#tbPrueba{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2147482000;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;' +
+        'max-width:calc(100vw - 24px);padding:9px 10px 9px 16px;border-radius:999px;background:#7A2E0E;color:#fff;font:600 14px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.28)}' +
+        '#tbPrueba button{border:0;border-radius:999px;padding:7px 14px;background:#fff;color:#7A2E0E;font:700 13px/1 system-ui,sans-serif;cursor:pointer}#tbPrueba button:disabled{opacity:.6}';
+      document.head.appendChild(st);
+      var d = document.createElement('div'); d.id = 'tbPrueba'; d.setAttribute('role', 'status');
+      d.innerHTML = '<span>Modo prueba: viendo la app como <b></b></span><button type="button">Volver a mi rol</button>';
+      d.querySelector('b').textContent = ROLES[e.rol] || e.rol;
+      d.querySelector('button').onclick = function () { var b = this; b.disabled = true;
+        rpc('ver_como', { p_rol: null }).then(function () { try { sessionStorage.removeItem('tribu-mis-apps'); } catch (x) {} location.reload(); })
+          .catch(function () { b.disabled = false; alert('No se pudo volver al rol de coordinador. Revise la conexión.'); }); };
+      document.body.appendChild(d);
+    }).catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', revisar); else revisar();
+})();
