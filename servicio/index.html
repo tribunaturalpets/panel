@@ -146,6 +146,12 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .ficha{max-width:1500px}.fvac{background:#fff;border:1px dashed var(--borde);border-radius:14px}
 .fh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 0 10px;padding:8px 14px;background:#fff;border:1px solid var(--borde);border-left:6px solid var(--verde);border-radius:12px;box-shadow:var(--sombra)}
 .fh .ft{font-size:22px;font-weight:700;color:var(--azul);white-space:nowrap}.fh .ft small{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-right:7px}
+.fh .fest{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700;padding:6px 15px 6px 12px;border-radius:99px;white-space:nowrap;letter-spacing:.01em}
+.fh .fest::before{content:'';width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.fh .fest.rev{background:#FFF1DC;color:#8A4B08;box-shadow:inset 0 0 0 1.5px #F2B45A}.fh .fest.res{background:#EAF6D5;color:#3F6212;box-shadow:inset 0 0 0 1.5px #A3CF6A}
+.fh .fest.des{background:var(--neuf);color:#4A4848;box-shadow:inset 0 0 0 1.5px #C9C7C7}.fh .fest.pre{background:#E4ECFB;color:#1D3F8A;box-shadow:inset 0 0 0 1.5px #93AEE8}
+.fh[data-est=rev]{border-left-color:#E8890C}.fh[data-est=res]{border-left-color:#65A30D}.fh[data-est=des]{border-left-color:#9A9898}.fh[data-est=pre]{border-left-color:#3B6FD8}
+.ficha select.pre,.ficha select.rev,.ficha select.res,.ficha select.des{font-weight:700}
 .fh .fm{font-size:12.5px;color:var(--gris);flex:1 1 220px;min-width:0}
 .fh .fa{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:400;color:var(--gris);white-space:nowrap}.fh .fa select{height:30px;padding:0 6px;font-size:13px;color:var(--ink);background:#fff}.fh .fa select:disabled{background:var(--neuf);color:var(--gris)}
 .fh .fg{font-size:13px;color:var(--gris);white-space:nowrap}.fh .fg.ok{color:#3F6212;font-weight:600}.fh .fg.mal{color:var(--bad);font-weight:600}
@@ -360,7 +366,7 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
           <label class="kbus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input type="search" id="kBuscar" placeholder="Buscar ticket, cliente, pedido, lote…" aria-label="Buscar tickets"></label>
           <button type="button" class="kpre" id="kPre" aria-pressed="false" hidden></button>
-          <div class="fl" id="kFiltro" role="group" aria-label="Filtrar por estado"><button type="button" data-f="" aria-pressed="true">Todos</button><button type="button" data-f="En revisión" aria-pressed="false">Abiertos</button><button type="button" data-f="Resuelta" aria-pressed="false">Resueltos</button><button type="button" data-f="Descartada" aria-pressed="false">Descartados</button></div>
+          <div class="fl" id="kFiltro" role="group" aria-label="Filtrar por estado"><button type="button" data-f="" aria-pressed="false">Todos</button><button type="button" data-f="En revisión" aria-pressed="true">Abiertos</button><button type="button" data-f="Resuelta" aria-pressed="false">Resueltos</button><button type="button" data-f="Descartada" aria-pressed="false">Descartados</button></div>
           <div class="ord"><label for="kOrden">Orden</label><select id="kOrden"><option value="numero">N.º de ticket</option><option value="fecha">Fecha de reporte</option><option value="impacto">Impacto</option></select><button type="button" id="kSentido">↓</button></div>
         </div>
         <div id="kLista" role="listbox" aria-label="Tickets"></div>
@@ -800,7 +806,7 @@ function pintaArea(){$('gArea').querySelectorAll('button').forEach(b=>b.setAttri
 function verArea(a){gArea=a;kLimite=100;pintaArea();if(!$('vInicio').hidden)pintarInicio();if(!$('vTickets').hidden){pintarTickets();$('kLista').scrollTop=0;}}
 $('gArea').addEventListener('click',e=>{const b=e.target.closest('button');if(b)verArea(b.dataset.a);});
 
-let kSel=null,kLimite=100,kEstado='',kOrden='numero',kDesc=true; // kEstado: filtro por estado ('' = todos); kOrden y kDesc: orden de la lista
+let kSel=null,kLimite=100,kEstado='En revisión',kOrden='numero',kDesc=true; // kEstado: filtro por estado ('' = todos); kOrden y kDesc: orden de la lista
 function marcarOk(x){x.classList.add('okc');setTimeout(()=>x.classList.remove('okc'),900);}
 
 /* ----- Lista ----- */
@@ -821,7 +827,7 @@ function itemTicket(t){const b=el('button',{type:'button',className:'it'},conten
 const SIN_F={'Preliminar':'No hay novedades por recibir.','En revisión':'No hay tickets abiertos.','Resuelta':'No hay tickets resueltos.','Descartada':'No hay tickets descartados.'};
 function pintaFiltro(){
   // Aviso de novedades por recibir (solo aparece cuando hay): al tocarlo, la lista muestra esas y nada más
-  const nPre=D.tickets.filter(t=>enArea(t)&&t.estado==='Preliminar').length,bp=$('kPre');if(!nPre&&kEstado==='Preliminar')kEstado='';
+  const nPre=D.tickets.filter(t=>enArea(t)&&t.estado==='Preliminar').length,bp=$('kPre');if(!nPre&&kEstado==='Preliminar')kEstado='En revisión';
   bp.hidden=!nPre;bp.textContent=nPre===1?'1 novedad por recibir':nPre.toLocaleString('es-CO')+' novedades por recibir';bp.setAttribute('aria-pressed',String(kEstado==='Preliminar'));
   $('kFiltro').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===kEstado)));$('kOrden').value=kOrden;
   const b=$('kSentido'),tx=kDesc?'de mayor a menor (lo más reciente primero)':'de menor a mayor (lo más antiguo primero)';b.textContent=kDesc?'↓':'↑';b.title='Orden '+tx+'. Clic para invertirlo';b.setAttribute('aria-label','Orden '+tx+'. Clic para invertirlo');}
@@ -860,7 +866,9 @@ function fichaTicket(t){
   const ga=el('select',null,Object.entries(AREAS).map(([v,tx])=>el('option',{value:v,text:tx})));ga.value=areaDe(t);ga.disabled=!ed;ga.setAttribute('aria-label','Gestiona (ticket '+t.numero+')');
   ga.addEventListener('change',async()=>{const bien=await guardar({gestiona:ga.value},ga,()=>{ga.value=areaDe(t);});
     if(bien&&!puedeEditar(t)){pintarFicha();toast('Ticket '+t.numero+' pasó a '+AREAS[areaDe(t)]+': desde ahora lo gestiona esa área.','ok');}});
-  const cab=el('header',{className:'fh'},[el('div',{className:'ft'},[el('small',{text:'Ticket'}),String(t.numero)]),el('label',{className:'fa'},[el('span',{text:'Gestiona'}),ga]),meta,est]);
+  const pill=el('span',{className:'fest'});pill.setAttribute('role','status');
+  const cab=el('header',{className:'fh'},[el('div',{className:'ft'},[el('small',{text:'Ticket'}),String(t.numero)]),pill,el('label',{className:'fa'},[el('span',{text:'Gestiona'}),ga]),meta,est]);
+  const pintaEst=()=>{const k=CHIP[t.estado]||'';pill.className='fest '+k;pill.textContent=t.estado==='Preliminar'?'Por recibir':t.estado||'Sin estado';pill.setAttribute('aria-label','Estado del ticket: '+pill.textContent);cab.dataset.est=k;};pintaEst();
   if(!mia)cab.appendChild(el('div',{className:'fb',text:'Este ticket lo gestiona '+AREAS[areaDe(t)]+'. Usted puede consultarlo, pero no editarlo.'}));
   // Procedencia: quién la reportó y desde qué punto de venta. Mientras está en preliminar, aquí se recibe
   if(t.origen==='mercaderista'){
@@ -962,7 +970,7 @@ function fichaTicket(t){
       x.addEventListener('change',async()=>{
         if(c.k!=='estado'){await guardar({[c.k]:x.value||null},x,()=>{x.value=t[c.k]||'';});return;}
         if(x.value!=='En revisión'&&!t.impacto_id){toast('Para cerrar la novedad primero indique el impacto.','err');x.value=t.estado;R.imp.focus();return;}
-        const antes=t.estado;const bien=await guardar({estado:x.value},x,()=>{x.value=t.estado;});x.className=CHIP[x.value]||'';
+        const antes=t.estado;const bien=await guardar({estado:x.value},x,()=>{x.value=t.estado;});x.className=CHIP[x.value]||'';pintaEst();
         if(bien&&esBloq(antes)!==esBloq(t.estado)){ // al cerrar o reabrir cambia qué se puede editar: se vuelve a pintar la ficha
           pintarFicha();const s=$('kFicha').querySelector('[aria-label^="Reporte: Estado"]');if(s)s.focus();
           toast(esBloq(t.estado)?'Ticket '+t.numero+' en estado '+t.estado+': quedó cerrado para edición.':'Ticket '+t.numero+' reabierto: ya se puede editar.','ok');}});}
@@ -1040,7 +1048,7 @@ $('kFicha').addEventListener('keydown',e=>{
 });
 $('kBuscar').addEventListener('input',()=>{kLimite=100;pintarLista();});
 $('kFiltro').addEventListener('click',e=>{const b=e.target.closest('button');if(b)filtrar(b.dataset.f);});
-$('kPre').onclick=()=>filtrar(kEstado==='Preliminar'?'':'Preliminar');
+$('kPre').onclick=()=>filtrar(kEstado==='Preliminar'?'En revisión':'Preliminar');
 $('kOrden').addEventListener('change',()=>{kOrden=$('kOrden').value;kLimite=100;pintarLista();$('kLista').scrollTop=0;});
 $('kSentido').onclick=()=>{kDesc=!kDesc;kLimite=100;pintarLista();$('kLista').scrollTop=0;};$('kNuevo').onclick=nuevoTicket;$('kMasB').onclick=()=>{kLimite+=100;pintarLista();};
 async function traerTickets(){const out=[];for(let d=0;;d+=1000){const r=ok(await sb.from('sac_novedades').select('*').order('numero',{ascending:false}).range(d,d+999));out.push(...r);if(r.length<1000)break;}return out;}

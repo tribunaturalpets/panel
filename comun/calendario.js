@@ -9,7 +9,7 @@
   const SEM = ['Lu','Ma','Mi','Ju','Vi','Sá','Do'];
   const SEML = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
   const css = `
-  input[type=date]:not([data-nativo]){cursor:pointer;padding-right:28px!important;min-width:8.6em;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23676565' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16' rx='2.5'/%3E%3Cpath d='M3 9.5h18M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 7px center!important;background-size:16px!important}
+  input[type=date]:not([data-nativo]){cursor:pointer;padding-right:26px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23676565' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16' rx='2.5'/%3E%3Cpath d='M3 9.5h18M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 6px center!important;background-size:15px!important}
   input[type=date]:not([data-nativo])::-webkit-calendar-picker-indicator{display:none}
   .tbcal{position:fixed;z-index:9999;width:340px;max-width:calc(100vw - 16px);background:#fff;border:1px solid var(--borde,#e3e3e3);border-radius:16px;box-shadow:0 18px 48px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.08);padding:14px 14px 12px;font-family:inherit;color:var(--texto,#313030);user-select:none;animation:tbcalIn .14s ease-out}
   @keyframes tbcalIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
