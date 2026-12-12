@@ -114,7 +114,7 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
     <div class="bar vbar">
       <label>Desde <input type="date" id="fDesde"></label><label>Hasta <input type="date" id="fHasta"></label>
       <button type="button" id="bMes">Este mes</button><button type="button" id="bMesAnt">Mes anterior</button>
-      <select id="fRep" aria-label="Representante" hidden><option value="">Todos los representantes</option></select>
+      <select id="fRep" aria-label="Asesor" hidden><option value="">Todos los asesores</option></select>
       <span class="sp"></span>
       <label class="btnf" id="lImp" hidden>Importar facturas (Excel)<input type="file" id="fArchivo" accept=".xlsx,.xls,.csv" hidden></label>
       <button type="button" id="bFormato" hidden>Descargar formato</button>
@@ -312,34 +312,38 @@ async function guardarImp(){
 /* comisión de cada renglón con los porcentajes vigentes */
 function lineaDe(r){const o=(T.prodLinea||{})[r.articulo_cod];if(o)return o;return LINEA_CAT[nrm(r.linea_cat)]||'';}
 const pagoDe=r=>(T.pago.find(x=>nrm(x.n)===nrm(r.forma_pago))||{}).n||'';
-const platDe=r=>(T.plat.find(x=>nrm(x.n)===nrm(r.representante2))||{}).n||'Directa';
-const canalDe=r=>(T.repCanal||{})[r.representante]||'B2C';
+const esPlat=v=>!!v&&T.plat.some(x=>nrm(x.n)===nrm(v)&&nrm(x.n)!=='directa');
+const platDe=r=>{const v=esPlat(r.representante)?r.representante:esPlat(r.representante2)?r.representante2:'';return v?(T.plat.find(x=>nrm(x.n)===nrm(v))||{}).n:'Directa';};
+const asesorDe=r=>(!esPlat(r.representante)&&r.representante)||(!esPlat(r.representante2)&&r.representante2)||'Sin asesor';
+/* canal del asesor según Usuarios (B2B o Ecommerce); quien no está en la app cuenta como Ecommerce */
+const canalDe=r=>{const a=nrm(asesorDe(r));const u=(V.canales||[]).find(x=>a&&nrm(x.nombre).startsWith(a));return u&&u.canal==='b2b'?'B2B':'B2C';};
 function calcular(r){
   const v={canal:canalDe(r),linea:lineaDe(r),pago:pagoDe(r),plat:platDe(r),compra:r.compra||1,valor:r.importe};
-  const c=comision(v);return Object.assign({},r,v,{pct:c.pct||0,com:c.com||0,ciclo:c.ci?c.ci.n:''});
+  const c=comision(v),b2b=v.canal==='B2B';     /* solo se comisiona Ecommerce (B2C) */
+  return Object.assign({},r,v,{asesor:asesorDe(r),pct:b2b?0:(c.pct||0),com:b2b?0:(c.com||0),ciclo:c.ci?c.ci.n:'',nocom:b2b});
 }
 async function cargarVentas(){
   const d=$('fDesde').value,h=$('fHasta').value;if(!d||!h)return;
   $('vResumen').innerHTML='<p class="msg">Cargando…</p>';$('vDetalle').innerHTML='';$('vAlertas').innerHTML='';
-  const r=await sb.rpc('com_lineas',{p_desde:d,p_hasta:h});
+  const[r,cn]=await Promise.all([sb.rpc('com_lineas',{p_desde:d,p_hasta:h}),sb.rpc('com_canales')]);V.canales=(cn&&cn.data)||[];
   if(r.error){$('vResumen').innerHTML='<p class="msg mal">No se pudieron cargar las facturas. Revise la conexión.</p>';return;}
   V.filas=(r.data||[]).map(calcular);
-  const reps=[...new Set(V.filas.map(x=>x.representante||'Sin representante'))].sort((a,b)=>a.localeCompare(b,'es'));
-  const sel=$('fRep'),cur=V.rep;sel.innerHTML='<option value="">Todos los representantes</option>'+reps.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
+  const reps=[...new Set(V.filas.map(x=>x.asesor))].sort((a,b)=>a.localeCompare(b,'es'));
+  const sel=$('fRep'),cur=V.rep;sel.innerHTML='<option value="">Todos los asesores</option>'+reps.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
   sel.hidden=!USER.edita||reps.length<2;pintarVentas();
 }
 function pintarVentas(){
-  const L=V.filas.filter(x=>!V.rep||(x.representante||'Sin representante')===V.rep);
+  const L=V.filas.filter(x=>!V.rep||(x.asesor)===V.rep);
   if(!L.length){$('vResumen').innerHTML=`<div class="pend">${USER.edita?'No hay facturas importadas en estas fechas. Use “Importar facturas (Excel)” con el archivo del ERP.':'No hay facturas a su nombre en estas fechas.'}</div>`;$('vAlertas').innerHTML='';$('vDetalle').innerHTML='';return;}
   const suma=(l,f)=>l.reduce((a,x)=>a+f(x),0),fac=l=>new Set(l.filter(x=>x.serie!=='NC').map(x=>x.serie+'|'+x.numero)).size;
   const vtas=suma(L,x=>x.importe>0?x.importe:0),nc=suma(L,x=>x.importe<0?x.importe:0),com=suma(L,x=>x.com);
   let h=`<div class="kpis"><div class="kpi"><small>Ventas antes de IVA</small><b>${money(vtas)}</b></div><div class="kpi"><small>Notas crédito</small><b>${money(nc)}</b></div>
     <div class="kpi"><small>Neto</small><b>${money(vtas+nc)}</b></div><div class="kpi"><small>Comisión</small><b>${money(com)}</b></div><div class="kpi"><small>Facturas</small><b>${fac(L).toLocaleString('es-CO')}</b></div></div>`;
-  const porRep={};L.forEach(x=>{(porRep[x.representante||'Sin representante']=porRep[x.representante||'Sin representante']||[]).push(x);});
+  const porRep={};L.forEach(x=>{(porRep[x.asesor]=porRep[x.asesor]||[]).push(x);});
   const ks=Object.keys(porRep).sort((a,b)=>suma(porRep[b],x=>x.com)-suma(porRep[a],x=>x.com));
-  if(ks.length>1||USER.edita){h+=`<h3>Por representante</h3><table class="tbl"><thead><tr><th>Representante</th><th>Canal</th><th class="num">Facturas</th><th class="num">Ventas</th><th class="num">Notas crédito</th><th class="num">Neto</th><th class="num">Comisión</th></tr></thead><tbody>`+
+  if(ks.length>1||USER.edita){h+=`<h3>Por asesor</h3><table class="tbl"><thead><tr><th>Asesor</th><th>Canal</th><th class="num">Facturas</th><th class="num">Ventas</th><th class="num">Notas crédito</th><th class="num">Neto</th><th class="num">Comisión</th></tr></thead><tbody>`+
     ks.map(k=>{const l=porRep[k],v=suma(l,x=>x.importe>0?x.importe:0),n=suma(l,x=>x.importe<0?x.importe:0);
-      return `<tr><td>${esc(k)}</td><td>${esc(canalDe(l[0]))}</td><td class="num">${fac(l)}</td><td class="num">${money(v)}</td><td class="num">${money(n)}</td><td class="num">${money(v+n)}</td><td class="num"><b>${money(suma(l,x=>x.com))}</b></td></tr>`;}).join('')+
+      return `<tr><td>${esc(k)}</td><td>${l[0].canal==='B2B'?'B2B · no comisiona':'Ecommerce'}</td><td class="num">${fac(l)}</td><td class="num">${money(v)}</td><td class="num">${money(n)}</td><td class="num">${money(v+n)}</td><td class="num"><b>${money(suma(l,x=>x.com))}</b></td></tr>`;}).join('')+
     (ks.length>1?`</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${fac(L)}</td><td class="num">${money(vtas)}</td><td class="num">${money(nc)}</td><td class="num">${money(vtas+nc)}</td><td class="num">${money(com)}</td></tr></tfoot>`:'</tbody>')+'</table>';}
   $('vResumen').innerHTML=h;
   /* revisiones: productos sin línea, formas de pago sin porcentaje y canal de cada representante (solo el coordinador) */
@@ -347,15 +351,14 @@ function pintarVentas(){
   if(USER.edita){
     const sinL=[...new Map(V.filas.filter(x=>!x.linea).map(x=>[x.articulo_cod,x.articulo])).entries()];
     const sinP=[...new Set(V.filas.filter(x=>x.forma_pago&&!x.pago).map(x=>x.forma_pago))];
-    const reps=[...new Set(V.filas.map(x=>x.representante).filter(Boolean))];
-    if(sinL.length)a+=`<div class="alerta"><h3>Productos sin línea (${sinL.length}): no generan comisión hasta asignarles una</h3>${sinL.map(([c,n])=>`<div class="fil"><code>${esc(c||'—')}</code> ${esc(n||'')} <select data-pl="${esc(c)}"><option value="">Elegir línea…</option>${T.linea.map(l=>`<option>${esc(l.n)}</option>`).join('')}</select></div>`).join('')}</div>`;
+        if(sinL.length)a+=`<div class="alerta"><h3>Productos sin línea (${sinL.length}): no generan comisión hasta asignarles una</h3>${sinL.map(([c,n])=>`<div class="fil"><code>${esc(c||'—')}</code> ${esc(n||'')} <select data-pl="${esc(c)}"><option value="">Elegir línea…</option>${T.linea.map(l=>`<option>${esc(l.n)}</option>`).join('')}</select></div>`).join('')}</div>`;
     if(sinP.length)a+=`<div class="alerta"><h3>Formas de pago que no están en la tabla de porcentajes</h3><div class="fil">${sinP.map(esc).join(' · ')}</div><div class="fil">Agréguelas en la pestaña Porcentajes (con 0 % si no suman) y guarde.</div></div>`;
-    if(reps.length)a+=`<details class="det"><summary>Canal de cada representante</summary><div class="alerta" style="background:#fff;border-color:var(--line)">${reps.map(r=>`<div class="fil"><span style="min-width:180px">${esc(r)}</span><select data-rc="${esc(r)}">${T.canal.map(c=>`<option ${canalDe({representante:r})===c.n?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div>`).join('')}</div></details>`;
+    a+=`<p class="msg">El canal de cada asesor (Ecommerce o B2B) se asigna en Usuarios. Solo comisionan las ventas de Ecommerce.</p>`;
   }
   $('vAlertas').innerHTML=a;
   const lim=600,D=L.slice(0,lim);
-  $('vDetalle').innerHTML=`<details class="det"><summary>Ver detalle (${L.length.toLocaleString('es-CO')} renglones)</summary><div class="tscroll"><table class="tbl"><thead><tr><th>Fecha</th><th>Factura</th><th>Cliente</th><th class="num">Compra</th><th>Artículo</th><th class="num">Importe</th><th>Línea</th><th>Pago</th><th>Plataforma</th><th class="num">%</th><th class="num">Comisión</th>${USER.edita?'<th>Representante</th>':''}</tr></thead><tbody>`+
-    D.map(x=>`<tr class="${x.serie==='NC'?'nc':''}"><td>${fCorta(x.fecha)}</td><td>${esc(x.serie+' '+x.numero)}</td><td>${esc(x.cliente||x.cliente_cod||'')}</td><td class="num">${x.compra||''}${x.ciclo?' · '+esc(x.ciclo):''}</td><td>${esc(x.articulo||x.articulo_cod||'')}</td><td class="num">${money(x.importe)}</td><td>${x.linea?esc(x.linea):'<span class="chipm">Sin línea</span>'}</td><td>${x.pago?esc(x.pago):'<span class="chipm">'+esc(x.forma_pago||'—')+'</span>'}</td><td>${esc(x.plat)}</td><td class="num">${pctT(x.pct)}</td><td class="num">${money(x.com)}</td>${USER.edita?`<td>${esc(x.representante||'')}</td>`:''}</tr>`).join('')+
+  $('vDetalle').innerHTML=`<details class="det"><summary>Ver detalle (${L.length.toLocaleString('es-CO')} renglones)</summary><div class="tscroll"><table class="tbl"><thead><tr><th>Fecha</th><th>Factura</th><th>Cliente</th><th class="num">Compra</th><th>Artículo</th><th class="num">Importe</th><th>Línea</th><th>Pago</th><th>Plataforma</th><th class="num">%</th><th class="num">Comisión</th>${USER.edita?'<th>Asesor</th>':''}</tr></thead><tbody>`+
+    D.map(x=>`<tr class="${x.serie==='NC'?'nc':''}"><td>${fCorta(x.fecha)}</td><td>${esc(x.serie+' '+x.numero)}</td><td>${esc(x.cliente||x.cliente_cod||'')}</td><td class="num">${x.compra||''}${x.ciclo?' · '+esc(x.ciclo):''}</td><td>${esc(x.articulo||x.articulo_cod||'')}</td><td class="num">${money(x.importe)}</td><td>${x.linea?esc(x.linea):'<span class="chipm">Sin línea</span>'}</td><td>${x.pago?esc(x.pago):'<span class="chipm">'+esc(x.forma_pago||'—')+'</span>'}</td><td>${esc(x.plat)}</td><td class="num">${pctT(x.pct)}</td><td class="num">${money(x.com)}</td>${USER.edita?`<td>${esc(x.asesor)}</td>`:''}</tr>`).join('')+
     `</tbody></table></div>${L.length>lim?`<p class="msg">Se muestran los primeros ${lim}; exporte a Excel para ver todos.</p>`:''}</details>`;
 }
 async function guardarTasas(){const r=await sb.from('cot_docs').upsert({clave:'com_tasas',data:T},{onConflict:'clave'});if(r.error){$('mImp').className='msg mal';$('mImp').textContent='No se pudo guardar el cambio. Revise la conexión.';return false;}return true;}
@@ -363,9 +366,9 @@ $('vAlertas').addEventListener('change',async ev=>{const t=ev.target;
   if(t.dataset.pl!=null&&t.value){T.prodLinea=T.prodLinea||{};T.prodLinea[t.dataset.pl]=t.value;if(await guardarTasas()){V.filas=V.filas.map(calcular);pintarVentas();}}
   if(t.dataset.rc!=null){T.repCanal=T.repCanal||{};T.repCanal[t.dataset.rc]=t.value;if(await guardarTasas()){V.filas=V.filas.map(calcular);pintarVentas();}}});
 function exportar(){
-  if(!window.XLSX)return;const L=V.filas.filter(x=>!V.rep||(x.representante||'Sin representante')===V.rep);
+  if(!window.XLSX)return;const L=V.filas.filter(x=>!V.rep||(x.asesor)===V.rep);
   const rows=L.map(x=>({'Fecha':x.fecha,'Serie':x.serie,'Nº Factura':x.numero,'Cód.':x.cliente_cod,'Cliente':x.cliente,'Compra #':x.compra,'Ciclo':x.ciclo,'Cód.Artículo':x.articulo_cod,'Artículo':x.articulo,'Cant':x.cant,'Importe':x.importe,
-    'Representante':x.representante,'Canal':x.canal,'Línea':x.linea||'Sin línea','Forma de pago':x.forma_pago,'Plataforma':x.plat,'% comisión':Math.round(x.pct*1000)/1000,'Comisión':Math.round(x.com)}));
+    'Asesor':x.asesor,'Representante':x.representante,'Representante2':x.representante2,'Canal':x.canal==='B2B'?'B2B (no comisiona)':'Ecommerce','Línea':x.linea||'Sin línea','Forma de pago':x.forma_pago,'Plataforma':x.plat,'% comisión':Math.round(x.pct*1000)/1000,'Comisión':Math.round(x.com)}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Detalle');
   XLSX.writeFile(wb,`Comisiones ${$('fDesde').value} a ${$('fHasta').value}.xlsx`);
 }

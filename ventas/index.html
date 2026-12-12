@@ -103,11 +103,13 @@ async function entrar(ses){
   if(ac.visitas&&!ac.coordina&&!ac.ecommerce&&!ac.cotizador_b2b&&!ac.distribuidores){location.replace('b2b/mercaderistas/');return;}
   const b2b=!!(ac.visitas||ac.coordina||ac.cotizador_b2b||ac.distribuidores);
   if(!ac.ecommerce&&!b2b){await sb.auth.signOut({scope:'local'});$('lErr').textContent='Su usuario no tiene acceso a Ventas. Pídalo al coordinador.';show('login');return;}
-  const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
+  const p=await sb.from('perfiles').select('nombre,rol,canal').eq('id',ses.user.id).maybeSingle();
   /* Cada quien entra directo a su canal: Coordinador B2B y Mercaderista a B2B; los demás a Ecommerce.
      Desde cada canal se puede cambiar al otro (si tiene acceso). ?elegir muestra esta pantalla. */
   if(!/[?&]elegir\b/.test(location.search)){
-    const rol=p.data&&p.data.rol;
+    const rol=p.data&&p.data.rol,canal=p.data&&p.data.canal;     /* el canal asignado en Usuarios manda sobre el rol */
+    if(canal==='b2b'&&b2b){location.replace('b2b/');return;}
+    if(canal==='ecommerce'&&ac.ecommerce){location.replace('ecommerce/');return;}
     if(b2b&&(['coordinador_b2b','mercaderista'].includes(rol)||!ac.ecommerce)){location.replace('b2b/');return;}
     if(ac.ecommerce){location.replace('ecommerce/');return;}
   }
