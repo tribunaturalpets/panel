@@ -481,9 +481,9 @@ async function entrar(ses){
   $('lErr').textContent='';
   const a=await sb.rpc('sac_acceso');
   if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revise la conexión.';show('login');return;}
-  if(!a.data||!(a.data.ver||a.data.mias)){await sb.auth.signOut({scope:'local'});$('lErr').textContent='Su usuario no tiene acceso a Servicio al cliente. Pídalo al coordinador.';show('login');return;}
+  if(!a.data||!(a.data.ver||a.data.mias||a.data.informes)){await sb.auth.signOut({scope:'local'});$('lErr').textContent='Su usuario no tiene acceso a Servicio al cliente. Pídalo al coordinador.';show('login');return;}
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
-  USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,ver:!!a.data.ver,mias:!!a.data.mias,edita:!!a.data.edita,admin:!!a.data.admin,
+  USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,ver:!!a.data.ver,informes:!!a.data.informes,mias:!!a.data.mias,edita:!!a.data.edita,admin:!!a.data.admin,
     editaSac:a.data.edita_sac==null?!!a.data.edita:!!a.data.edita_sac,editaB2b:!!a.data.edita_b2b}; // qué tickets puede crear y editar: los de Servicio al cliente, los de B2B o ambos
   $('uNombre').textContent=USER.nombre;$('uRol').textContent=USER.rol==='servicio'?'servicio al cliente':(USER.rol||'');$('uRol').hidden=!USER.rol;show('app');iniciar();
 }
@@ -818,7 +818,8 @@ function pintarInforme(){
 }
 $('rCal').addEventListener('click',ev=>{const c=ev.target.closest('[data-d]');if(!c)return;RI.dia=RI.dia===c.dataset.d?null:c.dataset.d;pintarInforme();});
 $('rCal').addEventListener('keydown',ev=>{if(ev.key!=='Enter'&&ev.key!==' ')return;const c=ev.target.closest('[data-d]');if(!c)return;ev.preventDefault();RI.dia=RI.dia===c.dataset.d?null:c.dataset.d;pintarInforme();});
-$('rDet').addEventListener('click',ev=>{const v=ev.target.closest('[data-vista]');if(v){RI.vista=v.dataset.vista;pintarInforme();return;}const a=ev.target.closest('[data-tk]');if(!a)return;ev.preventDefault();kSel=Number(a.dataset.tk);irA('tickets');if(typeof mostrarEnLista==='function')mostrarEnLista(kSel);});
+$('rDet').addEventListener('click',ev=>{const v=ev.target.closest('[data-vista]');if(v){RI.vista=v.dataset.vista;pintarInforme();return;}const a=ev.target.closest('[data-tk]');if(!a)return;if(!USER.ver){ev.preventDefault();return;} // quien solo ve el informe no abre los tickets
+  ev.preventDefault();kSel=Number(a.dataset.tk);irA('tickets');if(typeof mostrarEnLista==='function')mostrarEnLista(kSel);});
 const moverMes=n=>{const [y,m]=RI.mes.split('-').map(Number),d=new Date(Date.UTC(y,m-1+n,1));RI.mes=d.toISOString().slice(0,7);RI.dia=null;pintarInforme();};
 $('rAnt').onclick=()=>moverMes(-1);$('rSig').onclick=()=>moverMes(1);$('rHoy').onclick=()=>{RI.mes=hoyCol().slice(0,7);RI.dia=null;pintarInforme();};$('rHoy').textContent='Últimos dos meses';
 $('rProd').onchange=()=>{RI.prod=$('rProd').value;RI.dia=null;pintarInforme();};
@@ -1326,7 +1327,12 @@ $('tInicio').onclick=()=>irA('inicio');$('tTickets').onclick=()=>irA('tickets');
 async function iniciar(){
   // Quien solo tiene el permiso de consultar sus propias novedades entra directo a esa página y no ve lo demás
   ['tInicio','tTickets','tClientes','tParametros','tInformes','tCondiciones'].forEach(id=>{$(id).hidden=!USER.ver;});
-  $('tConsulta').hidden=false;$('tConsultaT').textContent=USER.ver?'Consulta por asesor':'Mis novedades';
+  $('tConsulta').hidden=!(USER.ver||USER.mias);$('tConsultaT').textContent=USER.ver?'Consulta por asesor':'Mis novedades';
+  // Solo informe (por ejemplo Calidad o Producción): ve el informe de unidades no conformes, sin tickets ni configuración
+  if(!USER.ver&&USER.informes){$('tInformes').hidden=false;$('gAreaC').hidden=true;
+    try{const [pr,rf]=await Promise.all([todos('sac_novedad_productos','id'),sb.rpc('sac_referencias'),cargarListas(),cargarTickets()]);D.productos=pr;D.refs=(rf&&rf.data)||[];
+      const c=await todos('sac_clientes','nombre');D.clientes=c;}catch(e){toast('No se pudieron cargar los datos. '+errMsg(e),'err');}
+    irA('informes');return;}
   if(!USER.ver){irA('consulta');return;}
   $('cNuevo').hidden=$('cImportar').hidden=!USER.edita;$('pImportar').hidden=!USER.admin;
   gArea=USER.editaB2b&&!USER.editaSac?'b2b':'sac';pintaArea();
