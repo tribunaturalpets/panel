@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script src="../../comun/avisos.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tribu · Ventas B2B</title>
@@ -98,7 +99,7 @@ async function entrar(ses){
   const ac=a.data||{},OK=!!(ac.visitas||ac.coordina||ac.cotizador_b2b);
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,ok:OK};
-  $('uNombre').textContent=USER.nombre;$('uRol').textContent=(({servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras',supervisor_produccion:'supervisor de producción',operario_produccion:'operario de producción'})[USER.rol]||USER.rol||'');$('uRol').hidden=!USER.rol;show('app');iniciar();
+  $('uNombre').textContent=USER.nombre;$('uRol').textContent=(({despachos:'auxiliar de empaque',contable:'auxiliar contable',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras',supervisor_produccion:'supervisor de producción',operario_produccion:'operario de producción'})[USER.rol]||USER.rol||'');$('uRol').hidden=!USER.rol;show('app');iniciar();
 }
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
   const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;

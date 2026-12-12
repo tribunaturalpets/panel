@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script src="../comun/avisos.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tribu · Logística</title>
@@ -595,7 +596,7 @@ const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'e
                      'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Envíos nacionales', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
-const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Despachos', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente', mercaderista:'Mercaderista', coordinador_b2b:'Coordinador B2B', contable:'Auxiliar contable', lider_produccion:'Líder de producción', compras:'Compras', supervisor_produccion:'Supervisor de producción', operario_produccion:'Operario de producción' };
+const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Auxiliar de empaque', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente', mercaderista:'Mercaderista', coordinador_b2b:'Coordinador B2B', contable:'Auxiliar contable', lider_produccion:'Líder de producción', compras:'Compras', supervisor_produccion:'Supervisor de producción', operario_produccion:'Operario de producción' };
 // Permisos del usuario (los entrega la base de datos, que además los hace cumplir). Definen qué módulos y pestañas ve.
 const puede = p => S.perm.has(p);
 function tabsDe(m = S.modulo) {
@@ -1755,6 +1756,7 @@ async function cargarEntregas() {
   E.jornadas = {}; jo.data.forEach(x => E.jornadas[x.domiciliario_id] = x);
   // Pedidos de distribuidores: esperan en Despachos → Distribuidores hasta que se muevan a domicilio, envío o tercerizado
   const esDist = x => x.grupo_val === 'distribuidores';
+  p.data.forEach(conIntento);
   E.dist = p.data.filter(x => esDist(x) && !x.modo); E.distAsig = p.data.filter(x => esDist(x) && x.modo); E.terc = p.data.filter(x => x.modo === 'tercerizado');
   E.nac = p.data.filter(x => x.modo === 'envio' || (!x.modo && !esDist(x) && !esLocal(x.ciudad))); E.loc = p.data.filter(x => x.modo === 'domicilio' || (!x.modo && !esDist(x) && esLocal(x.ciudad))); filtrarGrupoEnt(); E.rutas = r.data; E.doms = d.data;
   const locAt = at.data.filter(x => x.modo === 'domicilio' || (!x.modo && esLocal(x.ciudad)));
@@ -2121,6 +2123,8 @@ function dialogoCobro(p, alTerminar) {
     intentar(async () => { await rpc('ent_registrar_cobro', { p_pedido:p.id, ...c }); d.close(''); aviso(`Cobro del pedido ${p.numero} guardado.`, 'ok'); await alTerminar(); }); };
   d.showModal();
 }
+// Copias reprogramadas: el número lleva el intento al final (40006-2, 40006-3…) para distinguirlas del primer intento
+const conIntento = p => { if (p && Number(p.intento) > 1 && !p.numero_base) { p.numero_base = p.numero; p.numero = `${p.numero}-${p.intento}`; } return p; };
 const diaSig = () => { const h = S.hoy || MI.hoy; return new Date(new Date(h + 'T12:00:00').getTime() + 864e5).toISOString().slice(0, 10); };
 // Pedido no entregado → Ruta 0 (va antes de las demás rutas) para volver a programarlo hoy
 async function pasarRuta0(p, alTerminar) {
@@ -2187,7 +2191,7 @@ function dialogoEntrega(p, entregado, alTerminar) {
 const RC = { fecha:null, d:null, fDom:'' };
 async function verRecaudo() {
   if (!S.hoy) S.hoy = await rpc('hoy'); RC.fecha = RC.fecha || S.hoy; $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
-  await intentar(async () => { RC.d = await rpc('ent_recaudo', { p_fecha:RC.fecha }); if (S.tab === 'e-recaudo') pintarRecaudo(); });
+  await intentar(async () => { RC.d = await rpc('ent_recaudo', { p_fecha:RC.fecha }); (RC.d.pedidos || []).forEach(conIntento); if (S.tab === 'e-recaudo') pintarRecaudo(); });
 }
 function pintarRecaudo() {
   const ped = (RC.d && RC.d.pedidos) || [], cua = (RC.d && RC.d.cuadres) || [], gest = puede('entregas.recaudo');
@@ -2251,7 +2255,7 @@ async function verMias() {
 }
 async function cargarMias() {
   const d = await rpc('ent_mis_pedidos', { p_fecha: MI.fecha });
-  MI = d; S.hoy = d.hoy; MIAS = d.pedidos;
+  MI = d; S.hoy = d.hoy; MIAS = d.pedidos; MIAS.forEach(conIntento);
   if (S.tab === 'e-mias') pintarMias();
 }
 function pintarMias() {
@@ -2269,7 +2273,7 @@ function pintarMias() {
       <button class="pri" data-a="m-entrada">${ico('camara')} Marcar entrada</button></div>`;
   else if (j) h += `<div class="caja jcard"><span class="jico ok">${ico('check')}</span><div><b>Entrada ${esc(hora(j.entrada_en))}${km(j.entrada_km)}</b>
       <small>${j.salida_en ? `Salida ${esc(hora(j.salida_en))}${km(j.salida_km)}${j.entrada_km != null && j.salida_km != null ? ` · ${(j.salida_km - j.entrada_km).toLocaleString('es-CO')} km recorridos` : ''}` : 'Jornada en curso'}</small></div>
-      ${esHoy && !j.salida_en ? `<button data-a="m-salida">${ico('camara')} Marcar salida</button>` : ''}</div>`;
+      ${esHoy && !j.salida_en ? `<button data-a="m-salida">${ico('camara')} Marcar salida</button>` : ''}${esHoy && j.salida_en ? `<button data-a="m-reabrir-j">${ico('refrescar')} Reabrir jornada</button>` : ''}</div>`;
   else h += `<div class="caja jcard"><span class="jico">${ico('reloj')}</span><div><b>Sin registro de entrada</b><small>Ese día no se marcó jornada</small></div></div>`;
   if (MIAS.length && !pend) h += `<button class="pri ancho" data-a="m-reporte">${ico('lista')} Generar reporte del día</button>`;
   if (!MIAS.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>${esHoy ? 'Aún no tienes pedidos asignados para hoy' : 'No tuviste pedidos asignados ese día'}</span></div></div>`;
@@ -2415,6 +2419,8 @@ async function accionMias(a, b) {
   else if (a === 'm-cobro') dialogoCobro(p, cargarMias);
   else if (a === 'm-ruta0') pasarRuta0(p, cargarMias);
   else if (a === 'm-entrada' || a === 'm-salida') dialogoJornada(a === 'm-entrada');
+  else if (a === 'm-reabrir-j') { if (!await pedir('¿Reabrir tu jornada de hoy?', [], 'Reabrir')) return;     // para cuando marcó la salida por error; la salida anterior queda registrada
+    await intentar(async () => { await rpc('ent_reabrir_jornada'); aviso('Jornada reabierta: puedes seguir entregando. Marca la salida al terminar.', 'ok', 6000); await cargarMias(); }); }
   else if (a === 'm-desmarcar') {
     const r = await pedir(`Desmarcar pedido ${p.numero}`, [{ id:'motivo', label:`Motivo (hoy está como ${EST_ENT[p.estado].toLowerCase()})`, required:true }], 'Desmarcar');
     if (r) intentar(async () => { await rpc('ent_desmarcar', { p_pedido:p.id, p_motivo:r.motivo }); aviso(`Pedido ${p.numero} quedó por entregar.`, 'ok'); await cargarMias(); });
