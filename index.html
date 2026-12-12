@@ -104,9 +104,9 @@ a.mod.fin{--c:#26292D;--c2:#5B6168;--cf:#ECEEF0;--ct:#26292D}a.mod.gh{--c:#4A2F7
   <a class="mod fin" href="logistica/?app=contabilidad"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg></span><b>Contabilidad</b><small>Recaudo de los domiciliarios y cuadre de caja</small></a>
   <a class="mod gh" href="gestion/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 11l2 2 4-4"/></svg></span><b>Gestión Humana</b><small>Horarios, horas extras, novedades de nómina y jerarquía</small></a>
 </div>
-<div class="prueba" id="vPrueba" hidden><b>Modo prueba</b><span>Vea la app como otro rol para revisar lo que ve cada persona. Sus datos no cambian; puede volver a su rol cuando quiera.</span>
-  <select id="pRol" aria-label="Rol para la prueba"><option value="asesor">Asesor comercial</option><option value="servicio">Servicio al cliente</option><option value="logistica">Logística</option><option value="despachos">Auxiliar de empaque</option><option value="domiciliario">Domiciliario</option><option value="mercaderista">Mercaderista</option><option value="coordinador_b2b">Coordinador B2B</option><option value="contable">Auxiliar contable</option><option value="lider_produccion">Líder de producción</option><option value="supervisor_produccion">Supervisor de producción</option><option value="operario_produccion">Operario de producción</option><option value="compras">Compras</option></select>
-  <button type="button" id="pVer">Ver como este rol</button></div>
+<div class="prueba" id="vPrueba" hidden><b>Modo prueba</b><span>Vea la app como otro usuario (o solo con un rol) para revisar lo que ve cada persona. Sus datos no cambian; puede volver a su rol cuando quiera.</span>
+  <select id="pRol" aria-label="Usuario o rol para la prueba"><option value="">Cargando usuarios…</option></select>
+  <button type="button" id="pVer">Ver la app así</button></div>
 </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -122,10 +122,14 @@ async function entrar(ses){
   const n=p.data.nombre||ses.user.email,rol=p.data.rol||'';
   $('uNombre').textContent=n;$('uRol').textContent=({despachos:'auxiliar de empaque',contable:'auxiliar contable',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras',supervisor_produccion:'supervisor de producción',operario_produccion:'operario de producción'})[rol]||rol;$('uRol').hidden=!rol;
   $('vPrueba').hidden=!(rol==='coordinador'&&!p.data.rol_real);
+  if(rol==='coordinador'&&!p.data.rol_real)(async()=>{const NR={logistica:'Logística',despachos:'Auxiliar de empaque',domiciliario:'Domiciliario',asesor:'Asesor comercial',servicio:'Servicio al cliente',mercaderista:'Mercaderista',coordinador_b2b:'Coordinador B2B',contable:'Auxiliar contable',lider_produccion:'Líder de producción',compras:'Compras',supervisor_produccion:'Supervisor de producción',operario_produccion:'Operario de producción'};
+    const u=await sb.from('perfiles').select('id,nombre,rol,activo').eq('activo',true).order('nombre');const es=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const L=(u.data||[]).filter(x=>x.rol&&x.rol!=='coordinador'&&x.id!==ses.user.id);
+    $('pRol').innerHTML='<optgroup label="Usuarios">'+L.map(x=>`<option value="u:${x.id}">${es(x.nombre||x.id)} · ${es(NR[x.rol]||x.rol)}</option>`).join('')+'</optgroup><optgroup label="Solo el rol (sin un usuario)">'+Object.entries(NR).map(([k,v])=>`<option value="r:${k}">${v}</option>`).join('')+'</optgroup>';})();
   if(rol==='domiciliario'){location.replace('logistica/');return;}
   {const h=$('hola');h.textContent='Hola, ';const sp=document.createElement('span');sp.className='nom';sp.textContent=String(n).split(/[\s@]/)[0];h.appendChild(sp);}show('app');
 }
-$('pVer').onclick=async()=>{const b=$('pVer');b.disabled=true;const r=await sb.rpc('ver_como',{p_rol:$('pRol').value});
+$('pVer').onclick=async()=>{const b=$('pVer'),v=$('pRol').value;if(!v)return;b.disabled=true;const r=v.startsWith('u:')?await sb.rpc('ver_como_usuario',{p_usuario:v.slice(2)}):await sb.rpc('ver_como',{p_rol:v.slice(2)});
   if(r.error){b.disabled=false;alert('No se pudo activar el modo prueba: '+r.error.message);return;}try{sessionStorage.removeItem('tribu-mis-apps');}catch(e){}location.reload();};
 // Si lo escrito no tiene @, es un usuario de domiciliario: entra sin contraseña
 $('lEmail').addEventListener('input',()=>{const u=$('lEmail').value.trim()!==''&&!$('lEmail').value.includes('@');$('lUsuNota').hidden=!u;});

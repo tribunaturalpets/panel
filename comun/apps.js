@@ -138,7 +138,7 @@
       document.head.appendChild(st);
       var d = document.createElement('div'); d.id = 'tbPrueba'; d.setAttribute('role', 'status');
       d.innerHTML = '<span>Modo prueba: viendo la app como <b></b></span><button type="button">Volver a mi rol</button>';
-      d.querySelector('b').textContent = ROLES[e.rol] || e.rol;
+      d.querySelector('b').textContent = (e.nombre ? e.nombre + ' (' + (ROLES[e.rol] || e.rol) + ')' : (ROLES[e.rol] || e.rol));
       d.querySelector('button').onclick = function () { var b = this; b.disabled = true;
         rpc('ver_como', { p_rol: null }).then(function () { try { sessionStorage.removeItem('tribu-mis-apps'); } catch (x) {} location.reload(); })
           .catch(function () { b.disabled = false; alert('No se pudo volver al rol de coordinador. Revise la conexión.'); }); };
