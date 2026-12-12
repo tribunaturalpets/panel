@@ -2,6 +2,22 @@
    1. "Hay una versi\u00f3n nueva": revisa cada pocos minutos si la p\u00e1gina publicada cambi\u00f3 y ofrece recargar.
    2. "Sin conexi\u00f3n": avisa cuando se pierde internet o el servidor no responde, y cuando vuelve.
    Se carga en el <head> antes de las dem\u00e1s librer\u00edas, para poder notar las fallas de red de cualquier petici\u00f3n. */
+/* 3. Transici\u00f3n leve al pasar de una app o m\u00f3dulo a otro: View Transitions entre p\u00e1ginas (navegadores recientes)
+      y, donde no existe, un fundido corto. No se usa si la persona pidi\u00f3 reducir el movimiento. */
+(function () {
+  try {
+    if (window.__transicionTribu) return; window.__transicionTribu = true;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var css = '@view-transition{navigation:auto}' +
+      '::view-transition-old(root){animation:110ms ease-out both tribuSale}' +
+      '::view-transition-new(root){animation:170ms ease-out both tribuEntra}' +
+      '@keyframes tribuSale{to{opacity:0}}@keyframes tribuEntra{from{opacity:0;transform:translateY(6px)}}' +
+      '@keyframes tribuFundido{from{opacity:0}}';
+    if (!('startViewTransition' in document)) css += 'body{animation:tribuFundido 160ms ease-out}';
+    var st = document.createElement('style'); st.textContent = css;
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+})();
 (function () {
   if (window.__avisosTribu) return; window.__avisosTribu = true;
   var CADA_MS = 3 * 60 * 1000, POSPONER_MS = 30 * 60 * 1000;

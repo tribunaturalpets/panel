@@ -11,7 +11,7 @@
 <title>Tribu · Logística</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -551,6 +551,7 @@
   .vcf.sw { justify-content:flex-start; cursor:pointer; } .vcf.sw input { width:20px; height:20px; accent-color:var(--azul); flex:none; padding:0; }
   .vcf.lista { display:block; } .vcf.lista textarea { display:block; width:100%; margin:8px 0; font:inherit; border:1px solid var(--borde); border-radius:8px; padding:9px 11px; resize:vertical; }
   .dtab .sub { display:block; font-size:12px; color:var(--gris); margin-top:2px; font-weight:400; } .dtab td { vertical-align:top; } .dtab tr.drow { cursor:pointer; } .dtab tr.drow:hover td { background:var(--azulf, #EEF4FB); }
+.saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 60%,var(--verde3,#C9E996) 60%,var(--verde3,#C9E996) 90%,transparent 90%)}
 </style>
 </head>
 <body>
@@ -807,7 +808,7 @@ function verInicio() {
   document.body.classList.add('en-inicio');
   const mods = modulosDe(), grande = mods.includes('entregas') ? 'entregas' : mods[0];
   const hoyTxt = new Date().toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long', timeZone:'America/Bogota' });
-  $('#vista').innerHTML = `<div class="home"><section class="hero"><div><h2>Hola, ${esc((S.perfil.nombre || '').split(/[\s@]/)[0])}</h2>
+  $('#vista').innerHTML = `<div class="home"><section class="hero"><div><h2 class="saludo">Hola, <span class="nom">${esc((S.perfil.nombre || '').split(/[\s@]/)[0])}</span></h2>
       <p class="hfecha">${esc(hoyTxt.charAt(0).toUpperCase() + hoyTxt.slice(1))}<span id="hTotal"></span></p></div><div class="hstats" id="hStats"></div></section>
     <div class="bento">${[grande, ...mods.filter(m => m !== grande)].map(m => `<button class="mod ${m} ${m === grande ? 'big' : ''} ${m === 'novedades' ? 'ancho' : ''}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}">
       <span class="mico">${ico(MODS[m].ico)}</span><span class="mtxt"><b>${MODS[m].titulo}</b><small class="mdesc">${esc(MODS[m].desc)}</small></span><span class="mest" data-m="${m}"></span></button>`).join('')}</div></div>`;

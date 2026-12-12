@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tribu</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#F6F8F2;--paper:#fff;--ink:#313030;--muted:#676565;--line:#E3E6DD;--accent:#3F6212;--accent-ink:#fff;--soft:#EAF6D5;--zebra:#FAFCF6;--warn:#a4560a;--warn-bg:#fff1dc;--bad:#B00C19;
   --display:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
@@ -56,6 +56,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 60%,var(--verde3,#C9E996) 60%,var(--verde3,#C9E996) 90%,transparent 90%)}
 </style>
 </head>
 <body class="en-inicio">
@@ -114,7 +115,7 @@ async function entrar(ses){
   const n=p.data.nombre||ses.user.email,rol=p.data.rol||'';
   $('uNombre').textContent=n;$('uRol').textContent=({despachos:'auxiliar de empaque',contable:'auxiliar contable',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras',supervisor_produccion:'supervisor de producción',operario_produccion:'operario de producción'})[rol]||rol;$('uRol').hidden=!rol;
   if(rol==='domiciliario'){location.replace('logistica/');return;}
-  $('hola').textContent='Hola, '+String(n).split(/[\s@]/)[0];show('app');
+  {const h=$('hola');h.textContent='Hola, ';const sp=document.createElement('span');sp.className='nom';sp.textContent=String(n).split(/[\s@]/)[0];h.appendChild(sp);}show('app');
 }
 // Si lo escrito no tiene @, es un usuario de domiciliario: entra sin contraseña
 $('lEmail').addEventListener('input',()=>{const u=$('lEmail').value.trim()!==''&&!$('lEmail').value.includes('@');$('lUsuNota').hidden=!u;});

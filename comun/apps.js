@@ -26,7 +26,7 @@
     ['produccion', 'produccion/', 'Producci\u00f3n', 'Ir a la app de Producci\u00f3n'],
     ['ventas', 'ventas/', 'Ventas', 'Ir a la app de Ventas'],
     ['logistica', 'logistica/', 'Log\u00edstica', 'Ir a la app de Log\u00edstica'],
-    ['servicio', 'servicio/', 'Servicio al cliente', 'Ir a la app de Servicio al cliente'],
+    ['servicio', 'servicio/', 'Servicio', 'Ir a la app de Servicio al cliente'],
     ['usuarios', 'usuarios/', 'Usuarios', 'Usuarios, roles y permisos']
   ];
 

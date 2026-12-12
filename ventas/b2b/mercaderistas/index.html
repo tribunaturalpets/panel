@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#3F6212">
 <title>Tribu · Visitas de mercaderistas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Visitas de mercaderistas (Ventas · B2B). Pensada primero para el celular: una sola columna, botones grandes y un paso a la vez. */
 :root{color-scheme:light;--azul:#3F6212;--azul2:#4A7313;--azulf:#EAF6D5;--fondo:#F4F7EE;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--verde:#94D32C;--verde3:#C9E996;
@@ -322,6 +322,8 @@ tr.tot td{background:#F7F9F2}
 .nv .mas.conf{background:var(--malf);border-color:var(--mal);color:var(--mal)}
 .nvpl{margin-top:6px;font-size:14px;color:var(--gris);overflow-wrap:anywhere}.nvpl b{color:inherit;font-weight:600}
 .nvt{margin-top:6px;font-size:15px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 60%,var(--verde3,#C9E996) 60%,var(--verde3,#C9E996) 90%,transparent 90%)}
+.hero #hola{color:#fff!important}.hero #hola .nom{background:linear-gradient(transparent 60%,rgba(148,211,44,.5) 60%,rgba(148,211,44,.5) 90%,transparent 90%)}
 </style>
 </head>
 <body>
@@ -476,7 +478,7 @@ async function entrar(ses) {
   $('tabs').hidden = !S.coordina;
   document.querySelector('#tabs [data-t=yo]').hidden = !S.visitas;
   await cargarPuntos();
-  $('hola').textContent = 'Hola, ' + String(S.yo.nombre).split(/[\s@]/)[0];
+  {const h=$('hola');h.textContent='Hola, ';const sp=document.createElement('span');sp.className='nom';sp.textContent=String(S.yo.nombre).split(/[\s@]/)[0];h.appendChild(sp);}
   ir(S.coordina ? 'equipo' : 'yo');
   iniciarNovedades();
 }
