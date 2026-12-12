@@ -185,7 +185,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .cbo:disabled{background-image:none!important}
 .cbop{position:fixed;z-index:300;margin:0;padding:4px;list-style:none;background:#fff;border:1px solid var(--azul2);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);overflow:auto;font-size:14px;color:var(--ink);text-align:left}
 .cbop li{padding:7px 10px;border-radius:6px;cursor:pointer;line-height:1.3}
-.cbop li.on{background:var(--azulf)}.cbop li[aria-selected="true"]{font-weight:700;color:var(--azul)}
+.cbop li.on{background:var(--azulf)}.cbop li.nuevo{color:var(--azul);font-weight:700;border-top:1px dashed var(--borde);margin-top:2px}.cbop li.nuevo:first-child{border-top:0;margin-top:0}.cbop li.ayuda{color:var(--gris);font-size:12.5px;cursor:default;border-top:1px dashed var(--borde);margin-top:2px}.cbop li[aria-selected="true"]{font-weight:700;color:var(--azul)}
 .cbop li.nada{color:var(--gris);cursor:default}
 /* ---- Productos como evidencia: franja de ancho completo bajo problema, motivo y solución; crece hacia abajo ---- */
 .pb{grid-column:1 / -1;min-width:0;border-top:1px solid var(--borde)}
@@ -453,6 +453,7 @@ $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').di
   if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
 $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
 /* ===================== Clientes y Parámetros ===================== */
+const CREABLES=['sac_problemas','sac_categorias','sac_motivos','sac_areas','sac_soluciones']; // listas a las que se agregan valores desde el mismo campo del ticket
 const LISTAS=[['sac_problemas','Problemas'],['sac_motivos','Motivos'],['sac_soluciones','Soluciones'],['sac_categorias','Categoría'],['sac_areas','Área'],['sac_responsables','Responsable'],['sac_impactos','Impacto']];
 const D={clientes:[],listas:{},tickets:[],productos:[],refs:[],cond:{},perfiles:[]}; // refs = catálogo de productos (referencias) de Logística
 // Condiciones del panel: devuelve su configuración si está activa, o null si está apagada
@@ -478,9 +479,9 @@ async function todos(tabla,orden){const out=[];for(let d=0;;d+=1000){const r=ok(
    En el campo de búsqueda: se escribe para filtrar, ↑ ↓ recorren los resultados, Enter o Tab eligen y Esc cancela.
    Con el campo vacío, clic, Enter o Alt+↓ muestran la lista completa. Borrar el texto deja el campo sin valor. */
 let cboAbierto=null,cboN=0;
-function campoLista(opcionesFn,actual,alCambiar){
+function campoLista(opcionesFn,actual,alCambiar,crear){ // crear(nombre): agrega un valor nuevo a la lista y devuelve su id (o null si no se pudo)
   const vacio=(opcionesFn().find(o=>o[0]==='')||['',''])[1],reales=()=>opcionesFn().filter(o=>o[0]!=='');
-  if(reales().length<=5){const rs=reales();
+  if(reales().length<=5&&!crear){const rs=reales();
     const sel=el('select',null,[el('option',{value:'',text:rs.length?vacio:(vacio||'(sin valores en Parámetros)')}),...rs.map(([v,t])=>el('option',{value:v,text:t}))]);sel.value=actual||'';
     sel.leer=()=>sel.value;sel.poner=v=>{sel.value=v||'';};sel.addEventListener('change',()=>alCambiar(sel.value));return sel;}
   let val=actual||'',pop=null,ops=[],idx=-1,escrito=false;
@@ -494,11 +495,13 @@ function campoLista(opcionesFn,actual,alCambiar){
     if(sube){pop.style.top='auto';pop.style.bottom=(innerHeight-r.top+2)+'px';}else{pop.style.bottom='auto';pop.style.top=(r.bottom+2)+'px';}};
   const marcar=i=>{idx=i;[...pop.children].forEach((li,k)=>li.classList.toggle('on',k===i));const li=pop.children[i];if(li&&li.id){x.setAttribute('aria-activedescendant',li.id);li.scrollIntoView({block:'nearest'});}else x.removeAttribute('aria-activedescendant');};
   yo.cerrar=cerrar;yo.ubicar=ubicar;
-  const elegir=o=>{const antes=val;val=o[0];x.value=o[1];escrito=false;cerrar();if(val!==antes)alCambiar(val);};
+  const elegir=async o=>{if(o[0]==='__nuevo__'){cerrar();x.disabled=true;const id=await crear(o[1]).catch(()=>null);x.disabled=false;x.focus();if(!id){x.value=texto(val);escrito=false;return;}o=[id,o[1]];}
+    const antes=val;val=o[0];x.value=o[1];escrito=false;cerrar();if(val!==antes)alCambiar(val);};
   const pintar=filtro=>{const q=norm(filtro),palabras=q.split(' ').filter(Boolean); // encuentra aunque las palabras no vayan seguidas: «campo 300»
     ops=reales().filter(o=>{const n=norm(o[1]);return palabras.every(w=>n.includes(w));}).slice(0,200);
-    pop.replaceChildren(...(ops.length?ops.map((o,i)=>{const li=el('li',{id:pop.id+'_'+i,text:o[1]});li.setAttribute('role','option');li.setAttribute('aria-selected',String(o[0]===val));
-      li.onmousedown=e=>e.preventDefault();li.onclick=()=>elegir(o);li.onmousemove=()=>{if(idx!==i)marcar(i);};return li;}):[el('li',{className:'nada',text:'Sin coincidencias'})]));
+    if(crear&&q&&!reales().some(o=>norm(o[1])===q))ops.push(['__nuevo__',limpio(filtro)]);
+    pop.replaceChildren(...(ops.length?ops.map((o,i)=>{const li=el('li',{id:pop.id+'_'+i,text:o[0]==='__nuevo__'?'＋ Agregar «'+o[1]+'» a la lista':o[1]});if(o[0]==='__nuevo__')li.className='nuevo';li.setAttribute('role','option');li.setAttribute('aria-selected',String(o[0]===val));
+      li.onmousedown=e=>e.preventDefault();li.onclick=()=>elegir(o);li.onmousemove=()=>{if(idx!==i)marcar(i);};return li;}):[el('li',{className:'nada',text:'Sin coincidencias'})]),...(crear&&!q?[el('li',{className:'ayuda',text:'¿No está? Escriba el valor nuevo para agregarlo.'})]:[]));
     marcar(ops.length?(q?0:(escrito?-1:Math.max(ops.findIndex(o=>o[0]===val),0))):-1);};
   const vaciar=()=>{escrito=false;cerrar();if(val!==''){val='';alCambiar('');}};
   const abrir=filtro=>{if(x.disabled)return;
@@ -511,7 +514,7 @@ function campoLista(opcionesFn,actual,alCambiar){
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();if(ops.length)marcar(idx<0?(e.key==='ArrowDown'?0:ops.length-1):(idx+(e.key==='ArrowDown'?1:ops.length-1))%ops.length);}
     else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(ops[idx])elegir(ops[idx]);else if(!limpio(x.value))vaciar();else cerrar();}
     else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();x.value=texto(val);escrito=false;cerrar();}
-    else if(e.key==='Tab'){if(escrito&&limpio(x.value)&&ops[idx])elegir(ops[idx]);}
+    else if(e.key==='Tab'){if(escrito&&limpio(x.value)&&ops[idx]&&ops[idx][0]!=='__nuevo__')elegir(ops[idx]);}
     else if(e.key.startsWith('Arrow'))e.stopPropagation(); // con la lista abierta, ← → solo mueven el cursor
   });
   x.addEventListener('blur',()=>{const tx=limpio(x.value);
@@ -975,9 +978,11 @@ function fichaTicket(t){
           pintarFicha();const s=$('kFicha').querySelector('[aria-label^="Reporte: Estado"]');if(s)s.focus();
           toast(esBloq(t.estado)?'Ticket '+t.numero+' en estado '+t.estado+': quedó cerrado para edición.':'Ticket '+t.numero+' reabierto: ya se puede editar.','ok');}});}
     else if(c.tipo==='lista'){
+      const tit=(LISTAS.find(l=>l[0]===c.tabla)||[,c.l])[1];
+      const crear=CREABLES.includes(c.tabla)&&(USER.edita||USER.admin)?async nombre=>{try{const r=ok(await sb.from(c.tabla).insert({nombre}).select().single());(D.listas[c.tabla]=D.listas[c.tabla]||[]).push(r);D.listas[c.tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));toast('Se agregó «'+r.nombre+'» a '+tit+'.','ok');return String(r.id);}catch(e){toast(errMsg(e),'err');return null;}}:null;
       x=campoLista(()=>(D.listas[c.tabla]||[]).map(i=>[String(i.id),i.nombre]),t[c.k]?String(t[c.k]):'',async v=>{
         if(c.k==='impacto_id'&&!v&&t.estado!=='En revisión'){toast('Una novedad cerrada debe conservar su impacto.','err');x.poner(String(t.impacto_id));return;}
-        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();});
+        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();},crear);
       if(c.k==='impacto_id')R.imp=x;}
     else if(c.tipo==='area'){x=el('textarea',{value:t[c.k]||''});x.addEventListener('change',()=>guardar({[c.k]:x.value.trim()||null},x,()=>{x.value=t[c.k]||'';}));}
     else if(c.tipo==='txt'){x=el('input',{type:'text',autocomplete:'off',value:t[c.k]||''});x.addEventListener('change',()=>guardar({[c.k]:limpio(x.value)||null},x,()=>{x.value=t[c.k]||'';}));}
