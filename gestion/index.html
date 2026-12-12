@@ -56,6 +56,18 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .nodo .retirar{margin-left:auto;background:none;border:0;box-shadow:none;color:var(--gris);font-size:12.5px;font-weight:400;text-decoration:underline;text-underline-offset:2px;padding:4px 2px;min-height:0;cursor:pointer}
 .nodo .retirar:hover{color:var(--mal)}
+/* Programación semanal */
+.nw{white-space:nowrap}
+.seg2{display:inline-flex;border:1px solid var(--borde);border-radius:999px;padding:3px;background:#fff}
+.seg2 button{border:0;background:none;border-radius:999px;padding:7px 14px;font-weight:600;color:var(--gris);box-shadow:none;cursor:pointer}
+.seg2 button[aria-pressed="true"]{background:var(--azul);color:#fff}
+.sprog th,.sprog td{padding-left:5px;padding-right:5px}.sprog td.d{font-size:12px}
+.sprog td.d.base{color:#9A95A8;font-style:italic}.sprog td.d.no.base{font-style:normal}.sprog th.hoy{color:var(--azul)}
+.tchip{display:inline-block;margin-left:5px;font-size:10.5px;font-weight:700;font-style:normal;padding:1px 6px;border-radius:6px;vertical-align:1px}
+.tchip.manana_tarde{background:#FFF1C9;color:#7A5200}.tchip.tarde_noche{background:#E3E0FA;color:#3D2C8D}
+.tnota{margin-left:4px;color:var(--azul);font-style:normal}.ley{font-size:12.5px}
+#sEd tr.no input[type=time],#sEd tr.no select,#sEd tr.no input[type=number]{opacity:.45}
+#sEd input[type=text]{min-width:220px}.malt{color:var(--mal)}
 /* Barra lateral de secciones */
 .ghlay{display:grid;grid-template-columns:248px minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 62px)}
 .side{background:#fff;border-right:1px solid var(--borde)}
@@ -148,7 +160,7 @@ const DIAS=[[1,'lun','Lun'],[2,'mar','Mar'],[3,'mie','Mié'],[4,'jue','Jue'],[5,
 const TIPO_EXTRA={diurna:'Extra diurna',nocturna:'Extra nocturna',dominical_diurna:'Dominical o festiva diurna',dominical_nocturna:'Dominical o festiva nocturna'};
 const TIPO_NOV={incapacidad:'Incapacidad',vacaciones:'Vacaciones',licencia:'Licencia',prestamo:'Préstamo',bonificacion:'Bonificación'};
 const SUB_NOV={incapacidad:['Enfermedad general','Accidente o enfermedad laboral','Maternidad','Paternidad'],licencia:['Remunerada','No remunerada','Luto','Calamidad doméstica','Matrimonio'],bonificacion:['No constitutiva de salario','Constitutiva de salario']};
-const G={yo:null,users:[],emp:[],cargos:[],hor:[],extras:[],novs:[],tab:'equipo',q:null,sel:null};
+const G={yo:null,users:[],emp:[],cargos:[],hor:[],extras:[],novs:[],tab:'equipo',q:null,sel:null,hm:'semana',sw:null,sd:[],srol:{}};
 
 function aviso(t,mal){const d=document.createElement('div');d.className='aviso'+(mal?' mal':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),mal?6000:3200);}
 async function q(p){const r=await p;if(r.error){aviso(traducir(r.error),true);throw r.error;}return r.data;}
@@ -272,9 +284,10 @@ async function guardarCargo(tr){
 /* ===== Horarios ===== */
 const horDe=uid=>DIAS.map(([d])=>G.hor.find(h=>h.usuario_id===uid&&h.dia===d)||{usuario_id:uid,dia:d,trabaja:false,entrada:null,salida:null,almuerzo_min:0});
 const horasSem=uid=>horDe(uid).reduce((a,h)=>a+(h.trabaja?horas(h.entrada,h.salida,h.almuerzo_min):0),0);
-function vHorarios(){
+const segHor=()=>`<div class="seg2" role="group" aria-label="Vista de horarios"><button type="button" data-a="hm" data-id="semana" aria-pressed="${G.hm!=='base'}">Programación semanal</button><button type="button" data-a="hm" data-id="base" aria-pressed="${G.hm==='base'}">Horario base</button></div>`;
+function vHorBase(){
   const act=activos();
-  let h=`<div class="panel"><h2>Horarios</h2><p class="n">Horario semanal de cada persona del equipo. Toque una fila para editarla. Se compara con la jornada de su cargo.</p>`;
+  let h=`<div class="panel"><div class="bar">${segHor()}</div><h2>Horario base</h2><p class="n">Horario habitual de cada persona. Rige en las semanas que no se programan. Toque una fila para editarla. Se compara con la jornada de su cargo.</p>`;
   if(!act.length){$('vista').innerHTML=h+'<div class="vacio">Primero agregue personas en “Equipo y jerarquía”.</div></div>';return;}
   h+=`<div class="scroll"><table class="tbl semana"><thead><tr><th>Persona</th><th>Cargo</th>${DIAS.map(([,,l])=>`<th style="text-align:center">${l}</th>`).join('')}<th class="num">Horas/sem</th><th class="num">Jornada</th></tr></thead><tbody>`+
     act.map(e=>{const c=cargoDe(e.cargo_id),hs=horasSem(e.usuario_id),j=c?Number(c.jornada_semanal):null,sin=!G.hor.some(x=>x.usuario_id===e.usuario_id);
@@ -292,6 +305,66 @@ function totHor(){if(!$('hEd'))return;const l=leerHor();let t=0;document.querySe
   const c=cargoDe((empDe(G.sel)||{}).cargo_id);$('hTot').textContent=`Total: ${hN(t)} h por semana${c?` · jornada del cargo ${hN(Number(c.jornada_semanal))} h`:''}`;}
 async function guardarHor(){const l=leerHor();if(l.some(x=>x.trabaja&&(!x.entrada||!x.salida))){aviso('Complete la entrada y la salida de los días que trabaja.',true);return;}
   try{await q(sb.from('gh_horarios').upsert(l.map(x=>x.trabaja?x:{...x,entrada:null,salida:null,almuerzo_min:0}),{onConflict:'usuario_id,dia'}));G.hor=G.hor.filter(h=>h.usuario_id!==G.sel).concat(l);aviso('Horario guardado.');vHorarios();}catch(e){}}
+
+
+/* ===== Programación semanal: turnos, rol de la semana y ajustes de un solo día (no cambian el horario base) ===== */
+const TURNOS={manana_tarde:'Mañana-tarde',tarde_noche:'Tarde-noche'},ROLES={clientes:'Clientes',leads:'Leads'};
+const addF=(f,n)=>{const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const fechasSem=(w=G.sw)=>DIAS.map(([d])=>addF(w,d-1));
+const fDM=f=>new Date(f+'T12:00:00Z').toLocaleDateString('es-CO',{day:'numeric',month:'short',timeZone:'UTC'}).replace('.','');
+const nomSem=()=>{const fs=fechasSem();return `${fDM(fs[0])} – ${fDM(fs[6])}`;};
+const esAsesor=uid=>{const u=G.users.find(x=>x.id===uid)||{},c=cargoDe((empDe(uid)||{}).cargo_id);return u.rol==='asesor'||/asesor/i.test(c?c.nombre:'');};
+const progDe=(uid,f)=>G.sd.find(x=>x.usuario_id===uid&&x.fecha===f);
+function efDia(uid,f,i){const p=progDe(uid,f);if(p)return {...p,prog:true};const b=horDe(uid)[i];return {...b,fecha:f,prog:false,turno:null,almuerzo_inicio:null,nota:null};}
+const horasEf=uid=>fechasSem().reduce((a,f,i)=>{const x=efDia(uid,f,i);return a+(x.trabaja?horas(x.entrada,x.salida,x.almuerzo_min):0);},0);
+const jornadaDe=uid=>{const c=cargoDe((empDe(uid)||{}).cargo_id);return c&&c.jornada_semanal!=null?Number(c.jornada_semanal):42;};
+async function cargarSem(){const fs=fechasSem();
+  const [d,r]=await Promise.all([q(sb.from('gh_semana_dia').select('*').gte('fecha',fs[0]).lte('fecha',fs[6])),q(sb.from('gh_semana').select('*').eq('semana',G.sw))]);
+  G.sd=d||[];G.srol={};(r||[]).forEach(x=>{G.srol[x.usuario_id]=x.rol;});}
+function vHorarios(){
+  if(G.hm==='base')return vHorBase();
+  if(!G.sw){G.sw=semanaDe(hoyCO());$('vista').innerHTML='<p class="n">Cargando…</p>';cargarSem().then(vHorarios).catch(()=>{});return;}
+  const act=activos(),fs=fechasSem(),hoy=hoyCO();
+  let h=`<div class="panel"><div class="bar">${segHor()}<span class="sp"></span><div class="qnav"><button type="button" data-a="sw-ant" aria-label="Semana anterior">◀</button><b>Semana ${esc(nomSem())}</b><button type="button" data-a="sw-sig" aria-label="Semana siguiente">▶</button><button type="button" data-a="sw-hoy">Esta semana</button></div></div>
+    <h2>Programación semanal</h2><p class="n">Turno, rol y horario de cada persona en esta semana. Lo que no se programa sigue su horario base (en gris). Toque una fila para programar la semana o ajustar un día: el horario base no cambia. Máximo ${hN(42)} h por semana sin contar extras.</p>`;
+  if(!act.length){$('vista').innerHTML=h+'<div class="vacio">Primero agregue personas en “Equipo y jerarquía”.</div></div>';return;}
+  h+=`<div class="scroll"><table class="tbl semana sprog"><thead><tr><th>Persona</th><th>Cargo · rol</th>${fs.map((f,i)=>`<th style="text-align:center" class="${f===hoy?'hoy':''}">${DIAS[i][2]} ${Number(f.slice(8))}</th>`).join('')}<th class="num">Horas/sem</th><th class="num">Jornada</th></tr></thead><tbody>`+
+    act.map(e=>{const uid=e.usuario_id,c=cargoDe(e.cargo_id),hs=horasEf(uid),j=jornadaDe(uid),ase=esAsesor(uid);
+      return `<tr class="${G.sel===uid?'sel':''}" data-a="hor-sel" data-id="${uid}" style="cursor:pointer"><td><b>${esc(nombreDe(uid))}</b></td><td>${esc(c?c.nombre:'Sin cargo')}${ase?` <span class="chip ${G.srol[uid]?'vi':''}">${G.srol[uid]?ROLES[G.srol[uid]]:'Sin rol'}</span>`:''}</td>
+      ${fs.map((f,i)=>{const x=efDia(uid,f,i);return `<td class="d ${x.trabaja?'':'no'} ${x.prog?'':'base'}" title="${x.prog?'Programado':'Horario base'}${x.nota?' · '+esc(x.nota):''}">${x.trabaja?`${hT(x.entrada)}–${hT(x.salida)}`:'Descansa'}${x.turno?`<small class="tchip ${x.turno}">${x.turno==='manana_tarde'?'MT':'TN'}</small>`:''}${x.nota?'<small class="tnota" aria-label="Ajuste del día">✎</small>':''}</td>`;}).join('')}
+      <td class="num">${hN(hs)} h</td><td class="num">${hN(j)} h ${hs>j+0.01?'<span class="chip mal">Supera</span>':hs+0.01<j?'<span class="chip pen">Por debajo</span>':'<span class="chip ok">OK</span>'}</td></tr>`;}).join('')+`</tbody></table></div>
+    <p class="n ley"><span class="tchip manana_tarde">MT</span> Mañana-tarde · <span class="tchip tarde_noche">TN</span> Tarde-noche · ✎ ajuste del día · en gris: horario base</p>`;
+  if(G.sel&&empDe(G.sel)){const uid=G.sel,ase=esAsesor(uid);
+    h+=`<div class="ed" id="sEd"><h3>Semana de ${esc(nombreDe(uid))} · ${esc(nomSem())}</h3>
+      ${ase?`<div class="frm" style="margin:6px 0 10px"><label>Rol de la semana<select id="sRol"><option value="">Sin definir</option>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${G.srol[uid]===k?'selected':''}>${v}</option>`).join('')}</select></label></div>`:''}
+      <div class="scroll"><table class="tbl"><thead><tr><th>Día</th><th>Trabaja</th>${ase?'<th>Turno</th>':''}<th>Entrada</th><th>Salida</th><th>Almuerzo desde</th><th class="num">Almuerzo (min)</th><th class="num">Horas</th><th>Ajuste del día (nota)</th></tr></thead><tbody>
+      ${fs.map((f,i)=>{const x=efDia(uid,f,i);return `<tr data-f="${f}"><td class="nw"><b>${DIAS[i][2]}</b> ${Number(f.slice(8))}</td><td><input type="checkbox" data-s="trabaja" ${x.trabaja?'checked':''} aria-label="Trabaja el ${DIAS[i][2]}"></td>
+        ${ase?`<td><select data-s="turno"><option value="">—</option>${Object.entries(TURNOS).map(([k,v])=>`<option value="${k}" ${x.turno===k?'selected':''}>${v}</option>`).join('')}</select></td>`:''}
+        <td><input type="time" data-s="entrada" value="${hT(x.entrada)}"></td><td><input type="time" data-s="salida" value="${hT(x.salida)}"></td><td><input type="time" data-s="almuerzo_inicio" value="${hT(x.almuerzo_inicio)}"></td>
+        <td class="num"><input class="c" type="number" min="0" max="240" step="5" list="almOps" data-s="almuerzo_min" value="${x.almuerzo_min||0}"></td><td class="num" data-hh></td>
+        <td><input type="text" data-s="nota" maxlength="140" placeholder="Ej.: almuerzo de 30 min para salir antes" value="${esc(x.nota||'')}"></td></tr>`;}).join('')}</tbody></table></div>
+      <datalist id="almOps"><option value="30"><option value="45"><option value="60"></datalist>
+      <div class="bar"><button type="button" class="primary" data-a="sem-guardar">Guardar semana</button><button type="button" data-a="sem-copiar">Copiar semana anterior</button>${fs.some(f=>progDe(uid,f))?'<button type="button" data-a="sem-base">Volver al horario base</button>':''}<button type="button" data-a="hor-cerrar">Cerrar</button><span class="sp"></span><b id="sTot"></b></div></div>`;}
+  $('vista').innerHTML=h+'</div>';totSem();
+}
+function leerSem(){return [...document.querySelectorAll('#sEd tbody tr')].map(tr=>{const g=k=>{const el=tr.querySelector(`[data-s=${k}]`);return el?(el.type==='checkbox'?el.checked:el.value):null;};
+  return {usuario_id:G.sel,fecha:tr.dataset.f,trabaja:g('trabaja'),turno:g('turno')||null,entrada:g('entrada')||null,salida:g('salida')||null,almuerzo_inicio:g('almuerzo_inicio')||null,almuerzo_min:Math.max(0,Math.min(240,Number(g('almuerzo_min'))||0)),nota:(g('nota')||'').trim()||null};});}
+function totSem(){if(!$('sEd'))return;const l=leerSem(),j=jornadaDe(G.sel);let t=0;
+  document.querySelectorAll('#sEd tbody tr').forEach((tr,i)=>{const x=l[i],v=x.trabaja?horas(x.entrada,x.salida,x.almuerzo_min):0;t+=v;tr.querySelector('[data-hh]').textContent=x.trabaja?hN(v):'—';tr.classList.toggle('no',!x.trabaja);});
+  const el=$('sTot');el.textContent=`Total: ${hN(t)} h · máximo ${hN(j)} h sin extras${t>j+0.01?` · supera por ${hN(t-j)} h`:''}`;el.className=t>j+0.01?'malt':'';}
+async function guardarSem(){const l=leerSem(),uid=G.sel;if(l.some(x=>x.trabaja&&(!x.entrada||!x.salida))){aviso('Complete la entrada y la salida de los días que trabaja.',true);return;}
+  const filas=l.map(x=>({...(x.trabaja?x:{...x,turno:null,entrada:null,salida:null,almuerzo_inicio:null,almuerzo_min:0}),actualizado_por:G.yo.id,actualizado_en:new Date().toISOString()}));
+  try{await q(sb.from('gh_semana_dia').upsert(filas,{onConflict:'usuario_id,fecha'}));
+    if(esAsesor(uid)&&$('sRol'))await q(sb.from('gh_semana').upsert({usuario_id:uid,semana:G.sw,rol:$('sRol').value||null,actualizado_en:new Date().toISOString()},{onConflict:'usuario_id,semana'}));
+    await cargarSem();const t=horasEf(uid),j=jornadaDe(uid);aviso(t>j+0.01?`Semana guardada. Ojo: suma ${hN(t)} h y supera el máximo de ${hN(j)} h.`:'Semana guardada.',t>j+0.01);vHorarios();}catch(e){}}
+async function copiarSem(){const uid=G.sel,pw=addF(G.sw,-7),pf=fechasSem(pw);
+  const [d,r]=await Promise.all([q(sb.from('gh_semana_dia').select('*').eq('usuario_id',uid).gte('fecha',pf[0]).lte('fecha',pf[6])),q(sb.from('gh_semana').select('rol').eq('usuario_id',uid).eq('semana',pw).maybeSingle())]);
+  const base=horDe(uid);
+  document.querySelectorAll('#sEd tbody tr').forEach((tr,i)=>{const x=(d||[]).find(y=>y.fecha===pf[i])||{...base[i],turno:null,almuerzo_inicio:null};
+    const set=(k,v)=>{const el=tr.querySelector(`[data-s=${k}]`);if(!el)return;if(el.type==='checkbox')el.checked=!!v;else el.value=v==null?'':(el.type==='time'?hT(v):v);};
+    set('trabaja',x.trabaja);set('turno',x.turno||'');set('entrada',x.entrada);set('salida',x.salida);set('almuerzo_inicio',x.almuerzo_inicio);set('almuerzo_min',x.almuerzo_min||0);set('nota','');});
+  if(r&&r.rol&&$('sRol'))$('sRol').value=r.rol;
+  totSem();aviso((d||[]).length?'Se copió la semana anterior. Revise y guarde.':'La semana anterior no estaba programada: se copió el horario base. Revise y guarde.');}
 
 /* ===== Horas extras ===== */
 function semanaDe(f){const d=new Date(f+'T12:00:00Z'),w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return d.toISOString().slice(0,10);}
@@ -392,8 +465,9 @@ $('vista').addEventListener('change',async ev=>{const t=ev.target;
   if(t.dataset.emp){const v=t.value||null;try{await q(sb.from('gh_empleados').update({[t.dataset.c]:t.dataset.c==='cargo_id'?(v?+v:null):v}).eq('usuario_id',t.dataset.emp));const e=empDe(t.dataset.emp);e[t.dataset.c]=t.dataset.c==='cargo_id'?(v?+v:null):v;aviso(t.dataset.c==='jefe_id'?'Jefe inmediato actualizado.':'Cargo actualizado.');vEquipo();}catch(e){vEquipo();}return;}
   const tr=t.closest('tr[data-cargo]');if(tr){guardarCargo(tr);return;}
   if(t.closest('#hEd'))totHor();
+  if(t.closest('#sEd'))totSem();
 });
-$('vista').addEventListener('input',ev=>{if(ev.target.closest('#hEd'))totHor();if(['nDesde','nHasta','nValor','nCuotas','nEmp'].includes(ev.target.id))recNov();});
+$('vista').addEventListener('input',ev=>{if(ev.target.closest('#hEd'))totHor();if(ev.target.closest('#sEd'))totSem();if(['nDesde','nHasta','nValor','nCuotas','nEmp'].includes(ev.target.id))recNov();});
 $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
   try{
   if(a==='q-ant'||a==='q-sig'||a==='q-hoy'){G.q=a==='q-hoy'?quincena(hoyCO()):moverQ(G.q,a==='q-ant'?-1:1);await cargarQ();pintar();}
@@ -403,7 +477,13 @@ $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-
   else if(a==='emp-volver'){await q(sb.from('gh_empleados').update({activo:true}).eq('usuario_id',id));await cargarBase();vEquipo();}
   else if(a==='cargo-nuevo'){let n='Nuevo cargo',i=1;while(G.cargos.some(c=>c.nombre.toLowerCase()===n.toLowerCase()))n=`Nuevo cargo ${++i}`;await q(sb.from('gh_cargos').insert({nombre:n,actualizado_por:G.yo.id}));await cargarBase();vCargos();}
   else if(a==='cargo-borrar'){if(!confirm('¿Eliminar este cargo?'))return;await q(sb.from('gh_cargos').delete().eq('id',+id));await cargarBase();vCargos();}
-  else if(a==='hor-sel'){G.sel=G.sel===id?null:id;vHorarios();if(G.sel&&$('hEd'))$('hEd').scrollIntoView({behavior:'smooth',block:'nearest'});}
+  else if(a==='hor-sel'){G.sel=G.sel===id?null:id;vHorarios();const ed=$('hEd')||$('sEd');if(G.sel&&ed)ed.scrollIntoView({behavior:'smooth',block:'nearest'});}
+  else if(a==='hm'){G.hm=id;G.sel=null;vHorarios();}
+  else if(a==='sw-ant'||a==='sw-sig'||a==='sw-hoy'){G.sw=a==='sw-hoy'?semanaDe(hoyCO()):addF(G.sw,a==='sw-ant'?-7:7);await cargarSem();vHorarios();}
+  else if(a==='sem-guardar')await guardarSem();
+  else if(a==='sem-copiar')await copiarSem();
+  else if(a==='sem-base'){if(!confirm(`¿Quitar la programación de ${nombreDe(G.sel)} en la semana ${nomSem()}? Vuelve a regir su horario base.`))return;const fs=fechasSem();
+    await q(sb.from('gh_semana_dia').delete().eq('usuario_id',G.sel).gte('fecha',fs[0]).lte('fecha',fs[6]));await q(sb.from('gh_semana').delete().eq('usuario_id',G.sel).eq('semana',G.sw));await cargarSem();aviso('Volvió a su horario base en esta semana.');vHorarios();}
   else if(a==='hor-cerrar'){G.sel=null;vHorarios();}
   else if(a==='hor-guardar')await guardarHor();
   else if(a==='hor-cargo'){const c=cargoDe((empDe(G.sel)||{}).cargo_id);if(!c)return;horarioCargo(c).forEach(h=>{const tr=document.querySelector(`#hEd tr[data-dia="${h.dia}"]`);tr.querySelector('[data-h=trabaja]').checked=h.trabaja;tr.querySelector('[data-h=entrada]').value=hT(h.entrada);tr.querySelector('[data-h=salida]').value=hT(h.salida);tr.querySelector('[data-h=almuerzo_min]').value=h.almuerzo_min;});totHor();aviso('Se aplicó el horario base del cargo. Revise y guarde.');}
