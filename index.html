@@ -5,6 +5,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="comun/icon-192.png">
 <link rel="apple-touch-icon" href="comun/apple-touch-icon.png">
 <script src="comun/avisos.js"></script>
+<script src="comun/apps.js" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tribu</title>
@@ -74,9 +75,9 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
   <div class="usr"><nav class="apps" aria-label="Apps de Tribu"><a href="usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/></svg> Usuarios</a></nav><a id="bCuenta" href="usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
 <style>
 body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63,98,18,.09) 1.1px,transparent 1.4px),radial-gradient(rgba(63,98,18,.05) 1.1px,transparent 1.4px);background-size:22px 22px,22px 22px;background-position:0 0,11px 11px;background-attachment:fixed}
-.home{max-width:980px;margin:4vh auto 0;text-align:center;padding:0 16px 40px}.home h2{font-size:24px;font-weight:500;color:var(--azul);margin:0}
+.home{max-width:1120px;margin:4vh auto 0;text-align:center;padding:0 16px 40px}.home h2{font-size:24px;font-weight:500;color:var(--azul);margin:0}
 .home p.sub{color:var(--gris);margin:6px 0 0}
-.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:22px}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:16px;margin-top:22px}
 /* Cada módulo lleva el color de su app: --c principal, --c2 de contraste, --cf fondo suave, --ci color del ícono, --ct color del nombre */
 .mod{--c:#3F6212;--c2:#94D32C;--cf:#EAF6D5;--ci:#fff;display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 18px;border-radius:18px;border:2px solid transparent;border-top:6px solid var(--c2);box-shadow:var(--sombra);background:linear-gradient(180deg,var(--cf) 0,#fff 62%);text-align:center;text-decoration:none;color:var(--texto);transition:border-color .15s,transform .15s}
 a.mod:hover{border-color:var(--c2);transform:translateY(-2px)}
@@ -86,15 +87,16 @@ a.mod[href="produccion/"]{--c:#8C1D2B;--c2:#E5484D;--cf:#FBEBED}
 a.mod[href="ventas/"]{--c:#3F6212;--c2:#94D32C;--cf:#EAF6D5}
 a.mod[href="logistica/"]{--c:#1D4E89;--c2:#5DA9E9;--cf:#E4EEFA}
 a.mod[href="servicio/"]{--c:#7A5200;--c2:#F2C200;--cf:#FDF3CC}
-.mod.prox{cursor:default;opacity:.75;--c2:var(--line);--cf:#fff}.mod.prox .mico{background:var(--neuf);color:var(--gris)}
+.mod.prox{cursor:default;opacity:.8;--ct:var(--gris);--c2:var(--line);--cf:#fff}.mod.prox .mico{background:var(--neuf);color:var(--gris)}
 .mod .tag{background:var(--neuf);color:var(--gris);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
 </style>
 <main class="home"><h2 id="hola">Hola</h2><p class="sub">¿A qué app quiere entrar?</p>
 <div class="mods">
-  <a class="mod" href="ventas/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span><b>Ventas</b><small>Ecommerce y B2B: cotizador, comisiones, bitácora y mercaderistas</small></a>
   <a class="mod" href="produccion/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg></span><b>Producción</b><small>Programación semanal, inventario, capacidad y recetas</small></a>
+  <a class="mod" href="ventas/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span><b>Ventas</b><small>Ecommerce y B2B: cotizador, comisiones, bitácora y mercaderistas</small></a>
   <a class="mod" href="logistica/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg></span><b>Logística</b><small>Validación, preparación, despachos, recepción e inventario</small></a>
   <a class="mod" href="servicio/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a3 3 0 01-3 3h-3"/></svg></span><b>Servicio al cliente</b><small>Tickets de novedades con clientes e internas, productos y cartera</small></a>
+  <div class="mod prox" aria-disabled="true"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg></span><b>Financiero</b><small>Información financiera de la empresa</small><span class="tag">En desarrollo</span></div>
 </div>
 </main>
 </div>
