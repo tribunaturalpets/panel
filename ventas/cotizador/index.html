@@ -115,6 +115,8 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 <div class="cotcol">
 <style>
 .cotcol{min-width:0}
+.qver{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:14px}.qver label{font-weight:600;color:var(--muted)}.qver select{width:auto;min-width:220px}
+.qver-aviso{flex:1 1 260px;background:#FFF4D6;color:#7A5200;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600}
 .qtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .qtabs button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:8px 12px;text-align:left;line-height:1.2;color:var(--muted);min-width:0}
 .qtabs button span{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bg);font-weight:700;font-size:13px;color:var(--muted)}
@@ -124,6 +126,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .qtabs button[aria-selected="true"] small{color:var(--accent);font-weight:600}
 .qtabs button.full small{color:var(--ink)}
 </style>
+<div class="qver" id="qver" hidden><label for="qverSel">Cotizaciones de</label><select id="qverSel"></select><span class="qver-aviso" id="qverAviso" hidden></span></div>
 <div class="qtabs" id="qtabs" role="tablist" aria-label="Cotizaciones"></div>
 <section class="sheet" id="sheet">
   <header class="head">
@@ -206,6 +209,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .info .fgr .mtr{height:6px;border-radius:99px;background:#ffffff;overflow:hidden}
 .info .fgr .mtr i{display:block;height:100%;border-radius:99px;background:var(--accent)}
 .info .ahorro b{color:var(--ink);font-variant-numeric:tabular-nums}
+.field input.req{border-color:var(--bad);box-shadow:0 0 0 2px rgba(180,35,24,.15)}
 .tot .r .free{display:inline-block;background:var(--soft);color:var(--accent);font-weight:700;border-radius:99px;padding:1px 12px;font-size:13.5px}
 .tot .r{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}
 .tot .r>span:first-child{color:var(--muted)}
@@ -520,6 +524,8 @@ for(let i=0;i<NQ;i++)S.qs.push(NEWQ());S.q=S.qs[0];
 /* ---------- borrador local de la cotización ---------- */
 /* cotizaciones: se guardan en este navegador y, si hay base de datos, también por usuario (remoteSave) */
 let draftKey='tribu-cotizador-cotizaciones-v3',remoteSave=null;const dirty=new Set();
+/* Coordinación: ver las cotizaciones de otro asesor (solo lectura). AJENO = {id,nombre}; MIAS guarda las propias mientras tanto */
+let AJENO=null,MIAS=null;
 const fixQ=q=>Object.assign(NEWQ(),q&&typeof q==='object'?q:{},{rows:Array.isArray(q&&q.rows)?q.rows.filter(r=>r&&typeof r==='object').map(r=>({c:String(r.c||''),q:r.q==null?1:r.q,dm:r.dm==null?'':String(r.dm)})):[]});
 function loadLocalDrafts(){
   try{const d=JSON.parse(localStorage.getItem(draftKey)||'null');
@@ -530,7 +536,7 @@ function loadLocalDrafts(){
 }
 loadLocalDrafts();
 let lsT=0,rmT=0;
-const saveDraft=()=>{dirty.add(S.qi);S.q.t=Date.now();clearTimeout(lsT);lsT=setTimeout(()=>{try{localStorage.setItem(draftKey,JSON.stringify({qi:S.qi,qs:S.qs}));}catch(e){}},300);
+const saveDraft=()=>{if(AJENO)return;dirty.add(S.qi);S.q.t=Date.now();clearTimeout(lsT);lsT=setTimeout(()=>{try{localStorage.setItem(draftKey,JSON.stringify({qi:S.qi,qs:S.qs}));}catch(e){}},300);
   if(remoteSave){clearTimeout(rmT);rmT=setTimeout(()=>{const ids=[...dirty];dirty.clear();ids.forEach(i=>remoteSave(i,S.qs[i]));},900);}};
 
 /* ---------- cálculo ---------- */
@@ -562,14 +568,17 @@ function calc(){
   const cup=Math.min(sub,S.q.cupTipo==='pct'?sub*Math.min(cv,100)/100:cv);
   const t=S.tar.find(x=>x.d===S.q.depto);
   const manual=String(S.q.envManual).trim()!=='';
-  const free=!manual&&num(V.free)>0&&sub>0&&(sub-cup)>=num(V.free);
+  /* destino sin tarifa para este peso: el envío se calcula a mano y nunca es gratis */
+  const tv=t?t.v[Math.min(kg,20)-1]:null,sinTar=!!S.q.depto&&kg>0&&(tv==null||tv==='');
+  const free=!manual&&!sinTar&&num(V.free)>0&&sub>0&&(sub-cup)>=num(V.free);
   let env=null,aviso='';
   if(manual)env=num(S.q.envManual);
   else if(kg===0||free)env=0;
-  else if(t){const v=t.v[Math.min(kg,20)-1];if(v!=null&&v!=='')env=num(v);}
-  if(env===null)aviso=S.q.depto?'No hay tarifa para '+S.q.depto+' con '+kg+' kg. Escriba el valor en Envío manual.':'Elija el destino para calcular el envío.';
+  else if(!sinTar&&t)env=num(tv);
+  if(env===null)aviso=S.q.depto?S.q.depto+' no tiene tarifa para '+kg+' kg: calcule el envío y escríbalo en Envío manual. Este destino no aplica para envío gratis.':'Elija el destino para calcular el envío.';
+  else if(sinTar&&manual)aviso='';
   else if(kg>20&&!manual&&!free)aviso='El pedido pesa más de 20 kg. Se usó la tarifa de 20 kg; confirme el valor con la transportadora.';
-  return{rows,sub,bruto,ahorro:Math.max(0,bruto-sub+cup),peso,kg,cup,env,aviso,free,units,volPct,sus,safa,zona:t&&t.z?t.z:'—',total:sub-cup+(env||0)};
+  return{rows,sub,bruto,ahorro:Math.max(0,bruto-sub+cup),peso,kg,cup,env,aviso,free,sinTar,units,volPct,sus,safa,zona:t&&t.z?t.z:'—',total:sub-cup+(env||0)};
 }
 const kgTxt=g=>(g>0?Math.max(1,Math.ceil(g/1000-1e-9)):0)+' kg'; /* entero, igual al peso que se cobra */
 
@@ -618,7 +627,7 @@ function fillKit(){
   if(!ks.length)box.appendChild(el('span',{className:'msg',text:'Sin cajas en este grupo.'}));
 }
 function fillParams(){
-  const d=$('depto');d.textContent='';d.appendChild(el('option',{value:'',text:'Elegir destino…'}));S.tar.forEach(t=>d.appendChild(el('option',{value:t.d,text:t.d})));
+  const d=$('depto');d.textContent='';d.appendChild(el('option',{value:'',text:'Elegir destino…'}));S.tar.forEach(t=>{const sin=!(t.v||[]).some(v=>v!=null&&v!=='');d.appendChild(el('option',{value:t.d,text:t.d+(sin?' (sin tarifa: envío manual)':'')}));});
   if(!S.tar.some(t=>t.d===S.q.depto))S.q.depto='';d.value=S.q.depto;
   fillKitGroups();
   const l=$('lista');l.textContent='';S.lis.forEach(x=>l.appendChild(el('option',{value:x.id,text:x.n})));
@@ -701,14 +710,15 @@ function update(){
   vi.appendChild(el('span',{className:'sub',text:nx?'Faltan '+(nx.min-c.units)+' und. para '+pctTxt(nx.pct):c.units?'Descuento máximo por volumen':'Natural y Albóndigas suman unidades'}));
   /* envío: peso, zona y barra hacia el envío gratis */
   const fv=num(S.vol.free),falta=fv-(c.sub-c.cup),man=String(S.q.envManual).trim()!=='';
-  {const show=fv>0&&!man&&!c.free&&c.sub>0&&falta>0;$('faltaEnv').hidden=!show;
+  {const show=fv>0&&!man&&!c.sinTar&&!c.free&&c.sub>0&&falta>0;$('faltaEnv').hidden=!show;
     if(show){$('faltaV').textContent=money(falta);$('faltaBar').style.width=Math.max(4,Math.min(100,(c.sub-c.cup)/fv*100))+'%';}}
   const si=$('shipInfo');si.textContent='';
   si.appendChild(el('div',{className:'top'},[el('span',null,[el('b',{text:kgTxt(c.peso)}),document.createTextNode(' · '+(c.zona==='—'?'sin destino':c.zona))])]));
-  if(fv>0&&!man){const m=el('div',{className:'meter'},[el('i')]);m.firstChild.style.width=Math.max(0,Math.min(100,(c.sub-c.cup)/fv*100))+'%';si.appendChild(m);
+  if(c.sinTar)si.appendChild(el('span',{className:'sub',text:man?'Envío manual · destino sin tarifa (no aplica envío gratis)':'Destino sin tarifa: envío manual, sin envío gratis'}));
+  else if(fv>0&&!man){const m=el('div',{className:'meter'},[el('i')]);m.firstChild.style.width=Math.max(0,Math.min(100,(c.sub-c.cup)/fv*100))+'%';si.appendChild(m);
     si.appendChild(el('span',{className:'sub'+(c.free?' ok':''),text:c.free?'Envío gratis aplicado':'Faltan '+money(Math.max(0,falta))+' para envío gratis'}));}
   else if(man)si.appendChild(el('span',{className:'sub',text:'Envío manual'}));
-  $('aviso').hidden=!c.aviso;$('aviso').textContent=c.aviso;
+  $('aviso').hidden=!c.aviso;$('aviso').textContent=c.aviso;$('envManual').classList.toggle('req',!!c.sinTar&&!man);$('envManual').placeholder=c.sinTar?'Destino sin tarifa: escriba el valor':'Automático por tarifa';
   renderQTabs();
   return c;
 }
@@ -716,7 +726,7 @@ function syncQuoteUI(){
   ['cupNombre','cupVal','envManual'].forEach(k=>$(k).value=S.q[k]||'');$('racG').value=S.q.gd||'';renderRacion();$('cupTipo').value=S.q.cupTipo||'pct';$('safaIn').value=S.q.safa?S.q.safa.codigo:'';safaMsg('');
   $('sus').checked=!!S.q.sus;fillParams();renderRows();
 }
-function selQ(i){if(i===S.qi)return;S.qi=i;S.q=S.qs[i];closeSug();syncQuoteUI();try{localStorage.setItem(draftKey,JSON.stringify({qi:S.qi,qs:S.qs}));}catch(e){}}
+function selQ(i){if(i===S.qi)return;S.qi=i;S.q=S.qs[i];closeSug();syncQuoteUI();if(AJENO)return;try{localStorage.setItem(draftKey,JSON.stringify({qi:S.qi,qs:S.qs}));}catch(e){}}
 /* las pestañas se crean una vez y luego solo se actualizan, para no perder el clic */
 function renderQTabs(){
   const box=$('qtabs');if(!box)return;
@@ -982,7 +992,7 @@ async function entrar(ses){
   /* cotizaciones propias de este usuario: las de la base de datos, o las de este navegador si son más recientes */
   const uid=ses.user.id;draftKey='tribu-cotizador-cotizaciones-v3-'+uid;
   for(let i=0;i<NQ;i++)S.qs[i]=NEWQ();S.qi=0;loadLocalDrafts();
-  const br=await sb.from('cot_borradores').select('slot,data');
+  const br=await sb.from('cot_borradores').select('slot,data').eq('usuario_id',uid);
   if(!br.error)(br.data||[]).forEach(x=>{const i=x.slot-1;if(i<0||i>=NQ)return;const r=fixQ(x.data);
     if((num(r.t)||0)>=(num(S.qs[i].t)||0))S.qs[i]=r;else dirty.add(i);});
   S.q=S.qs[S.qi];
@@ -990,6 +1000,22 @@ async function entrar(ses){
     .then(r=>{if(r.error)$('estado').textContent='No se pudo guardar la cotización en la base de datos.';});
   if(dirty.size)saveDraft();
   show('app');await load();
+  /* Selector para ver las cotizaciones de los asesores (solo si el usuario tiene el permiso) */
+  try{const ot=await sb.rpc('cot_otros_asesores');const L=(!ot.error&&Array.isArray(ot.data))?ot.data:[];
+    if(L.length){const se=$('qverSel');se.replaceChildren(el('option',{value:'',text:'Mis cotizaciones'}),...L.map(u=>el('option',{value:u.id,text:u.nombre+' ('+(u.cotizaciones||0)+(u.cotizaciones===1?' cotización)':' cotizaciones)')})));
+      $('qver').hidden=false;se.onchange=()=>verCotizacionesDe(se.value,se.selectedOptions[0].text.replace(/ \(.*$/,''));}}catch(_){}
+}
+async function verCotizacionesDe(id,nombre){
+  const se=$('qverSel'),av=$('qverAviso');
+  if(!id){if(MIAS){S.qs.splice(0,NQ,...MIAS.qs);S.qi=MIAS.qi;S.q=S.qs[S.qi];}AJENO=null;MIAS=null;av.hidden=true;document.body.classList.remove('ajeno');syncQuoteUI();return;}
+  const r=await sb.from('cot_borradores').select('slot,data,actualizado_en').eq('usuario_id',id);
+  if(r.error){say('No se pudieron cargar las cotizaciones de '+nombre+'.');se.value=AJENO?AJENO.id:'';return;}
+  if(!AJENO)MIAS={qs:S.qs.slice(),qi:S.qi};
+  const qs=Array.from({length:NQ},()=>NEWQ());let ult=null;
+  (r.data||[]).forEach(x=>{const i=x.slot-1;if(i>=0&&i<NQ)qs[i]=fixQ(x.data);if(!ult||x.actualizado_en>ult)ult=x.actualizado_en;});
+  AJENO={id,nombre};S.qs.splice(0,NQ,...qs);S.qi=Math.max(0,qs.findIndex(q=>q.rows.some(r=>prod(r.c))));S.q=S.qs[S.qi];
+  av.textContent='Viendo las cotizaciones de '+nombre+(ult?' (última actualización: '+new Date(ult).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+')':'')+'. Solo lectura: puedes revisarlas, copiar el texto o descargar la imagen; los cambios no se guardan.';
+  av.hidden=false;document.body.classList.add('ajeno');closeSug();syncQuoteUI();
 }
 async function init(){
   dl={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=el('a',{href:u,download:filename});document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'};}};
