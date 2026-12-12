@@ -109,7 +109,7 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
 
 <section id="v-cal">
   <div class="panel">
-    <h2>Ventas facturadas y comisiones</h2>
+    <h2 id="vTit">Ventas facturadas y comisiones</h2>
     <p id="vNota">Facturas con sus ítems importadas del ERP. El número de compra de cada cliente (ciclo) se cuenta con el historial de facturas importadas.</p>
     <div class="bar vbar">
       <label>Desde <input type="date" id="fDesde"></label><label>Hasta <input type="date" id="fHasta"></label>
@@ -382,6 +382,7 @@ function formato(){
 function iniciarVentas(){
   const[a,b]=mes(0);$('fDesde').value=a;$('fHasta').value=b;
   ['lImp','bFormato','bBorrar'].forEach(i=>$(i).hidden=!USER.edita);
+  if(!USER.edita)$('vTit').textContent='Mis ventas facturadas y mis comisiones';   /* el asesor ve solo lo suyo (com_lineas filtra por su nombre) */
   $('vNota').textContent=USER.edita?'Importe el Excel de facturas con ítems del ERP. Las notas crédito restan. El número de compra de cada cliente (ciclo) se cuenta con el historial de facturas importadas.':'Sus ventas facturadas y su comisión según los porcentajes vigentes.';
   $('bMes').onclick=()=>{const[x,y]=mes(0);$('fDesde').value=x;$('fHasta').value=y;cargarVentas();};
   $('bMesAnt').onclick=()=>{const[x,y]=mes(-1);$('fDesde').value=x;$('fHasta').value=y;cargarVentas();};
