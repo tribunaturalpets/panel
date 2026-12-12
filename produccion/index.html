@@ -393,7 +393,8 @@ const TICO={productos:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4
   control:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/>',entregas:'<path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>',
   materias:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/>',recetas:'<path d="M4 4h11a3 3 0 013 3v13H7a3 3 0 01-3-3z"/><path d="M8 8h6M8 12h6"/>',
   implosion:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'};
-const tabs=()=>{const P=tzPerm();if(!P.consulta)return TABS.filter(t=>t[0]==='control');return P.consulta||P.registra?TABS:TABS.filter(t=>t[0]!=='control')};   // usuarios y accesos: app aparte ../usuarios/
+const SOLO_PROG=['programacion','inventario','proyeccion','entregas'];   // asesores: consulta de la programación (sin recetas ni materias primas)
+const tabs=()=>{if(me&&me.solo)return TABS.filter(t=>SOLO_PROG.includes(t[0]));const P=tzPerm();if(!P.consulta)return TABS.filter(t=>t[0]==='control');return P.consulta||P.registra?TABS:TABS.filter(t=>t[0]!=='control')};   // usuarios y accesos: app aparte ../usuarios/
 const chansOf=p=>Array.isArray(p.chs)?p.chs.filter(c=>CHN[c]):p.ch&&CHN[p.ch]?[p.ch]:CH.map(c=>c[0]),inCh=(p,ch)=>chansOf(p).includes(ch),chList=p=>chansOf(p).map(c=>CHN[c]).join(', '),chOf=t=>{t=fold(t).trim();if(!t)return '';const c=cfgChans().find(c=>fold(c.name)===t||fold(c.short||'')===t)||cfgChans().find(c=>t.includes(fold(c.name)));if(c)return c.id;return CHN.b&&/b2b|distrib|mayor/.test(t)?'b':CHN.e&&/eco|web|b2c|tienda/.test(t)?'e':''};
 const URG=7,CRIT=21;
 
@@ -436,20 +437,21 @@ async function pull(){const seq=wseq,o={};COLS.forEach(c=>o[c]={});let from=0;
   if(seq!==wseq||Object.values(queue).some(q=>q.busy||q.dirty))return;
   Object.keys(VER).forEach(k=>delete VER[k]);Object.assign(VER,ver);
   const js=JSON.stringify(o);if(js===lastJson)return;lastJson=js;COLS.forEach(c=>D[c]=o[c])}
-async function poll(){if(document.visibilityState!=='visible'||mode!=='db'||!ready)return;const before=lastJson;if(ui.tab==='productos')loadGross();if(ui.tab==='entregas')loadTrs();
+async function poll(){if(document.visibilityState!=='visible'||mode!=='db'||!ready)return;const before=lastJson;if(!(me&&me.solo)){if(ui.tab==='productos')loadGross();if(ui.tab==='entregas')loadTrs();}
   try{await pull();dead=false;if(lastJson!==before)render()}catch(e){dead=true}status()}
 const show=id=>{['login','app'].forEach(x=>{$('#'+x).hidden=x!==id})};
 async function loadGross(){if(!sb)return;try{const r=await sb.rpc('prod_pesos_brutos');if(!r.error){const g={};const cs=new Set();(r.data||[]).forEach(x=>{cs.add(norm(x.codigo));if(x.peso_bruto_g!=null)g[norm(x.codigo)]=+x.peso_bruto_g});GROSS=g;CATLOG=cs;render()}}catch(e){}}
 async function entrar(ses){$('#lErr').textContent='';
-  const a=await sb.rpc('prod_acceso');
+  const a=await sb.rpc('prod_entra');
   if(a.error){$('#lErr').textContent='No se pudo conectar con la base de datos. Revisa la conexión.';show('login');return}
-  if(!a.data){await sb.auth.signOut();$('#lErr').textContent='Tu usuario no tiene acceso a Producción. Pídelo al coordinador.';show('login');return}
+  if(!a.data||!a.data.entra){await sb.auth.signOut();$('#lErr').textContent='Tu usuario no tiene acceso a Producción. Pídelo al coordinador.';show('login');return}
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   const ed=await sb.rpc('prod_edita'),tz=await sb.rpc('tz_permisos');
-  me={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,edita:ed.error?true:!!ed.data,tz:tz.error?null:tz.data};
+  me={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,edita:ed.error?true:!!ed.data,tz:tz.error?null:tz.data,solo:!a.data.completo};
+  if(me.solo){me.edita=false;if(!SOLO_PROG.includes(ui.tab))ui.tab='programacion';}
   $('#uNombre').textContent=me.nombre;mode='db';show('app');status();render();
   try{await pull();ready=true;dead=false}catch(e){dead=true}
-  loadGross();loadTrs();
+  if(!me.solo){loadGross();loadTrs();}
   status();render();clearInterval(pollT);pollT=setInterval(poll,20000)}
 async function init(){route();loadLists();
   if(LOCAL){mode='local';try{const o=JSON.parse(localStorage.getItem(LS)||'{}');COLS.forEach(k=>{if(o[k])D[k]=o[k]})}catch(e){}
