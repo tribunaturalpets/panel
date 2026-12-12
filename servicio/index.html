@@ -108,6 +108,8 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .lst{background:#fff;border:1px solid var(--borde);border-radius:14px;box-shadow:var(--sombra);display:flex;flex-direction:column;overflow:hidden;min-height:0;max-height:460px}
 .lst .lh2{padding:10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--borde);background:var(--zebra)}
 .lst .lh2 button,.lst .lh2 input{width:100%}
+.lst .lh2 .kimp{display:flex;gap:6px;flex-wrap:wrap}.lst .lh2 .kimp button{flex:1 1 auto;width:auto;font-size:12.5px;padding:6px 8px}
+#dImp{max-width:560px;width:calc(100vw - 32px);border:0;border-radius:14px;padding:18px 20px}#dImp ul{max-height:260px;overflow:auto;padding-left:18px;font-size:13.5px}#dImp .acc{display:flex;margin-top:12px}
 #kLista{overflow:auto;flex:1 1 auto;min-height:0}
 .it{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--borde);border-left:5px solid transparent;border-radius:0;background:#fff;padding:9px 10px 9px 9px;font-weight:400}
 .it:hover{background:var(--zebra)}
@@ -307,6 +309,8 @@ table.t tr.desc td{color:var(--gris)}
       <aside class="lst" aria-label="Lista de tickets">
         <div class="lh2">
           <button type="button" class="primary" id="kNuevo" hidden>+ Nuevo ticket</button>
+          <div class="kimp" id="kImp" hidden><button type="button" id="kImpT" title="Importar tickets desde Excel (formato del registro anterior)">Importar tickets</button><button type="button" id="kImpP" title="Importar la evidencia de productos de los tickets">Importar evidencia</button><button type="button" id="kFmt" title="Descargar los formatos de Excel">Formatos</button>
+            <input type="file" id="kArchT" accept=".xlsx,.xls,.csv" hidden><input type="file" id="kArchP" accept=".xlsx,.xls,.csv" hidden></div>
           <input type="search" id="kBuscar" placeholder="Buscar ticket, cliente, pedido, guía, lote…" aria-label="Buscar tickets">
           <button type="button" class="kpre" id="kPre" aria-pressed="false" hidden></button>
           <div class="fl" id="kFiltro" role="group" aria-label="Filtrar por estado"><button type="button" data-f="" aria-pressed="true">Todos</button><button type="button" data-f="En revisión" aria-pressed="false">Abiertos</button><button type="button" data-f="Resuelta" aria-pressed="false">Resueltos</button><button type="button" data-f="Descartada" aria-pressed="false">Descartados</button></div>
@@ -362,6 +366,7 @@ table.t tr.desc td{color:var(--gris)}
 </main>
 <dialog id="dlg"><form method="dialog" id="dForm"><h3 id="dTit"></h3><div id="dCampos"></div><div class="derr" id="dErr" role="alert"></div>
   <div class="acc"><button type="button" class="peligro" id="dBorrar" hidden>Eliminar</button><span class="sp"></span><button type="button" id="dCancelar">Cancelar</button><button type="submit" class="primary" id="dGuardar">Guardar</button></div></form></dialog>
+<dialog id="dImp"><h3 id="dImpT">Resultado de la importación</h3><div id="dImpC"></div><div class="acc"><span class="sp"></span><button type="button" class="primary" id="dImpX">Cerrar</button></div></dialog>
 <div id="toasts" aria-live="polite"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -566,6 +571,77 @@ async function importarParametros(file){
 $('pFormato').onclick=()=>descargar('Formato parámetros.xlsx',[LISTAS.map(l=>l[1])],LISTAS.map(()=>32));
 $('pImportar').onclick=()=>$('pArchivo').click();
 $('pArchivo').addEventListener('change',async()=>{const f=$('pArchivo').files[0];$('pArchivo').value='';if(!f)return;$('pImportar').disabled=true;try{await importarParametros(f);}catch(e){toast(errMsg(e),'err');}finally{$('pImportar').disabled=false;}});
+
+/* ----- Importar tickets y evidencia de productos (registro anterior, en Excel) ----- */
+// Formato de tickets: dos filas de encabezado (grupos y columnas). Las columnas se buscan en orden porque algunas se repiten (Categoría, Estado)
+const IMP_T=[['codigo','id'],['identificacion','identificacion'],['nombre','nombre'],['whatsapp','whatsapp'],['n','#'],['fecha','fecha del reporte'],['estado','estado'],['impacto','imp'],['observaciones','observacion'],
+  ['tipo','tipo'],['categoria','categoria'],['descripcion','descripcion'],['fotos','fotos'],['motivo','categoria'],['explicacion','explicacion'],['area','area'],['responsable','responsable'],
+  ['sol1','categoria solucion'],['sol2','categoria solucion'],['sol3','categoria solucion'],['argumento','argumenta'],['g1','envio 1'],['g2','envio 2'],['g3','envio 3'],
+  ['pedido','pedido 1'],['factura','factura'],['nc','nota credito'],['saldo','saldo nc'],['pedido2','pedido 2'],['cupon','cupon'],['ded_concepto','concepto'],['ded_valor','valor'],['ded_estado','estado']];
+const IMP_GR=[[1,'Cliente'],[9,'Problema'],[13,'Motivo'],[17,'Solución'],[21,'Guías'],[24,'Pedido'],[30,'Deducciones']];
+const IMP_H=['ID','Identificación','Nombre','WhatsApp','#','Fecha del reporte','Estado','Imp','Observación','Tipo','Categoría','Descripción','Fotos o vídeos','Categoría','Explicación','Área','Responsable',
+  'Categoría Solución','Categoría Solución','Categoría Solución','Argumenta la solución','Envío 1','Envio 2','Envio 3','Pedido 1','Factura 1','Nota crédito','Saldo NC (Sin IVA)','Pedido 2','Cupón','Concepto','Valor','Estado'];
+const IMP_P=[['codigo','id'],['referencia','referencia'],['lote','lote'],['fecha_lote','fecha'],['cantidad','cantidad'],['motivo','motivo'],['enlace','enlace']];
+async function leerExcel(file){const wb=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
+  return ws?XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}):[];}
+const celdaTxt=v=>{if(v instanceof Date)return fechaISO(v);const t=limpio(v);return t==='-'||t==='—'?'':t;};
+function fechaISO(v){if(v==null||v==='')return '';
+  if(v instanceof Date){const d=new Date(v.getTime()+12*3600e3);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);
+  const t=limpio(v);let m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/.exec(t);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');}return '';}
+function columnas(cab,esquema,enOrden){const ix={},h=cab.map(x=>norm(x));let pos=0;
+  esquema.forEach(([k,e])=>{const j=h.findIndex((x,i)=>(!enOrden||i>=pos)&&(e==='#'?x==='#':x.startsWith(e))&&!Object.values(ix).includes(i));if(j>=0){ix[k]=j;if(enOrden)pos=j+1;}});return ix;}
+function filaCab(filas,claves){for(let i=0;i<Math.min(filas.length,15);i++){const h=filas[i].map(x=>norm(x));if(claves.every(c=>h.some(x=>x.startsWith(c))))return i;}return -1;}
+function resultadoImp(titulo,lineas,errores){$('dImpT').textContent=titulo;
+  $('dImpC').replaceChildren(...lineas.map(t=>el('p',{text:t})),...(errores.length?[el('p',{text:'No se importaron '+errores.length+(errores.length===1?' fila:':' filas:')}),el('ul',null,errores.slice(0,60).map(e=>el('li',{text:(e.codigo?e.codigo+': ':'')+e.error})))]:[]));
+  $('dImp').showModal();}
+$('dImpX').onclick=()=>$('dImp').close();
+async function importarTickets(file){
+  const filas=await leerExcel(file),fi=filaCab(filas,['identificacion','fecha del reporte']);
+  if(fi<0)throw new Error('No se encontraron las columnas Identificación y Fecha del reporte. Descargue los formatos y úselos como guía.');
+  const ix=columnas(filas[fi],IMP_T,true),g=(r,k)=>ix[k]==null?'':celdaTxt(r[ix[k]]);
+  const datos=[];
+  for(let i=fi+1;i<filas.length;i++){const r=filas[i];if(!r.some(x=>celdaTxt(x)))continue;
+    const d={codigo:g(r,'codigo'),identificacion:g(r,'identificacion'),nombre:g(r,'nombre'),whatsapp:g(r,'whatsapp'),fecha:fechaISO(ix.fecha==null?'':r[ix.fecha]),estado:g(r,'estado'),impacto:g(r,'impacto'),
+      observaciones:g(r,'observaciones'),tipo:g(r,'tipo'),categoria:g(r,'categoria'),descripcion:g(r,'descripcion'),evidencias:enlacesDe(g(r,'fotos')).filter(x=>/^https?:\/\//i.test(x)),
+      motivo:g(r,'motivo'),explicacion:g(r,'explicacion'),area:g(r,'area'),responsable:g(r,'responsable'),sol1:g(r,'sol1'),sol2:g(r,'sol2'),sol3:g(r,'sol3'),argumento:g(r,'argumento'),
+      guias:['g1','g2','g3'].map(k=>g(r,k)).filter(Boolean),pedido:g(r,'pedido'),factura:g(r,'factura'),notas:varios(g(r,'nc')),saldo:aNumero(g(r,'saldo')),pedido2:g(r,'pedido2'),cupon:g(r,'cupon'),
+      ded_concepto:g(r,'ded_concepto'),ded_valor:aNumero(g(r,'ded_valor')),ded_estado:g(r,'ded_estado')};
+    if(!d.codigo&&!d.identificacion&&!d.descripcion)continue;datos.push(d);}
+  if(!datos.length)throw new Error('El archivo no tiene tickets para importar.');
+  if(!confirm(`Se leyeron ${datos.length} tickets. Los que ya existen (mismo ID) se omiten y los valores nuevos de las listas (problemas, motivos, soluciones, áreas, responsables, impacto) se crean en Parámetros. ¿Importar?`))return;
+  let cr=0,ex=0,er=[];
+  for(let i=0;i<datos.length;i+=200){toast('Importando… '+Math.min(i+200,datos.length)+' de '+datos.length);const r=ok(await sb.rpc('sac_importar_tickets',{p_filas:datos.slice(i,i+200)}));cr+=r.creados;ex+=r.existentes;er=er.concat(r.errores||[]);}
+  const[c]=await Promise.all([todos('sac_clientes','nombre'),cargarListas(),cargarTickets()]);D.clientes=c;pintarTickets();
+  resultadoImp('Importación de tickets',[`${cr} tickets importados.`,...(ex?[`${ex} ya existían y se omitieron.`]:[])],er);
+}
+async function importarEvidencia(file){
+  const filas=await leerExcel(file),fi=filaCab(filas,['id','referencia']);
+  if(fi<0)throw new Error('No se encontraron las columnas ID del ticket y Referencia. Descargue los formatos y úselos como guía.');
+  const ix=columnas(filas[fi],IMP_P,false),g=(r,k)=>ix[k]==null?'':celdaTxt(r[ix[k]]),datos=[];
+  for(let i=fi+1;i<filas.length;i++){const r=filas[i];if(!r.some(x=>celdaTxt(x)))continue;const lote=g(r,'lote');
+    const d={codigo:g(r,'codigo'),referencia:g(r,'referencia'),lote:fechaDeLote(lote)?loteLimpio(lote):lote,fecha_lote:fechaISO(ix.fecha_lote==null?'':r[ix.fecha_lote])||fechaDeLote(lote)||'',cantidad:g(r,'cantidad'),motivo:g(r,'motivo'),enlace:g(r,'enlace')};
+    if(d.codigo)datos.push(d);}
+  if(!datos.length)throw new Error('El archivo no tiene productos para importar.');
+  if(!confirm(`Se leyeron ${datos.length} productos de evidencia. Se agregan a los tickets por su ID. ¿Importar?`))return;
+  let cr=0,rp=0,er=[];
+  for(let i=0;i<datos.length;i+=300){const r=ok(await sb.rpc('sac_importar_productos',{p_filas:datos.slice(i,i+300)}));cr+=r.creados;rp+=r.repetidos;er=er.concat(r.errores||[]);}
+  D.productos=await todos('sac_novedad_productos','id');pintarTickets();
+  resultadoImp('Importación de evidencia',[`${cr} productos agregados a sus tickets.`,...(rp?[`${rp} ya estaban registrados y se omitieron.`]:[])],er);
+}
+function formatosImp(){const wb=XLSX.utils.book_new();
+  const g=Array(IMP_H.length).fill('');IMP_GR.forEach(([i,t])=>g[i]=t);
+  const ej=['NL3055','35328134','Concepción Milke','573167500766',1,'28/12/2026','Resuelta','3 Medio','Ok, cupón enviado','Producción','Producto en mal estado','Inflado','','Defecto en la preparación o esterilización del producto.','Inflado','Producción','Producción','Nota de crédito','Cupón de descuento','','Garantía','-','-','-','39702','-','2925','4976','-','SAFA-2925-1NGM150-4976','-','-','-'];
+  const w1=XLSX.utils.aoa_to_sheet([g,IMP_H,ej]);w1['!merges']=IMP_GR.map(([i],n)=>({s:{r:0,c:i},e:{r:0,c:(IMP_GR[n+1]?IMP_GR[n+1][0]:IMP_H.length)-1}}));w1['!cols']=IMP_H.map(h=>({wch:Math.max(10,h.length+2)}));
+  XLSX.utils.book_append_sheet(wb,w1,'Tickets');
+  const w2=XLSX.utils.aoa_to_sheet([['ID del ticket','Referencia (código o nombre)','Lote','Fecha del lote','Cantidad','Motivo','Enlace'],['NL3055','Natural Campo 150','P6330','',2,'Inflado','']]);
+  w2['!cols']=[{wch:14},{wch:30},{wch:10},{wch:14},{wch:10},{wch:30},{wch:40}];XLSX.utils.book_append_sheet(wb,w2,'Evidencia productos');
+  XLSX.writeFile(wb,'Formatos importar tickets.xlsx');}
+$('kFmt').onclick=formatosImp;
+$('kImpT').onclick=()=>$('kArchT').click();$('kImpP').onclick=()=>$('kArchP').click();
+[['kArchT',importarTickets,'kImpT'],['kArchP',importarEvidencia,'kImpP']].forEach(([inp,fn,btn])=>$(inp).addEventListener('change',async()=>{const f=$(inp).files[0];$(inp).value='';if(!f)return;
+  $(btn).disabled=true;try{await fn(f);}catch(e){toast(errMsg(e),'err');}finally{$(btn).disabled=false;}}));
 async function cargarListas(){const r=await Promise.all(LISTAS.map(([t])=>todos(t,'nombre')));LISTAS.forEach(([t],i)=>D.listas[t]=r[i]);}
 
 /* ===================== Tickets: lista a la izquierda y ficha del ticket elegido a la derecha ===================== */
@@ -620,7 +696,7 @@ const puedeEditar=t=>areaDe(t)==='b2b'?USER.editaB2b:USER.editaSac;
 const areaNueva=()=>gArea!=='todas'?gArea:(USER.editaSac?'sac':'b2b'); // un ticket nuevo nace en el área que se está viendo; viendo ambas, en la que la persona gestiona
 const puedeCrear=()=>areaNueva()==='b2b'?USER.editaB2b:USER.editaSac;
 function pintaArea(){$('gArea').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.a===gArea)));
-  $('kNuevo').hidden=!puedeCrear();$('kNuevo').textContent=areaNueva()==='b2b'?'+ Nuevo ticket B2B':'+ Nuevo ticket';}
+  $('kNuevo').hidden=!puedeCrear();$('kImp').hidden=!USER.admin;$('kNuevo').textContent=areaNueva()==='b2b'?'+ Nuevo ticket B2B':'+ Nuevo ticket';}
 function verArea(a){gArea=a;kLimite=100;pintaArea();if(!$('vInicio').hidden)pintarInicio();if(!$('vTickets').hidden){pintarTickets();$('kLista').scrollTop=0;}}
 $('gArea').addEventListener('click',e=>{const b=e.target.closest('button');if(b)verArea(b.dataset.a);});
 
@@ -637,7 +713,7 @@ function ordenados(lista){const s=kDesc?-1:1,num=(a,b)=>s*(a.numero-b.numero),al
     :num;
   return lista.slice().sort(cmp);}
 function filtrados(){const q=norm($('kBuscar').value);
-  return ordenados(D.tickets.filter(t=>{if(!enArea(t)||(kEstado&&t.estado!==kEstado))return false;if(!q)return true;const c=cliDe(t)||{};return norm([t.numero,c.nombre,c.identificacion,t.reporte_punto,t.origen==='mercaderista'?t.creado_por_nombre:'',nomLista('sac_problemas',t.tipo_id),nomLista('sac_categorias',t.categoria_id),t.descripcion,nomLista('sac_motivos',t.motivo_id),t.pedido,t.pedido2,t.factura,(t.notas_credito||[]).join(' '),(t.guias||[]).join(' '),t.cupon,...D.productos.filter(p=>p.novedad_id===t.id).map(p=>(p.lote||'')+' '+nomRef(p.producto_id))].join(' ')).includes(q);}));}
+  return ordenados(D.tickets.filter(t=>{if(!enArea(t)||(kEstado&&t.estado!==kEstado))return false;if(!q)return true;const c=cliDe(t)||{};return norm([t.numero,t.codigo,c.nombre,c.identificacion,t.reporte_punto,t.origen==='mercaderista'?t.creado_por_nombre:'',nomLista('sac_problemas',t.tipo_id),nomLista('sac_categorias',t.categoria_id),t.descripcion,nomLista('sac_motivos',t.motivo_id),t.pedido,t.pedido2,t.factura,(t.notas_credito||[]).join(' '),(t.guias||[]).join(' '),t.cupon,...D.productos.filter(p=>p.novedad_id===t.id).map(p=>(p.lote||'')+' '+nomRef(p.producto_id))].join(' ')).includes(q);}));}
 function contenidoItem(t){const c=cliDe(t);
   return [el('div',{className:'a'},[el('span',{className:'n',text:String(t.numero)}),el('span',{className:'nom'+(c||t.reporte_punto?'':' sin'),text:c?c.nombre:t.reporte_punto||'Sin cliente'}),...(areaDe(t)==='b2b'?[el('span',{className:'tg',text:'B2B'})]:[]),el('span',{className:'chip '+CHIP[t.estado],text:t.estado})]),
     el('div',{className:'b',text:[fFecha(t.fecha_reporte),nomLista('sac_problemas',t.tipo_id)||(t.origen==='mercaderista'?'Reportada por '+(t.creado_por_nombre||'mercaderista'):'Sin problema registrado')].filter(Boolean).join(' · ')})];}
