@@ -154,6 +154,8 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
       <div><h3>Plataforma</h3><table class="tbl" id="tPlat"></table></div>
       <div><h3>Ciclo del cliente</h3><table class="tbl" id="tCiclo"></table></div>
       <div><h3>Forma de pago</h3><table class="tbl" id="tPago"></table></div>
+      <div><h3>Coordinación comercial</h3><p class="msg" style="margin:0 0 8px">El coordinador comisiona sus propias ventas igual que los asesores y además recibe un porcentaje de lo que comisionaron los asesores en el período.</p>
+        <table class="tbl"><tbody><tr><td>Nombre en el ERP (Representante)</td><td><input id="cRep"></td></tr><tr><td>% sobre la comisión de los asesores</td><td><input id="cPct" class="p"></td></tr></tbody></table></div>
     </div>
     <div class="bar" id="porBar"><button class="primary" id="porSave">Guardar porcentajes</button><span class="msg" id="m-por"></span></div>
   </div>
@@ -191,7 +193,8 @@ const DEF={
  linea:[{n:'Natural',p:0.4,a:true},{n:'Albóndigas',p:0.6,a:true},{n:'Rehidratable',p:1.5,a:true},{n:'Snacks',p:3,a:true},{n:'Combos',p:0,a:false},{n:'Maquila',p:0,a:false},{n:'Logística',p:0,a:false}],
  pago:[['BANCO DE BOGOTA',0.15],['Efectivo (Caja PV)',0.15],['Bancolombia',0.15],['DAVIVIENDA',0.15],['Efectivo',0.15],['ADDI',0],['B2B',0],['Contraentrega',0],['Crédito',0],['Mercado Pago',0],['MIXTO',0],['Obsequios',0],['REDEBAN',0],['SALDO A FAVOR',0],['TRELLI',0],['Efectivo (Domicilio o punto de venta)',0.15],['CAJA SOCIAL',0.15],['Obsequios Marketing',0],['Rappi',0],['Contraentrega (Envío nacional)',0],['Wompi',0]].map(([n,p])=>({n,p})),
  plat:[{n:'Directa',p:100},{n:'Shopify',p:25},{n:'Treli',p:35}],
- ciclo:[{n:'Nuevo',d:1,h:3,p:0.9},{n:'Frecuente',d:4,h:7,p:0.4},{n:'Fidelizado',d:8,h:null,p:0.2}]
+ ciclo:[{n:'Nuevo',d:1,h:3,p:0.9},{n:'Frecuente',d:4,h:7,p:0.4},{n:'Fidelizado',d:8,h:null,p:0.2}],
+ coord:{rep:'Juan Sebastian Jimenez',p:35}   /* coordinador comercial: sus ventas + % de lo que comisionan los asesores */
 };
 let T=JSON.parse(JSON.stringify(DEF));
 function cicloDe(k){k=Math.max(1,Math.round(num(k))||1);return T.ciclo.find(c=>k>=num(c.d)&&(c.h==null||c.h===''||k<=num(c.h)))||null;}
@@ -232,16 +235,18 @@ function porRender(){
   tabla('tCiclo',T.ciclo,[{k:'n',t:'Ciclo'},{k:'d',t:'Desde compra',num:1},{k:'h',t:'Hasta compra',num:1},{k:'p',t:'%',num:1}]);
   tabla('tPago',T.pago,[{k:'n',t:'Forma de pago'},{k:'p',t:'%',num:1}]);
   $('porBar').hidden=!USER.edita;
+  T.coord=T.coord||{rep:'',p:0};$('cRep').value=T.coord.rep||'';$('cPct').value=String(T.coord.p??'').replace('.',',');['cRep','cPct'].forEach(i=>$(i).disabled=!USER.edita);
+  $('cRep').oninput=()=>{T.coord.rep=$('cRep').value.trim();};$('cPct').oninput=()=>{T.coord.p=num($('cPct').value);};
   $('porNota').textContent=USER.edita?'Los cambios aplican a todos los cálculos desde que se guardan.':'Solo el coordinador puede cambiar los porcentajes.';
 }
 $('porSave').onclick=async()=>{$('m-por').textContent='Guardando…';
   const r=await sb.from('cot_docs').upsert({clave:'com_tasas',data:T},{onConflict:'clave'});
-  $('m-por').textContent=r.error?'No se pudo guardar. Revise la conexión.':'Guardado.';};
+  $('m-por').textContent=r.error?'No se pudo guardar. Revise la conexión.':'Guardado.';if(!r.error)cargarVentas();};
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
   ['cal','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);});
 async function iniciar(){
   const r=await sb.from('cot_docs').select('data').eq('clave','com_tasas').maybeSingle();
-  if(r.data&&r.data.data){const d=r.data.data;['canal','linea','pago','plat','ciclo'].forEach(k=>{if(Array.isArray(d[k]))T[k]=d[k];});['prodLinea','repCanal'].forEach(k=>{if(d[k]&&typeof d[k]==='object')T[k]=d[k];});}
+  if(r.data&&r.data.data){const d=r.data.data;['canal','linea','pago','plat','ciclo'].forEach(k=>{if(Array.isArray(d[k]))T[k]=d[k];});['prodLinea','repCanal','coord'].forEach(k=>{if(d[k]&&typeof d[k]==='object')T[k]=d[k];});}
   $('formula').textContent='Comisión = valor antes de IVA × (canal + línea + forma de pago + ciclo) × plataforma';
   porRender();simFill();iniciarVentas();
 }
@@ -316,7 +321,8 @@ const esPlat=v=>!!v&&T.plat.some(x=>nrm(x.n)===nrm(v)&&nrm(x.n)!=='directa');
 const platDe=r=>{const v=esPlat(r.representante)?r.representante:esPlat(r.representante2)?r.representante2:'';return v?(T.plat.find(x=>nrm(x.n)===nrm(v))||{}).n:'Directa';};
 const asesorDe=r=>(!esPlat(r.representante)&&r.representante)||(!esPlat(r.representante2)&&r.representante2)||'Sin asesor';
 /* canal del asesor según Usuarios (B2B o Ecommerce); quien no está en la app cuenta como Ecommerce */
-const canalDe=r=>{const a=nrm(asesorDe(r));const u=(V.canales||[]).find(x=>a&&nrm(x.nombre).startsWith(a));return u&&u.canal==='ecommerce'?'B2C':u&&u.canal==='b2b'?'B2B':'';};
+const esCoord=r=>!!(T.coord&&T.coord.rep)&&nrm(asesorDe(r))===nrm(T.coord.rep);
+const canalDe=r=>{if(esCoord(r))return 'B2C';const a=nrm(asesorDe(r));const u=(V.canales||[]).find(x=>a&&nrm(x.nombre).startsWith(a));return u&&u.canal==='ecommerce'?'B2C':u&&u.canal==='b2b'?'B2B':'';};
 function calcular(r){
   const v={canal:canalDe(r),linea:lineaDe(r),pago:pagoDe(r),plat:platDe(r),compra:r.compra||1,valor:r.importe};
   const c=comision(v),b2b=v.canal!=='B2C';     /* solo se comisiona Ecommerce (B2C) */
@@ -337,15 +343,20 @@ function pintarVentas(){
   const L=V.filas.filter(x=>!V.rep||(x.asesor)===V.rep);
   if(!L.length){$('vResumen').innerHTML=`<div class="pend">${USER.edita?'No hay facturas importadas en estas fechas. Use “Importar facturas (Excel)” con el archivo del ERP.':'No hay facturas a su nombre en estas fechas.'}</div>`;$('vAlertas').innerHTML='';$('vDetalle').innerHTML='';return;}
   const suma=(l,f)=>l.reduce((a,x)=>a+f(x),0),fac=l=>new Set(l.filter(x=>x.serie!=='NC').map(x=>x.serie+'|'+x.numero)).size;
+  /* coordinación comercial: % de lo que comisionaron los asesores (sin las ventas del coordinador) en el período */
+  const cRep=T.coord&&T.coord.rep||'',cP=num(T.coord&&T.coord.p),comEq=suma(V.filas.filter(x=>!esCoord(x)),x=>x.com),cOver=cRep&&cP?comEq*cP/100:0;
+  const verCoord=cOver>0&&(USER.edita?(!V.rep||nrm(V.rep)===nrm(cRep)):L.some(esCoord));
   const vtas=suma(L,x=>x.importe>0?x.importe:0),nc=suma(L,x=>x.importe<0?x.importe:0),com=suma(L,x=>x.com);
   let h=`<div class="kpis"><div class="kpi"><small>Ventas antes de IVA</small><b>${money(vtas)}</b></div><div class="kpi"><small>Notas crédito</small><b>${money(nc)}</b></div>
-    <div class="kpi"><small>Neto</small><b>${money(vtas+nc)}</b></div><div class="kpi"><small>Comisión</small><b>${money(com)}</b></div><div class="kpi"><small>Facturas</small><b>${fac(L).toLocaleString('es-CO')}</b></div></div>`;
+    <div class="kpi"><small>Neto</small><b>${money(vtas+nc)}</b></div><div class="kpi"><small>Comisión</small><b>${money(com)}</b></div>${verCoord?`<div class="kpi"><small>Coordinación (${pctT(cP)})</small><b>${money(cOver)}</b></div>`:''}<div class="kpi"><small>Facturas</small><b>${fac(L).toLocaleString('es-CO')}</b></div></div>`;
   const porRep={};L.forEach(x=>{(porRep[x.asesor]=porRep[x.asesor]||[]).push(x);});
+  if(verCoord&&!L.some(esCoord))porRep[cRep]=[];
   const ks=Object.keys(porRep).sort((a,b)=>suma(porRep[b],x=>x.com)-suma(porRep[a],x=>x.com));
-  if(ks.length>1||USER.edita){h+=`<h3>Por asesor</h3><table class="tbl"><thead><tr><th>Asesor</th><th>Canal</th><th class="num">Facturas</th><th class="num">Ventas</th><th class="num">Notas crédito</th><th class="num">Neto</th><th class="num">Comisión</th></tr></thead><tbody>`+
-    ks.map(k=>{const l=porRep[k],v=suma(l,x=>x.importe>0?x.importe:0),n=suma(l,x=>x.importe<0?x.importe:0);
-      return `<tr><td>${esc(k)}</td><td>Ecommerce</td><td class="num">${fac(l)}</td><td class="num">${money(v)}</td><td class="num">${money(n)}</td><td class="num">${money(v+n)}</td><td class="num"><b>${money(suma(l,x=>x.com))}</b></td></tr>`;}).join('')+
-    (ks.length>1?`</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${fac(L)}</td><td class="num">${money(vtas)}</td><td class="num">${money(nc)}</td><td class="num">${money(vtas+nc)}</td><td class="num">${money(com)}</td></tr></tfoot>`:'</tbody>')+'</table>';}
+  if(ks.length>1||USER.edita){h+=`<h3>Por asesor</h3><table class="tbl"><thead><tr><th>Asesor</th><th>Canal</th><th class="num">Facturas</th><th class="num">Ventas</th><th class="num">Notas crédito</th><th class="num">Neto</th><th class="num">Comisión</th>${verCoord?'<th class="num">Coordinación</th><th class="num">Total</th>':''}</tr></thead><tbody>`+
+    ks.map(k=>{const l=porRep[k],v=suma(l,x=>x.importe>0?x.importe:0),n=suma(l,x=>x.importe<0?x.importe:0),c=suma(l,x=>x.com),co=verCoord&&nrm(k)===nrm(cRep)?cOver:0;
+      return `<tr><td>${esc(k)}${co?' <span class="msg">(coordinador)</span>':''}</td><td>Ecommerce</td><td class="num">${fac(l)}</td><td class="num">${money(v)}</td><td class="num">${money(n)}</td><td class="num">${money(v+n)}</td><td class="num"><b>${money(c)}</b></td>${verCoord?`<td class="num">${co?money(co):'—'}</td><td class="num"><b>${money(c+co)}</b></td>`:''}</tr>`;}).join('')+
+    (ks.length>1?`</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${fac(L)}</td><td class="num">${money(vtas)}</td><td class="num">${money(nc)}</td><td class="num">${money(vtas+nc)}</td><td class="num">${money(com)}</td>${verCoord?`<td class="num">${money(cOver)}</td><td class="num">${money(com+cOver)}</td>`:''}</tr></tfoot>`:'</tbody>')+'</table>'
+    +(verCoord?`<p class="msg">Coordinación: ${pctT(cP)} de ${money(comEq)} que comisionaron los asesores en el período = ${money(cOver)}.</p>`:'');}
   $('vResumen').innerHTML=h;
   /* revisiones: productos sin línea, formas de pago sin porcentaje y canal de cada representante (solo el coordinador) */
   let a='';
@@ -371,7 +382,12 @@ function exportar(){
   if(!window.XLSX)return;const L=V.filas.filter(x=>!V.rep||(x.asesor)===V.rep);
   const rows=L.map(x=>({'Fecha':x.fecha,'Serie':x.serie,'Nº Factura':x.numero,'Cód.':x.cliente_cod,'Cliente':x.cliente,'Compra #':x.compra,'Ciclo':x.ciclo,'Cód.Artículo':x.articulo_cod,'Artículo':x.articulo,'Cant':x.cant,'Importe':x.importe,
     'Asesor':x.asesor,'Representante':x.representante,'Representante2':x.representante2,'Canal':x.canal==='B2B'?'B2B (no comisiona)':'Ecommerce','Línea':x.linea||'Sin línea','Forma de pago':x.forma_pago,'Plataforma':x.plat,'% comisión':Math.round(x.pct*1000)/1000,'Comisión':Math.round(x.com)}));
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Detalle');
+  const wb=XLSX.utils.book_new();
+  /* resumen por asesor, con la parte de coordinación */
+  const cRep=T.coord&&T.coord.rep||'',cP=num(T.coord&&T.coord.p),cOver=cRep&&cP?V.filas.filter(x=>!esCoord(x)).reduce((a,x)=>a+x.com,0)*cP/100:0,por={};
+  L.forEach(x=>{por[x.asesor]=(por[x.asesor]||0)+x.com;});if(cOver&&USER.edita&&(!V.rep||nrm(V.rep)===nrm(cRep))&&!(cRep in por))por[cRep]=0;
+  const res=Object.entries(por).map(([a,c])=>{const co=USER.edita&&cOver&&nrm(a)===nrm(cRep)&&(!V.rep||nrm(V.rep)===nrm(cRep))?Math.round(cOver):0;return{'Asesor':a,'Comisión propia':Math.round(c),'Coordinación':co,'Total':Math.round(c)+co};});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(res),'Resumen');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Detalle');
   XLSX.writeFile(wb,`Comisiones ${$('fDesde').value} a ${$('fHasta').value}.xlsx`);
 }
 function formato(){
