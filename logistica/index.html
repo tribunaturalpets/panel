@@ -558,6 +558,7 @@
 .saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 64%,rgba(255,206,0,.42) 64%,rgba(255,206,0,.42) 92%,transparent 92%)}
   input.bloq { background:var(--neuf); color:var(--gris); }
   .rcfull { display:inline-flex; flex-direction:column; align-items:flex-end; gap:4px; } .rcfull .pcomp { font-size:12px; font-weight:500; color:var(--gris); display:inline-flex; flex-direction:row; gap:6px; align-items:center; white-space:nowrap; cursor:pointer; margin:0; } table.rctab td.n .pcomp input[type=checkbox] { width:auto; margin:0; padding:0; }
+  .rcdia { display:inline-flex; align-items:center; gap:4px; } .rcdia > button { padding:6px 8px; }
 </style>
 </head>
 <body>
@@ -2238,7 +2239,7 @@ function pintarRecaudo() {
   const suma = (l, f) => l.reduce((a, p) => a + (f(p) ? Number(p.cobro_valor || 0) : 0), 0);
   const ent = p => p.estado === 'entregado', tot = l => l.filter(ent).reduce((a, p) => a + Number(p.por_cobrar || 0), 0);
   const entAll = ped.filter(ent), sinRep = entAll.filter(p => !p.cobro_medio).length, porVer = entAll.filter(p => p.cobro_medio && p.cobro_medio !== 'efectivo' && !p.cobro_ok).length;
-  let h = `<div class="barra noprint"><label>${ico('calendario')} <input type="date" id="rcFecha" value="${esc(RC.fecha)}" aria-label="Fecha"></label>
+  let h = `<div class="barra noprint"><span class="rcdia"><button type="button" data-a="rc-dia" data-d="-1" title="Día anterior" aria-label="Día anterior"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><label>${ico('calendario')} <input type="date" id="rcFecha" value="${esc(RC.fecha)}" aria-label="Fecha"></label><button type="button" data-a="rc-dia" data-d="1" title="Día siguiente" aria-label="Día siguiente"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></span>
       <select id="rcDom" aria-label="Domiciliario"><option value="">Todos los domiciliarios</option>${doms.map(([k, n]) => `<option value="${k}" ${RC.fDom === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
       <button data-a="rc-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button><button data-a="rc-copiar">${ico('copiar')} Copiar tabla</button><button data-a="rc-reporte">${ico('lista')} Reporte de ruta y recaudo</button></div>
     <div class="tiles et">${tileR(cop(tot(ped)), 'Por recaudar (entregados)', 'dinero')}${tileR(cop(suma(entAll, p => p.cobro_medio === 'efectivo')), 'En efectivo', 'dinero')}
@@ -2276,6 +2277,9 @@ async function guardarCobroRC(id) {
 }
 async function accionRecaudo(a, b) {
   if (a === 'rc-recargar') return verRecaudo();
+  if (a === 'rc-dia') {   // flechas para pasar al día anterior o siguiente
+    const d = new Date(RC.fecha + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + Number(b.dataset.d)); RC.fecha = d.toISOString().slice(0, 10); return verRecaudo();
+  }
   if (a === 'rc-reporte') {   // el mismo reporte de Despachos (una hoja por ruta), para la fecha elegida en Recaudo
     $('#vista').innerHTML = '<p class="nota">Cargando el reporte…</p>';
     return intentar(async () => {
