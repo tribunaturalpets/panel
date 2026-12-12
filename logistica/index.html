@@ -303,6 +303,8 @@
   .rrnota { font-style:normal; font-weight:900; } .rrobs { display:block; border-left:4px solid #000; padding-left:5px; font-weight:600; }
   .rrtab { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:4px; } .rrtab th { background:#000; color:#fff; text-align:left; font-size:11px; padding:6px 5px; text-transform:uppercase; letter-spacing:.02em; }
   .rrtab td { border-bottom:1px solid #777; padding:6px 5px; vertical-align:top; } .rrtab tbody tr:nth-child(even) td { background:#F0F0F0; }
+  .rrmeta.rrm8 { grid-template-columns:1.3fr 1fr 1.5fr 1fr 1.1fr 1.1fr 1.1fr 1.6fr; } .rctab2 td { font-size:12px; }
+  .rrfirmas { display:flex; gap:60px; margin:34px 4px 0; } .rrfirmas div { flex:1; } .rrfirmas span { display:block; border-bottom:1px solid #000; height:26px; } .rrfirmas small { display:block; font-size:11px; margin-top:4px; }
   .rrtab tr.cob td.rrnum { border-left:5px solid #000; } .rrtab td.rrnum { font-weight:900; font-size:14px; white-space:nowrap; } .rrtab .n { text-align:right; } .rrtab .nw { white-space:nowrap; }
   .rrval { font-size:14px; } .rrv { display:block; white-space:nowrap; margin-top:2px; } .rrcero { color:#555; } .rrtab tfoot td { border-top:2px solid #000; border-bottom:0; padding-top:8px; font-size:13px; }
   .rrfir { display:grid; grid-template-columns:1fr 1fr 1.4fr; gap:30px; margin:34px 0 6px; font-size:12px; } .rrfir span { display:block; border-top:1px solid #000; margin-bottom:4px; }
@@ -2302,6 +2304,8 @@ async function verRecaudo() {
   if (!RC.fecha) { try { RC.fecha = (await rpc('ent_ultimo_dia_entregas')) || S.hoy; } catch (e) { RC.fecha = S.hoy; } }     // abre en el último día con entregas
   await intentar(async () => { RC.d = await rpc('ent_recaudo', { p_fecha:RC.fecha }); (RC.d.pedidos || []).forEach(conIntento); if (S.tab === 'e-recaudo') pintarRecaudo(); });
 }
+// Vuelve a leer el recaudo de la fecha sin repintar (para que el reporte salga con lo último marcado)
+async function verRecaudoDatos() { RC.d = await rpc('ent_recaudo', { p_fecha:RC.fecha }); (RC.d.pedidos || []).forEach(conIntento); }
 function pintarRecaudo() {
   const ped = (RC.d && RC.d.pedidos) || [], cua = (RC.d && RC.d.cuadres) || [], gest = puede('entregas.recaudo');
   const doms = [...new Map(ped.map(p => [p.domiciliario_id || '-', p.domiciliario || 'Sin domiciliario'])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'));
@@ -2354,13 +2358,15 @@ async function accionRecaudo(a, b) {
   if (a === 'rc-reporte') {   // el mismo reporte de Despachos (una hoja por ruta), para la fecha elegida en Recaudo
     $('#vista').innerHTML = '<p class="nota">Cargando el reporte…</p>';
     return intentar(async () => {
-      const d = await rpc('ent_reporte_ruta', { p_fecha:RC.fecha }), ped = (d.pedidos || []).map(conIntento);
+      await verRecaudoDatos();   // lo último guardado en la tabla de Recaudo (cómo pagó, recibido, referencia, verificado, cuadres)
+      const d = await rpc('ent_reporte_ruta', { p_fecha:RC.fecha }), rcp = new Map(((RC.d && RC.d.pedidos) || []).map(x => [x.id, x]));
+      const ped = (d.pedidos || []).map(conIntento).map(p => Object.assign({}, p, rcp.get(p.id) || {}));
       const grupos = (d.rutas || []).map(r => ({ ruta:r.nombre, dom:r.dom || '', lista:ped.filter(p => p.ruta_id === r.id) })).filter(g => g.lista.length);
       $('#vista').innerHTML = `<div class="barra noprint"><button data-a="rc-volver">${ico('x')} Volver a Recaudo</button>
           <button class="pri" data-a="e-recaudo-imp">${ico('descargar')} Imprimir o guardar PDF</button>
           ${grupos.length ? `<button data-a="e-recaudo-copiar">${ico('lista')} Copiar tablas</button>` : ''}</div>
-        <div class="caja rrcaja"><h2 class="noprint">${ico('lista')} Reporte de ruta y recaudo</h2><p class="nota noprint">Una hoja por ruta, en horizontal y lista para imprimir a blanco y negro. Los pedidos con pago anticipado no se cobran.</p>
-        ${grupos.length ? htmlRecaudo(grupos, RC.fecha, 'tRec') : '<div class="vacio">No hay pedidos en ruta en esta fecha.</div>'}</div>`;
+        <div class="caja rrcaja"><h2 class="noprint">${ico('lista')} Reporte de recaudo</h2><p class="nota noprint">Una hoja por ruta con lo registrado en Recaudo: cómo pagó cada cliente, lo recibido, la referencia, lo verificado y el cuadre del efectivo.</p>
+        ${grupos.length ? htmlRecaudoConta(grupos, RC.fecha, 'tRec') : '<div class="vacio">No hay pedidos en ruta en esta fecha.</div>'}</div>`;
       window.scrollTo({ top:0 });
     });
   }
@@ -2466,6 +2472,41 @@ function dialogoJornada(entrada) {
 // ---------- Reporte de entregas y recaudo por ruta (para cruzar con Contabilidad) ----------
 const prepago = fp => /anticip|pagad|prepag|saldo a favor/i.test(fp || '');
 // grupos: [{ ruta, dom, lista }] · cada pedido trae estado, forma_pago, valor, gestionado_en
+// Reporte de recaudo para Contabilidad: igual a la hoja de ruta, pero con lo que se marcó en la tabla de Recaudo
+function htmlRecaudoConta(grupos, fecha, idT) {
+  const cua = (RC.d && RC.d.cuadres) || [], ent = p => p.estado === 'entregado';
+  let h = '';
+  grupos.forEach((g, gi) => {
+    const lista = [...g.lista].sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
+    const cob = lista.filter(p => porCobrar(p) > 0 && Number(p.valor) > 0), le = cob.filter(ent);
+    const totC = cob.reduce((a, p) => a + porCobrar(p), 0), totE = le.reduce((a, p) => a + porCobrar(p), 0);
+    const rec = m => le.reduce((a, p) => a + ((m ? p.cobro_medio === m : p.cobro_medio) ? Number(p.cobro_valor || 0) : 0), 0), totR = rec(null), ef = rec('efectivo');
+    const doms = [...new Set(lista.map(p => p.domiciliario_id).filter(Boolean))], cs = cua.filter(c => doms.includes(c.domiciliario_id));
+    const recibido = cs.length ? cs.reduce((a, c) => a + Number(c.efectivo_recibido || 0), 0) : null, dif = recibido == null ? null : recibido - ef;
+    const sinRep = le.filter(p => !p.cobro_medio).length, porVer = le.filter(p => p.cobro_medio && p.cobro_medio !== 'efectivo' && !p.cobro_ok).length;
+    h += `<section class="rrec" data-ruta="${esc(g.ruta || 'Sin ruta')}"><div class="rrhead">
+        <div class="rrtit"><img src="${$('header h1 img').src}" alt="Tribu"><b>REPORTE DE RECAUDO</b></div>
+        <div class="rrmeta rrm8"><div><small>Domiciliario</small><b>${esc(g.dom || '—')}</b></div><div><small>Ruta</small><b>${esc(g.ruta || 'Sin ruta')}</b></div>
+          <div><small>Fecha</small><b>${esc(fechaLarga(fecha))}</b></div><div><small>Pedidos</small><b>${lista.length} · ${lista.filter(ent).length} entregados</b></div>
+          <div><small>Por recaudar (entregados)</small><b>${cop(totE)}</b></div><div class="rrcob"><small>Total recaudado</small><b>${cop(totR)}</b></div>
+          <div><small>Efectivo a entregar</small><b>${cop(ef)}</b></div>
+          <div><small>Efectivo recibido</small><b>${recibido == null ? 'Pendiente' : cop(recibido) + (dif === 0 ? ' · cuadra' : ` · ${dif > 0 ? 'sobran' : 'faltan'} ${cop(Math.abs(dif))}`)}</b></div></div></div>
+      <div class="rrley"><span>Datáfono <b>${cop(rec('datafono'))}</b></span><span>Transferencia <b>${cop(rec('transferencia'))}</b></span><span>Pasarela <b>${cop(rec('pasarela'))}</b></span>
+        ${sinRep ? `<span><b>${sinRep}</b> sin reportar cómo pagó</span>` : ''}${porVer ? `<span><b>${porVer}</b> por verificar en el banco</span>` : ''}<span>Total a cobrar de la ruta ${cop(totC)}</span></div>
+      <table class="rrtab rctab2" id="${idT}-${gi}"><colgroup><col style="width:7%"><col style="width:17%"><col style="width:9%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:10%"><col style="width:9%"><col style="width:7%"></colgroup>
+      <thead><tr><th>Pedido</th><th>Cliente</th><th>Estado</th><th>Forma de pago</th><th class="n">A cobrar</th><th>Cómo pagó</th><th class="n">Recibido</th><th>Referencia</th><th>Registró</th><th class="c">Verificado</th></tr></thead><tbody>
+      ${lista.map(p => { const c = porCobrar(p) > 0 && Number(p.valor) > 0, v = p.cobro_valor != null ? Number(p.cobro_valor) : null, d = c && v != null && v !== porCobrar(p);
+        return `<tr class="${c ? 'cob' : ''}"><td class="rrnum">${esc(p.numero)}</td><td>${esc(nomPropio(p.cliente))}</td><td>${esc(EST_ENT[p.estado] || p.estado || '')}</td><td>${esc(p.forma_pago || '—')}</td>
+          <td class="n nw">${c ? `<b>${cop(porCobrar(p))}</b>` : '<i class="rrbadge pag">PAGADO</i>'}</td>
+          <td>${c ? (p.cobro_medio ? esc(nomMedio(p.cobro_medio)) : ent(p) ? '<b>Sin reportar</b>' : '—') : ''}</td>
+          <td class="n nw">${c ? (v != null ? `<b>${cop(v)}</b>${d ? `<small class="rrv">${v > porCobrar(p) ? 'Más' : 'Menos'} de lo que debía</small>` : ''}` : '—') : ''}</td>
+          <td>${esc(p.cobro_ref || '')}</td><td>${esc(p.cobro_nombre || '')}</td>
+          <td class="c">${!c || !p.cobro_medio ? '' : p.cobro_medio === 'efectivo' ? (recibido == null ? 'Al cuadrar' : 'En el cuadre') : p.cobro_ok ? '✓' : 'Pendiente'}</td></tr>`; }).join('')}</tbody>
+      <tfoot><tr><td colspan="4"><b>Totales</b></td><td class="n nw"><b>${cop(totC)}</b></td><td></td><td class="n nw"><b class="rrval">${cop(totR)}</b></td><td colspan="3"></td></tr></tfoot></table>
+      <div class="rrfirmas"><div><span></span><small>Entregó (domiciliario)</small></div><div><span></span><small>Recibió (Contabilidad)</small></div></div></section>`;
+  });
+  return h;
+}
 function htmlRecaudo(grupos, fecha, idT) {
   const zonaN = p => p.zona || (zonaDe(p) || {}).nombre || '';
   const aCobrar = p => porCobrar(p), cobra = p => aCobrar(p) > 0;
