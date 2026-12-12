@@ -565,6 +565,29 @@
   table.rctab td.n .rcfull input[type=number] { width:96px; }
   table.rctab td.n .pcomp input[type=checkbox] { position:absolute; opacity:0; width:1px; height:1px; margin:0; padding:0; }
   .rcdia { display:inline-flex; align-items:center; gap:4px; } .rcdia > button { padding:6px 8px; }
+  /* Barra lateral (Despachos) */
+  body.lat #app:not([hidden]) { display:grid; grid-template-columns:248px minmax(0, 1fr); grid-template-rows:auto 1fr; min-height:100vh; }
+  body.lat #app > header { grid-column:1 / -1; }
+  body.lat #nav { grid-column:1; grid-row:2; display:block; padding:0; border-bottom:0; border-right:1px solid var(--borde); background:#fff; }
+  body.lat #nav .lat-in { position:sticky; top:0; display:flex; flex-direction:column; gap:2px; padding:14px 12px 28px; }
+  body.lat #nav .tb-volver { align-self:flex-start; margin:2px 4px 10px; }
+  body.lat #nav .stit { font-size:11px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--gris); padding:12px 12px 4px; }
+  body.lat #nav button[data-tab] { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:10px 12px; border:0; border-radius:10px; background:none; color:var(--texto); font-size:14.5px; font-weight:500; transition:background .12s, color .12s; }
+  body.lat #nav button[data-tab] .ico { width:18px; height:18px; color:var(--gris); }
+  body.lat #nav button[data-tab]:hover { background:var(--azulf); color:var(--azul); }
+  body.lat #nav button[data-tab].act { background:var(--azulf); color:var(--azul); font-weight:600; box-shadow:inset 3px 0 0 var(--azul); }
+  body.lat #nav button[data-tab].act .ico, body.lat #nav button[data-tab]:hover .ico { color:var(--azul); }
+  body.lat #vista { grid-column:2; grid-row:2; width:100%; }
+  @media (max-width:820px) {
+    body.lat #app:not([hidden]) { display:block; }
+    body.lat #nav { border-right:0; border-bottom:1px solid var(--borde); }
+    body.lat #nav .lat-in { position:static; flex-direction:row; overflow-x:auto; padding:8px 10px; gap:4px; }
+    body.lat #nav .stit { display:none; }
+    body.lat #nav .tb-volver { margin:0 4px 0 0; white-space:nowrap; align-self:center; }
+    body.lat #nav button[data-tab] { width:auto; white-space:nowrap; padding:9px 12px; }
+    body.lat #nav button[data-tab].act { box-shadow:inset 0 -3px 0 var(--azul); }
+  }
+  @media print { body.lat #app:not([hidden]) { display:block; } }
 </style>
 </head>
 <body>
@@ -826,7 +849,7 @@ $('#bSalir').addEventListener('click', async () => { await sb.auth.signOut({ sco
 // Página inicial: el usuario elige a qué módulo entrar
 function verInicio() {
   S.modulo = 'inicio'; S.tab = ''; $('#nav').innerHTML = ''; $('#hTitulo').textContent = APP_TIT;
-  document.body.classList.add('en-inicio');
+  document.body.classList.add('en-inicio'); document.body.classList.remove('lat');
   const mods = modulosDe(), grande = mods.includes('entregas') ? 'entregas' : '';
   const hoyTxt = new Date().toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long', timeZone:'America/Bogota' });
   $('#vista').innerHTML = `<div class="home"><section class="hero"><div><h2 class="saludo">Hola, <span class="nom">${esc((S.perfil.nombre || '').split(/[\s@]/)[0])}</span></h2>
@@ -861,7 +884,18 @@ function ir(tab) {
   if (!tabsDe().includes(tab)) { const m = modulosDe().find(x => tabsDe(x).includes(tab)); if (m) S.modulo = m; }     // pestañas de otro módulo (p. ej. la lista de empaque desde Validación)
   S.tab = tab; $('#hTitulo').textContent = MODS[S.modulo].titulo;
   const partes = partesDe(), parte = parteDe(tab), visibles = partes.length > 1 ? (partes.find(x => x[0] === parte) || partes[0])[3] : tabsDe();
-  $('#nav').innerHTML = (modulosDe().length > 1 ? `<button data-inicio>${ico('casa')} Inicio</button>` : '')
+  // Despachos (varias partes y pestañas): el menú va en una barra a la izquierda, agrupado por parte
+  const nTabs = partes.reduce((a, x) => a + x[3].length, 0), lat = S.modulo === 'entregas' && nTabs >= 3;
+  document.body.classList.toggle('lat', lat);
+  if (lat) {
+    const bt = (t, l, i) => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}" ${t === tab ? 'aria-current="page"' : ''}>${ico(i || ICO_TAB[t])} ${l || NOMBRE_TAB[t]}</button>`;
+    const multi = partes.filter(x => x[3].length > 1), solos = partes.filter(x => x[3].length === 1);
+    $('#nav').innerHTML = '<div class="lat-in">'
+      + (modulosDe().length > 1 ? `<button type="button" class="tb-volver" data-inicio title="Volver al inicio de Logística"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Logística</button>` : '')
+      + multi.map(([k, l, i, ts]) => `<span class="stit">${l}</span>` + ts.map(t => bt(t)).join('')).join('')
+      + (solos.length ? `<span class="stit">${multi.length ? 'Otros despachos' : 'Despachos'}</span>` + solos.map(([k, l, i, ts]) => bt(ts[0], l, i)).join('') : '')
+      + '</div>';
+  } else $('#nav').innerHTML = (modulosDe().length > 1 ? `<button data-inicio>${ico('casa')} Inicio</button>` : '')
     + (partes.length > 1 ? `<span class="npartes" role="group" aria-label="Parte del módulo">${partes.map(([k, l, i, ts]) => `<button data-parte="${k}" data-t="${ts[0]}" class="${k === parte ? 'act' : ''}" aria-pressed="${k === parte}">${ico(i)} ${l}</button>`).join('')}</span>` : '')
     + visibles.map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
