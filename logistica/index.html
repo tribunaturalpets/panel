@@ -600,6 +600,9 @@
   @media print { body.lat #app:not([hidden]) { display:block; } }
 .rctab tr.rcfalta td { background:#FDECEC !important; } .rctab tr.rcfalta td:first-child { box-shadow:inset 4px 0 0 var(--mal); }
 .faltnd{border-left:4px solid var(--mal);color:var(--mal);padding:10px 14px}.tmal{color:var(--mal);font-size:18px}.tbien{color:var(--ok,#1B7F3B);font-size:18px}.faltsol{display:block;color:var(--gris);font-size:12px;margin:2px 0}
+.pgr{margin:10px 0 12px}.pgrt{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:13px;color:var(--gris);margin-bottom:5px}.pgrt b{color:var(--texto);white-space:nowrap}.pgrt em{font-style:normal;color:var(--mal);margin-left:6px}
+.pgrb{height:12px;border-radius:99px;background:var(--neuf,#E9EDF2);overflow:hidden;display:flex}.pgrb i{display:block;height:100%;background:var(--azul);transition:width .5s ease}.pgrb i.err{background:var(--mal)}
+.pgr.lleno .pgrb i:first-child{background:var(--ok)}.pgr.lleno .pgrt span{color:var(--ok);font-weight:700}.pgr .ico{width:14px;height:14px;vertical-align:-2px}
 </style>
 </head>
 <body>
@@ -648,7 +651,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                conteo:{ titulo:'Conteo de producto', desc:'Recepción de planta e inventario', ico:'caja' },
                recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Envíos nacionales', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
 const NOMBRE_ROL = { coordinador:'Coordinador de procesos', logistica:'Logística', despachos:'Auxiliar de empaque', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente', mercaderista:'Mercaderista', coordinador_b2b:'Coordinador B2B', contable:'Auxiliar contable', lider_produccion:'Líder de producción', compras:'Compras', supervisor_produccion:'Supervisor de producción', operario_produccion:'Operario de producción',calidad:'Calidad',coord_administrativa:'Coordinadora administrativa' };
@@ -667,14 +670,14 @@ function tabsDe(m = S.modulo) {
     return [ve && 'v-val', ve && 'v-inc', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
     (puede('validacion.empaque') || puede('pesos.consultar_hoy') || puede('pesos.consultar_todo') || puede('pesos.registrar')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
-  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
+  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-guias', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
     puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte; el recaudo está en Contabilidad
   if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
     .filter((t, i, l) => t !== 'productos' || l.includes('r-docs'));     // el catálogo solo acompaña a quien entra al módulo
   return [];
 }
 // Módulos divididos en partes, cada una con sus secciones
-const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
+const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-guias', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
 const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
 const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
 // Distribuidores (registro y validación con Onyx) se usa desde Ventas → B2B: esta misma página abierta con ?app=b2b
@@ -738,7 +741,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'di-inc':'alerta', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'pin', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-inc':'alerta', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-inc':'alerta', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -929,13 +932,14 @@ function ir(tab) {
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'di-inc': verInconsistencias, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
-     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
   const pt = ev.target.closest('[data-parte]'); if (pt) return ir(pt.dataset.t);
   const b = ev.target.closest('[data-tab]'); if (b) ir(b.dataset.tab);
 });
+$('#vista').addEventListener('click', ev => { const b = ev.target.closest('button[data-tab]'); if (b) ir(b.dataset.tab); });   // enlaces entre pestañas dentro de la vista
 
 // ====================== PEDIDOS ======================
 const puedeEditar = () => puede('pesos.registrar');
@@ -997,6 +1001,7 @@ function pintarPedidos() {
       <div class="fila" style="margin:0;flex-wrap:nowrap">${veTodo() ? `<input type="date" id="fFecha" value="${esc(S.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha" style="flex:1;min-width:0">`
         : `<span class="hoyp" style="flex:1">${ico('calendario')} ${esc(fechaLarga(S.hoy))}</span>`}<button data-a="recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
       <span class="busca nbus">${ico('buscar')}<input id="fBuscar" type="search" placeholder="Pedido, cliente o ciudad" value="${esc(S.buscar)}" aria-label="Buscar pedido"></span>
+      ${barraProg(c.dentro + c.fuera, enG.length, 'Pedidos empacados')}
       <div class="nfils">${fil(enG.length, 'Todos', '')}${fil(c.sin_pesar, 'En preparación', 'sin_pesar')}${fil(c.dentro + c.fuera, 'Empacados', 'emp', 'dentro')}${fil(c.fuera, 'Fuera de tolerancia', 'fuera', c.fuera ? 'fuera' : '')}</div>
       ${(() => { const m = new Map(); enG.forEach(p => { const kk = despClave(p); if (kk) { const x = m.get(kk) || { n:0, s:0, l:despDe(p) }; x.n++; if (p.calculo.estado === 'sin_pesar') x.s++; m.set(kk, x); } });
         if (!m.size) { S.fDesp = ''; return ''; } if (S.fDesp && !m.has(S.fDesp)) S.fDesp = '';
@@ -1295,7 +1300,7 @@ $('#vista').addEventListener('change', ev => {
   if (t.id === 'fArchivo') leerArchivo();
   if (t.id === 'fProd') leerProductos();
   // Entregas
-  if (t.id === 'eFecha' && t.value) { NAC.sel.clear(); E.fecha = t.value; E.sel.clear(); E.abierto = null; E.fRuta = E.fDom = ''; intentar(S.tab === 'e-nac' ? verNacionales : cargarEntregas); }
+  if (t.id === 'eFecha' && t.value) { NAC.sel.clear(); E.fecha = t.value; E.sel.clear(); E.abierto = null; E.fRuta = E.fDom = ''; intentar(esNac() ? verNacionales : cargarEntregas); }
   if (t.id === 'eArchivo') leerEntregas();
   if (t.id === 'eFRuta') { E.fRuta = t.value; filtrarEntregas(); }
   if (t.id === 'eFDom') { E.fDom = t.value; filtrarEntregas(); }
@@ -1884,7 +1889,7 @@ async function cargarEntregas() {
   E.rutaDia = {}; rd.data.forEach(x => E.rutaDia[x.ruta_id] = x.domiciliario_id);
   const vivos = new Set(E.pedidos.filter(x => x.estado !== 'entregado').map(x => x.id));
   E.sel = new Set([...E.sel].filter(id => vivos.has(id)));
-  if (S.tab === 'e-pedidos') pintarEntregas(); else if (S.tab === 'e-nac') pintarNacionales(); else if (S.tab === 'e-mapa') pintarMapa();
+  if (S.tab === 'e-pedidos') pintarEntregas(); else if (esNac()) pintarNacionales(); else if (S.tab === 'e-mapa') pintarMapa();
   else if (S.tab === 'e-dist') pintarDistDesp(); else if (S.tab === 'e-terc') pintarTerc();
 }
 // Domicilios por pestaña (mañana / tarde / todos). Los adicionales y los que no vienen de validación se ven en todas.
@@ -2021,7 +2026,7 @@ function detalleEntrega(p, gest) {
     if (p.estado === 'no_entregado') h += `<button class="pri" data-a="e-ruta0" data-id="${p.id}">${ico('camion')} Pasar a Ruta 0</button>`;
     if (p.estado === 'entregado' || p.estado === 'no_entregado') h += `<button data-a="e-reabrir" data-id="${p.id}">${ico('refrescar')} Reabrir</button>`;
     if (p.estado !== 'entregado' && (p.fecha < S.hoy || p.estado === 'no_entregado')) h += `<button data-a="e-reprogramar" data-id="${p.id}">${ico('calendario')} Pasar a hoy</button>`;
-    if (p.estado !== 'entregado' && puede('entregas.entrega_manual')) h += `<button data-a="e-manual" data-id="${p.id}" title="Sin foto ni ubicación; pide el motivo y queda en el historial">${ico('check')} Marcar entregado a mano</button>`;
+    if (p.estado !== 'entregado' && puede('entregas.entrega_manual')) h += `<button data-a="e-manual" data-id="${p.id}" title="Sin foto ni ubicación; pide el motivo y queda en el historial">${ico('check')} Marcar entregado manualmente</button>`;
     if (p.estado !== 'entregado') h += `<button class="pel" data-a="e-eliminar" data-id="${p.id}">${ico('basura')} Eliminar</button>`;
     h += `</div>`;
   }
@@ -2051,7 +2056,7 @@ function pintarSeleccion() {
        <select id="eRuta" aria-label="Ruta"><option value="">Ruta…</option>${E.rutas.filter(r => r.activo).map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join('')}</select>
        <button class="pri" data-a="e-asignar">${ico('camion')} Asignar</button><button data-a="e-quitar">Quitar de ruta</button>
        ${puede('entregas.zona') ? `<select id="eZonaSel" aria-label="Zona para los seleccionados"><option value="">Zona…</option>${opcZonas({}, null).replace('<option value="">Sin zona</option>', '<option value="0">Quitar zona</option>')}</select><button data-a="e-zona-sel">${ico('pin')} Poner zona</button>` : ''}`)
-    + (puede('entregas.entrega_manual') && [...E.sel].some(id => (E.pedidos.find(x => x.id === id) || {}).estado !== 'entregado') ? `<button data-a="e-manual-sel">${ico('check')} Marcar entregados a mano</button>` : '')
+    + (puede('entregas.entrega_manual') && [...E.sel].some(id => (E.pedidos.find(x => x.id === id) || {}).estado !== 'entregado') ? `<button data-a="e-manual-sel">${ico('check')} Marcar entregados manualmente</button>` : '')
     + `<button class="icb" data-a="e-limpiar" title="Quitar selección" aria-label="Quitar selección">${ico('x')}</button></div>`;
   if ($('#eRuta')) { $('#eRuta').value = E.selRuta; $('#eDom').value = E.selDom; }      // conserva lo ya elegido al volver a pintar
 }
@@ -2094,7 +2099,7 @@ async function accionEntregas(a, b) {
     ids.forEach(i => todos ? E.sel.delete(i) : E.sel.add(i)); pintarEntregas();
   }
   else if (a === 'e-adicional') {   // en Domicilios solo domicilios (Pereira y Dosquebradas); en Envíos solo envíos nacionales
-    const nac = S.tab === 'e-nac';
+    const nac = esNac();
     if (nac && !$('#munList')) document.body.insertAdjacentHTML('beforeend', `<datalist id="munList">${municipios().filter(m => !esLocal(m)).map(m => `<option value="${esc(m)}">`).join('')}</datalist>`);
     const r = await pedir(nac ? 'Envío nacional adicional' : 'Domicilio adicional', [
       { id:'cliente', label:'Nombre del cliente', required:true }, { id:'documento', label:'Documento o NIT (opcional)' }, { id:'celular', label:'Celular', attrs:'inputmode="tel"' },
@@ -3020,6 +3025,15 @@ async function verNacionales() {
 const fechaCorta = f => f === S.hoy ? 'hoy' : f && S.hoy && f === new Date(new Date(S.hoy + 'T12:00:00').getTime() + 864e5).toISOString().slice(0, 10) ? 'mañana' : (f || '').split('-').reverse().slice(0, 2).join('/');
 const chipReprog = p => p.reprog_fecha ? `<span class="chip reprog" title="Se reprogramó: la copia está en ${esc(p.reprog_ruta || '')} del ${esc(p.reprog_fecha)}">${ico('refrescar')} Reprogramado · ${esc(p.reprog_ruta || '')} ${fechaCorta(p.reprog_fecha)}</span>` : '';
 const obsOnyx = p => p.obs_onyx ? `<span class="obsonx" title="Observación del pedido en Onyx">${ico('alerta')} <b>Onyx:</b> ${esc(p.obs_onyx)}</span>` : '';
+const esNac = () => S.tab === 'e-nac' || S.tab === 'e-guias';   // envíos nacionales: asignar transportadora / exportar guías
+/* Barra de progreso: hechos de total (verde al completar). otros: segmento rojo opcional (p. ej. por corregir) */
+function barraProg(hechos, total, txt, otros = 0, txtOtros = '') {
+  if (!total) return '';
+  const pc = Math.round(hechos * 100 / total), po = Math.round(otros * 100 / total), lleno = hechos >= total;
+  return `<div class="pgr ${lleno ? 'lleno' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${hechos}" aria-label="${esc(txt)}: ${hechos} de ${total}">
+    <div class="pgrt"><span>${lleno ? ico('check') + ' ' : ''}${esc(txt)}</span><b>${hechos} de ${total} · ${pc} %${otros ? ` <em>${otros} ${esc(txtOtros)}</em>` : ''}</b></div>
+    <div class="pgrb"><i style="width:${pc}%"></i>${otros ? `<i class="err" style="width:${po}%"></i>` : ''}</div></div>`;
+}
 function pintarNacionales() {
   const gest = puede('entregas.gestionar'), l = E.nac, plats = [...new Set(l.map(p => p.plataforma).filter(Boolean))].sort(), sin = l.filter(p => !p.plataforma).length;
   const trTxt = p => p.transportadora ? p.transportadora + (p.servicio ? ' ' + p.servicio : '') : '';
@@ -3038,7 +3052,8 @@ function pintarNacionales() {
       <button data-a="e-nac-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button>
       ${gest ? `<button data-a="e-adicional">${ico('mas')} Envío adicional</button>` : ''}</div>
     <div class="nfils nfh noprint">${fil(l.length, 'Todos', '')}${plats.map(p => fil(l.filter(x => x.plataforma === p).length, p, p, platCls(p))).join('')}${fil(sin, 'Sin asignar', '-', sin ? 'fuera' : '')}</div>
-    ${panelGuias(l)}`;
+    ${barraProg(l.filter(p => p.transportadora).length, l.length, 'Pedidos con transportadora asignada')}`;
+  if (S.tab === 'e-guias') { pintarGuias(l, arriba.replace(/<div class="nfils nfh noprint">[\s\S]*?<\/div>/, '')); return; }
   const pago = p => !p.forma_pago ? '—' : `<span class="chip ${esContra(p) ? 'contra' : 'pago'}">${esc(p.forma_pago)}</span>`;
   let h = arriba;
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
@@ -3072,6 +3087,21 @@ const numSi = v => { const d = String(v ?? '').replace(/\D/g, ''); return d && d
 const telGuia = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 10 && d[0] === '3') d = '57' + d; return d ? Number(d) : ''; };
 const ciuDep = c => { const [ciu, dep] = String(c || '').split(',').map(x => x.trim()); return [ciu || '', DEPTOS[(dep || '').toUpperCase()] || dep || '']; };
 const kgGuia = p => p.kg_guia || (Number(p.peso_guia_g) > 0 ? Math.max(1, Math.round(Number(p.peso_guia_g) / 1000)) : null);
+// Exportar guías: archivos para Coordinadora y Envia.com, con el resumen por transportadora
+function pintarGuias(l, arriba) {
+  const conTr = l.filter(p => p.transportadora), sinTr = l.length - conTr.length, porTr = new Map();
+  conTr.forEach(p => { const k = p.transportadora + (p.servicio ? ' ' + p.servicio : ''); const x = porTr.get(k) || { n:0, contra:0, sinEmp:0, kg:0 };
+    x.n++; if (esContra(p)) x.contra++; if (p.empacado === false) x.sinEmp++; x.kg += Number(kgGuia(p)) || 0; porTr.set(k, x); });
+  let h = arriba;
+  if (!l.length) h += `<div class="caja"><div class="vacio">${ico('descargar')}<span>No hay pedidos nacionales para esta fecha</span></div></div>`;
+  else {
+    if (sinTr) h += `<div class="panel faltnd">${ico('alerta')} <b>${sinTr === 1 ? '1 pedido no tiene' : sinTr + ' pedidos no tienen'} transportadora:</b> no entra${sinTr === 1 ? '' : 'n'} en las guías. <button class="mini" data-tab="e-nac">Ir a Asignar transportadora</button></div>`;
+    h += panelGuias(l) || `<div class="caja"><div class="vacio">${ico('descargar')}<span>No hay pedidos para exportar guías</span><small>Las guías salen de los pedidos asignados a Coordinadora (convenio directo, pagados) o a Envia.com</small></div></div>`;
+    if (porTr.size) h += `<div class="caja"><div class="gtt">${ico('camion')} <b>Pedidos por transportadora</b></div><div class="scroll"><table class="vtab"><tr><th>Transportadora</th><th class="n">Pedidos</th><th class="n">Contraentrega</th><th class="n">Sin empacar</th><th class="n">Kg guía</th></tr>
+      ${[...porTr].sort((a, b) => b[1].n - a[1].n).map(([k, x]) => `<tr><td><b>${esc(k)}</b></td><td class="n">${x.n}</td><td class="n">${x.contra || '—'}</td><td class="n">${x.sinEmp ? `<span class="chip fuera">${x.sinEmp}</span>` : '—'}</td><td class="n">${x.kg ? x.kg.toLocaleString('es-CO', { maximumFractionDigits:1 }) : '—'}</td></tr>`).join('')}</table></div></div>`;
+  }
+  $('#vista').innerHTML = h;
+}
 function panelGuias(l) {
   const vivos = l.filter(p => p.estado !== 'entregado'), coo = vivos.filter(p => esCooDirecto(p) && !esContra(p)), env = vivos.filter(esEnvia);
   if (!coo.length && !env.length) return '';
@@ -3878,7 +3908,7 @@ function pintarDirecciones() {
   let h = selGrupoVal() + `<div class="cabv"><h2>${ico('pin')} Direcciones <span class="chip ${f.length && n.ok === f.length ? 'dentro' : 'sin_pesar'}">${n.ok} de ${f.length} confirmadas</span>${n.corr ? ` <span class="chip fuera">${n.corr} por corregir</span>` : ''}</h2>
       <div class="acc2"><label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"></label>
       <button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button>
-</div></div>`;
+</div></div>` + barraProg(n.ok, f.length, 'Direcciones confirmadas', n.corr, 'por corregir');
   if (!f.length) { $('#vista').innerHTML = h + `<div class="caja"><div class="vacio">${ico('pin')}<span>No hay pedidos en la validación de esta fecha</span></div></div>`; return; }
   h += `<div class="dgrid"><div>`;
   if (sel) { const r = sel.respond || {}, dir = sel.dir_corregida || r.direccion, ciu = sel.dir_ciudad_corr || r.ciudad, ab = sel.dir_ticket === 'abierto';
