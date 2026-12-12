@@ -88,6 +88,17 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .res{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline}
 .res b{font-size:26px;font-weight:700;color:var(--accent)}.res span{color:var(--muted);font-size:14px}
 .pend{border:1px dashed var(--line);border-radius:10px;padding:16px;color:var(--muted);font-size:14px}
+.vbar{margin:0 0 10px}.vbar label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.vbar .sp{flex:1}
+.btnf{display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:var(--accent);color:#fff!important;font-weight:600;font-size:14px;padding:8px 14px;border-radius:10px}
+.peligro{color:var(--bad,#B00C19)}.msg{font-size:13px;color:var(--muted);min-height:18px}.msg.mal{color:var(--bad,#B00C19)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0 14px}
+.kpi{background:var(--soft);border-radius:12px;padding:12px 14px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:22px;color:var(--azul);font-weight:700}
+.tbl td.num,.tbl th.num{text-align:right;white-space:nowrap}.tbl tfoot td{font-weight:700;border-top:2px solid var(--line)}
+.tbl tr.nc td{color:#8a1f1f}.chipm{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#FDECEA;color:#9B1C1C}
+.alerta{border:1px solid #F3D19E;background:#FFF8EC;border-radius:12px;padding:12px 14px;margin:10px 0}.alerta h3{margin:0 0 6px;font-size:14px;color:#7A4B00}
+.alerta .fil{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;font-size:13px}.alerta select{padding:4px 6px}
+.prev{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;background:#fff}.prev .bar{margin-top:8px}
+details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 0}.tscroll{overflow:auto;max-height:560px}
 </style>
 <nav class="tabs ln" role="tablist">
   <a href="../ecommerce/"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg> Inicio</a>
@@ -98,8 +109,23 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 
 <section id="v-cal">
   <div class="panel">
-    <h2>Ventas del mes</h2>
-    <div class="pend">La carga del archivo de Excel de ventas se habilita cuando esté definido el formato del archivo. Mientras tanto puede probar la fórmula con el simulador.</div>
+    <h2>Ventas facturadas y comisiones</h2>
+    <p id="vNota">Facturas con sus ítems importadas del ERP. El número de compra de cada cliente (ciclo) se cuenta con el historial de facturas importadas.</p>
+    <div class="bar vbar">
+      <label>Desde <input type="date" id="fDesde"></label><label>Hasta <input type="date" id="fHasta"></label>
+      <button type="button" id="bMes">Este mes</button><button type="button" id="bMesAnt">Mes anterior</button>
+      <select id="fRep" aria-label="Representante" hidden><option value="">Todos los representantes</option></select>
+      <span class="sp"></span>
+      <label class="btnf" id="lImp" hidden>Importar facturas (Excel)<input type="file" id="fArchivo" accept=".xlsx,.xls,.csv" hidden></label>
+      <button type="button" id="bFormato" hidden>Descargar formato</button>
+      <button type="button" id="bExport">Exportar a Excel</button>
+      <button type="button" id="bBorrar" class="peligro" hidden>Borrar período</button>
+    </div>
+    <div class="msg" id="mImp" role="status"></div>
+    <div id="vPrev"></div>
+    <div id="vResumen"></div>
+    <div id="vAlertas"></div>
+    <div id="vDetalle"></div>
   </div>
   <div class="panel">
     <h2>Simulador de una venta</h2>
@@ -135,6 +161,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const el=(t,p,kids)=>{const e=document.createElement(t);if(p)for(const k in p){if(k==='text')e.textContent=p[k];else if(k in e)e[k]=p[k];else e.setAttribute(k,p[k]);}(kids||[]).forEach(c=>e.appendChild(typeof c==='string'?document.createTextNode(c):c));return e;};
@@ -214,9 +241,153 @@ document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{document
   ['cal','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);});
 async function iniciar(){
   const r=await sb.from('cot_docs').select('data').eq('clave','com_tasas').maybeSingle();
-  if(r.data&&r.data.data){const d=r.data.data;['canal','linea','pago','plat','ciclo'].forEach(k=>{if(Array.isArray(d[k]))T[k]=d[k];});}
+  if(r.data&&r.data.data){const d=r.data.data;['canal','linea','pago','plat','ciclo'].forEach(k=>{if(Array.isArray(d[k]))T[k]=d[k];});['prodLinea','repCanal'].forEach(k=>{if(d[k]&&typeof d[k]==='object')T[k]=d[k];});}
   $('formula').textContent='Comisión = valor antes de IVA × (canal + línea + forma de pago + ciclo) × plataforma';
-  porRender();simFill();
+  porRender();simFill();iniciarVentas();
+}
+
+/* ===== Ventas facturadas: importar el Excel del ERP (facturas con ítems) y calcular la comisión de cada renglón ===== */
+const COLS=[['serie','Serie',1],['numero','Nº Factura',1],['fecha','Fecha Factura',1],['cliente_cod','Cód.',1],['cliente','Cliente'],['articulo_cod','Cód.Artículo',1],['articulo','Artículo'],
+ ['cant','Cant'],['precio','Precio'],['dto','Dto1'],['importe','Importe',1],['iva','IVA'],['total_factura','Total Factura'],['referencia','Referencia'],['representante','Representante',1],
+ ['representante2','Representante2'],['forma_pago','Nombre Forma Pago',1],['albaran','Albarán']];
+const NUMS=['cant','precio','dto','importe','iva','total_factura'];
+const nrm=t=>String(t==null?'':t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LINEA_CAT={natural:'Natural',albondigas:'Albóndigas',deshidratado:'Rehidratable',rehidratable:'Rehidratable',snacks:'Snacks',snack:'Snacks'};
+const V={filas:[],prev:null,rep:''};
+const hoyCO=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
+function mes(desplaza){const h=hoyCO(),d=new Date(h.slice(0,7)+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+desplaza);const ini=d.toISOString().slice(0,10);d.setUTCMonth(d.getUTCMonth()+1);d.setUTCDate(0);return[ini,d.toISOString().slice(0,10)];}
+function fechaISO(v){
+  if(v instanceof Date&&!isNaN(v))return new Date(v.getTime()-v.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  if(typeof v==='number'&&window.XLSX){const p=XLSX.SSF.parse_date_code(v);if(p)return p.y+'-'+String(p.m).padStart(2,'0')+'-'+String(p.d).padStart(2,'0');}
+  const t=String(v||'').trim();let m=t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');}
+  m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:'';
+}
+const fCorta=f=>f?f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4):'';
+/* lectura del archivo: busca la fila de encabezados y respeta el formato del ERP */
+async function leerArchivo(file){
+  if(!window.XLSX)throw new Error('No se cargó el lector de Excel. Revise la conexión y recargue la página.');
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+  const ws=wb.Sheets[wb.SheetNames[0]],aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+  const hi=aoa.slice(0,20).findIndex(r=>{const n=r.map(nrm);return n.includes('nfactura')&&n.includes('codarticulo');});
+  if(hi<0)throw new Error('No se encontró la fila de encabezados (Serie, Nº Factura, Fecha Factura, Cód.Artículo…). Use el formato del ERP.');
+  const H=aoa[hi].map(nrm),ix={};COLS.forEach(([k,l])=>{const i=H.indexOf(nrm(l));if(i>=0)ix[k]=i;});
+  const falta=COLS.filter(([k,,req])=>req&&ix[k]==null).map(c=>c[1]),faltaOpc=COLS.filter(([k,,req])=>!req&&ix[k]==null).map(c=>c[1]);
+  if(falta.length)throw new Error('Al archivo le faltan columnas: '+falta.join(', ')+'.');
+  const filas=[],ren={};
+  aoa.slice(hi+1).forEach(r=>{
+    const o={};COLS.forEach(([k])=>{const v=ix[k]==null?'':r[ix[k]];o[k]=NUMS.includes(k)?(v===''||v==null?null:(typeof v==='number'?v:num(v))):(k==='fecha'?fechaISO(v):String(v==null?'':v).trim());});
+    if(!o.serie&&!o.numero)return;
+    if(!o.serie||!o.numero||!o.fecha)return;
+    const k=o.serie+'|'+o.numero;ren[k]=(ren[k]||0)+1;o.renglon=ren[k];filas.push(o);
+  });
+  if(!filas.length)throw new Error('El archivo no trae renglones de facturas.');
+  return{filas,faltaOpc,nombre:file.name};
+}
+function previa(p){
+  const fac=new Set(p.filas.map(f=>f.serie+'|'+f.numero)),nc=new Set(p.filas.filter(f=>f.serie==='NC').map(f=>f.numero)),fs=p.filas.map(f=>f.fecha).sort();
+  const reps=[...new Set(p.filas.map(f=>f.representante).filter(Boolean))];
+  $('vPrev').innerHTML=`<div class="prev"><b>${esc(p.nombre)}</b>: ${fac.size} facturas${nc.size?` (${nc.size} notas crédito)`:''} · ${p.filas.length} renglones · del ${fCorta(fs[0])} al ${fCorta(fs[fs.length-1])}.<br>
+    <small>Representantes: ${esc(reps.join(', ')||'—')}. Si una factura ya estaba cargada, se reemplazan sus renglones.${p.faltaOpc.length?' Columnas que no vinieron (no son obligatorias): '+esc(p.faltaOpc.join(', '))+'.':''}</small>
+    <div class="bar"><button type="button" class="primary" id="bGuardarImp">Guardar facturas</button><button type="button" id="bCancelarImp">Cancelar</button></div></div>`;
+  $('bCancelarImp').onclick=()=>{V.prev=null;$('vPrev').innerHTML='';};
+  $('bGuardarImp').onclick=guardarImp;
+}
+async function guardarImp(){
+  const p=V.prev;if(!p)return;const b=$('bGuardarImp');b.disabled=true;
+  const porFac={};p.filas.forEach(f=>{(porFac[f.serie+'|'+f.numero]=porFac[f.serie+'|'+f.numero]||[]).push(f);});
+  const lotes=[];let cur=[];Object.values(porFac).forEach(l=>{if(cur.length&&cur.length+l.length>400){lotes.push(cur);cur=[];}cur=cur.concat(l);});if(cur.length)lotes.push(cur);
+  let nF=0,nR=0;
+  for(let i=0;i<lotes.length;i++){
+    $('mImp').className='msg';$('mImp').textContent=`Guardando… ${i+1} de ${lotes.length}`;
+    const r=await sb.rpc('com_importar',{p_filas:lotes[i]});
+    if(r.error){$('mImp').className='msg mal';$('mImp').textContent='No se pudo guardar: '+(r.error.message||'revise la conexión')+(i?` (se guardaron ${nF} facturas antes del error)`:'');b.disabled=false;return;}
+    nF+=r.data.facturas;nR+=r.data.renglones;
+  }
+  const fs=p.filas.map(f=>f.fecha).sort();V.prev=null;$('vPrev').innerHTML='';
+  $('mImp').className='msg';$('mImp').textContent=`Listo: ${nF} facturas y ${nR} renglones guardados.`;
+  $('fDesde').value=fs[0];$('fHasta').value=fs[fs.length-1];cargarVentas();
+}
+/* comisión de cada renglón con los porcentajes vigentes */
+function lineaDe(r){const o=(T.prodLinea||{})[r.articulo_cod];if(o)return o;return LINEA_CAT[nrm(r.linea_cat)]||'';}
+const pagoDe=r=>(T.pago.find(x=>nrm(x.n)===nrm(r.forma_pago))||{}).n||'';
+const platDe=r=>(T.plat.find(x=>nrm(x.n)===nrm(r.representante2))||{}).n||'Directa';
+const canalDe=r=>(T.repCanal||{})[r.representante]||'B2C';
+function calcular(r){
+  const v={canal:canalDe(r),linea:lineaDe(r),pago:pagoDe(r),plat:platDe(r),compra:r.compra||1,valor:r.importe};
+  const c=comision(v);return Object.assign({},r,v,{pct:c.pct||0,com:c.com||0,ciclo:c.ci?c.ci.n:''});
+}
+async function cargarVentas(){
+  const d=$('fDesde').value,h=$('fHasta').value;if(!d||!h)return;
+  $('vResumen').innerHTML='<p class="msg">Cargando…</p>';$('vDetalle').innerHTML='';$('vAlertas').innerHTML='';
+  const r=await sb.rpc('com_lineas',{p_desde:d,p_hasta:h});
+  if(r.error){$('vResumen').innerHTML='<p class="msg mal">No se pudieron cargar las facturas. Revise la conexión.</p>';return;}
+  V.filas=(r.data||[]).map(calcular);
+  const reps=[...new Set(V.filas.map(x=>x.representante||'Sin representante'))].sort((a,b)=>a.localeCompare(b,'es'));
+  const sel=$('fRep'),cur=V.rep;sel.innerHTML='<option value="">Todos los representantes</option>'+reps.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
+  sel.hidden=!USER.edita||reps.length<2;pintarVentas();
+}
+function pintarVentas(){
+  const L=V.filas.filter(x=>!V.rep||(x.representante||'Sin representante')===V.rep);
+  if(!L.length){$('vResumen').innerHTML=`<div class="pend">${USER.edita?'No hay facturas importadas en estas fechas. Use “Importar facturas (Excel)” con el archivo del ERP.':'No hay facturas a su nombre en estas fechas.'}</div>`;$('vAlertas').innerHTML='';$('vDetalle').innerHTML='';return;}
+  const suma=(l,f)=>l.reduce((a,x)=>a+f(x),0),fac=l=>new Set(l.filter(x=>x.serie!=='NC').map(x=>x.serie+'|'+x.numero)).size;
+  const vtas=suma(L,x=>x.importe>0?x.importe:0),nc=suma(L,x=>x.importe<0?x.importe:0),com=suma(L,x=>x.com);
+  let h=`<div class="kpis"><div class="kpi"><small>Ventas antes de IVA</small><b>${money(vtas)}</b></div><div class="kpi"><small>Notas crédito</small><b>${money(nc)}</b></div>
+    <div class="kpi"><small>Neto</small><b>${money(vtas+nc)}</b></div><div class="kpi"><small>Comisión</small><b>${money(com)}</b></div><div class="kpi"><small>Facturas</small><b>${fac(L).toLocaleString('es-CO')}</b></div></div>`;
+  const porRep={};L.forEach(x=>{(porRep[x.representante||'Sin representante']=porRep[x.representante||'Sin representante']||[]).push(x);});
+  const ks=Object.keys(porRep).sort((a,b)=>suma(porRep[b],x=>x.com)-suma(porRep[a],x=>x.com));
+  if(ks.length>1||USER.edita){h+=`<h3>Por representante</h3><table class="tbl"><thead><tr><th>Representante</th><th>Canal</th><th class="num">Facturas</th><th class="num">Ventas</th><th class="num">Notas crédito</th><th class="num">Neto</th><th class="num">Comisión</th></tr></thead><tbody>`+
+    ks.map(k=>{const l=porRep[k],v=suma(l,x=>x.importe>0?x.importe:0),n=suma(l,x=>x.importe<0?x.importe:0);
+      return `<tr><td>${esc(k)}</td><td>${esc(canalDe(l[0]))}</td><td class="num">${fac(l)}</td><td class="num">${money(v)}</td><td class="num">${money(n)}</td><td class="num">${money(v+n)}</td><td class="num"><b>${money(suma(l,x=>x.com))}</b></td></tr>`;}).join('')+
+    (ks.length>1?`</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${fac(L)}</td><td class="num">${money(vtas)}</td><td class="num">${money(nc)}</td><td class="num">${money(vtas+nc)}</td><td class="num">${money(com)}</td></tr></tfoot>`:'</tbody>')+'</table>';}
+  $('vResumen').innerHTML=h;
+  /* revisiones: productos sin línea, formas de pago sin porcentaje y canal de cada representante (solo el coordinador) */
+  let a='';
+  if(USER.edita){
+    const sinL=[...new Map(V.filas.filter(x=>!x.linea).map(x=>[x.articulo_cod,x.articulo])).entries()];
+    const sinP=[...new Set(V.filas.filter(x=>x.forma_pago&&!x.pago).map(x=>x.forma_pago))];
+    const reps=[...new Set(V.filas.map(x=>x.representante).filter(Boolean))];
+    if(sinL.length)a+=`<div class="alerta"><h3>Productos sin línea (${sinL.length}): no generan comisión hasta asignarles una</h3>${sinL.map(([c,n])=>`<div class="fil"><code>${esc(c||'—')}</code> ${esc(n||'')} <select data-pl="${esc(c)}"><option value="">Elegir línea…</option>${T.linea.map(l=>`<option>${esc(l.n)}</option>`).join('')}</select></div>`).join('')}</div>`;
+    if(sinP.length)a+=`<div class="alerta"><h3>Formas de pago que no están en la tabla de porcentajes</h3><div class="fil">${sinP.map(esc).join(' · ')}</div><div class="fil">Agréguelas en la pestaña Porcentajes (con 0 % si no suman) y guarde.</div></div>`;
+    if(reps.length)a+=`<details class="det"><summary>Canal de cada representante</summary><div class="alerta" style="background:#fff;border-color:var(--line)">${reps.map(r=>`<div class="fil"><span style="min-width:180px">${esc(r)}</span><select data-rc="${esc(r)}">${T.canal.map(c=>`<option ${canalDe({representante:r})===c.n?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div>`).join('')}</div></details>`;
+  }
+  $('vAlertas').innerHTML=a;
+  const lim=600,D=L.slice(0,lim);
+  $('vDetalle').innerHTML=`<details class="det"><summary>Ver detalle (${L.length.toLocaleString('es-CO')} renglones)</summary><div class="tscroll"><table class="tbl"><thead><tr><th>Fecha</th><th>Factura</th><th>Cliente</th><th class="num">Compra</th><th>Artículo</th><th class="num">Importe</th><th>Línea</th><th>Pago</th><th>Plataforma</th><th class="num">%</th><th class="num">Comisión</th>${USER.edita?'<th>Representante</th>':''}</tr></thead><tbody>`+
+    D.map(x=>`<tr class="${x.serie==='NC'?'nc':''}"><td>${fCorta(x.fecha)}</td><td>${esc(x.serie+' '+x.numero)}</td><td>${esc(x.cliente||x.cliente_cod||'')}</td><td class="num">${x.compra||''}${x.ciclo?' · '+esc(x.ciclo):''}</td><td>${esc(x.articulo||x.articulo_cod||'')}</td><td class="num">${money(x.importe)}</td><td>${x.linea?esc(x.linea):'<span class="chipm">Sin línea</span>'}</td><td>${x.pago?esc(x.pago):'<span class="chipm">'+esc(x.forma_pago||'—')+'</span>'}</td><td>${esc(x.plat)}</td><td class="num">${pctT(x.pct)}</td><td class="num">${money(x.com)}</td>${USER.edita?`<td>${esc(x.representante||'')}</td>`:''}</tr>`).join('')+
+    `</tbody></table></div>${L.length>lim?`<p class="msg">Se muestran los primeros ${lim}; exporte a Excel para ver todos.</p>`:''}</details>`;
+}
+async function guardarTasas(){const r=await sb.from('cot_docs').upsert({clave:'com_tasas',data:T},{onConflict:'clave'});if(r.error){$('mImp').className='msg mal';$('mImp').textContent='No se pudo guardar el cambio. Revise la conexión.';return false;}return true;}
+$('vAlertas').addEventListener('change',async ev=>{const t=ev.target;
+  if(t.dataset.pl!=null&&t.value){T.prodLinea=T.prodLinea||{};T.prodLinea[t.dataset.pl]=t.value;if(await guardarTasas()){V.filas=V.filas.map(calcular);pintarVentas();}}
+  if(t.dataset.rc!=null){T.repCanal=T.repCanal||{};T.repCanal[t.dataset.rc]=t.value;if(await guardarTasas()){V.filas=V.filas.map(calcular);pintarVentas();}}});
+function exportar(){
+  if(!window.XLSX)return;const L=V.filas.filter(x=>!V.rep||(x.representante||'Sin representante')===V.rep);
+  const rows=L.map(x=>({'Fecha':x.fecha,'Serie':x.serie,'Nº Factura':x.numero,'Cód.':x.cliente_cod,'Cliente':x.cliente,'Compra #':x.compra,'Ciclo':x.ciclo,'Cód.Artículo':x.articulo_cod,'Artículo':x.articulo,'Cant':x.cant,'Importe':x.importe,
+    'Representante':x.representante,'Canal':x.canal,'Línea':x.linea||'Sin línea','Forma de pago':x.forma_pago,'Plataforma':x.plat,'% comisión':Math.round(x.pct*1000)/1000,'Comisión':Math.round(x.com)}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Detalle');
+  XLSX.writeFile(wb,`Comisiones ${$('fDesde').value} a ${$('fHasta').value}.xlsx`);
+}
+function formato(){
+  if(!window.XLSX)return;const H=COLS.map(c=>c[1]);
+  const ej=['NC',2677,'08/10/2026',10025550,'JOHN JAIRO ARCILA VALENCIA','DS230','DESHIDRATADO DE SALMÓN X 230 SCOOPS',-3,104761.9,10,-282857,5,-297000,'','Juan David','Shopify','Addi',2714];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([H,ej]),'Facturas');XLSX.writeFile(wb,'Formato facturas comisiones.xlsx');
+}
+function iniciarVentas(){
+  const[a,b]=mes(0);$('fDesde').value=a;$('fHasta').value=b;
+  ['lImp','bFormato','bBorrar'].forEach(i=>$(i).hidden=!USER.edita);
+  $('vNota').textContent=USER.edita?'Importe el Excel de facturas con ítems del ERP. Las notas crédito restan. El número de compra de cada cliente (ciclo) se cuenta con el historial de facturas importadas.':'Sus ventas facturadas y su comisión según los porcentajes vigentes.';
+  $('bMes').onclick=()=>{const[x,y]=mes(0);$('fDesde').value=x;$('fHasta').value=y;cargarVentas();};
+  $('bMesAnt').onclick=()=>{const[x,y]=mes(-1);$('fDesde').value=x;$('fHasta').value=y;cargarVentas();};
+  $('fDesde').onchange=$('fHasta').onchange=cargarVentas;$('fRep').onchange=()=>{V.rep=$('fRep').value;pintarVentas();};
+  $('bExport').onclick=exportar;$('bFormato').onclick=formato;
+  $('fArchivo').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;$('mImp').className='msg';$('mImp').textContent='Leyendo '+f.name+'…';
+    try{V.prev=await leerArchivo(f);$('mImp').textContent='';previa(V.prev);}catch(e){$('mImp').className='msg mal';$('mImp').textContent=e.message;}};
+  $('bBorrar').onclick=async()=>{const d=$('fDesde').value,h=$('fHasta').value;
+    if(!confirm(`¿Borrar todas las facturas importadas del ${fCorta(d)} al ${fCorta(h)}? Después puede volver a importarlas.`))return;
+    const r=await sb.rpc('com_borrar',{p_desde:d,p_hasta:h});$('mImp').className=r.error?'msg mal':'msg';$('mImp').textContent=r.error?'No se pudo borrar.':`Se borraron ${r.data} renglones.`;cargarVentas();};
+  cargarVentas();
 }
 
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
