@@ -885,7 +885,7 @@ function ir(tab) {
   S.tab = tab; $('#hTitulo').textContent = MODS[S.modulo].titulo;
   const partes = partesDe(), parte = parteDe(tab), visibles = partes.length > 1 ? (partes.find(x => x[0] === parte) || partes[0])[3] : tabsDe();
   // Despachos (varias partes y pestañas): el menú va en una barra a la izquierda, agrupado por parte
-  const nTabs = partes.reduce((a, x) => a + x[3].length, 0), lat = S.modulo === 'entregas' && nTabs >= 3;
+  const nTabs = partes.reduce((a, x) => a + x[3].length, 0), lat = (S.modulo === 'entregas' && nTabs >= 3) || (['validacion', 'pesos'].includes(S.modulo) && tabsDe().length >= 2);   // Despachos, Validación y Preparación: menú a la izquierda
   document.body.classList.toggle('lat', lat);
   if (lat) {
     const bt = (t, l, i) => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}" ${t === tab ? 'aria-current="page"' : ''}>${ico(i || ICO_TAB[t])} ${l || NOMBRE_TAB[t]}</button>`;
@@ -894,6 +894,7 @@ function ir(tab) {
       + (modulosDe().length > 1 ? `<button type="button" class="tb-volver" data-inicio title="Volver al inicio de Logística"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Logística</button>` : '')
       + multi.map(([k, l, i, ts]) => `<span class="stit">${l}</span>` + ts.map(t => bt(t)).join('')).join('')
       + (solos.length ? `<span class="stit">${multi.length ? 'Otros despachos' : 'Despachos'}</span>` + solos.map(([k, l, i, ts]) => bt(ts[0], l, i)).join('') : '')
+      + (partes.length ? '' : `<span class="stit">${esc(MODS[S.modulo].titulo)}</span>` + tabsDe().map(t => bt(t)).join(''))
       + '</div>';
   } else $('#nav').innerHTML = (modulosDe().length > 1 ? `<button data-inicio>${ico('casa')} Inicio</button>` : '')
     + (partes.length > 1 ? `<span class="npartes" role="group" aria-label="Parte del módulo">${partes.map(([k, l, i, ts]) => `<button data-parte="${k}" data-t="${ts[0]}" class="${k === parte ? 'act' : ''}" aria-pressed="${k === parte}">${ico(i)} ${l}</button>`).join('')}</span>` : '')
