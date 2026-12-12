@@ -735,7 +735,7 @@ async function importarEvidencia(file){
   const ix=columnas(filas[fi],IMP_P,false),g=(r,k)=>ix[k]==null?'':celdaTxt(r[ix[k]]),datos=[];
   for(let i=fi+1;i<filas.length;i++){const r=filas[i];if(!r.some(x=>celdaTxt(x)))continue;const lote=g(r,'lote');
     const sinL=/^(sin\s*lote|n\/?a|no\s*aplica|no\s*tiene|-+)$/i.test(limpio(lote));
-    const d={sin_lote:sinL,codigo:g(r,'codigo'),referencia:g(r,'referencia'),lote:sinL?'':fechaDeLote(lote)?loteLimpio(lote):lote,fecha_lote:fechaISO(ix.fecha_lote==null?'':r[ix.fecha_lote])||fechaDeLote(lote)||'',cantidad:g(r,'cantidad'),motivo:g(r,'motivo'),enlace:g(r,'enlace')};
+    const d={sin_lote:sinL,codigo:g(r,'codigo'),referencia:g(r,'referencia'),lote:sinL?'':fechaDeLote(lote)?loteNorm(lote):lote,fecha_lote:fechaISO(ix.fecha_lote==null?'':r[ix.fecha_lote])||fechaDeLote(lote)||'',cantidad:g(r,'cantidad'),motivo:g(r,'motivo'),enlace:g(r,'enlace')};
     if(d.codigo)datos.push(d);}
   if(!datos.length)throw new Error('El archivo no tiene productos para importar.');
   if(!confirm(`Se leyeron ${datos.length} productos de evidencia. Se agregan a los tickets por su ID. ¿Importar?`))return;
@@ -844,7 +844,9 @@ const hoyCol=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).fo
    Devuelve la fecha como 'AAAA-MM-DD', o null si el lote es de otro tipo. Como el año es un solo dígito, se toma el año más reciente
    que termina en ese dígito sin pasar del año de referencia (el de la fecha de reporte del ticket, o el actual). */
 const loteLimpio=lote=>String(lote||'').replace(/[\s.\-]/g,'').toUpperCase();
-function fechaDeLote(lote,ref){const m=/^P(\d)(\d{3})$/.exec(loteLimpio(lote));if(!m)return null;
+const RE_LOTE=/^P\s*(\d)\s*(\d{3})(?:\s*[-\/ ]\s*\S.*)?$/i; // P6330, P6330-1 o P6330 NC300: P + año (1 dígito) + día del año
+const loteNorm=l=>String(l||'').trim().replace(/^P\s*(\d)\s*(\d{3})/i,'P$1$2').toUpperCase();
+function fechaDeLote(lote,ref){const m=RE_LOTE.exec(String(lote||'').trim());if(!m)return null;
   const tope=Number(String(ref||'').slice(0,4))||Number(hoyCol().slice(0,4)),anio=tope-(((tope-Number(m[1]))%10)+10)%10,dia=Number(m[2]);
   const bisiesto=(anio%4===0&&anio%100!==0)||anio%400===0;if(dia<1||dia>(bisiesto?366:365))return null;
   return new Date(Date.UTC(anio,0,dia)).toISOString().slice(0,10);}
@@ -1023,12 +1025,12 @@ function fichaTicket(t){
         catch(e){estado('mal','No se guardó el último cambio');toast('Ticket '+t.numero+': '+errMsg(e),'err');alFallar();vacios();return false;}};
       const fCant=v=>v==null?'':String(v).replace('.',',');
       const lote=el('input',{type:'text',autocomplete:'off',value:p.lote||'',placeholder:'Ej.: P6330'});lote.dataset.prod=p.id;
-      const fecha=el('input',{type:'date',value:p.fecha_lote||'',title:'Se calcula del lote cuando es del tipo P6330 (P + año + día del año). Si el lote es de otro tipo, escriba la fecha.'});
+      const fecha=el('input',{type:'date',max:hoyCol(),value:p.fecha_lote||'',title:'Se calcula del lote cuando es del tipo P6330 (P + año + día del año). Si el lote es de otro tipo, escriba la fecha.'});
       // Al escribir el lote se calcula su fecha. Si el lote nuevo es de otro tipo y la fecha venía del lote anterior, se borra para no dejar una fecha que ya no corresponde
-      lote.addEventListener('change',async()=>{const tx=limpio(lote.value),f=fechaDeLote(tx,t.fecha_reporte),c={lote:(f?loteLimpio(tx):tx)||null};
+      lote.addEventListener('change',async()=>{const tx=limpio(lote.value),f=fechaDeLote(tx,t.fecha_reporte),c={lote:(f?loteNorm(tx):tx)||null};
         if(f)c.fecha_lote=f;else if(p.fecha_lote&&p.fecha_lote===fechaDeLote(p.lote,t.fecha_reporte))c.fecha_lote=null;
         const bien=await gp(c,lote,()=>{});lote.value=p.lote||'';fecha.value=p.fecha_lote||'';if(bien&&f)marcarOk(fecha);vacios();});
-      fecha.addEventListener('change',()=>gp({fecha_lote:fecha.value||null},fecha,()=>{fecha.value=p.fecha_lote||'';}));
+      fecha.addEventListener('change',()=>{if(fecha.value&&fecha.value>hoyCol()){toast('La fecha del lote no puede ser posterior a hoy.','err');fecha.value=p.fecha_lote||'';return;}gp({fecha_lote:fecha.value||null},fecha,()=>{fecha.value=p.fecha_lote||'';});});
       const ref=campoLista(()=>{const o=D.refs.filter(r=>r.activo||r.id===p.producto_id).map(r=>[r.id,nomRef(r.id)]);return o.length?o:[['','(no hay productos en el catálogo)']];},
         p.producto_id||'',v=>gp({producto_id:v||null},ref,()=>{ref.poner(p.producto_id||'');}));
       const cant=el('input',{type:'text',autocomplete:'off',value:fCant(p.cantidad)});cant.setAttribute('inputmode','decimal');
@@ -1085,8 +1087,8 @@ function fichaTicket(t){
     else if(c.tipo==='cliWa'){x=el('input',{type:'text',autocomplete:'off'});x.setAttribute('inputmode','tel');R.wa=x;
       x.addEventListener('change',async()=>{const cli=cliDe(t);if(!cli)return; // cliente nuevo: se guarda junto con el nombre
         try{const r=ok(await sb.from('sac_clientes').update({whatsapp:limpio(x.value)||null}).eq('id',cli.id).select().single());Object.assign(cli,r);marcarOk(x);pintarClientes();}catch(e){toast(errMsg(e),'err');pintaCliente();}});}
-    else if(c.tipo==='date'){x=el('input',{type:'date',value:t[c.k]||''});
-      x.addEventListener('change',()=>{if(!x.value){x.value=t[c.k]||'';return;}guardar({[c.k]:x.value},x,()=>{x.value=t[c.k]||'';});});}
+    else if(c.tipo==='date'){x=el('input',{type:'date',value:t[c.k]||'',max:hoyCol()});
+      x.addEventListener('change',()=>{if(!x.value){x.value=t[c.k]||'';return;}if(x.value>hoyCol()){toast('La fecha no puede ser posterior a hoy.','err');x.value=t[c.k]||'';return;}guardar({[c.k]:x.value},x,()=>{x.value=t[c.k]||'';});});}
     else if(c.tipo==='sel'){x=el('select',null,(c.k==='estado'&&pre?['Preliminar']:[]).concat(c.opts).map(o=>el('option',{value:o,text:o})));x.value=t[c.k]||'';
       if(c.k==='estado'){x.className=CHIP[x.value]||'';if(bloq)[...x.options].forEach(o=>{o.disabled=o.value!==t.estado&&o.value!=='En revisión';});}
       x.addEventListener('change',async()=>{
