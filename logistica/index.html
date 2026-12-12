@@ -2230,7 +2230,7 @@ function pintarRecaudo() {
   const entAll = ped.filter(ent), sinRep = entAll.filter(p => !p.cobro_medio).length, porVer = entAll.filter(p => p.cobro_medio && p.cobro_medio !== 'efectivo' && !p.cobro_ok).length;
   let h = `<div class="barra noprint"><label>${ico('calendario')} <input type="date" id="rcFecha" value="${esc(RC.fecha)}" aria-label="Fecha"></label>
       <select id="rcDom" aria-label="Domiciliario"><option value="">Todos los domiciliarios</option>${doms.map(([k, n]) => `<option value="${k}" ${RC.fDom === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
-      <button data-a="rc-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button><button data-a="rc-copiar">${ico('copiar')} Copiar tabla</button></div>
+      <button data-a="rc-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button><button data-a="rc-copiar">${ico('copiar')} Copiar tabla</button><button data-a="rc-reporte">${ico('lista')} Reporte de ruta y recaudo</button></div>
     <div class="tiles et">${tileR(cop(tot(ped)), 'Por recaudar (entregados)', 'dinero')}${tileR(cop(suma(entAll, p => p.cobro_medio === 'efectivo')), 'En efectivo', 'dinero')}
       ${tileR(cop(suma(entAll, p => p.cobro_medio && p.cobro_medio !== 'efectivo')), 'Datáfono, transferencia o pasarela', 'tarjeta')}${tileR(sinRep, 'Sin reportar cómo pagó', 'alerta', sinRep ? 'fuera' : '')}${tileR(porVer, 'Por verificar en el banco', 'check', porVer ? 'sin_pesar' : '')}</div>`;
   if (!ped.length) h += `<div class="caja"><div class="vacio">${ico('dinero')}<span>No hay domicilios por cobrar en esta fecha</span><small>Aquí aparecen los domicilios con valor a cobrar al entregar (efectivo, mixto…).</small></div></div>`;
@@ -2264,6 +2264,20 @@ async function guardarCobroRC(id) {
 }
 async function accionRecaudo(a, b) {
   if (a === 'rc-recargar') return verRecaudo();
+  if (a === 'rc-reporte') {   // el mismo reporte de Despachos (una hoja por ruta), para la fecha elegida en Recaudo
+    $('#vista').innerHTML = '<p class="nota">Cargando el reporte…</p>';
+    return intentar(async () => {
+      const d = await rpc('ent_reporte_ruta', { p_fecha:RC.fecha }), ped = (d.pedidos || []).map(conIntento);
+      const grupos = (d.rutas || []).map(r => ({ ruta:r.nombre, dom:r.dom || '', lista:ped.filter(p => p.ruta_id === r.id) })).filter(g => g.lista.length);
+      $('#vista').innerHTML = `<div class="barra noprint"><button data-a="rc-volver">${ico('x')} Volver a Recaudo</button>
+          <button class="pri" data-a="e-recaudo-imp">${ico('descargar')} Imprimir o guardar PDF</button>
+          ${grupos.length ? `<button data-a="e-recaudo-copiar">${ico('lista')} Copiar tablas</button>` : ''}</div>
+        <div class="caja rrcaja"><h2 class="noprint">${ico('lista')} Reporte de ruta y recaudo</h2><p class="nota noprint">Una hoja por ruta, en horizontal y lista para imprimir a blanco y negro. Los pedidos con pago anticipado no se cobran.</p>
+        ${grupos.length ? htmlRecaudo(grupos, RC.fecha, 'tRec') : '<div class="vacio">No hay pedidos en ruta en esta fecha.</div>'}</div>`;
+      window.scrollTo({ top:0 });
+    });
+  }
+  if (a === 'rc-volver') return pintarRecaudo();
   if (a === 'rc-copiar') return copiarTabla('#vista table.rctab');
   if (a === 'rc-cuadrar') {
     const k = b.dataset.d, l = RC.d.pedidos.filter(p => p.domiciliario_id === k && p.estado === 'entregado'), ef = l.reduce((x, p) => x + (p.cobro_medio === 'efectivo' ? Number(p.cobro_valor || 0) : 0), 0);
