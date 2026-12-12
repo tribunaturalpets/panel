@@ -40,6 +40,10 @@
   // Mientras llegan los permisos no se muestran accesos que la persona quiz\u00e1 no tenga
   var est = document.createElement('style');
   est.textContent = 'nav.apps:not([data-apps]){visibility:hidden}nav.apps[data-apps="0"]{display:none!important}' +
+    'nav.apps a[data-app]{color:var(--ac)!important;background:var(--af)!important;border-color:transparent!important}' +
+    'nav.apps a[data-app]:hover{border-color:var(--ac)!important;background:#fff!important}nav.apps a[data-app] svg{stroke:currentColor}' +
+    'nav.apps a[data-app=apps],nav.apps a[data-app=usuarios]{--ac:#374151;--af:#EEF0F3}nav.apps a[data-app=produccion]{--ac:#8C1D2B;--af:#FBEBED}' +
+    'nav.apps a[data-app=ventas]{--ac:#3F6212;--af:#EAF6D5}nav.apps a[data-app=logistica]{--ac:#1D4E89;--af:#E4EEFA}nav.apps a[data-app=servicio]{--ac:#7A5200;--af:#FDF3CC}' +
     'nav.apps.apps-ico a{gap:0!important;padding:8px!important}nav.apps.apps-ico a span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
   document.head.appendChild(est);
 
@@ -55,7 +59,7 @@
     if (lista.length === 1 && lista[0][0] === 'apps') lista = [];   // sin otras apps, el acceso al inicio no aporta
     navs.forEach(function (nav) {
       nav.innerHTML = lista.map(function (a) {
-        return '<a href="' + new URL(a[1], base).pathname + '" title="' + a[3] + '"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' +
+        return '<a data-app="' + a[0] + '" href="' + new URL(a[1], base).pathname + '" title="' + a[3] + '"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' +
           ICO[a[0]] + '</svg> <span>' + a[2] + '</span></a>';
       }).join('');
       nav.setAttribute('data-apps', lista.length ? '1' : '0');
