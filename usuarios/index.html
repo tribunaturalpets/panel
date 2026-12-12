@@ -139,8 +139,8 @@ const ROLES_CONF = ['logistica', 'despachos', 'domiciliario', 'asesor', 'servici
 const enVentas = u => ['ventas.acceso', 'b2b.visitas', 'b2b.coordinar', 'b2b.cotizador'].some(k => ef(u, k));   // Ventas = Ecommerce o B2B
 // Apps y módulos a los que pertenece cada permiso (columna "modulo" de la tabla permisos)
 const APPS = [['logistica', 'Logística', 'camion', ['validacion', 'distribuidores', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades']], ['produccion', 'Producción', 'fabrica', ['produccion']],
-  ['ventas', 'Ventas', 'ventas', ['ventas']], ['servicio', 'Servicio al cliente', 'persona', ['servicio']], ['contabilidad', 'Contabilidad', 'candado', ['contabilidad']], ['gestion', 'Gestión humana', 'usuarios', ['gestion']], ['usuarios', 'Usuarios', 'usuarios', ['usuarios']]];
-const NOMBRE_MOD = { validacion:'Validación', distribuidores:'Distribuidores', pesos:'Preparación de pedidos', entregas:'Despachos', recepcion:'Recepción de producto', inventario:'Inventario de producto', novedades:'Novedades', contabilidad:'Contabilidad', gestion:'Gestión humana' };
+  ['ventas', 'Ventas', 'ventas', ['ventas']], ['servicio', 'Servicio al cliente', 'persona', ['servicio']], ['contabilidad', 'Contabilidad', 'candado', ['contabilidad']], ['gestion', 'Gestión Humana', 'usuarios', ['gestion']], ['usuarios', 'Usuarios', 'usuarios', ['usuarios']]];
+const NOMBRE_MOD = { validacion:'Validación', distribuidores:'Distribuidores', pesos:'Preparación de pedidos', entregas:'Despachos', recepcion:'Recepción de producto', inventario:'Inventario de producto', novedades:'Novedades', contabilidad:'Contabilidad', gestion:'Gestión Humana' };
 const S = { yo:null, admin:false, tab:'', users:[], perms:[], rolp:new Set(), exc:{}, prod:{ chans:[], userch:{} }, q:'', fRol:'', fEst:'1' };
 
 function aviso(t, tipo = '', ms = 3500) { const d = document.createElement('div'); d.className = 'aviso ' + tipo; d.textContent = t; $('#avisos').appendChild(d); setTimeout(() => d.remove(), ms); }
@@ -302,7 +302,7 @@ function permisosUsuario(id) {
       <div class="gr"><h4>${ico('ventas')} Ventas</h4>${S.perms.filter(x => x.modulo === 'ventas').map(sel).join('')}</div>
       <div class="gr"><h4>${ico('camion')} Logística</h4>${APPS[0][3].map(m => { const ps = S.perms.filter(x => x.modulo === m); return ps.length ? `<div class="psub">${NOMBRE_MOD[m]}</div>${ps.map(sel).join('')}` : ''; }).join('')}</div>
       ${S.perms.some(x => x.modulo === 'servicio') ? `<div class="gr"><h4>${ico('persona')} Servicio al cliente</h4>${S.perms.filter(x => x.modulo === 'servicio').map(sel).join('')}</div>` : ''}
-      ${S.perms.some(x => x.modulo === 'gestion') ? `<div class="gr"><h4>${ico('usuarios')} Gestión humana</h4>${S.perms.filter(x => x.modulo === 'gestion').map(sel).join('')}</div>` : ''}
+      ${S.perms.some(x => x.modulo === 'gestion') ? `<div class="gr"><h4>${ico('usuarios')} Gestión Humana</h4>${S.perms.filter(x => x.modulo === 'gestion').map(sel).join('')}</div>` : ''}
       ${S.perms.some(x => x.modulo === 'contabilidad') ? `<div class="gr"><h4>${ico('candado')} Contabilidad</h4>${S.perms.filter(x => x.modulo === 'contabilidad').map(sel).join('')}</div>` : ''}
       <div class="gr"><h4>${ico('usuarios')} Usuarios</h4>${S.perms.filter(x => x.modulo === 'usuarios').map(sel).join('')}</div>`;
   }

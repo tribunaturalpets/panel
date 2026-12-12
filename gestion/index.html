@@ -8,7 +8,7 @@
 <script src="../comun/apps.js" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tribu · Gestión humana</title>
+<title>Tribu · Gestión Humana</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -54,12 +54,13 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.nodo .retirar{margin-left:auto;background:none;border:0;box-shadow:none;color:var(--gris);font-size:12.5px;font-weight:400;text-decoration:underline;text-underline-offset:2px;padding:4px 2px;min-height:0;cursor:pointer}
+.nodo .retirar:hover{color:var(--mal)}
 /* Barra lateral de secciones */
 .ghlay{display:grid;grid-template-columns:248px minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 62px)}
 .side{background:#fff;border-right:1px solid var(--borde)}
 .side nav{position:sticky;top:0;display:flex;flex-direction:column;gap:2px;padding:14px 12px 24px}
-.side .volver{color:var(--gris);text-decoration:none;font-size:13.5px;padding:6px 12px 10px;border-bottom:1px solid var(--borde);margin-bottom:6px}
-.side .volver:hover{color:var(--azul)}
+.side .tb-volver{align-self:flex-start;margin:2px 4px 10px}
 .side .stit{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--gris);padding:12px 12px 4px}
 .side nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--texto);font-size:14.5px;font-weight:500;cursor:pointer;transition:background .12s,color .12s}
 .side nav button .ico{width:18px;height:18px;color:var(--gris)}
@@ -69,7 +70,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .ghlay main.wrap{width:100%}
 @media (max-width:820px){.ghlay{grid-template-columns:minmax(0,1fr);min-height:0}.side{border-right:0;border-bottom:1px solid var(--borde)}
   .side nav{position:static;flex-direction:row;overflow-x:auto;padding:8px 10px;gap:4px}.side .stit{display:none}
-  .side .volver{border:0;margin:0;padding:10px 8px;white-space:nowrap}.side nav button{width:auto;white-space:nowrap;padding:9px 12px}
+  .side .tb-volver{margin:0 4px 0 0;white-space:nowrap;align-self:center}.side nav button{width:auto;white-space:nowrap;padding:9px 12px}
   .side nav button[aria-selected="true"]{box-shadow:inset 0 -3px 0 var(--azul)}}
 </style>
 <style>
@@ -108,7 +109,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 <body>
 <div id="login" hidden>
   <img class="logo" src="../ventas/logo.png" alt="Tribu">
-  <h1>Gestión humana</h1>
+  <h1>Gestión Humana</h1>
   <form id="lForm">
     <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" required></label>
     <label for="lPass">Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
@@ -117,10 +118,10 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
   <div class="error" id="lErr" role="alert"></div>
 </div>
 <div id="app" hidden>
-<header class="lh"><h1><a href="../" title="Todas las apps"><img src="../ventas/logo.png" alt="Tribu"></a><span>Gestión humana</span></h1>
+<header class="lh"><h1><a href="../" title="Todas las apps"><img src="../ventas/logo.png" alt="Tribu"></a><span>Gestión Humana</span></h1>
   <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"></nav><a id="bCuenta" href="../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
-<div class="ghlay"><aside class="side"><nav class="tabs" role="tablist" aria-orientation="vertical" aria-label="Secciones de Gestión humana">
-  <a class="volver" href="../">← Apps</a>
+<div class="ghlay"><aside class="side"><nav class="tabs" role="tablist" aria-orientation="vertical" aria-label="Secciones de Gestión Humana">
+  <a class="tb-volver" href="../" title="Volver a todas las apps"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Apps</a>
   <span class="stit">Personas</span>
   <button role="tab" data-tab="equipo" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg> Equipo y jerarquía</button>
   <button role="tab" data-tab="horarios" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Horarios</button>
@@ -133,7 +134,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 </nav></aside>
 <main class="wrap"><h2 class="saludo" id="hola">Hola</h2><div id="vista"><p class="n">Cargando…</p></div></main></div>
 </div>
-<div class="wrap" id="sinAcceso" hidden><div class="panel"><h2>Sin acceso a Gestión humana</h2><p class="n">Su usuario no tiene permiso para este módulo. Pídalo al coordinador.</p><a href="../">Volver a las apps</a></div></div>
+<div class="wrap" id="sinAcceso" hidden><div class="panel"><h2>Sin acceso a Gestión Humana</h2><p class="n">Su usuario no tiene permiso para este módulo. Pídalo al coordinador.</p><a href="../">Volver a las apps</a></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
@@ -221,7 +222,7 @@ function vEquipo(){
     return `<li><div class="nodo"><span class="ava">${esc((nombreDe(e.usuario_id)[0]||'?').toUpperCase())}</span><span class="nm"><b>${esc(nombreDe(e.usuario_id))}</b><small>${esc(NOMBRE_ROL[u.rol]||'Sin rol en la app')}${hijos.length?` · ${hijos.length} a cargo`:''}</small></span>
       <label>Cargo <select data-emp="${e.usuario_id}" data-c="cargo_id">${optCargos(e.cargo_id)}</select></label>
       <label>Jefe inmediato <select data-emp="${e.usuario_id}" data-c="jefe_id"><option value="">Sin jefe (nivel superior)</option>${jefes.map(j=>`<option value="${j.usuario_id}" ${e.jefe_id===j.usuario_id?'selected':''}>${esc(nombreDe(j.usuario_id))}</option>`).join('')}</select></label>
-      <button type="button" data-a="emp-retirar" data-id="${e.usuario_id}" title="Sale del equipo; su historial se conserva">Retirar</button></div>${hijos.length?`<ul>${hijos.map(nodo).join('')}</ul>`:''}</li>`;};
+      <button type="button" class="retirar" data-a="emp-retirar" data-id="${e.usuario_id}" title="Sale del equipo; su historial se conserva" aria-label="Retirar a ${esc(nombreDe(e.usuario_id))} del equipo">Retirar del equipo</button></div>${hijos.length?`<ul>${hijos.map(nodo).join('')}</ul>`:''}</li>`;};
   const inac=G.emp.filter(e=>!e.activo);
   $('vista').innerHTML=`<div class="panel"><h2>Equipo y jerarquía</h2><p class="n">Se usan los mismos usuarios de la app. Agregue solo a quienes llevan horario; el jefe inmediato es quien reporta sus horas extras.</p>
     <div class="frm"><label class="an2">Agregar al equipo<select id="nUsr"><option value="">Elegir usuario…</option>${fuera.map(u=>`<option value="${u.id}">${esc(u.nombre||u.email)}${u.rol?' · '+esc(NOMBRE_ROL[u.rol]||u.rol):''}${empDe(u.id)?' · retirado del equipo':''}</option>`).join('')}</select></label>
@@ -299,7 +300,7 @@ function vExtras(){
   const tot=(f)=>L.filter(f).reduce((a,x)=>a+Number(x.horas),0);
   $('vista').innerHTML=`<div class="panel"><div class="bar">${navQ()}</div>
     <div class="kp"><div><small>Horas aprobadas</small><b>${hN(tot(x=>x.estado==='aprobada'))}</b></div><div><small>Por aprobar</small><b>${hN(tot(x=>x.estado==='reportada'))}</b></div><div><small>Reportes</small><b>${L.length}</b></div></div>
-    <h3>Reportar horas extras</h3><p class="n">Las reporta el jefe inmediato de cada persona. Quedan por aprobar hasta que Gestión humana las revise.</p>
+    <h3>Reportar horas extras</h3><p class="n">Las reporta el jefe inmediato de cada persona. Quedan por aprobar hasta que Gestión Humana las revise.</p>
     <div class="frm"><label>Persona<select id="xEmp">${optEmp('',act)}</select></label><label>Fecha<input type="date" id="xFecha" value="${hoyCO()}" max="${hoyCO()}"></label>
       <label>Horas<input type="number" id="xHoras" min="0.5" max="24" step="0.5" placeholder="Ej. 2"></label><label>Tipo<select id="xTipo">${Object.entries(TIPO_EXTRA).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
       <label class="an2">Motivo<input id="xMotivo" placeholder="Por qué fueron necesarias"></label><button type="button" class="primary" data-a="ext-reportar">Reportar</button></div><p class="warn" id="xAviso"></p></div>

@@ -4,6 +4,15 @@
    Se carga en el <head> antes de las dem\u00e1s librer\u00edas, para poder notar las fallas de red de cualquier petici\u00f3n. */
 /* 3. Transici\u00f3n leve al pasar de una app o m\u00f3dulo a otro: View Transitions entre p\u00e1ginas (navegadores recientes)
       y, donde no existe, un fundido corto. No se usa si la persona pidi\u00f3 reducir el movimiento. */
+/* 0. Bot\u00f3n para volver (\u2190 Apps / \u2190 Inicio), igual en todas las apps: clase tb-volver con un c\u00edrculo y la flecha */
+(function () {
+  try {
+    if (document.getElementById('tbVolverCss')) return;
+    var st = document.createElement('style'); st.id = 'tbVolverCss';
+    st.textContent = '.tb-volver{display:inline-flex;align-items:center;gap:9px;padding:5px 15px 5px 5px;border-radius:999px;background:#fff;border:1px solid rgba(16,24,40,.10);color:var(--azul,#2F4A12);font-family:inherit;font-size:14px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.06);transition:box-shadow .15s,border-color .15s}.tb-volver .tb-fl{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--azul,#2F4A12);color:#fff;transition:transform .15s}.tb-volver .tb-fl svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.tb-volver:hover{border-color:var(--azul,#2F4A12);box-shadow:0 4px 14px rgba(16,24,40,.12);text-decoration:none}.tb-volver:hover .tb-fl{transform:translateX(-3px)}.tb-volver:focus-visible{outline:2px solid var(--verde,#94D32C);outline-offset:2px}';
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+})();
 (function () {
   try {
     if (window.__transicionTribu) return; window.__transicionTribu = true;

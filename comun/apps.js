@@ -30,7 +30,7 @@
     ['logistica', 'logistica/', 'Log\u00edstica', 'Ir a la app de Log\u00edstica'],
     ['servicio', 'servicio/', 'Servicio', 'Ir a la app de Servicio al cliente'],
     ['contabilidad', 'logistica/?app=contabilidad', 'Contabilidad', 'Ir a Contabilidad'],
-    ['gestion', 'gestion/', 'Gesti\u00f3n humana', 'Ir a Gesti\u00f3n humana'],
+    ['gestion', 'gestion/', 'Gesti\u00f3n Humana', 'Ir a Gesti\u00f3n Humana'],
     ['usuarios', 'usuarios/', 'Usuarios', 'Usuarios, roles y permisos']
   ];
 

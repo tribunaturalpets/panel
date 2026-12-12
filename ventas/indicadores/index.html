@@ -170,7 +170,7 @@ function pintar(){
   const T=agg(F.filter(x=>x.humano));
   h+=`<tr class="tot"><td>Equipo</td>${eq.map(g=>celda(g.v,g.f)).join('')}${celda(T.v,T.f)}</tr></tbody>`;
   $('iTab').innerHTML=h;
-  $('iNotaTab').textContent=(I.tipo==='leads'?'Leads: contactos que aún no han comprado (o que hacen su primera compra). ':I.tipo==='clientes'?'Clientes: contactos que ya habían comprado antes (recompra). ':'')+'Solo asesores comerciales con canal Ecommerce (se asigna en Usuarios). Cada celda: tasa y ventas exitosas / oportunidades (exitosas + fallidas). La clasificación usa el ciclo de vida y el número de pedidos al cerrar la conversación.';
+  $('iNotaTab').textContent=(I.tipo==='leads'?'Leads: contactos que aún no han comprado (o que hacen su primera compra). ':I.tipo==='clientes'?'Clientes: contactos que ya habían comprado antes (recompra). ':'')+'Solo asesores comerciales con canal Ecommerce (se asigna en Usuarios). Cada celda: tasa y ventas exitosas / oportunidades (exitosas + fallidas). La clasificación usa el ciclo de vida y el número de pedidos al cerrar la conversación. No cuentan las ventas cuyo origen del pedido es Shopify, Rappi o Mercado Libre'+(I.d.config&&I.d.config.excluidas?` (${I.d.config.excluidas} en este periodo)`:'')+'.';
   fuente();
 }
 function grafica(S,eq){
@@ -187,7 +187,7 @@ function hace(t){if(!t)return'nunca';const m=Math.round((Date.now()-new Date(t))
 function fuente(){
   const c=I.d.config||{};
   let h=`<h3>Origen de los datos</h3><div class="ifu"><span>Google Sheets · <b>Registro de Respond</b>, pestaña <b>Cierres por asesor</b> (la llena el flujo “Reporte de cierres por asesor”).</span>
-    <span>Antes del ${esc((c.corte||'').split('-').reverse().join('/'))}: registro anterior (“Conversaciones cerradas”).</span>
+    <span>Antes del ${esc((c.corte||'').split('-').reverse().join('/'))}: registro anterior (“Conversaciones cerradas”), que no guardaba el origen del pedido; desde esa fecha se excluyen las ventas por Shopify, Rappi y Mercado Libre.</span>
     <span>Última actualización: <b>${esc(hace(c.ultima_sync))}</b>${c.ultimas_filas!=null?` · ${c.ultimas_filas.toLocaleString('es-CO')} cierres`:''}</span>
     ${c.conectado?'<button type="button" id="bSync">Actualizar ahora</button>':''}</div>${c.ultimo_error?`<p class="ierr">Última sincronización con error: ${esc(c.ultimo_error)}</p>`:''}`;
   if(c.puede_configurar){
