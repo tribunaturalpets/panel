@@ -642,6 +642,7 @@ const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de dis
 const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despachos:'Auxiliar de empaque', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente', mercaderista:'Mercaderista', coordinador_b2b:'Coordinador B2B', contable:'Auxiliar contable', lider_produccion:'Líder de producción', compras:'Compras', supervisor_produccion:'Supervisor de producción', operario_produccion:'Operario de producción' };
 // Permisos del usuario (los entrega la base de datos, que además los hace cumplir). Definen qué módulos y pestañas ve.
 const puede = p => S.perm.has(p);
+const veEmp = () => modulosDe().some(m => tabsDe(m).includes('v-emp'));     // la lista de empaque es para quien prepara los pedidos
 function tabsDe(m = S.modulo) {
   const gest = puede('entregas.gestionar');
   if (m === 'distribuidores') return veDist() ? ['di-pedidos', puede('validacion.gestionar') || puede('validacion.consultar') || puede('distribuidores.validar') ? 'di-val' : '',
@@ -652,7 +653,7 @@ function tabsDe(m = S.modulo) {
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
     return [ve && 'v-val', ve && 'v-inc', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
-    (puede('validacion.consultar') || puede('validacion.gestionar') || puede('validacion.empaque')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
+    (puede('validacion.empaque') || puede('pesos.consultar_hoy') || puede('pesos.consultar_todo') || puede('pesos.registrar')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
   if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
     puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte; el recaudo está en Contabilidad
   if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
@@ -3684,7 +3685,7 @@ function pintarValidacion() {
       ${res.completa ? `<span class="chip dentro" style="justify-self:start">${ico('check')} Validación finalizada</span>` : f.length ? `<p class="nota" style="margin:0">Falta: ${faltaVal(res)}.</p>` : ''}
       ${f.length ? `<p class="nota" style="margin:0">${ico('caja')} Cada pedido validado y con la dirección confirmada pasa solo a Preparación de pedidos y a Despachos.</p>` : ''}
       ${V.chkDir && f.length ? `<button data-a="v-ir" data-t="v-dir">${ico('pin')} Confirmar direcciones${res.dir ? ` (${res.dir})` : ''}</button>` : ''}
-      ${f.length ? `<button data-a="v-ir" data-t="v-emp" ${empOk ? '' : 'disabled'}>${ico('caja')} Lista de empaque</button>` : ''}${V.nFalt ? `<button class="pel" data-a="v-ir-falt">${ico('alerta')} Productos que no alcanzan (${V.nFalt})</button>` : ''}
+      ${f.length && veEmp() ? `<button data-a="v-ir" data-t="v-emp" ${empOk ? '' : 'disabled'}>${ico('caja')} Lista de empaque</button>` : ''}${V.nFalt && veEmp() ? `<button class="pel" data-a="v-ir-falt">${ico('alerta')} Productos que no alcanzan (${V.nFalt})</button>` : ''}
       ${gest && f.length ? `<button data-a="v-subir" aria-expanded="${verSubir}">${ico('subir')} Subir archivos</button><button data-a="v-revalidar">${ico('refrescar')} Revalidar</button>` : ''}</div></div>` : ''}
     ${V.ignorados ? `<p class="nota">${V.ignorados === 1 ? '1 pedido no se tuvo en cuenta porque solo está' : V.ignorados + ' pedidos no se tuvieron en cuenta porque solo están'} en los ítems de Onyx.</p>` : ''}
     ${(V.soloOnyx || []).length ? `<details class="nota"><summary>${V.soloOnyx.length === 1 ? '1 pedido de Onyx no está' : V.soloOnyx.length + ' pedidos de Onyx no están'} en Respond y no se validan (locales)</summary>
