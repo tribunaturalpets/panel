@@ -587,6 +587,7 @@
     body.lat #nav button[data-tab] { width:auto; white-space:nowrap; padding:9px 12px; }
     body.lat #nav button[data-tab].act { box-shadow:inset 0 -3px 0 var(--azul); }
   }
+  body.lat #nav .nbad { margin-left:auto; min-width:21px; height:21px; padding:0 6px; border-radius:11px; background:#D92D20; color:#fff; font-size:12px; font-weight:700; display:inline-grid; place-items:center; box-shadow:0 0 0 2px #fff; }
   @media print { body.lat #app:not([hidden]) { display:block; } }
 </style>
 </head>
@@ -878,6 +879,14 @@ function pintarResumenInicio(r) {
   const st = (x, l, cls = '') => `<span class="hst ${cls}"><b>${x}</b><small>${l}</small></span>`;
   if ($('#hStats')) $('#hStats').innerHTML = st(n(p.empacados), 'empacados') + st(n(e.entregados), 'entregados') + st(n(e.envios), 'envíos') + (n(r.novedades) ? st(n(r.novedades), n(r.novedades) === 1 ? 'novedad' : 'novedades', 'mal') : '');
 }
+// Alertas del menú de Validación: círculo rojo con la cantidad (inconsistencias, direcciones por confirmar y lo que falta validar hoy)
+async function alertasVal() {
+  try { const r = await rpc('val_alertas'), m = { 'v-val':r.dia, 'v-inc':r.inc, 'v-dir':r.dir };
+    Object.entries(m).forEach(([t, n]) => { const b = document.querySelector(`#nav button[data-tab="${t}"]`); if (!b) return; let c = b.querySelector('.nbad');
+      if (!Number(n)) { if (c) c.remove(); return; } if (!c) { c = document.createElement('span'); c.className = 'nbad'; b.appendChild(c); }
+      c.textContent = Number(n) > 99 ? '99+' : String(n); c.setAttribute('aria-label', `${n} por atender`); });
+  } catch (e) {}
+}
 function entrar(m) { S.modulo = m; ir(tabsDe()[0]); }
 function ir(tab) {
   document.body.classList.remove('en-inicio');
@@ -896,6 +905,7 @@ function ir(tab) {
       + (solos.length ? `<span class="stit">${multi.length ? 'Otros despachos' : 'Despachos'}</span>` + solos.map(([k, l, i, ts]) => bt(ts[0], l, i)).join('') : '')
       + (partes.length ? '' : `<span class="stit">${esc(MODS[S.modulo].titulo)}</span>` + tabsDe().map(t => bt(t)).join(''))
       + '</div>';
+    if (S.modulo === 'validacion') alertasVal();
   } else $('#nav').innerHTML = (modulosDe().length > 1 ? `<button data-inicio>${ico('casa')} Inicio</button>` : '')
     + (partes.length > 1 ? `<span class="npartes" role="group" aria-label="Parte del módulo">${partes.map(([k, l, i, ts]) => `<button data-parte="${k}" data-t="${ts[0]}" class="${k === parte ? 'act' : ''}" aria-pressed="${k === parte}">${ico(i)} ${l}</button>`).join('')}</span>` : '')
     + visibles.map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
@@ -3626,7 +3636,7 @@ async function cargarValidacion() {
   if (error) throw error;
   const cd = (cf.data || []).find(c => c.clave === 'chk_direccion'); V.chkDir = cd ? cd.valor === true : true;
   const ci = (cf.data || []).find(c => c.clave === 'valor_iva_pct'); V.iva = ci ? Number(ci.valor) : 5; V.nFalt = (ft.data || []).length;
-  V.datos = data; V.faltCods = ft.data || [];
+  V.datos = data; V.faltCods = ft.data || []; if (document.body.classList.contains('lat')) alertasVal();
   // La validación va por grupo: domicilios mañana, domicilios tarde y envíos nacionales
   const act = data.filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
   V.nGrupo = {}; act.forEach(v => V.nGrupo[v.grupo] = (V.nGrupo[v.grupo] || 0) + 1);
