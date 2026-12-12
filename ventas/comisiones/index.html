@@ -126,6 +126,7 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
   <span class="stit">Comisiones</span>
   <button role="tab" data-tab="cal" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg> Comisiones</button>
   <button role="tab" data-tab="val" aria-selected="false" id="tabVal" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg> Validación<span class="nbad" id="valN" hidden></span></button>
+  <button role="tab" data-tab="cond" aria-selected="false" id="tabCond" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17"/></svg> Condiciones</button>
   <button role="tab" data-tab="sim" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h8"/></svg> Simulador</button>
   <button role="tab" data-tab="por" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Porcentajes</button>
 </nav></aside>
@@ -153,6 +154,15 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
   </div>
 </section>
 
+<section id="v-cond" hidden>
+  <div class="panel">
+    <h2>Condiciones para marcar una factura como sospechosa</h2>
+    <p class="msg">Una factura es sospechosa si cumple <b>todas</b> las condiciones de al menos una regla activa. Los valores son antes de IVA, por factura. Plataforma: Shopify o Treli.</p>
+    <div class="tscroll"><table class="tbl" id="cdTabla"></table></div>
+    <div class="bar"><button type="button" id="cdNueva">+ Nueva regla</button><span class="sp"></span><button type="button" class="primary" id="cdGuardar">Guardar condiciones</button><span class="msg" id="cdMsg"></span></div>
+  </div>
+</section>
+
 <section id="v-sim" hidden>
   <div class="panel">
     <h2>Simulador de una venta</h2>
@@ -174,12 +184,7 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
   <div class="panel">
     <h2>Validación de comisiones</h2>
     <p class="msg" id="vaNota"></p>
-    <div class="bar vbar">
-      <label>Ticket alto desde $ <input id="vaAlto" inputmode="numeric" style="width:110px"></label>
-      <label>Pagos en línea que exigen plataforma <input id="vaPagosA" style="width:230px"></label>
-      <label>Pagos válidos con Shopify o Treli <input id="vaPagosB" style="width:260px"></label>
-      <button type="button" id="vaGuardar">Guardar criterios</button><span class="msg" id="vaMsg"></span>
-    </div>
+    <p class="msg">Las reglas para marcar una factura como sospechosa se definen en <a href="#" id="vaIrCond">Condiciones</a>.</p>
     <div class="seg2" id="vaFiltro" role="group" aria-label="Estado"><button type="button" data-f="pend" aria-pressed="true">Por revisar</button><button type="button" data-f="aprobada" aria-pressed="false">Aprobadas</button><button type="button" data-f="anulada" aria-pressed="false">Anuladas</button><button type="button" data-f="" aria-pressed="false">Todas</button></div>
     <div id="vaKpis"></div>
     <div id="vaLista"></div>
@@ -238,7 +243,9 @@ const DEF={
  plat:[{n:'Directa',p:100},{n:'Shopify',p:25},{n:'Treli',p:35}],
  ciclo:[{n:'Nuevo',d:1,h:3,p:0.9},{n:'Frecuente',d:4,h:7,p:0.4},{n:'Fidelizado',d:8,h:null,p:0.2}],
  coord:{rep:'Juan Sebastian Jimenez',p:35},   /* coordinador comercial: sus ventas + % de lo que comisionan los asesores */
- valid:{alto:500000,pagosA:['Mercado Libre','Mercado Pago','Addi'],pagosB:['Wompi','Mercado Pago','Addi','Trelli']}   /* validación de comisiones */
+ valid:{reglas:[   /* validación de comisiones: una factura es sospechosa si cumple todas las condiciones de una regla activa */
+   {n:'Pago en línea sin plataforma y valor alto',a:true,mayor:700000,pagos:['Mercado Pago','Addi'],modo:'es',plat:'sin'},
+   {n:'Shopify o Treli con otro medio de pago',a:true,mayor:0,pagos:['Wompi','Mercado Pago','Addi','Trelli'],modo:'no',plat:'con'}]}
 };
 let T=JSON.parse(JSON.stringify(DEF));
 function cicloDe(k){k=Math.max(1,Math.round(num(k))||1);return T.ciclo.find(c=>k>=num(c.d)&&(c.h==null||c.h===''||k<=num(c.h)))||null;}
@@ -287,7 +294,7 @@ $('porSave').onclick=async()=>{$('m-por').textContent='Guardando…';
   const r=await sb.from('cot_docs').upsert({clave:'com_tasas',data:T},{onConflict:'clave'});
   $('m-por').textContent=r.error?'No se pudo guardar. Revise la conexión.':'Guardado.';if(!r.error)cargarVentas();};
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
-  ['cal','val','sim','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);if(b.dataset.tab==='val')pintarVal();});
+  ['cal','val','cond','sim','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);if(b.dataset.tab==='cond')pintarCond();if(b.dataset.tab==='val')pintarVal();});
 async function iniciar(){
   const r=await sb.from('cot_docs').select('data').eq('clave','com_tasas').maybeSingle();
   if(r.data&&r.data.data){const d=r.data.data;['canal','linea','pago','plat','ciclo'].forEach(k=>{if(Array.isArray(d[k]))T[k]=d[k];});['prodLinea','repCanal','coord','valid'].forEach(k=>{if(d[k]&&typeof d[k]==='object')T[k]=d[k];});}
@@ -433,23 +440,37 @@ $('vAlertas').addEventListener('change',async ev=>{const t=ev.target;
 /* ===== Validación de comisiones: facturas sospechosas que el coordinador aprueba o anula ===== */
 let VA={f:'pend'};
 const enLista=(v,l)=>!!v&&(l||[]).some(x=>nrm(x)&&nrm(v).includes(nrm(x)));
+const REGLAS_DEF=()=>JSON.parse(JSON.stringify(DEF.valid.reglas));
+function reglas(){const v=T.valid||{};if(!Array.isArray(v.reglas))T.valid={reglas:REGLAS_DEF()};return T.valid.reglas;}
+const textoRegla=r=>[num(r.mayor)>0?`valor mayor a ${money(r.mayor)}`:'',(r.pagos||[]).length?`pago ${r.modo==='no'?'distinto a':'por'} ${(r.pagos||[]).join(', ')}`:'',r.plat==='sin'?'sin Shopify ni Treli':r.plat==='con'?'con Shopify o Treli':''].filter(Boolean).join(' · ');
 function sospechas(){
-  const cfg=T.valid||{},alto=num(cfg.alto),fac={};
+  const fac={};
   V.filas.filter(x=>x.serie!=='NC').forEach(x=>{const k=x.serie+'|'+x.numero;if(fac[k]&&!fac[k].asesor.split(' y ').includes(x.asesor))fac[k].asesor+=' y '+x.asesor;const f=fac[k]=fac[k]||{k,serie:x.serie,numero:x.numero,fecha:x.fecha,cliente:x.cliente||x.cliente_cod,asesor:x.asesor,pago:x.forma_pago||'',plat:x.plat,valor:0,com:0,comBase:0,validacion:x.validacion||''};
     f.valor+=num(x.importe);f.com+=num(x.com);f.comBase+=num(x.comBase);});
-  return Object.values(fac).map(f=>{const m=[],enPlat=f.plat&&f.plat!=='Directa';
-    const a=!enPlat&&enLista(f.pago,cfg.pagosA),b=enPlat&&!enLista(f.pago,cfg.pagosB),c=alto>0&&f.valor>=alto;
-    if(a)m.push(`Pagado por ${f.pago} y registrado sin plataforma (Shopify o Treli)`);
-    if(b)m.push(`Registrado en ${f.plat} pero pagado con ${f.pago||'sin forma de pago'}`);
-    if(c)m.push('Ticket alto');
-    return Object.assign(f,{motivos:m,nivel:(a||b)&&c?'Alta':(a||b)?'Media':c?'Baja':''});}).filter(f=>f.motivos.length)
-    .sort((x,y)=>({Alta:0,Media:1,Baja:2}[x.nivel]-{Alta:0,Media:1,Baja:2}[y.nivel])||y.comBase-x.comBase);
+  const R=reglas().filter(r=>r.a);
+  return Object.values(fac).map(f=>{const enPlat=f.plat&&f.plat!=='Directa';
+    const m=R.filter(r=>(!(num(r.mayor)>0)||f.valor>num(r.mayor))&&(!(r.pagos||[]).length||(r.modo==='no'?!enLista(f.pago,r.pagos):enLista(f.pago,r.pagos)))&&(r.plat!=='sin'||!enPlat)&&(r.plat!=='con'||enPlat)).map(r=>r.n||textoRegla(r));
+    return Object.assign(f,{motivos:m,nivel:m.length>1?'Alta':'Media'});}).filter(f=>f.motivos.length)
+    .sort((x,y)=>({Alta:0,Media:1}[x.nivel]-{Alta:0,Media:1}[y.nivel])||y.comBase-x.comBase);
 }
+function pintarCond(){const R=reglas(),ed=USER&&USER.edita;
+  $('cdTabla').innerHTML='<thead><tr><th>Activa</th><th>Nombre</th><th>Valor mayor a ($)</th><th>Forma de pago</th><th>Formas de pago</th><th>Plataforma</th><th>Resumen</th><th></th></tr></thead><tbody>'+
+    R.map((r,i)=>`<tr data-i="${i}"><td><input type="checkbox" data-c="a" ${r.a?'checked':''}></td><td><input data-c="n" value="${esc(r.n||'')}" style="min-width:200px"></td>
+      <td><input data-c="mayor" inputmode="numeric" value="${num(r.mayor)?Math.round(num(r.mayor)).toLocaleString('es-CO'):''}" placeholder="Sin mínimo" style="width:120px"></td>
+      <td><select data-c="modo"><option value="es" ${r.modo!=='no'?'selected':''}>es una de</option><option value="no" ${r.modo==='no'?'selected':''}>no es ninguna de</option></select></td>
+      <td><input data-c="pagos" value="${esc((r.pagos||[]).join(', '))}" placeholder="Cualquiera" style="min-width:220px"></td>
+      <td><select data-c="plat"><option value="sin" ${r.plat==='sin'?'selected':''}>Sin Shopify ni Treli</option><option value="con" ${r.plat==='con'?'selected':''}>Con Shopify o Treli</option><option value="" ${!r.plat?'selected':''}>Cualquiera</option></select></td>
+      <td class="msg">${esc(textoRegla(r))}</td><td><button type="button" class="lnk" data-cdx="${i}">Quitar</button></td></tr>`).join('')+'</tbody>';
+  $('cdTabla').querySelectorAll('input,select').forEach(x=>x.disabled=!ed);}
+$('cdTabla').addEventListener('input',ev=>{const tr=ev.target.closest('tr[data-i]');if(!tr)return;const r=reglas()[+tr.dataset.i],c=ev.target.dataset.c;
+  r[c]=c==='a'?ev.target.checked:c==='mayor'?num(ev.target.value):c==='pagos'?ev.target.value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean):ev.target.value;
+  tr.querySelector('td.msg').textContent=textoRegla(r);});
+$('cdTabla').addEventListener('click',ev=>{const b=ev.target.closest('[data-cdx]');if(!b)return;reglas().splice(+b.dataset.cdx,1);pintarCond();});
+$('cdNueva').onclick=()=>{reglas().push({n:'Nueva regla',a:true,mayor:0,pagos:[],modo:'es',plat:''});pintarCond();};
+$('cdGuardar').onclick=async()=>{$('cdMsg').textContent='Guardando…';const r=await sb.from('cot_docs').upsert({clave:'com_tasas',data:T},{onConflict:'clave'});
+  $('cdMsg').textContent=r.error?'No se pudo guardar. Revise la conexión.':'Condiciones guardadas.';pintarVal();};
 function pintarVal(){
-  if(!USER||!USER.edita)return;const cfg=T.valid=T.valid||{alto:500000,pagosA:[],pagosB:[]};
-  if(document.activeElement!==$('vaAlto'))$('vaAlto').value=Math.round(num(cfg.alto)).toLocaleString('es-CO');
-  if(document.activeElement!==$('vaPagosA'))$('vaPagosA').value=(cfg.pagosA||[]).join(', ');
-  if(document.activeElement!==$('vaPagosB'))$('vaPagosB').value=(cfg.pagosB||[]).join(', ');
+  if(!USER||!USER.edita)return;reglas();
   $('vaNota').textContent=`Facturas del ${fCorta($('fDesde').value)} al ${fCorta($('fHasta').value)} (el mismo período de Comisiones), solo de asesores Ecommerce. Al anular, la comisión de esa factura queda en $ 0; puede deshacerlo.`;
   const S=sospechas(),pend=S.filter(f=>!f.validacion),anu=S.filter(f=>f.validacion==='anulada');
   $('valN').hidden=!pend.length;$('valN').textContent=pend.length>99?'99+':String(pend.length);
@@ -459,17 +480,14 @@ function pintarVal(){
   document.querySelectorAll('#vaFiltro [data-f]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===VA.f)));
   if(!L.length){$('vaLista').innerHTML=`<div class="pend">${VA.f==='pend'?'No hay facturas sospechosas por revisar en este período.':'No hay facturas en este estado.'}</div>`;return;}
   $('vaLista').innerHTML=`<div class="tscroll"><table class="tbl"><thead><tr><th>Nivel</th><th>Factura</th><th>Fecha</th><th>Cliente</th><th>Asesor</th><th class="num">Valor</th><th>Pago</th><th>Plataforma</th><th>Por qué</th><th class="num">Comisión</th><th></th></tr></thead><tbody>`+
-    L.map(f=>`<tr><td><span class="niv ${f.nivel.toLowerCase()}">${f.nivel}</span></td><td>${esc(f.serie+' '+f.numero)}</td><td>${fCorta(f.fecha)}</td><td>${esc(f.cliente||'')}</td><td>${esc(f.asesor)}</td>
+    L.map(f=>`<tr><td><span class="niv ${f.nivel.toLowerCase()}">${f.nivel==='Alta'?'Varias reglas':'Sospechosa'}</span></td><td>${esc(f.serie+' '+f.numero)}</td><td>${fCorta(f.fecha)}</td><td>${esc(f.cliente||'')}</td><td>${esc(f.asesor)}</td>
       <td class="num">${money(f.valor)}</td><td>${esc(f.pago)}</td><td>${esc(f.plat)}</td><td class="mot">${f.motivos.map(esc).join('<br>')}</td>
       <td class="num">${f.validacion==='anulada'?`<s>${money(f.comBase)}</s> $ 0`:money(f.comBase)}</td>
       <td class="nw">${f.validacion?`<span class="est ${f.validacion}">${f.validacion==='aprobada'?'Aprobada':'Anulada'}</span> <button type="button" class="lnk" data-va="deshacer" data-k="${esc(f.k)}">Deshacer</button>`
         :`<button type="button" data-va="aprobada" data-k="${esc(f.k)}">Aprobar</button> <button type="button" class="peligro" data-va="anulada" data-k="${esc(f.k)}">Anular comisión</button>`}</td></tr>`).join('')+'</tbody></table></div>';
 }
 $('vaFiltro').onclick=ev=>{const b=ev.target.closest('[data-f]');if(!b)return;VA.f=b.dataset.f;pintarVal();};
-$('vaGuardar').onclick=async()=>{const lista=v=>v.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
-  T.valid={alto:num($('vaAlto').value),pagosA:lista($('vaPagosA').value),pagosB:lista($('vaPagosB').value)};
-  $('vaMsg').textContent='Guardando…';const r=await sb.from('cot_docs').upsert({clave:'com_tasas',data:T},{onConflict:'clave'});
-  $('vaMsg').textContent=r.error?'No se pudo guardar. Revise la conexión.':'Criterios guardados.';pintarVal();};
+$('vaIrCond').onclick=ev=>{ev.preventDefault();document.querySelector('.tabs [data-tab=cond]').click();};
 $('vaLista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-va]');if(!b)return;const [serie,numero]=b.dataset.k.split('|'),a=b.dataset.va;b.disabled=true;
   const r=a==='deshacer'?await sb.from('com_validaciones').delete().eq('serie',serie).eq('numero',numero)
     :await sb.from('com_validaciones').upsert({serie,numero,estado:a,por:USER.id,por_nombre:USER.nombre,en:new Date().toISOString()},{onConflict:'serie,numero'});
@@ -494,7 +512,7 @@ function formato(){
 }
 function iniciarVentas(){
   const[a,b]=mes(0);$('fDesde').value=a;$('fHasta').value=b;
-  ['lImp','bFormato','bBorrar'].forEach(i=>$(i).hidden=!USER.edita);$('tabVal').hidden=!USER.edita;
+  ['lImp','bFormato','bBorrar'].forEach(i=>$(i).hidden=!USER.edita);$('tabVal').hidden=!USER.edita;$('tabCond').hidden=!USER.edita;
   if(!USER.edita)$('vTit').textContent='Mis ventas facturadas y mis comisiones';   /* el asesor ve solo lo suyo (com_lineas filtra por su nombre) */
   $('vNota').textContent=USER.edita?'Importe el Excel de facturas con ítems del ERP. Las notas crédito restan. El número de compra de cada cliente (ciclo) se cuenta con el historial de facturas importadas.':'Sus ventas facturadas y su comisión según los porcentajes vigentes.';
   $('bMes').onclick=()=>{const[x,y]=mes(0);$('fDesde').value=x;$('fHasta').value=y;cargarVentas();};
