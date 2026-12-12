@@ -12,7 +12,7 @@ body{margin:0;font-size:14px}
 img{max-width:100%}
 [hidden]{display:none!important}
 </style>
-<title>Gestión Humana ASPM</title>
+<title>Tribu · Gestión Humana · Expedientes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -198,11 +198,13 @@ details>summary{list-style-position:inside}
 @media (max-width:980px){.ficha,.reps,.grid2{grid-template-columns:minmax(0,1fr)}.side{position:static}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.fgrid{grid-template-columns:minmax(0,1fr)}.hide-sm{display:none}.al{grid-template-columns:6px minmax(0,1fr)}.al .when{grid-column:2;text-align:left}h1{font-size:22px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.tbv{display:inline-flex;align-items:center;gap:4px;margin-right:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--head-muted);color:var(--head-fg);text-decoration:none;font-weight:600;font-size:13px;white-space:nowrap}.tbv:hover{background:rgba(255,255,255,.12)}
 </style>
+<script src="../comun/apps.js" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap gut">
-  <div class="brand"><b>Gestión Humana</b><span>ASPM S.A.S. · Dosquebradas</span></div>
+  <a class="tbv" href="../gestion/" title="Volver al módulo Gestión Humana de Tribu">&larr;<span class="hide-sm"> Gestión Humana</span></a><div class="brand"><b>Gestión Humana</b><span>Expedientes, disciplinario y encuestas · ASPM</span></div>
   <nav class="tabs" id="nav">
     <button data-act="nav" data-v="panel">Panel</button>
     <button data-act="nav" data-v="empleados">Empleados</button>
@@ -226,8 +228,8 @@ details>summary{list-style-position:inside}
    el inicio de sesión y las reglas del script SQL. NUNCA pegues aquí la secret key
    ni la service_role key. */
 window.GH_CONFIG = {
-  supabaseUrl: "https://sdaivdrwlxscczefhclt.supabase.co",
-  supabaseKey: "sb_publishable_c2Ej8vA-nM3WbqqREIBEFA_l6GpglY5"
+  supabaseUrl: "https://qmtbjeexervjkmjflfnl.supabase.co",   // base de datos de las apps de Tribu (mismos usuarios)
+  supabaseKey: "sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v"
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1708,8 +1710,8 @@ render();
 S.modo="web";
 const BUCKET="documentos";
 const ES_RECUPERACION=/type=recovery/.test(location.hash||"");
-const WEB_CFG=(()=>{ const g=window.GH_CONFIG||{}; let c={}; try{ c=JSON.parse(localStorage.getItem("gh-config")||"{}"); }catch(_){}
-  return {url:String(g.supabaseUrl||c.url||"").trim().replace(/\/(rest|auth|storage)\/v1.*$/,"").replace(/\/+$/,""), key:String(g.supabaseKey||c.key||"").trim(), local:!g.supabaseUrl}; })();
+const WEB_CFG=(()=>{ const g=window.GH_CONFIG||{}; let c={}; // en Tribu la conexión es fija: no se lee otra configuración guardada en el navegador
+  return {url:String(g.supabaseUrl||c.url||"").trim().replace(/\/(rest|auth|storage)\/v1.*$/,"").replace(/\/+$/,""), key:String(g.supabaseKey||c.key||"").trim(), local:false}; })();
 let sb=null;
 
 function PANTALLA(){ const st=S.status; if(st==="ok") return null;
@@ -1720,7 +1722,7 @@ function PANTALLA(){ const st=S.status; if(st==="ok") return null;
     <div class="field"><label for="s-key" class="req">Publishable key (o anon key)</label><input id="s-key" class="mono" required placeholder="sb_publishable_…"></div>
     <button class="btn pri" type="submit">Guardar y conectar</button></form>
     <span class="muted" style="font-size:13px">Esto queda guardado solo en este navegador. Para que funcione en todos tus equipos, escribe los mismos datos en GH_CONFIG dentro de index.html.</span>`);
-  if(st==="login") return caja("Iniciar sesión",`<form id="f-login" class="stack">
+  if(st==="login") return caja("Inicia sesión en Tribu",`<p class="muted" style="margin:0">Gestión Humana usa los mismos usuarios de las apps de Tribu. Entra con tu correo y contraseña de Tribu.</p><form id="f-login" class="stack">
     <div class="field"><label for="l-email">Correo</label><input id="l-email" type="email" autocomplete="username" required value="${esc(S.loginEmail||"")}"></div>
     <div class="field"><label for="l-pass">Contraseña</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
     <button class="btn pri" type="submit" id="l-btn">Entrar</button></form>
@@ -1730,7 +1732,7 @@ function PANTALLA(){ const st=S.status; if(st==="ok") return null;
     <div class="field"><label for="r-p1" class="req">Nueva contraseña</label><input id="r-p1" type="password" autocomplete="new-password" minlength="8" required></div>
     <div class="field"><label for="r-p2" class="req">Repítela</label><input id="r-p2" type="password" autocomplete="new-password" minlength="8" required></div>
     <button class="btn pri" type="submit">Guardar contraseña</button></form>${S.loginMsg?`<div class="banner c-crit"><span>${esc(S.loginMsg)}</span></div>`:""}`);
-  if(st==="noauth") return caja("Usuario sin autorización",`<p class="muted" style="margin:0">${esc(S.email||"")} inició sesión, pero no está en la lista de usuarios autorizados de Gestión Humana. Pide a Gerencia que lo agregue.</p><button class="btn" data-web="salir">Salir</button>`);
+  if(st==="noauth") return caja("Usuario sin autorización",`<p class="muted" style="margin:0">${esc(S.email||"")} inició sesión, pero su usuario de Tribu no tiene acceso a Gestión Humana. Pide al Coordinador de procesos que se lo dé en Usuarios.</p><div class="row"><a class="btn pri" href="../">Volver a las apps</a><button class="btn" data-web="salir">Salir</button></div>`);
   if(st==="error"||st==="nodb") return caja("No se pudo conectar",`<p class="muted" style="margin:0">${esc(S.errorMsg||"No se pudieron cargar los datos. Revisa tu conexión a internet.")}</p><div class="row"><button class="btn pri" data-web="reintentar">Reintentar</button>${WEB_CFG.local?`<button class="btn" data-web="reconfig">Cambiar proyecto</button>`:""}</div>`);
   return null; }
 
