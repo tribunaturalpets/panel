@@ -363,7 +363,12 @@ function lineaDe(r){const o=(T.prodLinea||{})[r.articulo_cod];if(o)return o;retu
 const pagoDe=r=>(T.pago.find(x=>nrm(x.n)===nrm(r.forma_pago))||{}).n||'';
 const esPlat=v=>!!v&&T.plat.some(x=>nrm(x.n)===nrm(v)&&nrm(x.n)!=='directa');
 const platDe=r=>{const v=esPlat(r.representante)?r.representante:esPlat(r.representante2)?r.representante2:'';return v?(T.plat.find(x=>nrm(x.n)===nrm(v))||{}).n:'Directa';};
-const asesorDe=r=>(!esPlat(r.representante)&&r.representante)||(!esPlat(r.representante2)&&r.representante2)||'Sin asesor';
+const asesorDe=r=>r._asesor||(!esPlat(r.representante)&&r.representante)||(!esPlat(r.representante2)&&r.representante2)||'Sin asesor';
+/* Factura con dos representantes que son personas (usuarios de la app, sin contar plataformas): la venta y la comisión se dividen en dos */
+const esPersona=n=>!!n&&!esPlat(n)&&(V.canales||[]).some(x=>nrm(x.nombre).startsWith(nrm(n)));
+function dividir(r){const a=r.representante,b=r.representante2;
+  if(esPersona(a)&&esPersona(b)&&nrm(a)!==nrm(b))return [a,b].map(n=>Object.assign({},r,{_asesor:n,importe:num(r.importe)/2,compartida:true,socio:n===a?b:a}));
+  return [r];}
 /* canal del asesor según Usuarios (B2B o Ecommerce); quien no está en la app cuenta como Ecommerce */
 const esCoord=r=>!!(T.coord&&T.coord.rep)&&nrm(asesorDe(r))===nrm(T.coord.rep);
 const canalDe=r=>{if(esCoord(r))return 'B2C';const a=nrm(asesorDe(r));const u=(V.canales||[]).find(x=>a&&nrm(x.nombre).startsWith(a));return u&&u.canal==='ecommerce'?'B2C':u&&u.canal==='b2b'?'B2B':'';};
@@ -375,9 +380,11 @@ function calcular(r){
 async function cargarVentas(){
   const d=$('fDesde').value,h=$('fHasta').value;if(!d||!h)return;
   $('vResumen').innerHTML='<p class="msg">Cargando…</p>';$('vDetalle').innerHTML='';$('vAlertas').innerHTML='';
-  const[r,cn]=await Promise.all([sb.rpc('com_lineas',{p_desde:d,p_hasta:h}),sb.rpc('com_canales')]);V.canales=(cn&&cn.data)||[];
+  const[r,cn,yo]=await Promise.all([sb.rpc('com_lineas',{p_desde:d,p_hasta:h}),sb.rpc('com_canales'),V.yo||USER.edita?null:sb.rpc('com_mi_nombre')]);V.canales=(cn&&cn.data)||[];if(yo&&yo.data)V.yo=yo.data;
   if(r.error){$('vResumen').innerHTML='<p class="msg mal">No se pudieron cargar las facturas. Revise la conexión.</p>';return;}
-  const todas=(r.data||[]).map(calcular);V.filas=todas.filter(x=>x.canal==='B2C');     /* solo asesores comerciales con canal Ecommerce */
+  let todas=(r.data||[]).flatMap(dividir).map(calcular);
+  if(!USER.edita){const yo=nrm(V.yo||USER.nombre);todas=todas.filter(x=>{const a=nrm(x.asesor);return a&&(yo.startsWith(a)||a.startsWith(yo));});}     /* el asesor ve solo su parte */
+  V.filas=todas.filter(x=>x.canal==='B2C');     /* solo asesores comerciales con canal Ecommerce */
   const fuera=todas.filter(x=>x.canal!=='B2C');V.fuera={n:fuera.length,v:fuera.reduce((a,x)=>a+x.importe,0),ases:[...new Set(fuera.map(x=>x.asesor))]};
   const reps=[...new Set(V.filas.map(x=>x.asesor))].sort((a,b)=>a.localeCompare(b,'es'));
   const sel=$('fRep'),cur=V.rep;sel.innerHTML='<option value="">Todos los asesores</option>'+reps.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
@@ -428,7 +435,7 @@ let VA={f:'pend'};
 const enLista=(v,l)=>!!v&&(l||[]).some(x=>nrm(x)&&nrm(v).includes(nrm(x)));
 function sospechas(){
   const cfg=T.valid||{},alto=num(cfg.alto),fac={};
-  V.filas.filter(x=>x.serie!=='NC').forEach(x=>{const k=x.serie+'|'+x.numero;const f=fac[k]=fac[k]||{k,serie:x.serie,numero:x.numero,fecha:x.fecha,cliente:x.cliente||x.cliente_cod,asesor:x.asesor,pago:x.forma_pago||'',plat:x.plat,valor:0,com:0,comBase:0,validacion:x.validacion||''};
+  V.filas.filter(x=>x.serie!=='NC').forEach(x=>{const k=x.serie+'|'+x.numero;if(fac[k]&&!fac[k].asesor.split(' y ').includes(x.asesor))fac[k].asesor+=' y '+x.asesor;const f=fac[k]=fac[k]||{k,serie:x.serie,numero:x.numero,fecha:x.fecha,cliente:x.cliente||x.cliente_cod,asesor:x.asesor,pago:x.forma_pago||'',plat:x.plat,valor:0,com:0,comBase:0,validacion:x.validacion||''};
     f.valor+=num(x.importe);f.com+=num(x.com);f.comBase+=num(x.comBase);});
   return Object.values(fac).map(f=>{const m=[],enPlat=f.plat&&f.plat!=='Directa';
     const a=!enPlat&&enLista(f.pago,cfg.pagosA),b=enPlat&&!enLista(f.pago,cfg.pagosB),c=alto>0&&f.valor>=alto;
@@ -471,7 +478,7 @@ $('vaLista').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
 function exportar(){
   if(!window.XLSX)return;const L=V.filas.filter(x=>!V.rep||(x.asesor)===V.rep);
   const rows=L.map(x=>({'Fecha':x.fecha,'Serie':x.serie,'Nº Factura':x.numero,'Cód.':x.cliente_cod,'Cliente':x.cliente,'Compra #':x.compra,'Ciclo':x.ciclo,'Cód.Artículo':x.articulo_cod,'Artículo':x.articulo,'Cant':x.cant,'Importe':x.importe,
-    'Asesor':x.asesor,'Representante':x.representante,'Representante2':x.representante2,'Canal':x.canal==='B2B'?'B2B (no comisiona)':'Ecommerce','Línea':x.linea||'Sin línea','Forma de pago':x.forma_pago,'Plataforma':x.plat,'% comisión':Math.round(x.pct*1000)/1000,'Comisión':Math.round(x.com)}));
+    'Asesor':x.asesor,'Compartida':x.compartida?'Sí (50 % con '+x.socio+')':'','Representante':x.representante,'Representante2':x.representante2,'Canal':x.canal==='B2B'?'B2B (no comisiona)':'Ecommerce','Línea':x.linea||'Sin línea','Forma de pago':x.forma_pago,'Plataforma':x.plat,'% comisión':Math.round(x.pct*1000)/1000,'Comisión':Math.round(x.com)}));
   const wb=XLSX.utils.book_new();
   /* resumen por asesor, con la parte de coordinación */
   const cRep=T.coord&&T.coord.rep||'',cP=num(T.coord&&T.coord.p),cOver=cRep&&cP?V.filas.filter(x=>!esCoord(x)).reduce((a,x)=>a+x.com,0)*cP/100:0,por={};
