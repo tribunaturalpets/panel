@@ -592,7 +592,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                entregas:{ titulo:'Despachos', desc:'Rutas, domiciliarios y evidencias', ico:'camion' },
                inventario:{ titulo:'Inventario de producto', desc:'Conteo por peso y cruce con el ERP', ico:'lista' },
                novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' } };
-const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
+const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
                      'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Envíos nacionales', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
@@ -601,7 +601,8 @@ const NOMBRE_ROL = { coordinador:'Coordinador', logistica:'Logística', despacho
 const puede = p => S.perm.has(p);
 function tabsDe(m = S.modulo) {
   const gest = puede('entregas.gestionar');
-  if (m === 'distribuidores') return veDist() ? ['di-pedidos', puede('validacion.gestionar') || puede('validacion.consultar') || puede('distribuidores.validar') ? 'di-val' : ''].filter(Boolean) : [];
+  if (m === 'distribuidores') return veDist() ? ['di-pedidos', puede('validacion.gestionar') || puede('validacion.consultar') || puede('distribuidores.validar') ? 'di-val' : '',
+    puede('validacion.gestionar') || puede('distribuidores.validar') ? 'di-inc' : ''].filter(Boolean) : [];
   if (m === 'novedades') return puede('novedades.consultar') || puede('novedades.gestionar') ? ['nv-tickets'] : [];
   if (m === 'inventario') return puede('inventario.consultar') || puede('inventario.registrar') ? ['i-conteos'] : [];
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
@@ -619,7 +620,9 @@ function tabsDe(m = S.modulo) {
 const PARTES = { entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias', 'e-recaudo']], ['env', 'Envíos', 'caja', ['e-nac', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
 const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
 const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
-const modulosDe = () => ['validacion', 'distribuidores', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades'].filter(m => tabsDe(m).length);
+// Distribuidores (registro y validación con Onyx) se usa desde Ventas → B2B: esta misma página abierta con ?app=b2b
+const MODO_B2B = new URLSearchParams(location.search).get('app') === 'b2b';
+const modulosDe = () => (MODO_B2B ? ['distribuidores'] : ['validacion', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades']).filter(m => tabsDe(m).length);
 const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Pendiente de preparar' };
 const ESTADO_PREP = { dentro:'Empacado', fuera:'Empacado · fuera de tolerancia', sin_pesar:'En preparación' };
 // Estado del pedido en el proceso
@@ -671,7 +674,7 @@ const ICO = {
   dinero:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', filtro:'<path d="M3 5h18l-7 8v6l-4-2v-4z"/>', ojo:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
-const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
+const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'di-inc':'alerta', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
                   'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'pin', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-inc':'alerta', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
@@ -754,9 +757,12 @@ async function iniciar() {
     return;
   }
   S.perfil = perfil; S.fecha = null; S.abierto = null;
+  if (MODO_B2B && !document.querySelector('.apps a.b2b')) { document.title = 'Tribu · Ventas B2B · Distribuidores';
+    const nv = document.querySelector('header nav.apps'); if (nv) nv.insertAdjacentHTML('afterbegin', `<a href="../ventas/b2b/" class="b2b" title="Volver a Ventas B2B">${ico('flecha')} Ventas B2B</a>`); }
   $('#uNombre').textContent = perfil.nombre || perfil.email; $('#uRol').textContent = NOMBRE_ROL[perfil.rol];
   let mods = [];
   try { S.perm = new Set(await rpc('mis_permisos')); mods = modulosDe(); } catch (e) { S.perm = new Set(); }
+  if (!mods.length && !MODO_B2B && veDist()) { location.replace('?app=b2b'); return; }     // quien solo maneja distribuidores trabaja desde Ventas B2B
   if (!mods.length) { $('#nav').innerHTML = ''; $('#hTitulo').textContent = 'Logística';
     $('#vista').innerHTML = `<div class="caja"><div class="vacio">${ico('candado')}</div><h2 class="centro">Sin permisos</h2><p style="text-align:center">Tu usuario no tiene permisos asignados. Pídele a Coordinación que los revise.</p></div>`; return; }
   if (mods.length === 1) entrar(mods[0]); else verInicio();     // con un solo módulo se entra directo
@@ -828,7 +834,7 @@ function ir(tab) {
     + visibles.map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
-     'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
+     'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'di-inc': verInconsistencias, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
      'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
@@ -1745,7 +1751,7 @@ async function verEntregas() {
 async function cargarEntregas() {
   if (!S.hoy) S.hoy = await rpc('hoy');
   E.fecha = E.fecha || S.hoy;
-  let qp = sb.from('ent_pedidos').select('*,estado_pedido,grupo_val,obs_onyx').order('numero').limit(2000);
+  let qp = sb.from('ent_pedidos').select('*,estado_pedido,grupo_val,obs_onyx,dist_rango').order('numero').limit(2000);
   qp = E.verAtrasados ? qp.lt('fecha', S.hoy).neq('estado', 'entregado').is('reprog_id', null) : qp.eq('fecha', E.fecha);
   const [p, r, rd, d, at, jo] = await Promise.all([qp, sb.from('ent_rutas').select('*').order('nombre'),
     sb.from('ent_ruta_dia').select('*').eq('fecha', E.fecha), sb.rpc('lista_domiciliarios'),
@@ -1918,7 +1924,7 @@ async function cargarDetalleEntrega(id) {
       <div><b>${esc(TIPO_EV[x.tipo] || x.tipo)}</b> ${esc(x.detalle || '')}</div><small>${esc(fh(x.creado_en))} · ${esc(x.usuario_nombre)}</small></li>`).join('') + `</ul>`;
   if (p.foto_path) {
     const f = await sb.storage.from('evidencias').createSignedUrl(p.foto_path, 3600), ef = $('#eFoto');
-    if (ef && E.abierto === id) ef.innerHTML = f.error ? `<span class="nota">No se pudo cargar la foto</span>`
+    if (ef && E.abierto === id) ef.innerHTML = f.error ? `<span class="nota">${fotoVieja(p.gestionado_en) ? 'La foto ya no está: las fotos se borran a los 30 días' : 'No se pudo cargar la foto'}</span>`
       : `<a href="${esc(f.data.signedUrl)}" target="_blank" rel="noopener"><img src="${esc(f.data.signedUrl)}" alt="Foto de evidencia del pedido ${esc(p.numero)}"></a>`;
   }
 }
@@ -2435,10 +2441,11 @@ async function accionMias(a, b) {
   }
 }
 // Abre una foto de evidencia (enlace temporal). La ventana se abre antes de pedir el enlace para que el navegador no la bloquee.
+const fotoVieja = f => f && Date.now() - new Date(f).getTime() > 30 * 864e5;     // las fotos de domicilios se borran a los 30 días
 async function abrirFoto(ruta) {
   const w = window.open('', '_blank');
   const { data, error } = await sb.storage.from('evidencias').createSignedUrl(ruta, 600);
-  if (error || !data) { if (w) w.close(); return aviso('No se pudo abrir la foto.', 'mal'); }
+  if (error || !data) { if (w) w.close(); return aviso(/not.?found|no existe/i.test((error && error.message) || '') ? 'La foto ya no está: las fotos de domicilios se borran a los 30 días.' : 'No se pudo abrir la foto.', 'mal'); }
   if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
 }
 
@@ -3433,7 +3440,7 @@ const opcionesInc = (v, k) => {
 };
 const verDato = (k, x) => k === 'valor' && /^\d+$/.test(String(x)) ? cop(Number(x)) : esc(x || '—');
 function pintarInconsistencias() {
-  const hoy = V.fecha === S.hoy, act = (V.datos || []).filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
+  const soloDist = S.tab === 'di-inc', hoy = V.fecha === S.hoy, act = (V.datos || []).filter(v => (v.estado === 'ok' || v.estado === 'inconsistente') && (!soloDist || v.grupo === 'distribuidores'));
   const malos = act.filter(v => Object.values(v.checks || {}).some(c => c.ok === false)), corr = act.filter(v => Object.values(v.checks || {}).some(c => c.corregido));
   const por = malos.filter(v => !v.aprobado), apr = malos.filter(v => v.aprobado);
   const puedeCorr = v => hoy && !v.enviado && (puede('validacion.gestionar') || (v.grupo === 'distribuidores' && puede('distribuidores.validar')));
@@ -3443,7 +3450,7 @@ function pintarInconsistencias() {
     let h = `<article class="caja inc ${v.aprobado ? 'apr' : ''}"><div class="incab"><div><b class="incnum">${esc(v.numero)}</b> <span class="chip">${esc(GRUPOS[v.grupo] || v.grupo || '')}</span>
         ${v.enviado ? `<span class="chip dentro">Enviado a preparación</span>` : v.aprobado ? `<span class="chip sin_pesar">Aprobado con novedad</span>` : v.estado === 'ok' ? `<span class="chip dentro">${ico('check')} Corregido</span>` : `<span class="chip fuera">Por corregir</span>`}
         <small class="sub">${esc(nomPropio(r.nombre || o.cliente || ''))}${r.vendedor || o.representante ? ' · Asesor: ' + esc(r.vendedor || o.representante) : ''}</small></div>
-      ${!v.enviado && v.estado !== 'ok' && hoy && puede('validacion.aprobar') ? (v.aprobado ? `<button class="mini" data-a="vi-desaprobar" data-id="${v.id}">Quitar aprobación</button>` : `<button class="mini" data-a="vi-aprobar" data-id="${v.id}">${ico('check')} Aprobar con novedad</button>`) : ''}</div>`;
+      ${!v.enviado && v.estado !== 'ok' && hoy && (puede('validacion.aprobar') || (v.grupo === 'distribuidores' && puede('distribuidores.validar'))) ? (v.aprobado ? `<button class="mini" data-a="vi-desaprobar" data-id="${v.id}">Quitar aprobación</button>` : `<button class="mini" data-a="vi-aprobar" data-id="${v.id}">${ico('check')} Aprobar con novedad</button>`) : ''}</div>`;
     cs.filter(([, c]) => c.ok === false || c.corregido).forEach(([k, c]) => {
       if (c.corregido) { const z = c.corregido;
         h += `<div class="incfila ok"><span class="inclab">${ico('check')} ${esc(nomChk(v, k))}</span><div><b>${verDato(k, z.valor)}</b> <small>(${z.fuente === 'manual' ? 'dato manual' : 'dato de ' + (z.fuente === 'respond' ? 'Respond' : 'Onyx')} · ${esc(z.por || '')} · ${esc(hora(z.en))})</small>
@@ -3520,7 +3527,7 @@ async function cargarValidacion() {
   V.nGrupo = {}; act.forEach(v => V.nGrupo[v.grupo] = (V.nGrupo[v.grupo] || 0) + 1);
   if (!V.grupo || !GRUPOS_VAL.includes(V.grupo) || (!V.grupoElegido && !V.nGrupo[V.grupo])) V.grupo = GRUPOS_VAL.find(k => V.nGrupo[k]) || (GRUPOS_VAL.includes(V.grupo) ? V.grupo : 'manana');
   filtrarGrupoVal();
-  if (S.tab === 'v-val') pintarValidacion(); else if (S.tab === 'v-dir') pintarDirecciones(); else if (S.tab === 'v-inc') pintarInconsistencias();
+  if (S.tab === 'v-val') pintarValidacion(); else if (S.tab === 'v-dir') pintarDirecciones(); else if (S.tab === 'v-inc' || S.tab === 'di-inc') pintarInconsistencias();
 }
 function filtrarGrupoVal() {
   const data = (V.datos || []).filter(v => v.grupo === V.grupo);
@@ -4098,15 +4105,63 @@ function pintarDistVal() {
 
 // Despachos → Distribuidores y Tercerizados
 const DD = { sel:new Set() };
+// Rango de entrega que pidió el distribuidor y fecha sugerida de despacho (la define Logística al mover el pedido)
+const rangoPedido = p => { const r = p.dist_rango || {}; if (!r.ini && !r.fin) return '—';
+  return `${esc(fechaCortaDist(r.ini || r.fin))}${r.fin && r.fin !== r.ini ? ' – ' + esc(fechaCortaDist(r.fin)) : ''}${r.horario ? `<small class="sub">${esc(r.horario)}</small>` : ''}`; };
+const fechaSugerida = ps => { const ini = ps.map(p => (p.dist_rango || {}).ini).filter(Boolean).sort()[0]; return ini && ini > S.hoy ? ini : S.hoy; };
+// Empresas de tercerizado: lista administrable con flete sugerido y formato de guía (# número, A letra, * cualquier carácter)
+let TERCEROS = [];
+async function cargarTerceros() { const { data } = await sb.from('desp_terceros').select('*').order('nombre'); TERCEROS = data || []; }
+const reFormato = f => new RegExp('^' + [...f].map(c => c === '#' ? '\\d' : c === 'A' ? '[A-Za-z]' : c === '*' ? '.' : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$');
+const guiaOk = (g, f) => !f || !g || reFormato(f).test(String(g).trim());
 async function verDistDesp() {
   $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
-  await intentar(async () => { if (!S.hoy) S.hoy = await rpc('hoy'); E.fecha = E.fecha || S.hoy; E.verAtrasados = false; await cargarEntregas(); });
+  await intentar(async () => { if (!S.hoy) S.hoy = await rpc('hoy'); E.fecha = E.fecha || S.hoy; E.verAtrasados = false; await Promise.all([cargarEntregas(), cargarTerceros()]); });
 }
-const datosTerc = async (t, x = {}) => pedir(t, [
-  { id:'empresa', label:'Empresa o transportista', value:x.empresa, required:true },
-  { id:'guia', label:'Número de guía o remisión', value:x.guia },
-  { id:'fecha', label:'Fecha de despacho', type:'date', value:x.fecha || S.hoy },
-  { id:'flete', label:'Valor del flete', type:'number', step:'1', value:x.flete }], 'Guardar');
+function datosTerc(t, x = {}) {
+  return new Promise(res => {
+    const d = $('#dlg'), act = TERCEROS.filter(e => e.activo || e.nombre === x.empresa);
+    d.onclose = null;
+    d.innerHTML = `<form method="dialog"><h3>${esc(t)}</h3>
+      <label>Empresa o transportista<select id="tEmp" required><option value="">Elige la empresa</option>${act.map(e => `<option ${e.nombre === x.empresa ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></label>
+      ${act.length ? '' : `<p class="nota">Aún no hay empresas: agrégalas en Tercerizados → Empresas.</p>`}
+      <label>Número de guía o remisión <small id="tFmt" class="nota" style="margin:0"></small><input id="tGuia" value="${esc(x.guia || '')}"></label>
+      <label>Fecha de despacho<input id="tFecha" type="date" min="${esc(S.hoy)}" value="${esc(x.fecha || S.hoy)}" required></label>
+      <label>Valor del flete<input id="tFlete" type="number" min="0" step="1" value="${esc(x.flete ?? '')}"></label>
+      <div class="error" id="tErr"></div><div class="acc"><button type="button" id="dlgNo">Cancelar</button><button type="button" class="pri" id="dOk">Guardar</button></div></form>`;
+    const emp = () => TERCEROS.find(e => e.nombre === $('#tEmp').value) || {};
+    const fmt = () => { const f = emp().formato_guia; $('#tFmt').textContent = f ? `(formato ${f})` : ''; $('#tGuia').placeholder = f || ''; };
+    $('#tEmp').onchange = () => { const e = emp(); if (e.flete != null && !$('#tFlete').value) $('#tFlete').value = Math.round(e.flete); fmt(); }; fmt();
+    $('#dlgNo').onclick = () => { d.close(''); res(null); };
+    $('#dOk').onclick = () => { const e = emp(), g = $('#tGuia').value.trim();
+      if (!e.nombre) return $('#tErr').textContent = 'Elige la empresa.';
+      if (!$('#tFecha').value) return $('#tErr').textContent = 'Elige la fecha de despacho.';
+      if (!guiaOk(g, e.formato_guia)) return $('#tErr').textContent = `La guía no tiene el formato de ${e.nombre}: ${e.formato_guia} (# = número, A = letra).`;
+      d.close('ok'); res({ empresa:e.nombre, guia:g, fecha:$('#tFecha').value, flete:$('#tFlete').value }); };
+    d.showModal();
+  });
+}
+async function adminTerceros() {
+  const d = $('#dlg'), pinta = () => {
+    d.onclose = null;
+    d.innerHTML = `<form method="dialog"><h3>${ico('persona')} Empresas de tercerizado</h3>
+      <table class="lst"><tr><th>Empresa</th><th class="n">Flete sugerido</th><th>Formato de guía</th><th>Estado</th><th></th></tr>
+      ${TERCEROS.map(e => `<tr><td>${esc(e.nombre)}</td><td class="n">${e.flete != null ? cop(e.flete) : '—'}</td><td>${esc(e.formato_guia || 'Libre')}</td><td>${e.activo ? 'Activa' : 'Inactiva'}</td>
+        <td><button type="button" class="mini" data-t="${e.id}">Editar</button></td></tr>`).join('') || '<tr><td colspan="5" class="nota">Aún no hay empresas</td></tr>'}</table>
+      <p class="nota">Formato de guía: # = número, A = letra, * = cualquier carácter; lo demás va igual (p. ej. REM-######). Vacío = libre.</p>
+      <div class="acc"><button type="button" id="dlgNo">Cerrar</button><button type="button" class="pri" id="tNueva">${ico('mas')} Nueva empresa</button></div></form>`;
+    $('#dlgNo').onclick = () => d.close('');
+    const editar = async e => { d.close(''); const r = await pedir(e ? `Editar ${e.nombre}` : 'Nueva empresa de tercerizado', [
+        { id:'nombre', label:'Nombre', value:e && e.nombre, required:true }, { id:'flete', label:'Flete sugerido', type:'number', step:'1', value:e && e.flete },
+        { id:'formato_guia', label:'Formato de guía (opcional)', value:e && e.formato_guia, attrs:'placeholder="Ej.: REM-######"' },
+        { id:'activo', label:'Activa', type:'checkbox', value:e ? e.activo : true }], 'Guardar');
+      if (r) await intentar(async () => { await rpc('desp_tercero_guardar', { p:{ ...r, id:e && e.id, flete:r.flete === '' ? null : r.flete } }); await cargarTerceros(); aviso('Empresa guardada.', 'ok'); });
+      pinta(); d.showModal(); };
+    $('#tNueva').onclick = () => editar(null);
+    d.querySelectorAll('[data-t]').forEach(b => b.onclick = () => editar(TERCEROS.find(e => e.id === b.dataset.t)));
+  };
+  await cargarTerceros(); pinta(); d.showModal();
+}
 function barraFechaDesp(extra = '') {
   return `<div class="barra noprint"><label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
     <span class="busca">${ico('buscar')}<input id="ddBuscar" type="search" placeholder="Pedido, cliente o ciudad" aria-label="Buscar"></span>
@@ -4119,12 +4174,12 @@ function pintarDistDesp() {
   let h = barraFechaDesp();
   if (gest && l.length) h += `<div class="selbar" id="ddBar" ${DD.sel.size ? '' : 'hidden'}><b id="ddCnt">${DD.sel.size} seleccionados</b>
       <button data-a="e-dist-modo" data-e="domicilio">${ico('camion')} A domicilio</button><button data-a="e-dist-modo" data-e="envio">${ico('caja')} A envío</button><button data-a="e-dist-modo" data-e="tercerizado">${ico('persona')} A tercerizado</button></div>`;
-  if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos de distribuidores por despachar para esta fecha</span><small>Llegan aquí cuando se pasan a preparación desde Distribuidores → Validación con Onyx.</small></div></div>`;
-  else h += `<div class="caja sin"><div class="scroll"><table class="vtab dtab"><tr>${gest ? `<th class="c"><input type="checkbox" id="ddAll" aria-label="Seleccionar todos"></th>` : ''}<th>Pedido</th><th>Ciudad</th><th>Medio de despacho</th><th class="n">Peso</th><th class="n">Valor</th><th>Pago</th><th>Estado</th>${gest ? '<th>Mover a</th>' : ''}</tr>
+  if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos de distribuidores por despachar para esta fecha</span><small>Llegan aquí cuando se pasan a preparación desde Ventas → B2B → Distribuidores.</small></div></div>`;
+  else h += `<div class="caja sin"><div class="scroll"><table class="vtab dtab"><tr>${gest ? `<th class="c"><input type="checkbox" id="ddAll" aria-label="Seleccionar todos"></th>` : ''}<th>Pedido</th><th>Ciudad</th><th>Entrega pedida</th><th>Medio de despacho</th><th class="n">Peso</th><th class="n">Valor</th><th>Pago</th><th>Estado</th>${gest ? '<th>Mover a</th>' : ''}</tr>
     ${l.map(p => { const kg = kgPed(p); return `<tr class="ddrow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora].join(' ')))}">
       ${gest ? `<td class="c"><input type="checkbox" data-ddk="${p.id}" ${DD.sel.has(p.id) ? 'checked' : ''} aria-label="Seleccionar ${esc(p.numero)}"></td>` : ''}
       <td><b>${esc(p.numero)}</b><small class="sub">${esc(nomProd(p.cliente || ''))}</small></td><td>${esc(p.ciudad || '—')}<small class="sub">${esc(p.direccion || '')}</small></td>
-      <td>${esc(p.transportadora || '—')}</td><td class="n nw">${kg ? kg + ' kg' : '—'}</td><td class="n nw"><b>${p.valor != null ? cop(p.valor) : '—'}</b></td>
+      <td class="nw">${rangoPedido(p)}</td><td>${esc(p.transportadora || '—')}</td><td class="n nw">${kg ? kg + ' kg' : '—'}</td><td class="n nw"><b>${p.valor != null ? cop(p.valor) : '—'}</b></td>
       <td>${p.forma_pago ? `<span class="chip pago">${esc(p.forma_pago)}</span>` : '—'}</td><td>${chipPed(p.estado_pedido)}</td>
       ${gest ? `<td class="nw"><button class="mini" data-a="e-dist-uno" data-id="${p.id}" data-e="domicilio">Domicilio</button> <button class="mini" data-a="e-dist-uno" data-id="${p.id}" data-e="envio">Envío</button> <button class="mini" data-a="e-dist-uno" data-id="${p.id}" data-e="tercerizado">Tercerizado</button></td>` : ''}</tr>`; }).join('')}</table></div></div>`;
   if (asig.length) h += `<details class="caja"><summary><b>${asig.length} ${asig.length === 1 ? 'pedido de distribuidor ya asignado' : 'pedidos de distribuidores ya asignados'}</b></summary>
@@ -4137,7 +4192,7 @@ function pintarDistDesp() {
 }
 function pintarTerc() {
   const gest = puede('entregas.gestionar'), l = E.terc || [], fl = l.reduce((a, p) => a + (Number((p.ter || {}).flete) || 0), 0);
-  let h = barraFechaDesp(`<span class="nota" style="margin-left:auto">${l.length} ${l.length === 1 ? 'despacho' : 'despachos'}${fl ? ' · fletes ' + cop(fl) : ''}</span>`);
+  let h = barraFechaDesp(`<span class="nota" style="margin-left:auto">${l.length} ${l.length === 1 ? 'despacho' : 'despachos'}${fl ? ' · fletes ' + cop(fl) : ''}</span>${gest ? `<button data-a="e-terc-empresas">${ico('persona')} Empresas</button>` : ''}`);
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('persona')}<span>No hay despachos tercerizados para esta fecha</span><small>Se mueven aquí desde Despachos → Distribuidores.</small></div></div>`;
   else h += `<div class="caja sin"><div class="scroll"><table class="vtab dtab"><tr><th>Pedido</th><th>Ciudad</th><th>Empresa o transportista</th><th>Guía o remisión</th><th>Fecha de despacho</th><th class="n">Flete</th><th>Estado</th>${gest ? '<th></th>' : ''}</tr>
     ${l.map(p => { const t = p.ter || {}; return `<tr class="ddrow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, t.empresa, t.guia].join(' ')))}">
@@ -4150,12 +4205,19 @@ function pintarTerc() {
 async function accionDistDesp(a, b) {
   if (a === 'e-dist-recargar') return intentar(cargarEntregas);
   const mover = async (ids, modo) => {
-    let ter = null;
-    if (modo === 'tercerizado') { const r = await datosTerc(ids.length === 1 ? 'Despacho tercerizado' : `Despacho tercerizado (${ids.length} pedidos)`); if (!r) return;
-      ter = { empresa:r.empresa, guia:r.guia || null, fecha:r.fecha || null, flete:r.flete ? Number(r.flete) : null }; }
-    intentar(async () => { await rpc('ent_modo', { p_ids:ids, p_modo:modo || null, p_ter:ter }); DD.sel.clear();
-      aviso(modo ? `${ids.length === 1 ? 'Pedido movido' : ids.length + ' pedidos movidos'} a ${{ domicilio:'Domicilios', envio:'Envíos', tercerizado:'Tercerizados' }[modo]}.` : 'Pedido devuelto a Distribuidores.', 'ok'); await cargarEntregas(); });
+    let ter = null, fecha = null;
+    const ps = (E.dist || []).filter(p => ids.includes(p.id)), sug = fechaSugerida(ps), r0 = ps.length === 1 ? ps[0].dist_rango || {} : {};
+    if (modo === 'tercerizado') { const r = await datosTerc(ids.length === 1 ? 'Despacho tercerizado' : `Despacho tercerizado (${ids.length} pedidos)`, { fecha:sug }); if (!r) return;
+      ter = { empresa:r.empresa, guia:r.guia || null, fecha:r.fecha || null, flete:r.flete ? Number(r.flete) : null }; fecha = r.fecha; }
+    else if (modo && ps.length) {     // la fecha de despacho la define Logística; se sugiere según el rango que pidió el distribuidor
+      const r = await pedir(`Fecha de despacho${ids.length > 1 ? ` (${ids.length} pedidos)` : ''}`, [{ id:'fecha', label:`Fecha de despacho${r0.ini ? ` · pidió ${fechaCortaDist(r0.ini)}${r0.fin && r0.fin !== r0.ini ? ' – ' + fechaCortaDist(r0.fin) : ''}` : ''}`,
+        type:'date', value:sug, required:true, attrs:`min="${S.hoy}"` }], 'Mover');
+      if (!r) return; fecha = r.fecha; }
+    intentar(async () => { if (fecha && ps.length) await rpc('ent_dist_fecha', { p_ids:ids, p_fecha:fecha });
+      await rpc('ent_modo', { p_ids:ids, p_modo:modo || null, p_ter:ter }); DD.sel.clear();
+      aviso(modo ? `${ids.length === 1 ? 'Pedido movido' : ids.length + ' pedidos movidos'} a ${{ domicilio:'Domicilios', envio:'Envíos', tercerizado:'Tercerizados' }[modo]}${fecha && fecha !== E.fecha ? ` para el ${fechaCortaDist(fecha)}` : ''}.` : 'Pedido devuelto a Distribuidores.', 'ok', 6000); await cargarEntregas(); });
   };
+  if (a === 'e-terc-empresas') return adminTerceros();
   if (a === 'e-dist-modo') return mover([...DD.sel], b.dataset.e);
   if (a === 'e-dist-uno') return mover([b.dataset.id], b.dataset.e);
   if (a === 'e-terc-editar') { const p = (E.terc || []).find(x => x.id === b.dataset.id); if (!p) return;
