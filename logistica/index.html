@@ -1242,7 +1242,12 @@ $('#vista').addEventListener('change', ev => {
   if (t.dataset.rcc) {   // pago completo: el valor recibido es lo que debía cobrar; al quitarla se escribe lo que pagó
     const id = t.dataset.rcc, p = RC.d.pedidos.find(x => x.id === id), inp = document.querySelector(`[data-rcv="${id}"]`);
     inp.readOnly = t.checked; inp.classList.toggle('bloq', t.checked);
-    if (!t.checked) { inp.value = ''; inp.focus(); return; }
+    if (!t.checked) {   // desmarcado (p. ej. por error): se borra el valor guardado y queda para escribir lo que pagó
+      inp.value = '';
+      if (p.cobro_valor == null) { inp.focus(); return; }
+      return intentar(async () => { await rpc('ent_quitar_valor_cobro', { p_pedido:id }); p.cobro_valor = null; pintarRecaudo();
+        aviso(`Se quitó el pago completo del pedido ${p.numero}. Escribe cuánto pagó.`, 'ok', 3500); const n = document.querySelector(`[data-rcv="${id}"]`); if (n) n.focus(); });
+    }
     inp.value = Number(p.por_cobrar || 0);
     if (!document.querySelector(`[data-rcm="${id}"]`).value) { aviso('Elige cómo pagó el pedido para guardar el pago completo.', '', 4000); document.querySelector(`[data-rcm="${id}"]`).focus(); return; }
     return guardarCobroRC(id);
@@ -2303,7 +2308,7 @@ function pintarRecaudo() {
         <td class="n">${ed ? (() => { const full = p.cobro_valor != null && Number(p.cobro_valor) === Number(p.por_cobrar);
             return `<span class="rcfull"><label class="pcomp" title="El cliente pagó lo que debía pagar (${cop(Number(p.por_cobrar || 0))})"><input type="checkbox" data-rcc="${p.id}" ${full ? 'checked' : ''} aria-label="Pago completo del pedido ${esc(p.numero)}">${ico('check')} Completo</label>
             <input type="number" min="0" step="1" data-rcv="${p.id}" value="${p.cobro_valor ?? ''}" ${full ? 'readonly class="bloq"' : ''} aria-label="Valor recibido del pedido ${esc(p.numero)}"></span>`; })() : p.cobro_valor != null ? cop(Number(p.cobro_valor)) : '—'}
-          ${p.cobro_medio && Number(p.cobro_valor) !== Number(p.por_cobrar) ? `<small class="sub" style="color:var(--mal)">${Number(p.cobro_valor) > Number(p.por_cobrar) ? 'Más' : 'Menos'} de lo que debía cobrar</small>` : ''}</td>
+          ${p.cobro_medio && p.cobro_valor == null ? '<small class="sub" style="color:var(--mal)">Falta el valor recibido</small>' : ''}${p.cobro_medio && p.cobro_valor != null && Number(p.cobro_valor) !== Number(p.por_cobrar) ? `<small class="sub" style="color:var(--mal)">${Number(p.cobro_valor) > Number(p.por_cobrar) ? 'Más' : 'Menos'} de lo que debía cobrar</small>` : ''}</td>
         <td>${ed ? `<input data-rcr="${p.id}" value="${esc(p.cobro_ref || '')}" placeholder="Referencia" aria-label="Referencia del pedido ${esc(p.numero)}" style="width:130px">` : esc(p.cobro_ref || '')}</td>
         <td class="c">${p.cobro_medio === 'efectivo' ? `<small class="nota" style="margin:0">${c ? 'En el cuadre' : 'Al cuadrar'}</small>` : p.cobro_medio ? (gest ? `<input type="checkbox" data-rck="${p.id}" ${p.cobro_ok ? 'checked' : ''} aria-label="Verificado en el banco">` : p.cobro_ok ? '✓' : '—') : ''}
           ${p.cobro_ok && p.cobro_ok_nombre ? `<small class="sub">${esc(p.cobro_ok_nombre)}</small>` : ''}</td></tr>`; }).join('')}</table></div></div>`; });
@@ -2312,7 +2317,9 @@ function pintarRecaudo() {
 const tileR = (n, t, i, cls = '') => `<div class="tile ${cls}"><span class="tico">${ico(i)}</span><span><b>${n}</b><small>${t}</small></span></div>`;
 async function guardarCobroRC(id) {
   const p = RC.d.pedidos.find(x => x.id === id), m = document.querySelector(`[data-rcm="${id}"]`).value, v = document.querySelector(`[data-rcv="${id}"]`).value, r = document.querySelector(`[data-rcr="${id}"]`).value.trim();
-  if (!m) return; const val = v === '' ? Number(p.por_cobrar || 0) : Number(v);
+  if (!m) return;
+  if (v === '' && p.cobro_medio && p.cobro_valor == null) { aviso(`Escribe cuánto pagó el pedido ${p.numero} o marca Completo para guardar.`, '', 3500); return; }   // valor borrado a propósito: no se asume pago completo
+  const val = v === '' ? Number(p.por_cobrar || 0) : Number(v);
   await intentar(async () => { await rpc('ent_registrar_cobro', { p_pedido:id, p_medio:m, p_valor:val, p_ref:r || null }); Object.assign(p, { cobro_medio:m, cobro_valor:val, cobro_ref:r || null, cobro_nombre:S.perfil.nombre }); aviso(`Cobro del pedido ${p.numero} guardado.`, 'ok', 2500); pintarRecaudo(); });
 }
 async function accionRecaudo(a, b) {
