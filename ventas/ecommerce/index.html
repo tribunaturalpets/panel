@@ -54,6 +54,9 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.canal{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid var(--borde);box-shadow:var(--sombra);margin:0 auto 14px}
+.canal a{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:999px;font-weight:600;font-size:14px;color:var(--gris);text-decoration:none}
+.canal a[aria-current="page"]{background:var(--azul);color:#fff}.canal a:not([aria-current]):hover{background:var(--azulf);color:var(--azul)}
 </style>
 </head>
 <body class="en-inicio">
@@ -80,8 +83,8 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 .mod b{font-size:19px;color:var(--azul);font-weight:600}.mod small{color:var(--gris);font-size:14px}
 </style>
 <style>.sin{max-width:420px;margin:8vh auto;background:#fff;border-radius:16px;padding:28px;box-shadow:var(--sombra);text-align:center}.sin b{display:block;font-size:18px;color:var(--azul);margin-bottom:6px}.sin p{color:var(--gris);margin:0 0 16px}.sin a{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:10px 16px;text-decoration:none;font-weight:600}
-.miga{max-width:880px;margin:14px auto 0;padding:0 16px;text-align:left}.miga a{color:var(--azul);font-weight:600;text-decoration:none;font-size:14px}.miga a:hover{text-decoration:underline}</style><div class="miga"><a href="../">← Ventas</a></div>
-<main class="home" id="home"><h2 id="hola">Hola</h2>
+.miga{max-width:880px;margin:14px auto 0;padding:0 16px;text-align:left}.miga a{color:var(--azul);font-weight:600;text-decoration:none;font-size:14px}.miga a:hover{text-decoration:underline}</style><div class="miga"><a href="../../">← Apps</a></div>
+<main class="home" id="home"><nav class="canal" id="canal" aria-label="Canal de ventas" hidden><a href="./" aria-current="page">Ecommerce</a><a href="../b2b/">B2B</a></nav><h2 id="hola">Hola</h2>
 <div class="mods">
   <a class="mod" href="../cotizador/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></span><b>Cotizador</b><small>Plan de alimentación con precios, descuentos, envío y ración</small></a>
   <a class="mod" href="../comisiones/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><b>Comisiones</b><small>Comisión de cada asesor desde el Excel de ventas</small></a>
@@ -103,7 +106,7 @@ async function entrar(ses){
   if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revise la conexión.';show('login');return;}
   const ac=a.data||{},OK=!!ac.ecommerce;
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
-  USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,ok:OK};
+  USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,ok:OK};$('canal').hidden=!(ac.ecommerce&&(ac.visitas||ac.coordina||ac.cotizador_b2b||ac.distribuidores));
   $('uNombre').textContent=USER.nombre;$('uRol').textContent=(({despachos:'auxiliar de empaque',contable:'auxiliar contable',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras',supervisor_produccion:'supervisor de producción',operario_produccion:'operario de producción'})[USER.rol]||USER.rol||'');$('uRol').hidden=!USER.rol;show('app');iniciar();
 }
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
