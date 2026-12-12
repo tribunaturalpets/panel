@@ -195,6 +195,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .prt.prc{margin-bottom:4px}.prt.prc span{font-size:12.5px;font-weight:600;color:#4A4848;padding-left:2px}.prt.prc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prt.prc small{font-size:11.5px;font-weight:400;color:var(--gris);margin-left:5px}
 @media (max-width:1499px){.prt.prc small{display:none}}
 .pc{display:block;min-width:0;margin:0;font-weight:400}.pc .cap{display:none}
+.sinl{display:inline-flex;align-items:center;gap:5px;margin:3px 0 0 2px;font-size:12px;font-weight:500;color:var(--gris);cursor:pointer;white-space:nowrap}.sinl input{width:14px;height:14px;margin:0;accent-color:var(--azul)}.sinl:has(input:checked){color:var(--azul);font-weight:700}.sinl:has(input:disabled){cursor:default}
 .prt button.x2{border:0;background:none;color:var(--bad);padding:0 6px;height:34px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap}
 .prt button.x2:hover,.prt button.x2.seg{background:var(--malf)}.prt button.x2.seg{font-weight:700}
 .prt button.x2:disabled{color:var(--gris);background:none;cursor:not-allowed}
@@ -453,7 +454,8 @@ $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').di
   if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
 $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
 /* ===================== Clientes y Parámetros ===================== */
-const CREABLES=['sac_problemas','sac_categorias','sac_motivos','sac_areas','sac_soluciones']; // listas a las que se agregan valores desde el mismo campo del ticket
+const CREABLES=['sac_problemas','sac_categorias','sac_motivos','sac_areas','sac_soluciones','sac_responsables'];
+const CREA_ADMIN=['sac_responsables']; // estas listas solo las amplía quien administra Servicio al cliente // listas a las que se agregan valores desde el mismo campo del ticket
 const LISTAS=[['sac_problemas','Problemas'],['sac_motivos','Motivos'],['sac_soluciones','Soluciones'],['sac_categorias','Categoría'],['sac_areas','Área'],['sac_responsables','Responsable'],['sac_impactos','Impacto']];
 const D={clientes:[],listas:{},tickets:[],productos:[],refs:[],cond:{},perfiles:[]}; // refs = catálogo de productos (referencias) de Logística
 // Condiciones del panel: devuelve su configuración si está activa, o null si está apagada
@@ -685,7 +687,8 @@ async function importarEvidencia(file){
   if(fi<0)throw new Error('No se encontraron las columnas ID del ticket y Referencia. Descargue los formatos y úselos como guía.');
   const ix=columnas(filas[fi],IMP_P,false),g=(r,k)=>ix[k]==null?'':celdaTxt(r[ix[k]]),datos=[];
   for(let i=fi+1;i<filas.length;i++){const r=filas[i];if(!r.some(x=>celdaTxt(x)))continue;const lote=g(r,'lote');
-    const d={codigo:g(r,'codigo'),referencia:g(r,'referencia'),lote:fechaDeLote(lote)?loteLimpio(lote):lote,fecha_lote:fechaISO(ix.fecha_lote==null?'':r[ix.fecha_lote])||fechaDeLote(lote)||'',cantidad:g(r,'cantidad'),motivo:g(r,'motivo'),enlace:g(r,'enlace')};
+    const sinL=/^(sin\s*lote|n\/?a|no\s*aplica|no\s*tiene|-+)$/i.test(limpio(lote));
+    const d={sin_lote:sinL,codigo:g(r,'codigo'),referencia:g(r,'referencia'),lote:sinL?'':fechaDeLote(lote)?loteLimpio(lote):lote,fecha_lote:fechaISO(ix.fecha_lote==null?'':r[ix.fecha_lote])||fechaDeLote(lote)||'',cantidad:g(r,'cantidad'),motivo:g(r,'motivo'),enlace:g(r,'enlace')};
     if(d.codigo)datos.push(d);}
   if(!datos.length)throw new Error('El archivo no tiene productos para importar.');
   if(!confirm(`Se leyeron ${datos.length} productos de evidencia. Se agregan a los tickets por su ID. ¿Importar?`))return;
@@ -735,11 +738,12 @@ function pintarInforme(){
   $('rMes').textContent=py===y?`${MESES[pm-1]} – ${MESES[m-1]} ${y}`:`${MESES[pm-1]} ${py} – ${MESES[m-1]} ${y}`;
   const per=todas.filter(x=>x.f>=desde&&x.f<=hasta),porDia={};per.forEach(x=>{(porDia[x.f]=porDia[x.f]||[]).push(x);});
   const tot=per.reduce((a,x)=>a+x.cant,0),dias=Object.keys(porDia).length,max=Math.max(1,...Object.values(porDia).map(l=>l.reduce((a,x)=>a+x.cant,0)));
-  const sinFecha=D.productos.filter(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);return t&&t.estado!=='Descartada'&&!p.fecha_lote&&!fechaDeLote(p.lote,t.fecha_reporte)&&(!RI.prod||p.producto_id===RI.prod);}).length;
+  const sinLote=D.productos.filter(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);return t&&t.estado!=='Descartada'&&p.sin_lote&&(!RI.prod||p.producto_id===RI.prod);}).length;
+  const sinFecha=D.productos.filter(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);return t&&t.estado!=='Descartada'&&!p.sin_lote&&!p.fecha_lote&&!fechaDeLote(p.lote,t.fecha_reporte)&&(!RI.prod||p.producto_id===RI.prod);}).length;
   const porProd={};per.forEach(x=>{const k=x.prod||'';porProd[k]=(porProd[k]||0)+x.cant;});const top=Object.entries(porProd).sort((a,b)=>b[1]-a[1])[0];
   $('rKpis').innerHTML=`<div class="rkpis"><div><small>Unidades no conformes</small><b>${tot.toLocaleString('es-CO')}</b></div><div><small>Días de producción con novedades</small><b>${dias}</b></div>
     <div><small>Tickets</small><b>${new Set(per.map(x=>x.t.id)).size}</b></div><div><small>Producto con más unidades</small><b class="sm">${top?esc(top[0]?nomRef(top[0]):'Sin referencia')+' · '+top[1].toLocaleString('es-CO'):'—'}</b></div></div>
-    ${sinFecha?`<p class="nota2">${sinFecha} ${sinFecha===1?'producto reportado no tiene':'productos reportados no tienen'} fecha de lote y no aparecen en el calendario.</p>`:''}`;
+    ${sinFecha?`<p class="nota2">${sinFecha} ${sinFecha===1?'producto reportado no tiene':'productos reportados no tienen'} fecha de lote y no aparecen en el calendario.</p>`:''}${sinLote?`<p class="nota2">${sinLote} ${sinLote===1?'producto se reportó':'productos se reportaron'} sin lote (el cliente ya no lo tenía) y no aparecen en el calendario.</p>`:''}`;
   $('rCal').innerHTML=`<div class="rmeses">${calMes(prev,porDia,max)}${calMes(RI.mes,porDia,max)}</div>`;
   const det=RI.dia&&porDia[RI.dia];
   $('rDet').innerHTML=det?`<div class="tw"><h3 class="rdt">Lotes del ${fFecha(RI.dia)}</h3><table class="t"><thead><tr><th>Ticket</th><th>Cliente</th><th>Producto</th><th>Lote</th><th class="num">Unidades</th><th>Motivo</th><th>Estado</th></tr></thead><tbody>${det.map(x=>{const c=cliDe(x.t);
@@ -889,7 +893,7 @@ function fichaTicket(t){
   const notaDed=el('div',{className:'nota'});
   const ajustaDed=()=>{const si=elegible();R.ded.forEach(x=>{x.disabled=!ed||!si;});
     notaDed.textContent=si?'':'Se habilitan cuando el responsable es: '+((dc.cargos||[]).join(', ').toLowerCase()||'(ningún cargo definido en Condiciones)')+'.';};
-  const vacios=()=>art.querySelectorAll('input,select,textarea').forEach(x=>x.classList.toggle('vac',x.value===''));
+  const vacios=()=>art.querySelectorAll('input,select,textarea').forEach(x=>x.classList.toggle('vac',x.value===''&&!x.dataset.novac&&x.type!=='checkbox'));
   const estado=(clase,txt)=>{est.className='fg'+(clase?' '+clase:'');est.textContent=txt;};
   async function guardar(cambios,ctl,alFallar){
     estado('','Guardando…');
@@ -935,8 +939,16 @@ function fichaTicket(t){
       quitar.onclick=async()=>{if(!quitar.dataset.seguro){quitar.dataset.seguro='1';quitar.textContent='¿Seguro?';quitar.classList.add('seg');setTimeout(()=>{if(quitar.isConnected){quitar.dataset.seguro='';quitar.textContent='Quitar';quitar.classList.remove('seg');}},4000);return;}
         try{const r=ok(await sb.from('sac_novedad_productos').delete().eq('id',p.id).select());if(!r.length)throw new Error('No se pudo quitar.');D.productos=D.productos.filter(k=>k.id!==p.id);estado('ok','Guardado a las '+fHoraAhora());pintaProductos();}catch(e){toast(errMsg(e),'err');}};
       lote.setAttribute('aria-label',etq('lote'));fecha.setAttribute('aria-label',etq('fecha de lote'));ref.setAttribute('aria-label',etq('referencia'));cant.setAttribute('aria-label',etq('cantidad'));enl.setAttribute('aria-label',etq('enlace'));
-      [lote,fecha,ref,cant,enl,quitar].forEach(k=>{k.disabled=!ed;});
-      const fila=el('div',{className:'prt'},[celda('Lote',lote),celda('Fecha de lote',fecha),celda('Referencia',ref,1),celda('Cantidad',cant),el('div',{className:'pc ancha'},[el('span',{className:'cap',text:'Enlace del producto'}),el('div',{className:'ev'},[enl,abrir])]),quitar]);
+      // Sin lote: el cliente ya botó el producto o el empaque. Entonces no se piden el lote ni su fecha
+      const sinC=el('input',{type:'checkbox'});sinC.checked=!!p.sin_lote;sinC.setAttribute('aria-label',etq('sin lote'));
+      const sinL=el('label',{className:'sinl',title:'Marque si no hay lote: el cliente ya botó el producto o el empaque'},[sinC,el('span',{text:'Sin lote'})]);
+      const pintaSin=()=>{const si=!!p.sin_lote;sinC.checked=si;lote.disabled=fecha.disabled=!ed||si;lote.placeholder=si?'Sin lote':'Ej.: P6330';
+        if(si){lote.value='';fecha.value='';}lote.dataset.novac=fecha.dataset.novac=si?'1':'';};
+      sinC.addEventListener('change',async()=>{const si=sinC.checked;
+        if(si&&(p.lote||p.fecha_lote)&&!confirm('Se borrarán el lote y la fecha del lote de este producto. ¿Continuar?')){sinC.checked=false;return;}
+        await gp(si?{sin_lote:true,lote:null,fecha_lote:null}:{sin_lote:false},sinC,()=>{});pintaSin();vacios();if(!si)lote.focus();});
+      [lote,fecha,ref,cant,enl,quitar,sinC].forEach(k=>{k.disabled=!ed;});pintaSin();
+      const fila=el('div',{className:'prt'},[el('div',{className:'pc'},[el('span',{className:'cap',text:'Lote'}),lote,sinL]),celda('Fecha de lote',fecha),celda('Referencia',ref,1),celda('Cantidad',cant),el('div',{className:'pc ancha'},[el('span',{className:'cap',text:'Enlace del producto'}),el('div',{className:'ev'},[enl,abrir])]),quitar]);
       if(!p.motivo&&!p.foto_producto&&!p.foto_lote)return [fila];
       const foto=(ruta,tit)=>{const a=el('a',{className:'pft',target:'_blank',rel:'noopener noreferrer',title:'Abrir la '+tit.toLowerCase()},[el('i'),el('span',{text:tit})]);a.dataset.foto=ruta;a.setAttribute('aria-label',etq(tit.toLowerCase()));return a;};
       return [fila,el('div',{className:'prx'},[...(p.foto_producto?[foto(p.foto_producto,'Foto del producto')]:[]),...(p.foto_lote?[foto(p.foto_lote,'Foto del lote')]:[]),
@@ -979,7 +991,7 @@ function fichaTicket(t){
           toast(esBloq(t.estado)?'Ticket '+t.numero+' en estado '+t.estado+': quedó cerrado para edición.':'Ticket '+t.numero+' reabierto: ya se puede editar.','ok');}});}
     else if(c.tipo==='lista'){
       const tit=(LISTAS.find(l=>l[0]===c.tabla)||[,c.l])[1];
-      const crear=CREABLES.includes(c.tabla)&&(USER.edita||USER.admin)?async nombre=>{try{const r=ok(await sb.from(c.tabla).insert({nombre}).select().single());(D.listas[c.tabla]=D.listas[c.tabla]||[]).push(r);D.listas[c.tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));toast('Se agregó «'+r.nombre+'» a '+tit+'.','ok');return String(r.id);}catch(e){toast(errMsg(e),'err');return null;}}:null;
+      const crear=CREABLES.includes(c.tabla)&&(CREA_ADMIN.includes(c.tabla)?USER.admin:(USER.edita||USER.admin))?async nombre=>{try{const r=ok(await sb.from(c.tabla).insert({nombre}).select().single());(D.listas[c.tabla]=D.listas[c.tabla]||[]).push(r);D.listas[c.tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));toast('Se agregó «'+r.nombre+'» a '+tit+'.'+(c.tabla==='sac_responsables'?' Defina su cargo en Parámetros si le aplican deducciones.':''),'ok');return String(r.id);}catch(e){toast(errMsg(e),'err');return null;}}:null;
       x=campoLista(()=>(D.listas[c.tabla]||[]).map(i=>[String(i.id),i.nombre]),t[c.k]?String(t[c.k]):'',async v=>{
         if(c.k==='impacto_id'&&!v&&t.estado!=='En revisión'){toast('Una novedad cerrada debe conservar su impacto.','err');x.poner(String(t.impacto_id));return;}
         await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();},crear);

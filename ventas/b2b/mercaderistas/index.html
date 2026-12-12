@@ -311,6 +311,7 @@ tr.tot td{background:#F7F9F2}
 .nvp{border:1.5px solid var(--borde);border-radius:16px;padding:12px 12px 14px;margin-top:12px;background:#FBFCF8}
 .nvph{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.nvph b{font-size:16px;font-weight:700}
 .nvg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.nvsl{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:14px;color:#4b5563;cursor:pointer}.nvsl input{width:20px;height:20px;margin:0;flex:none}
 .nvf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:6px}
 .nvfb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:4/3;padding:8px;border:2px dashed #C6D3B2;border-radius:14px;background:#fff;color:var(--azul);font-size:14px;font-weight:600;line-height:1.25;text-align:center;overflow:hidden}
 .nvfb .ico{width:26px;height:26px}
@@ -883,7 +884,8 @@ $('ptTab').addEventListener('change', async ev => { const c = ev.target.closest(
 // Las fotos que ya no van en el reporte (producto quitado, foto cambiada o reporte cancelado) se borran del almacenamiento.
 const NV = { puede:false, abierto:false, punto:null, eligiendo:false, texto:'', lista:[], todas:false, ultima:null, refs:[], prods:[] };
 const NV_EST = { 'Preliminar':['Por recibir', 'cur'], 'En revisión':['Recibida · en revisión', 'ok'], 'Resuelta':['Resuelta', 'ok'], 'Descartada':['Descartada', ''] };
-const nvNuevo = () => ({ ref:null, q:'', cantidad:'', lote:'', motivo:'', fp:'', fl:'' });   // fp y fl: rutas de la foto del producto y de la foto del lote
+const nvNuevo = () => ({ ref:null, q:'', cantidad:'', lote:'', motivo:'', fp:'', fl:'', sl:false });   // sl: sin lote (el cliente ya botó el producto o el empaque)
+   // fp y fl: rutas de la foto del producto y de la foto del lote
 const nvTocado = p => !!(p.ref || p.cantidad.trim() || p.lote.trim() || p.motivo.trim() || p.fp || p.fl);
 const nvRef = r => r.nombre + (r.codigo ? ' · ' + r.codigo : '');
 async function iniciarNovedades() {
@@ -923,11 +925,12 @@ function pintarNovedad() {
     ${p.ref ? `<div class="eleg"><div><b>${esc(p.ref.nombre)}</b>${p.ref.codigo ? `<small>${esc(p.ref.codigo)}</small>` : ''}</div><button type="button" data-rc="${i}">Cambiar</button></div>`
       : `${NV.refs.length > 5 ? `<input id="nvRq${i}" data-rq="${i}" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar producto" aria-label="Buscar la referencia del producto ${i + 1}" value="${esc(p.q)}">` : ''}<div class="lpts" id="nvRl${i}"></div>`}
     <div class="nvg"><label class="campo">Cantidad<input data-k="cantidad" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(p.cantidad)}"></label>
-      <label class="campo">Lote<input data-k="lote" data-i="${i}" autocomplete="off" autocapitalize="characters" placeholder="Ej.: P6330" value="${esc(p.lote)}"></label></div>
+      <label class="campo">Lote<input data-k="lote" data-i="${i}" autocomplete="off" autocapitalize="characters" placeholder="${p.sl ? 'Sin lote' : 'Ej.: P6330'}" value="${p.sl ? '' : esc(p.lote)}"${p.sl ? ' disabled' : ''}></label></div>
+    <label class="nvsl"><input type="checkbox" data-sl="${i}"${p.sl ? ' checked' : ''}> No tiene lote: el cliente ya botó el producto o el empaque</label>
     <label class="campo">Motivo de la novedad<input data-k="motivo" data-i="${i}" autocomplete="off" maxlength="500" placeholder="Ej.: empaque roto" value="${esc(p.motivo)}"></label>
     <span class="campo" style="margin-top:12px">Fotos</span>
-    <div class="nvf">${foto(p, i, 'fp', 'del producto')}${foto(p, i, 'fl', 'del lote')}</div></div>`;
-  z.innerHTML = `<section class="caja nv"><h2>Reportar novedad</h2><p class="ay">Añade cada producto con novedad; todos sus datos y las dos fotos son obligatorios. Servicio al cliente lo recibe como un ticket.</p>
+    <div class="nvf">${foto(p, i, 'fp', 'del producto')}${p.sl ? '' : foto(p, i, 'fl', 'del lote')}</div></div>`;
+  z.innerHTML = `<section class="caja nv"><h2>Reportar novedad</h2><p class="ay">Añade cada producto con novedad; todos sus datos y las dos fotos son obligatorios (si no hay lote, marca «No tiene lote» y no se piden el lote ni su foto). Servicio al cliente lo recibe como un ticket.</p>
     <span class="campo">Punto de venta (opcional)</span>${punto}
     ${NV.prods.map(prod).join('')}
     <button class="mas nvmp" id="nvMasP" type="button">+ Añadir ${NV.prods.length ? 'otro ' : ''}producto</button>
@@ -943,6 +946,7 @@ function pintarNovedad() {
   z.oninput = ev => { const t = ev.target;
     if (t.id === 'nvTx') NV.texto = t.value; else if (t.id === 'nvBus') listaPts();
     else if (t.dataset.rq != null) { NV.prods[+t.dataset.rq].q = t.value; nvResultados(+t.dataset.rq); }
+    else if (t.dataset.sl != null) { const p = NV.prods[+t.dataset.sl]; p.sl = t.checked; if (p.sl) { nvBorrarFotos([p.fl]); p.fl = ''; p.lote = ''; } pintarNovedad(); }
     else if (t.dataset.k) NV.prods[+t.dataset.i][t.dataset.k] = t.value; };
   z.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
     if (b.id === 'nvEnv') enviarNovedad();
@@ -981,13 +985,13 @@ async function enviarNovedad() {
     if (!p.ref) return falla(i, `Elige la referencia del producto ${n} o quítalo.`, '[data-rq]');
     if (!p.cantidad.trim()) return falla(i, `Al producto ${n} le falta la cantidad.`, '[data-k=cantidad]');
     if (!(numDe(p.cantidad) > 0)) return falla(i, `La cantidad del producto ${n} debe ser un número mayor que cero.`, '[data-k=cantidad]');
-    if (!p.lote.trim()) return falla(i, `Al producto ${n} le falta el lote.`, '[data-k=lote]');
+    if (!p.sl && !p.lote.trim()) return falla(i, `Al producto ${n} le falta el lote. Si no lo tiene, marca «No tiene lote».`, '[data-k=lote]');
     if (!p.motivo.trim()) return falla(i, `Al producto ${n} le falta el motivo de la novedad.`, '[data-k=motivo]');
-    if (!p.fp || !p.fl) return falla(i, `Al producto ${n} le falta la foto ${!p.fp ? 'del producto' : 'del lote'}.`); }
+    if (!p.fp || (!p.sl && !p.fl)) return falla(i, `Al producto ${n} le falta la foto ${!p.fp ? 'del producto' : 'del lote'}.`); }
   const t = NV.texto.trim();
   const b = $('nvEnv'); b.disabled = true; b.textContent = 'Enviando…';
   const r = await sb.rpc('sac_reportar', { p_descripcion:t || null, p_punto_id:NV.punto ? NV.punto.id : null,
-    p_productos:NV.prods.map(p => ({ producto_id:p.ref.id, cantidad:numDe(p.cantidad), lote:p.lote.trim(), motivo:p.motivo.trim(), foto_producto:p.fp, foto_lote:p.fl })) });
+    p_productos:NV.prods.map(p => ({ producto_id:p.ref.id, cantidad:numDe(p.cantidad), lote:p.sl ? '' : p.lote.trim(), sin_lote:p.sl, motivo:p.motivo.trim(), foto_producto:p.fp, foto_lote:p.sl ? '' : p.fl })) });
   if (r.error) { b.disabled = false; b.textContent = 'Enviar novedad'; aviso(traducir(r.error), 'mal', 6000); return; }
   NV.ultima = (r.data && r.data.numero) || ''; NV.abierto = false; NV.texto = ''; NV.punto = null; NV.prods = []; pintarNovedad();
   aviso('Novedad enviada. Servicio al cliente la recibe como ticket N.º ' + NV.ultima + '.', 'ok', 6000); cargarNovedades();
@@ -995,7 +999,7 @@ async function enviarNovedad() {
 function pintarMisNovedades() {
   const z = $('zonaNovL'); if (!NV.puede || !NV.lista.length) { z.innerHTML = ''; return; }
   const l = NV.todas ? NV.lista : NV.lista.slice(0, 3);
-  const prods = ps => ps.slice(0, 3).map(x => `<div class="nvpl"><b>${x.cantidad != null ? esc(fKm(x.cantidad)) + ' × ' : ''}${esc(x.referencia || 'Producto')}</b>${x.lote ? ' · Lote ' + esc(x.lote) : ''}${x.motivo ? ' · ' + esc(x.motivo) : ''}</div>`).join('') + (ps.length > 3 ? `<div class="nvpl">y ${ps.length - 3} más</div>` : '');
+  const prods = ps => ps.slice(0, 3).map(x => `<div class="nvpl"><b>${x.cantidad != null ? esc(fKm(x.cantidad)) + ' × ' : ''}${esc(x.referencia || 'Producto')}</b>${x.lote ? ' · Lote ' + esc(x.lote) : x.sin_lote ? ' · Sin lote' : ''}${x.motivo ? ' · ' + esc(x.motivo) : ''}</div>`).join('') + (ps.length > 3 ? `<div class="nvpl">y ${ps.length - 3} más</div>` : '');
   z.innerHTML = `<div class="tit"><h3>Mis novedades</h3><small>${NV.lista.length}${NV.lista.length >= 30 ? '+' : ''}</small></div>`
     + l.map(n => { const e = NV_EST[n.estado] || [n.estado, ''];
       return `<article class="vis"><div class="vb"><div class="l1"><b>N.º ${esc(n.numero)}${n.punto ? ' · ' + esc(n.punto) : ''}</b><span class="chip ${e[1]}">${esc(e[0])}</span></div><div class="hr">${esc(fDia(n.creado_en))}, ${esc(fHora(n.creado_en))}</div>${prods(n.productos || [])}${n.descripcion ? `<div class="nvt">${esc(n.descripcion)}</div>` : ''}</div></article>`; }).join('')
