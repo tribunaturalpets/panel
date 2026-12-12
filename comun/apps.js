@@ -19,6 +19,7 @@
     logistica: '<path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>',
     servicio: '<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a3 3 0 01-3 3h-3"/>',
     contabilidad: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+    gestion: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 11l2 2 4-4"/>',
     usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/>'
   };
   // Mismo orden del inicio: Producci\u00f3n, Ventas, Log\u00edstica, Servicio al cliente, Contabilidad; Usuarios al final
@@ -29,6 +30,7 @@
     ['logistica', 'logistica/', 'Log\u00edstica', 'Ir a la app de Log\u00edstica'],
     ['servicio', 'servicio/', 'Servicio', 'Ir a la app de Servicio al cliente'],
     ['contabilidad', 'logistica/?app=contabilidad', 'Contabilidad', 'Ir a Contabilidad'],
+    ['gestion', 'gestion/', 'Gesti\u00f3n humana', 'Ir a Gesti\u00f3n humana'],
     ['usuarios', 'usuarios/', 'Usuarios', 'Usuarios, roles y permisos']
   ];
 
@@ -46,7 +48,7 @@
     'nav.apps a[data-app]{color:var(--ac)!important;background:var(--af)!important;border-color:transparent!important}' +
     'nav.apps a[data-app]:hover{border-color:var(--ac)!important;background:#fff!important}nav.apps a[data-app] svg{stroke:currentColor}' +
     'nav.apps a[data-app=apps],nav.apps a[data-app=usuarios]{--ac:#374151;--af:#EEF0F3}nav.apps a[data-app=produccion]{--ac:#8C1D2B;--af:#FBEBED}' +
-    'nav.apps a[data-app=ventas]{--ac:#3F6212;--af:#EAF6D5}nav.apps a[data-app=logistica]{--ac:#1D4E89;--af:#E4EEFA}nav.apps a[data-app=servicio]{--ac:#7A5200;--af:#FDF3CC}nav.apps a[data-app=contabilidad]{--ac:#26292D;--af:#E6E8EB}' +
+    'nav.apps a[data-app=ventas]{--ac:#3F6212;--af:#EAF6D5}nav.apps a[data-app=logistica]{--ac:#1D4E89;--af:#E4EEFA}nav.apps a[data-app=servicio]{--ac:#7A5200;--af:#FDF3CC}nav.apps a[data-app=contabilidad]{--ac:#26292D;--af:#E6E8EB}nav.apps a[data-app=gestion]{--ac:#4A2F7F;--af:#EFE9F8}' +
     'nav.apps.apps-ico a{gap:0!important;padding:8px!important}nav.apps.apps-ico a span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
   document.head.appendChild(est);
 
