@@ -330,6 +330,13 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 .rrc{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:12px 14px;box-shadow:var(--sombra)}.rrch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.rrch b{color:var(--azul);font-size:15px}.rrch small{color:var(--gris)}
 .rrc ol{list-style:none;margin:0;padding:0}.rrc li button{display:grid;grid-template-columns:minmax(120px,1.4fr) minmax(60px,1fr) auto 44px;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:6px 6px;border-radius:8px;font-size:13.5px;height:auto;font-weight:400}
 .rrc li button:hover{background:var(--azulf)}.rrn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rrb{height:8px;background:#F1EFEA;border-radius:99px;overflow:hidden}.rrb i{display:block;height:100%;background:#C24848;border-radius:99px}.rrc li small{color:var(--gris);text-align:right}
+.kavb{display:flex;align-items:center;gap:6px;width:100%;justify-content:flex-start;border:0!important;background:none!important;color:var(--gris)!important;font-size:12.5px!important;font-weight:600!important;padding:2px 4px!important;height:auto!important}
+.kavb:hover,.kavb.on{color:var(--azul)!important}.kavn{background:var(--azul);color:#fff;border-radius:99px;padding:0 7px;font-size:11px;line-height:17px}
+.kavp{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px;border:1px solid var(--borde);border-radius:10px;background:#fff;margin:2px 0 4px}
+.kavp label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;font-weight:600;color:var(--gris);min-width:0}.kavp input,.kavp select{height:30px;padding:0 7px;font-size:13px;border:1px solid var(--borde);border-radius:7px;background:#fff;width:100%;min-width:0}
+.kavp input[type=date]{padding-right:22px!important;background-size:13px!important;background-position:right 5px center!important}
+.kotros{color:var(--azul);font-weight:600;text-decoration:none}.kotros:hover{text-decoration:underline}
+.kavf{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--gris)}.kavf button{height:28px;padding:0 10px;font-size:12.5px}
 /* Estilo menos saturado: el amarillo queda solo como acento; superficies en tonos neutros cálidos */
 :root{--azulf:#F4F3EF;--fondo:#F7F7F4;--bg:#F7F7F4;--borde:#E4E2DC;--line:#E4E2DC;--soft:#F4F3EF;--zebra:#FAFAF8;--verde3:#E8DFC0}
 .ar .fl button[aria-pressed="true"],.lst .lh2 .fl button[aria-pressed="true"]{background:#45403A;color:#fff;font-weight:600}
@@ -402,7 +409,23 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
               <div class="kmenu-l" id="kMenu" role="menu" hidden><button type="button" role="menuitem" id="kImpT">Importar tickets</button><button type="button" role="menuitem" id="kImpP">Importar evidencia de productos</button><button type="button" role="menuitem" id="kFmt">Descargar formatos de Excel</button></div>
               <input type="file" id="kArchT" accept=".xlsx,.xls,.csv" hidden><input type="file" id="kArchP" accept=".xlsx,.xls,.csv" hidden></div></div>
           <label class="kbus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          <input type="search" id="kBuscar" placeholder="Buscar ticket, cliente, pedido, lote…" aria-label="Buscar tickets"></label>
+          <input type="search" id="kBuscar" placeholder="Buscar ticket, cliente, pedido, NC, cupón, lote…" aria-label="Buscar tickets"></label>
+          <button type="button" class="kavb" id="kAvB" aria-expanded="false" aria-controls="kAv"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Búsqueda avanzada<span class="kavn" id="kAvN" hidden></span></button>
+          <div class="kavp" id="kAv" hidden>
+            <label>Pedido<input data-av="pedido" type="search" autocomplete="off" placeholder="Pedido 1 o 2"></label>
+            <label>Factura<input data-av="factura" type="search" autocomplete="off"></label>
+            <label>Nota crédito<input data-av="nc" type="search" autocomplete="off"></label>
+            <label>Cupón<input data-av="cupon" type="search" autocomplete="off"></label>
+            <label>Guía<input data-av="guia" type="search" autocomplete="off"></label>
+            <label>Lote<input data-av="lote" type="search" autocomplete="off"></label>
+            <label>Cliente o NIT<input data-av="cliente" type="search" autocomplete="off" placeholder="Nombre, NIT o WhatsApp"></label>
+            <label>ID alterno<input data-av="alterno" type="search" autocomplete="off" placeholder="Ej.: NL2939"></label>
+            <label>Desde<input data-av="desde" type="date"></label>
+            <label>Hasta<input data-av="hasta" type="date"></label>
+            <label>Responsable<select data-av="responsable"></select></label>
+            <label>Solución<select data-av="solucion"></select></label>
+            <div class="kavf"><span id="kAvR"></span><button type="button" id="kAvL">Limpiar</button></div>
+          </div>
           <button type="button" class="kpre" id="kPre" aria-pressed="false" hidden></button>
           <div class="fl" id="kFiltro" role="group" aria-label="Filtrar por estado"><button type="button" data-f="" aria-pressed="false">Todos</button><button type="button" data-f="En revisión" aria-pressed="true">Abiertos</button><button type="button" data-f="Resuelta" aria-pressed="false">Resueltos</button><button type="button" data-f="Descartada" aria-pressed="false">Descartados</button></div>
           <div class="ord"><label for="kOrden">Orden</label><select id="kOrden"><option value="numero">N.º de ticket</option><option value="fecha">Fecha de reporte</option><option value="impacto">Impacto</option></select><button type="button" id="kSentido">↓</button></div>
@@ -924,8 +947,30 @@ function ordenados(lista){const s=kDesc?-1:1,num=(a,b)=>s*(a.numero-b.numero),al
     :kOrden==='impacto'?(a,b)=>{const x=impDe(a),y=impDe(b);return x&&y?s*((x.puntos==null?-1:Number(x.puntos))-(y.puntos==null?-1:Number(y.puntos)))||s*norm(x.nombre).localeCompare(norm(y.nombre))||num(a,b):alFinal(x,y,a,b);}
     :num;
   return lista.slice().sort(cmp);}
-function filtrados(){const q=norm($('kBuscar').value);
-  return ordenados(D.tickets.filter(t=>{if(!enArea(t)||(kEstado&&t.estado!==kEstado))return false;if(!q)return true;const c=cliDe(t)||{};return norm([t.numero,t.codigo,c.nombre,c.identificacion,t.reporte_punto,t.origen==='mercaderista'?t.creado_por_nombre:'',nomLista('sac_problemas',t.tipo_id),nomLista('sac_categorias',t.categoria_id),t.descripcion,nomLista('sac_motivos',t.motivo_id),t.pedido,t.pedido2,t.factura,(t.notas_credito||[]).join(' '),(t.guias||[]).join(' '),t.cupon,...D.productos.filter(p=>p.novedad_id===t.id).map(p=>(p.lote||'')+' '+nomRef(p.producto_id))].join(' ')).includes(q);}));}
+// Búsqueda: el buscador general encuentra por cualquier dato del ticket (todas las palabras, en cualquier orden); la avanzada filtra campo por campo
+const AV={};
+const txtTicket=t=>{const c=cliDe(t)||{};return norm([t.numero,t.codigo,c.nombre,c.identificacion,c.whatsapp,t.reporte_punto,t.origen==='mercaderista'?t.creado_por_nombre:'',nomLista('sac_problemas',t.tipo_id),nomLista('sac_categorias',t.categoria_id),t.descripcion,t.observaciones,nomLista('sac_motivos',t.motivo_id),t.explicacion,nomLista('sac_responsables',t.responsable_id),
+  ...[1,2,3,4].map(n=>nomLista('sac_soluciones',t['solucion'+n+'_id'])),t.pedido,t.pedido2,t.factura,(t.notas_credito||[]).join(' '),(t.guias||[]).join(' '),t.cupon,t.deduccion_concepto,...D.productos.filter(p=>p.novedad_id===t.id).map(p=>(p.lote||'')+' '+nomRef(p.producto_id))].join(' '));};
+const tiene_=(v,q)=>norm(v).includes(q);
+function cumpleAv(t){for(const k in AV){const v=AV[k];if(v===''||v==null)continue;const q=norm(v),c=cliDe(t)||{};
+    if(k==='pedido'&&!(tiene_(t.pedido,q)||tiene_(t.pedido2,q)))return false;
+    if(k==='factura'&&!tiene_(t.factura,q))return false;
+    if(k==='nc'&&!(t.notas_credito||[]).some(x=>tiene_(x,q)))return false;
+    if(k==='cupon'&&!tiene_(t.cupon,q))return false;
+    if(k==='guia'&&!(t.guias||[]).some(x=>tiene_(x,q)))return false;
+    if(k==='lote'&&!D.productos.some(p=>p.novedad_id===t.id&&tiene_(p.lote,q)))return false;
+    if(k==='cliente'&&!(tiene_(c.nombre,q)||tiene_(c.identificacion,q)||tiene_(c.whatsapp,q)||tiene_(t.reporte_punto,q)))return false;
+    if(k==='alterno'&&!tiene_(t.codigo,q))return false;
+    if(k==='desde'&&!(t.fecha_reporte&&t.fecha_reporte>=v))return false;
+    if(k==='hasta'&&!(t.fecha_reporte&&t.fecha_reporte<=v))return false;
+    if(k==='responsable'&&String(t.responsable_id||'')!==v)return false;
+    if(k==='solucion'&&![1,2,3,4].some(n=>String(t['solucion'+n+'_id']||'')===v))return false;}
+  return true;}
+const nAv=()=>Object.values(AV).filter(v=>v!==''&&v!=null).length;
+function coincide(t){const q=norm($('kBuscar').value),pal=q.split(' ').filter(Boolean);if(pal.length){const x=txtTicket(t);if(!pal.every(w=>x.includes(w)))return false;}return cumpleAv(t);}
+function filtrados(){return ordenados(D.tickets.filter(t=>enArea(t)&&(!kEstado||t.estado===kEstado)&&coincide(t)));}
+// Coincidencias en otros estados (para avisar cuando el filtro de estado las esconde)
+const enOtrosEstados=()=>kEstado&&(norm($('kBuscar').value)||nAv())?D.tickets.filter(t=>enArea(t)&&t.estado!==kEstado&&coincide(t)).length:0;
 function contenidoItem(t){const c=cliDe(t);
   return [el('div',{className:'a'},[el('span',{className:'n',text:String(t.numero)}),el('span',{className:'nom'+(c||t.reporte_punto?'':' sin'),text:c?c.nombre:t.reporte_punto||'Sin cliente'}),...(areaDe(t)==='b2b'?[el('span',{className:'tg',text:'B2B'})]:[]),el('span',{className:'chip '+CHIP[t.estado],text:t.estado})]),
     el('div',{className:'b',text:[fFecha(t.fecha_reporte),t.codigo?'Alt. '+t.codigo:'',nomLista('sac_problemas',t.tipo_id)||(t.origen==='mercaderista'?'Reportada por '+(t.creado_por_nombre||'mercaderista'):'Sin problema registrado')].filter(Boolean).join(' · ')})];}
@@ -938,11 +983,12 @@ function pintaFiltro(){
   $('kFiltro').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===kEstado)));$('kOrden').value=kOrden;
   const b=$('kSentido'),tx=kDesc?'de mayor a menor (lo más reciente primero)':'de menor a mayor (lo más antiguo primero)';b.textContent=kDesc?'↓':'↑';b.title='Orden '+tx+'. Clic para invertirlo';b.setAttribute('aria-label','Orden '+tx+'. Clic para invertirlo');}
 const sinTickets=()=>gArea==='b2b'?'Todavía no hay tickets de B2B.':'Todavía no hay tickets.';
-function pintarLista(){pintaFiltro();const lista=filtrados(),ver=lista.slice(0,kLimite),hayQ=!!norm($('kBuscar').value),n=x=>x.toLocaleString('es-CO'),delArea=D.tickets.filter(enArea).length;
+function pintarLista(){pintaFiltro();const lista=filtrados(),ver=lista.slice(0,kLimite),hayQ=!!norm($('kBuscar').value)||nAv()>0,n=x=>x.toLocaleString('es-CO'),delArea=D.tickets.filter(enArea).length;
   $('kLista').replaceChildren(...(ver.length?ver.map(itemTicket):[el('div',{className:'vacio',text:!delArea?sinTickets():hayQ?'Ningún ticket coincide con la búsqueda.':SIN_F[kEstado]||sinTickets()})]));
   if(ver.length&&!ver.some(t=>t.id===kSel))$('kLista').firstChild.tabIndex=0;
   $('kMasB').hidden=lista.length<=ver.length;
-  $('kPie').textContent=(kEstado||hayQ)&&lista.length!==delArea?n(lista.length)+' de '+n(delArea)+' tickets':n(lista.length)+(lista.length===1?' ticket':' tickets');}
+  $('kPie').textContent=(kEstado||hayQ)&&lista.length!==delArea?n(lista.length)+' de '+n(delArea)+' tickets':n(lista.length)+(lista.length===1?' ticket':' tickets');
+  const o=enOtrosEstados();if(o){const x=el('a',{href:'#',className:'kotros',text:' · '+n(o)+' más en otros estados'});x.onclick=e=>{e.preventDefault();filtrar('');};$('kPie').appendChild(x);}if(!$('kAv').hidden)pintaAvN();}
 // Deja a la vista en la lista el ticket indicado (aunque esté más allá de los que se muestran de entrada) y devuelve su elemento
 function mostrarEnLista(id){const i=filtrados().findIndex(t=>t.id===id);if(i>=kLimite){kLimite=i+1;pintarLista();}const b=$('kLista').querySelector('.it[data-id="'+id+'"]');if(b)b.scrollIntoView({block:'nearest'});return b;}
 // Cambia el filtro por estado. Si el ticket que está en la ficha no queda en lo filtrado, se pasa al primero de la lista
@@ -1198,6 +1244,17 @@ $('kFicha').addEventListener('keydown',e=>{
   mejor.k.focus();if(mejor.k.select&&mejor.k.type!=='date')mejor.k.select();mejor.k.scrollIntoView({block:'nearest',inline:'nearest'});
 });
 $('kBuscar').addEventListener('input',()=>{kLimite=100;pintarLista();});
+function pintaAv(){const rs=D.listas.sac_responsables||[],so=D.listas.sac_soluciones||[];
+  const op=(l,sel,vac)=>`<option value="">${vac}</option>`+l.map(x=>`<option value="${x.id}" ${String(x.id)===sel?'selected':''}>${esc(x.nombre)}</option>`).join('');
+  document.querySelector('[data-av=responsable]').innerHTML=op(rs,AV.responsable||'','Todos');document.querySelector('[data-av=solucion]').innerHTML=op(so,AV.solucion||'','Todas');
+  const n=nAv();$('kAvN').hidden=!n;$('kAvN').textContent=n;$('kAvB').classList.toggle('on',n>0);}
+$('kAvB').onclick=()=>{const ab=$('kAv').hidden;if(ab)pintaAv();$('kAv').hidden=!ab;$('kAvB').setAttribute('aria-expanded',String(ab));if(ab){const i=$('kAv').querySelector('input');if(i)i.focus();}};
+$('kAv').addEventListener('input',ev=>{const x=ev.target;if(!x.dataset.av)return;AV[x.dataset.av]=x.value.trim();kLimite=100;pintarLista();pintaAvN();});
+$('kAv').addEventListener('change',ev=>{const x=ev.target;if(!x.dataset.av)return;AV[x.dataset.av]=x.value.trim();kLimite=100;pintarLista();pintaAvN();});
+const pintaAvN=()=>{const n=nAv();$('kAvN').hidden=!n;$('kAvN').textContent=n;$('kAvB').classList.toggle('on',n>0);const o=enOtrosEstados();
+  $('kAvR').innerHTML=o?`${o} más en otros estados · <a href="#" id="kAvTodos">ver todos</a>`:'';};
+$('kAvL').onclick=()=>{for(const k in AV)delete AV[k];$('kAv').querySelectorAll('[data-av]').forEach(x=>{x.value='';});kLimite=100;pintarLista();pintaAvN();};
+$('kAv').addEventListener('click',ev=>{if(ev.target.id==='kAvTodos'){ev.preventDefault();filtrar('');pintaAvN();}});
 $('kFiltro').addEventListener('click',e=>{const b=e.target.closest('button');if(b)filtrar(b.dataset.f);});
 $('kPre').onclick=()=>filtrar(kEstado==='Preliminar'?'En revisión':'Preliminar');
 $('kOrden').addEventListener('change',()=>{kOrden=$('kOrden').value;kLimite=100;pintarLista();$('kLista').scrollTop=0;});
