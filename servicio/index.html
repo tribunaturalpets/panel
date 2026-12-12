@@ -793,7 +793,7 @@ const FICHA=[
    {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
    {t:'Solución',campos:[SOL(1),SOL(2),SOL(3),SOL(4),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2}]}],
   [{t:'Guías, pedidos y factura',campos:[{k:'guias',l:'Guías asociadas',tipo:'varios'},{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'}]},
-   {t:'Nota crédito y cupón',campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'txt'}]},
+   {t:'Nota crédito y cupón',campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'txt'}]},
    {t:'Deducciones',campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
 /* ----- Áreas que gestionan tickets -----
    Cada ticket lo gestiona Servicio al cliente (sac) o B2B. Todos los que entran ven los de ambas áreas; cada quien crea y edita los de la suya.
@@ -995,7 +995,7 @@ function fichaTicket(t){
         if(malo){toast('En evidencia solo van enlaces completos (que empiecen por https://). Revise: '+malo,'err');x.value=(t[c.k]||[]).join(' ');return;}
         await guardar({[c.k]:v},x);x.value=(t[c.k]||[]).join(' ');pinta();vacios();});}
     else if(c.tipo==='money'){x=el('input',{type:'text',autocomplete:'off',value:fPesos(t[c.k]),placeholder:'$'});x.setAttribute('inputmode','numeric');
-      if(c.k==='saldo_favor'){R.saldo=x;if(sn)x.title='Se habilita al registrar una nota crédito';}
+      if(c.k==='saldo_favor'){R.saldo=x;x.placeholder='$ sin IVA';x.title='Valor de la nota crédito sin IVA'+(sn?'. Se habilita al registrar una nota crédito':'');}
       x.addEventListener('change',async()=>{await guardar({[c.k]:aNumero(x.value)},x);x.value=fPesos(t[c.k]);vacios();});}
     if(!ed)x.disabled=true;if(c.k==='estado')x.disabled=!mia||pre; // el estado sigue disponible para poder reabrir; de preliminar se sale con «Recibir ticket»
     if(c.k&&c.k.startsWith('deduccion_'))R.ded.push(x);return [x,extra];
@@ -1062,7 +1062,7 @@ async function cargarTickets(){D.tickets=await traerTickets();}
 /* ===================== Panel de condiciones ===================== */
 const CONDS=[
   {k:'deducciones_por_cargo',t:'Deducciones según el cargo del responsable',d:'Los campos de deducciones (concepto, valor y estado) solo se habilitan cuando el responsable del ticket tiene uno de estos cargos:',op:'cargos',ops:CARGOS,nota:'El cargo de cada responsable se define en Parámetros, en la lista Responsable.'},
-  {k:'saldo_requiere_nc',t:'Saldo a favor solo con nota crédito',d:'El saldo a favor por nota crédito solo se puede registrar cuando el ticket tiene al menos una nota crédito asociada. Si se quitan las notas crédito, el saldo se borra.'},
+  {k:'saldo_requiere_nc',t:'Saldo a favor solo con nota crédito',d:'El saldo a favor por nota crédito (valor sin IVA) solo se puede registrar cuando el ticket tiene al menos una nota crédito asociada. Si se quitan las notas crédito, el saldo se borra.'},
   {k:'cerrada_no_editable',t:'Una novedad cerrada no se edita',d:'Cuando la novedad queda en uno de estos estados no se puede editar, a menos que se reabra regresándola al estado En revisión:',op:'estados',ops:['Resuelta','Descartada']}];
 async function guardarCond(k,cambios){
   try{const r=ok(await sb.from('sac_condiciones').update(cambios).eq('clave',k).select().single());D.cond[k]=r;toast('Condición actualizada','ok');}catch(e){toast(errMsg(e),'err');}
