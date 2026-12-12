@@ -159,6 +159,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .lnk a:hover{text-decoration:underline}.lnkx{border:0;background:none;color:var(--gris);font-size:16px;line-height:1;padding:3px 7px;height:auto;cursor:pointer}.lnkx:hover{color:var(--bad);background:var(--malf)}.lnkx:disabled{display:none}
 .lnk0{font-size:12px;color:var(--gris);font-style:italic;padding:5px 2px}
 .rcal td.rsl{text-align:left;padding:9px 12px;background:#fdf1f1;border-top:2px dashed #e7b4b4;color:#7a1c1c;cursor:pointer;font-size:13px}.rcal td.rsl small{display:inline;color:var(--gris);font-size:12px}.rcal td.rsl b{display:inline;font-size:15px;margin-right:2px}.rcal td.rsl.sel,.rcal td.rsl:hover{background:#f9dede}
+.fh .falt{width:110px;height:30px;padding:0 8px;font-size:13px;font-weight:600;text-transform:uppercase;background:#fff}.fh .falt:disabled{background:var(--neuf);color:var(--gris)}
 .fh .fest{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700;padding:6px 15px 6px 12px;border-radius:99px;white-space:nowrap;letter-spacing:.01em}
 .fh .fest::before{content:'';width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
 .fh .fest.rev{background:#FFF1DC;color:#8A4B08;box-shadow:inset 0 0 0 1.5px #F2B45A}.fh .fest.res{background:#EAF6D5;color:#3F6212;box-shadow:inset 0 0 0 1.5px #A3CF6A}
@@ -318,6 +319,18 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
   .lnw-in .ar .fl button{border-right:0;border-bottom:1px solid var(--borde);text-align:left;padding:8px 12px}.lnw-in .ar .fl button:last-child{border-bottom:0}
 }
 @media (max-width:899px){.lnw-in{display:flex;flex-wrap:wrap;align-items:center;width:100%}.lnw-in .stit{display:none}.lnw-in .tb-volver{margin:6px 8px}}
+/* Estilo menos saturado: el amarillo queda solo como acento; superficies en tonos neutros cálidos */
+:root{--azulf:#F4F3EF;--fondo:#F7F7F4;--bg:#F7F7F4;--borde:#E4E2DC;--line:#E4E2DC;--soft:#F4F3EF;--zebra:#FAFAF8;--verde3:#E8DFC0}
+.ar .fl button[aria-pressed="true"],.lst .lh2 .fl button[aria-pressed="true"]{background:#45403A;color:#fff;font-weight:600}
+.col h4,.pb h4{background:#F6F5F2;color:#6B5426}
+.col:focus-within h4,.pb:focus-within h4{background:#FFF7DD;color:#5E3F00;box-shadow:inset 0 -2px 0 var(--verde)}
+.fr:focus-within,.prt:not(.prc):focus-within{background:#FBFAF6;box-shadow:0 0 0 3px #FBFAF6}
+.ficha input:focus,.ficha select:focus,.ficha textarea:focus{box-shadow:0 0 0 3px rgba(242,194,0,.28)}
+.ficha .vac{background:#FCFCFA}
+.it[aria-selected="true"]{background:#FFFAEB}
+.kpi{border-left-color:#E9D9A6}.kpi.kab{background:#FFF8E3;border-color:#F0DC9C;border-left-color:var(--verde)}
+.cn{background:#F4F3EF;color:var(--azul);border:1px solid var(--borde)}
+.lh{border-bottom-width:3px}
 </style>
 </head>
 <body>
@@ -479,6 +492,7 @@ const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLow
 const limpio=v=>String(v==null?'':v).replace(/\s+/g,' ').trim();
 function toast(msg,tipo){const t=el('div',{className:'toast '+(tipo||''),text:msg});t.setAttribute('role','status');$('toasts').appendChild(t);setTimeout(()=>t.remove(),tipo==='err'?8000:4000);}
 function errMsg(e){const m=String((e&&e.message)||e);
+  if(/sac_novedades_codigo|duplicate key.*codigo/i.test(m))return 'Ese consecutivo alterno ya lo tiene otro ticket.';
   if(/\[P0001\]$/.test(m))return m.replace(/ \[P0001\]$/,''); // mensajes de las condiciones, tal como los escribe la base
   if(/duplicate key|23505/i.test(m))return 'Ya existe un registro con ese mismo dato.';
   if(/foreign key|23503/i.test(m))return 'No se puede eliminar porque está en uso en uno o más tickets.';
@@ -697,7 +711,7 @@ async function importarTickets(file){
       ded_concepto:g(r,'ded_concepto'),ded_valor:aNumero(g(r,'ded_valor')),ded_estado:g(r,'ded_estado')};
     if(!d.codigo&&!d.identificacion&&!d.descripcion)continue;datos.push(d);}
   if(!datos.length)throw new Error('El archivo no tiene tickets para importar.');
-  if(!confirm(`Se leyeron ${datos.length} tickets. Los que ya existen (mismo ID) se omiten y los valores nuevos de las listas (problemas, motivos, soluciones, áreas, responsables, impacto) se crean en Parámetros. ¿Importar?`))return;
+  if(!confirm(`Se leyeron ${datos.length} tickets. Cada ticket recibe el consecutivo que sigue en la app y su ID del archivo queda como consecutivo alterno. Los que ya existen (mismo ID alterno) se omiten y los valores nuevos de las listas (problemas, motivos, soluciones, áreas, responsables, impacto) se crean en Parámetros. ¿Importar?`))return;
   let cr=0,ex=0,er=[];
   for(let i=0;i<datos.length;i+=200){toast('Importando… '+Math.min(i+200,datos.length)+' de '+datos.length);const r=ok(await sb.rpc('sac_importar_tickets',{p_filas:datos.slice(i,i+200)}));cr+=r.creados;ex+=r.existentes;er=er.concat(r.errores||[]);}
   const[c]=await Promise.all([todos('sac_clientes','nombre'),cargarListas(),cargarTickets()]);D.clientes=c;pintarTickets();
@@ -872,7 +886,7 @@ function filtrados(){const q=norm($('kBuscar').value);
   return ordenados(D.tickets.filter(t=>{if(!enArea(t)||(kEstado&&t.estado!==kEstado))return false;if(!q)return true;const c=cliDe(t)||{};return norm([t.numero,t.codigo,c.nombre,c.identificacion,t.reporte_punto,t.origen==='mercaderista'?t.creado_por_nombre:'',nomLista('sac_problemas',t.tipo_id),nomLista('sac_categorias',t.categoria_id),t.descripcion,nomLista('sac_motivos',t.motivo_id),t.pedido,t.pedido2,t.factura,(t.notas_credito||[]).join(' '),(t.guias||[]).join(' '),t.cupon,...D.productos.filter(p=>p.novedad_id===t.id).map(p=>(p.lote||'')+' '+nomRef(p.producto_id))].join(' ')).includes(q);}));}
 function contenidoItem(t){const c=cliDe(t);
   return [el('div',{className:'a'},[el('span',{className:'n',text:String(t.numero)}),el('span',{className:'nom'+(c||t.reporte_punto?'':' sin'),text:c?c.nombre:t.reporte_punto||'Sin cliente'}),...(areaDe(t)==='b2b'?[el('span',{className:'tg',text:'B2B'})]:[]),el('span',{className:'chip '+CHIP[t.estado],text:t.estado})]),
-    el('div',{className:'b',text:[fFecha(t.fecha_reporte),nomLista('sac_problemas',t.tipo_id)||(t.origen==='mercaderista'?'Reportada por '+(t.creado_por_nombre||'mercaderista'):'Sin problema registrado')].filter(Boolean).join(' · ')})];}
+    el('div',{className:'b',text:[fFecha(t.fecha_reporte),t.codigo?'Alt. '+t.codigo:'',nomLista('sac_problemas',t.tipo_id)||(t.origen==='mercaderista'?'Reportada por '+(t.creado_por_nombre||'mercaderista'):'Sin problema registrado')].filter(Boolean).join(' · ')})];}
 function itemTicket(t){const b=el('button',{type:'button',className:'it'},contenidoItem(t));b.setAttribute('role','option');b.setAttribute('aria-selected',String(t.id===kSel));b.dataset.id=t.id;b.tabIndex=t.id===kSel?0:-1;b.onclick=()=>elegir(t.id);return b;}
 const SIN_F={'Preliminar':'No hay novedades por recibir.','En revisión':'No hay tickets abiertos.','Resuelta':'No hay tickets resueltos.','Descartada':'No hay tickets descartados.'};
 function pintaFiltro(){
@@ -917,7 +931,11 @@ function fichaTicket(t){
   ga.addEventListener('change',async()=>{const bien=await guardar({gestiona:ga.value},ga,()=>{ga.value=areaDe(t);});
     if(bien&&!puedeEditar(t)){pintarFicha();toast('Ticket '+t.numero+' pasó a '+AREAS[areaDe(t)]+': desde ahora lo gestiona esa área.','ok');}});
   const pill=el('span',{className:'fest'});pill.setAttribute('role','status');
-  const cab=el('header',{className:'fh'},[el('div',{className:'ft'},[el('small',{text:'Ticket'}),String(t.numero)]),pill,el('label',{className:'fa'},[el('span',{text:'Gestiona'}),ga]),meta,est]);
+  // Consecutivo alterno: el ID que traía el ticket en el Excel u otro sistema. Sirve para buscarlo; se puede corregir aunque el ticket esté cerrado
+  const alt=el('input',{type:'text',autocomplete:'off',value:t.codigo||'',placeholder:'—',className:'falt'});alt.disabled=!mia;alt.setAttribute('aria-label','Consecutivo alterno (ticket '+t.numero+')');
+  alt.title='ID o consecutivo del ticket en el registro anterior (Excel). Se puede buscar en la lista.';
+  alt.addEventListener('change',async()=>{const v=limpio(alt.value).toUpperCase()||null;alt.value=v||'';await guardar({codigo:v},alt,()=>{alt.value=t.codigo||'';});alt.value=t.codigo||'';actualizaItem(t);});
+  const cab=el('header',{className:'fh'},[el('div',{className:'ft'},[el('small',{text:'Ticket'}),String(t.numero)]),pill,el('label',{className:'fa'},[el('span',{text:'Gestiona'}),ga]),el('label',{className:'fa'},[el('span',{text:'Alterno'}),alt]),meta,est]);
   const pintaEst=()=>{const k=CHIP[t.estado]||'';pill.className='fest '+k;pill.textContent=t.estado==='Preliminar'?'Por recibir':t.estado||'Sin estado';pill.setAttribute('aria-label','Estado del ticket: '+pill.textContent);cab.dataset.est=k;};pintaEst();
   if(!mia)cab.appendChild(el('div',{className:'fb',text:'Este ticket lo gestiona '+AREAS[areaDe(t)]+'. Usted puede consultarlo, pero no editarlo.'}));
   // Procedencia: quién la reportó y desde qué punto de venta. Mientras está en preliminar, aquí se recibe
