@@ -255,6 +255,17 @@ table.t tr.desc td{color:var(--gris)}
 .enlaces{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}.enlaces a{background:var(--azulf);color:var(--azul);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;text-decoration:none}.enlaces a:hover{text-decoration:underline}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Informes */
+.rnav{display:flex;align-items:center;gap:6px}.rnav b{min-width:150px;text-align:center;color:var(--azul)}
+.nota2{color:var(--gris);font-size:13px;margin:4px 0 10px}
+.rkpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:6px 0 10px}.rkpis div{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:var(--sombra,0 1px 3px rgba(0,0,0,.08))}
+.rkpis small{display:block;color:var(--gris);font-size:12px}.rkpis b{font-size:22px;color:var(--azul)}.rkpis b.sm{font-size:15px}
+table.rcal{width:100%;border-collapse:separate;border-spacing:6px;table-layout:fixed}table.rcal th{font-size:12px;color:var(--gris);font-weight:600;text-transform:uppercase}
+table.rcal td{height:86px;vertical-align:top;background:#fff;border-radius:10px;padding:6px 8px;box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:13px}
+table.rcal td.fuera{background:transparent;box-shadow:none}table.rcal td .dn{display:block;font-size:12px;color:var(--gris)}table.rcal td.con .dn{color:inherit;opacity:.8}
+table.rcal td b{display:block;font-size:20px;margin-top:4px}table.rcal td small{font-size:11px;opacity:.85}
+table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul);outline-offset:1px}table.rcal td.hoy .dn{font-weight:700;text-decoration:underline}
+.rdt{margin:14px 0 8px;color:var(--azul)}
 /* Menú en una columna a la izquierda */
 @media (min-width:900px){
   .sacl{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 62px)}
@@ -298,6 +309,7 @@ table.t tr.desc td{color:var(--gris)}
   <button type="button" role="tab" id="tConsulta" data-v="consulta" aria-selected="false" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> <span id="tConsultaT">Consulta por asesor</span></button>
   <button type="button" role="tab" id="tClientes" data-v="clientes" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> Clientes</button>
   <button type="button" role="tab" id="tParametros" data-v="parametros" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Parámetros</button>
+  <button type="button" role="tab" id="tInformes" data-v="informes" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h2M11 13h2M15 13h2M7 17h2M11 17h2"/></svg> Informes</button>
   <button type="button" role="tab" id="tCondiciones" data-v="condiciones" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17"/></svg> Condiciones</button>
 </nav>
 <div class="ar" id="gAreaC" hidden><span id="gAreaT">Tickets de</span><div class="fl" id="gArea" role="group" aria-labelledby="gAreaT"><button type="button" data-a="sac" aria-pressed="true">Servicio al cliente</button><button type="button" data-a="b2b" aria-pressed="false">B2B</button><button type="button" data-a="todas" aria-pressed="false">Ambas</button></div></div>
@@ -378,6 +390,13 @@ table.t tr.desc td{color:var(--gris)}
       <input type="file" id="pArchivo" accept=".xlsx,.xls" hidden>
     </div>
     <div class="listas" id="pListas"></div>
+  </section>
+  <section id="vInformes" hidden>
+    <div class="barra"><h2 class="tit">Unidades no conformes por fecha del lote</h2><span class="sp"></span>
+      <select id="rProd" aria-label="Producto"><option value="">Todos los productos</option></select>
+      <div class="rnav"><button type="button" id="rAnt" aria-label="Mes anterior">◀</button><b id="rMes"></b><button type="button" id="rSig" aria-label="Mes siguiente">▶</button><button type="button" id="rHoy">Mes actual</button></div></div>
+    <p class="nota2">Cada día del calendario es una fecha de producción (fecha del lote) y muestra las unidades reportadas como no conformes en los tickets de ese lote. No se cuentan los tickets descartados. Toque un día para ver el detalle.</p>
+    <div id="rKpis"></div><div id="rCal"></div><div id="rDet"></div>
   </section>
   <section id="vCondiciones" hidden>
     <div class="barra"><h2 class="tit">Condiciones</h2><span class="sp"></span><span class="ayuda" id="nNota"></span></div>
@@ -663,6 +682,45 @@ $('kFmt').onclick=formatosImp;
 $('kImpT').onclick=()=>$('kArchT').click();$('kImpP').onclick=()=>$('kArchP').click();
 [['kArchT',importarTickets,'kImpT'],['kArchP',importarEvidencia,'kImpP']].forEach(([inp,fn,btn])=>$(inp).addEventListener('change',async()=>{const f=$(inp).files[0];$(inp).value='';if(!f)return;
   $(btn).disabled=true;try{await fn(f);}catch(e){toast(errMsg(e),'err');}finally{$(btn).disabled=false;}}));
+
+/* ===================== Informes: unidades no conformes por fecha del lote (calendario) ===================== */
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RI={mes:null,dia:null,prod:''};
+function filasInforme(){const tk=new Map(D.tickets.map(t=>[t.id,t]));
+  return D.productos.map(p=>{const t=tk.get(p.novedad_id);if(!t||t.estado==='Descartada')return null;
+    const f=p.fecha_lote||fechaDeLote(p.lote,t.fecha_reporte);if(!f)return null;return {f,cant:Number(p.cantidad)||0,prod:p.producto_id,lote:p.lote,motivo:p.motivo,t};}).filter(Boolean)
+    .filter(x=>!RI.prod||x.prod===RI.prod);}
+function pintarInforme(){
+  if(!RI.mes)RI.mes=hoyCol().slice(0,7);
+  const todas=filasInforme(),[y,m]=RI.mes.split('-').map(Number),desde=RI.mes+'-01',ult=new Date(Date.UTC(y,m,0)).getUTCDate(),hasta=RI.mes+'-'+String(ult).padStart(2,'0');
+  const conLote=D.productos.filter(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);return t&&t.estado!=='Descartada';});
+  const sel=$('rProd'),usados=[...new Set(conLote.map(p=>p.producto_id).filter(Boolean))];
+  sel.innerHTML='<option value="">Todos los productos</option>'+usados.map(id=>[id,nomRef(id)]).sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([id,n])=>`<option value="${id}" ${RI.prod===id?'selected':''}>${esc(n)}</option>`).join('');
+  $('rMes').textContent=MESES[m-1]+' '+y;
+  const mes=todas.filter(x=>x.f>=desde&&x.f<=hasta),porDia={};mes.forEach(x=>{(porDia[x.f]=porDia[x.f]||[]).push(x);});
+  const tot=mes.reduce((a,x)=>a+x.cant,0),dias=Object.keys(porDia).length,max=Math.max(1,...Object.values(porDia).map(l=>l.reduce((a,x)=>a+x.cant,0)));
+  const sinFecha=D.productos.filter(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);return t&&t.estado!=='Descartada'&&!p.fecha_lote&&!fechaDeLote(p.lote,t.fecha_reporte)&&(!RI.prod||p.producto_id===RI.prod);}).length;
+  const porProd={};mes.forEach(x=>{const k=x.prod||'';porProd[k]=(porProd[k]||0)+x.cant;});const top=Object.entries(porProd).sort((a,b)=>b[1]-a[1])[0];
+  $('rKpis').innerHTML=`<div class="rkpis"><div><small>Unidades no conformes</small><b>${tot.toLocaleString('es-CO')}</b></div><div><small>Días de producción con novedades</small><b>${dias}</b></div>
+    <div><small>Tickets</small><b>${new Set(mes.map(x=>x.t.id)).size}</b></div><div><small>Producto con más unidades</small><b class="sm">${top?esc(top[0]?nomRef(top[0]):'Sin referencia')+' · '+top[1].toLocaleString('es-CO'):'—'}</b></div></div>
+    ${sinFecha?`<p class="nota2">${sinFecha} ${sinFecha===1?'producto reportado no tiene':'productos reportados no tienen'} fecha de lote y no aparecen en el calendario.</p>`:''}`;
+  const pri=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,hoy=hoyCol();let h='<table class="rcal"><thead><tr>'+['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>`<th>${d}</th>`).join('')+'</tr></thead><tbody><tr>';
+  for(let i=0;i<pri;i++)h+='<td class="fuera"></td>';
+  for(let d=1;d<=ult;d++){const f=RI.mes+'-'+String(d).padStart(2,'0'),l=porDia[f]||[],u=l.reduce((a,x)=>a+x.cant,0),a=u?0.12+0.78*u/max:0;
+    if((pri+d-1)%7===0&&d>1)h+='</tr><tr>';
+    h+=`<td class="${u?'con':''}${RI.dia===f?' sel':''}${f===hoy?' hoy':''}" ${u?`data-d="${f}" tabindex="0" role="button" aria-label="${d}: ${u} unidades"`:''} style="${u?`background:rgba(194,40,40,${a.toFixed(2)});${a>0.5?'color:#fff':''}`:''}"><span class="dn">${d}</span>${u?`<b>${u.toLocaleString('es-CO')}</b><small>${l.length} ${l.length===1?'registro':'registros'}</small>`:''}</td>`;}
+  const resto=(7-((pri+ult)%7))%7;for(let i=0;i<resto;i++)h+='<td class="fuera"></td>';
+  $('rCal').innerHTML=h+'</tr></tbody></table>';
+  const det=RI.dia&&porDia[RI.dia];
+  $('rDet').innerHTML=det?`<div class="tw"><h3 class="rdt">Lotes del ${fFecha(RI.dia)}</h3><table class="t"><thead><tr><th>Ticket</th><th>Cliente</th><th>Producto</th><th>Lote</th><th class="num">Unidades</th><th>Motivo</th><th>Estado</th></tr></thead><tbody>${det.map(x=>{const c=cliDe(x.t);
+      return `<tr><td><a href="#" data-tk="${x.t.id}">${x.t.numero}</a></td><td>${esc(c?c.nombre:x.t.reporte_punto||'')}</td><td>${esc(x.prod?nomRef(x.prod):'Sin referencia')}</td><td>${esc(x.lote||'')}</td><td class="num">${x.cant.toLocaleString('es-CO')}</td><td>${esc(x.motivo||nomLista('sac_motivos',x.t.motivo_id)||'')}</td><td>${esc(x.t.estado)}</td></tr>`;}).join('')}</tbody></table></div>`:'';
+}
+$('rCal').addEventListener('click',ev=>{const c=ev.target.closest('[data-d]');if(!c)return;RI.dia=RI.dia===c.dataset.d?null:c.dataset.d;pintarInforme();});
+$('rCal').addEventListener('keydown',ev=>{if(ev.key!=='Enter'&&ev.key!==' ')return;const c=ev.target.closest('[data-d]');if(!c)return;ev.preventDefault();RI.dia=RI.dia===c.dataset.d?null:c.dataset.d;pintarInforme();});
+$('rDet').addEventListener('click',ev=>{const a=ev.target.closest('[data-tk]');if(!a)return;ev.preventDefault();kSel=Number(a.dataset.tk);irA('tickets');if(typeof mostrarEnLista==='function')mostrarEnLista(kSel);});
+const moverMes=n=>{const [y,m]=RI.mes.split('-').map(Number),d=new Date(Date.UTC(y,m-1+n,1));RI.mes=d.toISOString().slice(0,7);RI.dia=null;pintarInforme();};
+$('rAnt').onclick=()=>moverMes(-1);$('rSig').onclick=()=>moverMes(1);$('rHoy').onclick=()=>{RI.mes=hoyCol().slice(0,7);RI.dia=null;pintarInforme();};
+$('rProd').onchange=()=>{RI.prod=$('rProd').value;RI.dia=null;pintarInforme();};
 async function cargarListas(){const r=await Promise.all(LISTAS.map(([t])=>todos(t,'nombre')));LISTAS.forEach(([t],i)=>D.listas[t]=r[i]);}
 
 /* ===================== Tickets: lista a la izquierda y ficha del ticket elegido a la derecha ===================== */
@@ -1085,11 +1143,11 @@ function abrirTicket(id){const t=D.tickets.find(x=>x.id===id);if(!t)return;$('kB
 $('iRef').onclick=refrescarInicio;$('iPreB').onclick=()=>{$('kBuscar').value='';irA('tickets');filtrar('Preliminar');};$('iVer').onclick=()=>{$('kBuscar').value='';irA('tickets');filtrar('En revisión');};
 
 function irA(v){document.querySelector('main.wrap').classList.toggle('pant',v==='tickets');$('gAreaC').hidden=!(USER.ver&&(v==='inicio'||v==='tickets')); // el selector de área solo aplica al resumen y a los tickets
-  ['inicio','tickets','consulta','clientes','parametros','condiciones'].forEach(k=>{const on=k===v;$('v'+k[0].toUpperCase()+k.slice(1)).hidden=!on;$('t'+k[0].toUpperCase()+k.slice(1)).setAttribute('aria-selected',String(on));});if(v==='inicio'){pintarInicio();if(iListo)refrescarInicio();}if(v==='tickets')pintarTickets();if(v==='consulta')cargarConsulta();if(v==='parametros')pintarParametros();if(v==='condiciones')pintarCondiciones();}
-$('tInicio').onclick=()=>irA('inicio');$('tTickets').onclick=()=>irA('tickets');$('tClientes').onclick=()=>irA('clientes');$('tParametros').onclick=()=>irA('parametros');$('tConsulta').onclick=()=>irA('consulta');$('tCondiciones').onclick=()=>irA('condiciones');
+  ['inicio','tickets','consulta','clientes','parametros','informes','condiciones'].forEach(k=>{const on=k===v;$('v'+k[0].toUpperCase()+k.slice(1)).hidden=!on;$('t'+k[0].toUpperCase()+k.slice(1)).setAttribute('aria-selected',String(on));});if(v==='inicio'){pintarInicio();if(iListo)refrescarInicio();}if(v==='tickets')pintarTickets();if(v==='consulta')cargarConsulta();if(v==='parametros')pintarParametros();if(v==='informes')pintarInforme();if(v==='condiciones')pintarCondiciones();}
+$('tInicio').onclick=()=>irA('inicio');$('tTickets').onclick=()=>irA('tickets');$('tClientes').onclick=()=>irA('clientes');$('tParametros').onclick=()=>irA('parametros');$('tConsulta').onclick=()=>irA('consulta');$('tCondiciones').onclick=()=>irA('condiciones');$('tInformes').onclick=()=>irA('informes');
 async function iniciar(){
   // Quien solo tiene el permiso de consultar sus propias novedades entra directo a esa página y no ve lo demás
-  ['tInicio','tTickets','tClientes','tParametros','tCondiciones'].forEach(id=>{$(id).hidden=!USER.ver;});
+  ['tInicio','tTickets','tClientes','tParametros','tInformes','tCondiciones'].forEach(id=>{$(id).hidden=!USER.ver;});
   $('tConsulta').hidden=false;$('tConsultaT').textContent=USER.ver?'Consulta por asesor':'Mis novedades';
   if(!USER.ver){irA('consulta');return;}
   $('cNuevo').hidden=$('cImportar').hidden=!USER.edita;$('pImportar').hidden=!USER.admin;
