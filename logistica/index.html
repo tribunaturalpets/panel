@@ -2833,10 +2833,10 @@ function pintarRecepciones() {
       ${puede('recepcion.registrar') ? `<button class="pri" data-a="r-trs-recibir" data-id="${t.id}">${ico('caja')} Recibir</button>` : ''}</li>`).join('')}</ul></div>`;
   const trDe = {}; (R.trs || []).forEach(t => { if (t.recepcion) trDe[t.recepcion.id] = t; });
   if (!R.docs.length) h += `<div class="caja"><div class="vacio">${ico('caja')}<span>Aún no hay recepciones</span></div></div>`;
-  else h += `<div class="caja sin"><div class="scroll"><table class="lst rectab"><tr><th>Documento</th><th>Fecha</th><th>Estado</th><th class="n">Unidades recibidas</th><th class="n">Kg netos</th><th class="n">Canastas</th><th class="n">Referencias</th><th class="n">En mal estado</th><th class="n">Fuera de tolerancia</th>${S.perfil.rol === 'coordinador' ? '<th></th>' : ''}</tr>${R.docs.map(d => { const ab = d.estado === 'abierto';
+  else h += `<div class="caja sin"><div class="scroll"><table class="lst rectab"><tr><th>Documento</th><th>Fecha</th><th>Estado</th><th class="n">Unidades recibidas</th><th class="n">Kg netos</th><th class="n">Canastas</th><th class="n">Referencias</th><th class="n">En mal estado</th><th class="n">Fuera de tolerancia</th>${['coordinador','coord_administrativa'].includes(S.perfil.rol) ? '<th></th>' : ''}</tr>${R.docs.map(d => { const ab = d.estado === 'abierto';
       return `<tr class="vrow" data-a="r-abrir" data-id="${d.id}" tabindex="0"><td><b class="dnum">${esc(d.documento)}</b><small> · ${numRec(d.numero)}</small>${(e => e ? ` <span class="chip ${e[0]}" title="Comparado con el traslado de Producción">${e[1]}</span>` : '')(trDe[d.id] && estadoTr(trDe[d.id]))}</td><td class="nw" title="${esc(fechaLarga(d.fecha))}">${esc(String(d.fecha).slice(8, 10) + '/' + String(d.fecha).slice(5, 7) + '/' + String(d.fecha).slice(0, 4))}</td>
         <td><span class="chip ${ab ? 'ruta' : 'dentro'}">${ab ? 'En curso' : 'Finalizada'}</span></td><td class="n"><b class="big">${und(d.unidades)}</b></td><td class="n"><b class="big">${kg(d.neto_g || 0)}</b></td>
-        <td class="n">${d.canastas}</td><td class="n">${d.referencias}</td><td class="n">${Number(d.mal_estado) ? `<span class="chip fuera">${und(d.mal_estado)}</span>` : '—'}</td><td class="n">${d.fuera ? `<span class="chip fuera">${d.fuera}</span>` : '—'}</td>${S.perfil.rol === 'coordinador' ? `<td class="n"><button class="icb pel" data-a="r-eliminar-doc" data-id="${d.id}" title="Eliminar documento" aria-label="Eliminar el documento ${esc(d.documento)}">${ico('basura')}</button></td>` : ''}</tr>`; }).join('')}</table></div></div>`;
+        <td class="n">${d.canastas}</td><td class="n">${d.referencias}</td><td class="n">${Number(d.mal_estado) ? `<span class="chip fuera">${und(d.mal_estado)}</span>` : '—'}</td><td class="n">${d.fuera ? `<span class="chip fuera">${d.fuera}</span>` : '—'}</td>${['coordinador','coord_administrativa'].includes(S.perfil.rol) ? `<td class="n"><button class="icb pel" data-a="r-eliminar-doc" data-id="${d.id}" title="Eliminar documento" aria-label="Eliminar el documento ${esc(d.documento)}">${ico('basura')}</button></td>` : ''}</tr>`; }).join('')}</table></div></div>`;
   $('#vista').innerHTML = h;
 }
 async function abrirRecepcion(id) {
@@ -2890,7 +2890,7 @@ function pintarRecepcion() {
   h += `<aside class="raside"><div class="panel rsum"><div class="rbig2"><div><b>${und(und_)}</b><small>unidades</small></div><div><b>${kg(neto)}</b><small>netos</small></div></div>
       <ul class="rdat"><li><span>Canastas</span><b>${R.canastas.length}</b></li><li class="${fuera ? 'mal' : ''}"><span>Fuera de tolerancia</span><b>${fuera}</b></li><li class="${malTot ? 'mal' : ''}"><span>En mal estado</span><b>${und(malTot)}</b></li></ul>
       <div class="racc noprint">${reg && R.canastas.length ? `<button class="pri" data-a="r-finalizar">${ico('check')} Finalizar recepción</button>` : ''}
-        ${S.perfil.rol === 'coordinador' ? `<button class="pel" data-a="r-eliminar-doc" data-id="${R.doc.id}">${ico('basura')} Eliminar documento</button>` : reg && !R.canastas.length ? `<button class="pel" data-a="r-eliminar">${ico('basura')} Eliminar recepción</button>` : ''}
+        ${['coordinador','coord_administrativa'].includes(S.perfil.rol) ? `<button class="pel" data-a="r-eliminar-doc" data-id="${R.doc.id}">${ico('basura')} Eliminar documento</button>` : reg && !R.canastas.length ? `<button class="pel" data-a="r-eliminar">${ico('basura')} Eliminar recepción</button>` : ''}
         ${!ab ? `<button data-a="r-imprimir">${ico('descargar')} Imprimir o guardar PDF</button>` : ''}${!ab && puede('recepcion.reabrir') ? `<button data-a="r-reabrir">${ico('refrescar')} Reabrir</button>` : ''}</div></div>`;
   if (R.tr) h += panelTraslado(ab);
   else if (reg && trsPend().length) h += `<div class="panel noprint"><div class="ptit">${ico('lista')} Traslado de Producción</div><p class="nota" style="margin:0 0 10px">Asócialo para comparar lo enviado con lo recibido.</p><button data-a="r-trs-asociar">${ico('mas')} Asociar traslado</button></div>`;
@@ -3378,7 +3378,7 @@ function detalleNovedad(t, ges) {
   h += `<div class="panel"><div class="ptit">${ico('reloj')} Seguimiento</div>${N.notas.length ? `<ul class="nvn">${N.notas.map(n => `<li><b>${esc(n.usuario_nombre || '')}</b> <small>${esc(fh(n.creado_en))}</small><br>${esc(n.nota)}</li>`).join('')}</ul>` : '<p class="nota" style="margin:0">Sin notas todavía.</p>'}
       ${ges ? `<div class="fila"><input id="nvNota" type="text" placeholder="Agregar una nota de seguimiento" style="flex:1;min-width:200px" aria-label="Nota de seguimiento"><button data-a="nv-nota" data-id="${t.id}">${ico('mas')} Agregar</button></div>` : ''}</div>
     ${cer ? `<p class="nota" style="margin:10px 0 0">Cerrada por ${esc(t.cerrado_nombre || '')} · ${esc(fh(t.cerrado_en))}</p>` : ''}
-    ${S.perfil.rol === 'coordinador' ? `<div class="fila" style="justify-content:flex-end;margin-top:10px"><button class="pel" data-a="nv-eliminar" data-id="${t.id}" data-n="${esc(t.numero)}">${ico('basura')} Eliminar novedad</button></div>` : ''}</div>`;
+    ${['coordinador','coord_administrativa'].includes(S.perfil.rol) ? `<div class="fila" style="justify-content:flex-end;margin-top:10px"><button class="pel" data-a="nv-eliminar" data-id="${t.id}" data-n="${esc(t.numero)}">${ico('basura')} Eliminar novedad</button></div>` : ''}</div>`;
   return h;
 }
 async function accionNovedades(a, b) {
@@ -3766,7 +3766,7 @@ function pintarValidacion() {
         <button data-a="v-descartar">Descartar</button>${cargados.length < 3 ? `<span class="nota" style="margin:0">Faltan: ${Object.keys(ARCH).filter(k => !V.arch[k]).map(k => ARCH[k]).join(', ')}. ${V.agregar ? 'Sin los 3 archivos el pedido nuevo queda con inconsistencias.' : 'Lo que no subas se conserva como está.'}</span>` : ''}</div>` : ''}</div>`;
   }
   const fil = (num, label, est, cls = '') => `<button class="nfil ${cls} ${V.filtro === est ? 'act' : ''}" data-a="v-filtro" data-e="${est}" aria-pressed="${V.filtro === est}"><span>${label}</span><b>${num}</b></button>`;
-  const empOk = res.activos > 0 && !res.mal, masivo = hoy && S.perfil.rol === 'coordinador';
+  const empOk = res.activos > 0 && !res.mal, masivo = hoy && ['coordinador','coord_administrativa'].includes(S.perfil.rol);
   // Barra derecha: fecha, búsqueda, filtros y acciones
   const lado = `<aside class="raside nside"><div class="panel">
       <div class="fila" style="margin:0;flex-wrap:nowrap"><input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha" style="flex:1;min-width:0"><button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>

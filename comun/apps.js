@@ -148,3 +148,132 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', revisar); else revisar();
 })();
+
+/* Panel de solicitudes: tareas que el usuario debe atender (p. ej. revisar un ticket cerrado donde quedó como responsable).
+   Botón con campana en todas las apps; al llegar una nueva: aviso en pantalla, sonido, número en el ícono de la pestaña y en el título,
+   y aviso del navegador si el usuario lo activó. Se consulta cada 30 s (cada 2 min con la pestaña oculta). */
+(function () {
+  'use strict';
+  var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY_SB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
+  var RAIZ = ((document.currentScript && document.currentScript.src) || '').replace(/comun\/apps\.js.*$/, '');
+  var LISTA = [], ABIERTO = false, VISTA = 'pend', T0 = null, iconos = null, tituloBase = null, audio = null;
+  function sesion() { try { var s = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'); return s && s.access_token ? s : null; } catch (e) { return null; } }
+  function rpc(n, body) { var s = sesion(); if (!s) return Promise.reject(new Error('sin sesión'));
+    return fetch(URL_SB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY_SB, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {} if (!r.ok) throw new Error((j && j.message) || String(r.status)); return j; }); }); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function cuando(ts) { try { return new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(ts)); } catch (e) { return ''; } }
+  function claveVistas() { var s = sesion(); return 'tribu-sol-vistas-' + (s && s.user ? s.user.id : ''); }
+  function vistas() { try { return JSON.parse(localStorage.getItem(claveVistas()) || '[]'); } catch (e) { return []; } }
+  function guardarVistas(ids) { try { localStorage.setItem(claveVistas(), JSON.stringify(ids.slice(-300))); } catch (e) {} }
+  var pend = function () { return LISTA.filter(function (x) { return x.estado === 'pendiente'; }); };
+
+  var css = '.solb{position:fixed;left:16px;bottom:16px;z-index:9998;width:52px;height:52px;border-radius:50%;border:0;background:#2F3A1F;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;justify-content:center}'
+    + '.solb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.solb:focus-visible{outline:3px solid #9BC53D;outline-offset:2px}'
+    + '.solb b{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#D92D20;color:#fff;font:700 12px/22px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}'
+    + '.solb.nueva{animation:solpulso 1s ease-in-out 4}@keyframes solpulso{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}'
+    + '.solp{position:fixed;top:0;right:0;bottom:0;z-index:9999;width:min(440px,100vw);background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,.2);display:flex;flex-direction:column;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f2a16}'
+    + '.solp header{display:flex;align-items:center;gap:8px;padding:16px 18px;border-bottom:1px solid #E6E9DF}.solp header h2{margin:0;font-size:18px;flex:1}.solp header button{border:0;background:none;font-size:22px;cursor:pointer;color:#555;padding:4px 8px}'
+    + '.solt{display:flex;gap:4px;padding:10px 18px 0}.solt button{border:0;background:#F1F3EC;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;color:#4A4848}.solt button[aria-pressed="true"]{background:#2F3A1F;color:#fff}'
+    + '.soll{flex:1;overflow:auto;padding:12px 18px 18px;display:flex;flex-direction:column;gap:10px}.solv{color:#666;text-align:center;padding:30px 10px}'
+    + '.soli{border:1px solid #E6E9DF;border-radius:12px;padding:12px 14px}.soli.pend{border-color:#E8A317;background:#FFFBF0}.soli h3{margin:0 0 2px;font-size:15px}.soli small{color:#666;display:block}'
+    + '.soli pre{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:#F7F8F4;border-radius:8px;padding:8px 10px;margin:8px 0;max-height:230px;overflow:auto}'
+    + '.solacc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.solacc button,.solacc a{border:1px solid #CFD6C4;background:#fff;border-radius:8px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer;color:#2F3A1F;text-decoration:none}'
+    + '.solacc button.pri{background:#2F3A1F;color:#fff;border-color:#2F3A1F}.solacc button:disabled{opacity:.5;cursor:default}.solcom{width:100%;min-height:64px;margin-top:8px;border:1px solid #CFD6C4;border-radius:8px;padding:8px;font:inherit;box-sizing:border-box}'
+    + '.solres{margin-top:6px;font-size:13px;font-weight:600}.solres.mal{color:#B42318}.solres.ok{color:#1B7F3B}.solnot{margin:0 18px 10px;font-size:12.5px;color:#555}.solnot button{border:0;background:none;color:#2F6F3E;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}'
+    + '.solav{position:fixed;left:80px;bottom:18px;z-index:9998;max-width:min(380px,calc(100vw - 100px));background:#2F3A1F;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:14px/1.4 system-ui,sans-serif;cursor:pointer}'
+    + '.solav b{display:block;margin-bottom:2px}@media print{.solb,.solp,.solav{display:none!important}}';
+
+  function sonar() {   // dos tonos cortos (no necesita archivo de audio)
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
+      [[880, 0], [1320, 0.16]].forEach(function (n) { var o = audio.createOscillator(), g = audio.createGain(); o.type = 'sine'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, audio.currentTime + n[1]); g.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + n[1] + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + n[1] + 0.35);
+        o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + n[1]); o.stop(audio.currentTime + n[1] + 0.4); });
+    } catch (e) {}
+  }
+  document.addEventListener('pointerdown', function () { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} }, { once: true });
+
+  function iconoConNumero(n) {   // número rojo sobre el ícono de la pestaña
+    if (!iconos) iconos = [].slice.call(document.querySelectorAll('link[rel~="icon"]')).map(function (l) { return { l: l, href: l.href }; });
+    if (tituloBase == null) tituloBase = document.title.replace(/^\(\d+\)\s*/, '');
+    document.title = (n ? '(' + n + ') ' : '') + tituloBase;
+    if (!n) { iconos.forEach(function (i) { i.l.href = i.href; }); return; }
+    var img = new Image(); img.onload = function () {
+      try { var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'); x.drawImage(img, 0, 0, 64, 64);
+        x.beginPath(); x.arc(46, 18, 18, 0, 2 * Math.PI); x.fillStyle = '#D92D20'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+        x.fillStyle = '#fff'; x.font = 'bold ' + (n > 9 ? 20 : 24) + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n > 9 ? '9+' : String(n), 46, 19);
+        var u = c.toDataURL('image/png'); iconos.forEach(function (i) { i.l.href = u; }); } catch (e) {}
+    };
+    img.src = RAIZ + 'comun/icon-192.png';
+  }
+
+  var btn = null, panel = null, aviso = null;
+  function boton() {
+    if (btn) return btn;
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    btn = document.createElement('button'); btn.type = 'button'; btn.className = 'solb'; btn.setAttribute('aria-label', 'Solicitudes');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg><b hidden></b>';
+    btn.onclick = function () { ABIERTO ? cerrar() : abrir(); };
+    document.body.appendChild(btn); return btn;
+  }
+  function pintarBoton() { var n = pend().length, b = boton().querySelector('b'); b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
+    btn.title = n ? (n === 1 ? '1 solicitud pendiente' : n + ' solicitudes pendientes') : 'Solicitudes: no tienes pendientes'; btn.setAttribute('aria-label', btn.title); iconoConNumero(n); }
+  function avisar(nuevas) {
+    if (!nuevas.length) return;
+    sonar(); boton().classList.remove('nueva'); void btn.offsetWidth; btn.classList.add('nueva');
+    if (ABIERTO) return;   // con el panel abierto basta el sonido: la solicitud ya se ve en la lista
+    if (aviso) aviso.remove(); aviso = document.createElement('div'); aviso.className = 'solav'; aviso.setAttribute('role', 'alert');
+    aviso.innerHTML = '<b>' + (nuevas.length === 1 ? 'Nueva solicitud' : nuevas.length + ' solicitudes nuevas') + '</b>' + esc(nuevas[0].titulo) + '<br><u>Toca para atender</u>';
+    aviso.onclick = function () { aviso.remove(); aviso = null; abrir(); }; document.body.appendChild(aviso);
+    setTimeout(function () { if (aviso) { aviso.remove(); aviso = null; } }, 12000);
+    try { if (window.Notification && Notification.permission === 'granted' && document.hidden) {
+      var nt = new Notification('Tribu · ' + (nuevas.length === 1 ? 'Nueva solicitud' : nuevas.length + ' solicitudes nuevas'), { body: nuevas[0].titulo, icon: RAIZ + 'comun/icon-192.png', tag: 'tribu-sol' });
+      nt.onclick = function () { window.focus(); abrir(); nt.close(); }; } } catch (e) {}
+  }
+  function cargar() {
+    if (!sesion()) return;
+    rpc('sol_mias').then(function (l) {
+      LISTA = Array.isArray(l) ? l : []; pintarBoton();
+      var vs = vistas(), nuevas = pend().filter(function (x) { return vs.indexOf(x.id) < 0; });
+      if (nuevas.length) { guardarVistas(vs.concat(nuevas.map(function (x) { return x.id; }))); avisar(nuevas); }
+      if (ABIERTO) pintarPanel();
+    }).catch(function () {});
+  }
+  function abrir() { ABIERTO = true; if (aviso) { aviso.remove(); aviso = null; } if (!panel) { panel = document.createElement('aside'); panel.className = 'solp'; panel.setAttribute('aria-label', 'Solicitudes'); document.body.appendChild(panel); }
+    panel.hidden = false; pintarPanel(); var c = panel.querySelector('header button'); if (c) c.focus(); }
+  function cerrar() { ABIERTO = false; if (panel) panel.hidden = true; if (btn) btn.focus(); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ABIERTO) cerrar(); });
+  function pintarPanel() {
+    var p = pend(), at = LISTA.filter(function (x) { return x.estado !== 'pendiente'; }), ver = VISTA === 'pend' ? p : at;
+    var permiso = window.Notification ? Notification.permission : 'denied';
+    panel.innerHTML = '<header><h2>Solicitudes</h2><button type="button" aria-label="Cerrar">×</button></header>'
+      + '<div class="solt" role="group"><button type="button" data-v="pend" aria-pressed="' + (VISTA === 'pend') + '">Pendientes (' + p.length + ')</button><button type="button" data-v="at" aria-pressed="' + (VISTA === 'at') + '">Atendidas</button></div>'
+      + (permiso === 'default' ? '<p class="solnot">¿Quieres que el navegador te avise aunque estés en otra pestaña? <button type="button" data-a="notif">Activar avisos</button></p>' : '')
+      + '<div class="soll">' + (ver.length ? ver.map(function (s) {
+        var acc = Array.isArray(s.acciones) ? s.acciones : [], abrirE = s.enlace ? '<a href="' + esc(RAIZ + s.enlace) + '">Abrir</a>' : '';
+        var res = s.estado === 'anulada' ? '<div class="solres">Ya no aplica (' + esc(s.respuesta === 'reabierto' ? 'el ticket se reabrió' : 'anulada') + ')</div>'
+          : s.estado === 'atendida' ? (function () { var a = acc.filter(function (x) { return x.id === s.respuesta; })[0]; return '<div class="solres ' + (s.respuesta === 'desacuerdo' ? 'mal' : 'ok') + '">' + esc(a ? a.t : s.respuesta) + ' · ' + esc(cuando(s.atendida_en)) + '</div>' + (s.comentario ? '<small>' + esc(s.comentario) + '</small>' : ''); })() : '';
+        return '<article class="soli ' + (s.estado === 'pendiente' ? 'pend' : '') + '" data-id="' + s.id + '"><h3>' + esc(s.titulo) + '</h3><small>' + esc(cuando(s.creado_en)) + (s.creado_por ? ' · enviada por ' + esc(s.creado_por) : '') + '</small>'
+          + (s.detalle ? '<pre>' + esc(s.detalle) + '</pre>' : '') + res
+          + (s.estado === 'pendiente' ? '<div class="solacc">' + acc.map(function (a, i) { return '<button type="button" class="' + (i === 0 ? 'pri' : '') + '" data-r="' + esc(a.id) + '" data-c="' + (a.comentario ? 1 : 0) + '">' + esc(a.t) + '</button>'; }).join('') + abrirE + '</div>' : (abrirE ? '<div class="solacc">' + abrirE + '</div>' : ''))
+          + '</article>'; }).join('') : '<div class="solv">' + (VISTA === 'pend' ? 'No tienes solicitudes pendientes.' : 'No hay solicitudes atendidas en los últimos 7 días.') + '</div>') + '</div>';
+    panel.querySelector('header button').onclick = cerrar;
+    [].forEach.call(panel.querySelectorAll('.solt button'), function (b) { b.onclick = function () { VISTA = b.dataset.v; pintarPanel(); }; });
+    var nb = panel.querySelector('[data-a="notif"]'); if (nb) nb.onclick = function () { try { Notification.requestPermission().then(function () { pintarPanel(); }); } catch (e) {} };
+    [].forEach.call(panel.querySelectorAll('[data-r]'), function (b) { b.onclick = function () { responder(b); }; });
+  }
+  function responder(b) {
+    var art = b.closest('.soli'), id = Number(art.dataset.id), com = art.querySelector('.solcom');
+    if (b.dataset.c === '1' && !com) { com = document.createElement('textarea'); com.className = 'solcom'; com.placeholder = '¿Por qué? (obligatorio)'; art.querySelector('.solacc').before(com); com.focus(); b.textContent = 'Enviar: ' + b.textContent; return; }
+    if (b.dataset.c === '1' && !com.value.trim()) { com.focus(); return; }
+    [].forEach.call(art.querySelectorAll('button'), function (x) { x.disabled = true; });
+    rpc('sol_atender', { p_id: id, p_respuesta: b.dataset.r, p_comentario: com ? com.value.trim() : null })
+      .then(function () { cargar(); })
+      .catch(function (e) { [].forEach.call(art.querySelectorAll('button'), function (x) { x.disabled = false; }); alert('No se pudo guardar la respuesta: ' + e.message); });
+  }
+  function ciclo() { clearTimeout(T0); cargar(); T0 = setTimeout(ciclo, document.hidden ? 120000 : 30000); }
+  function iniciar() { if (!sesion()) { setTimeout(iniciar, 5000); return; } ciclo(); }   // la campana aparece cuando la consulta responde
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && sesion()) ciclo(); });
+  window.TribuSolicitudes = { recargar: cargar };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();

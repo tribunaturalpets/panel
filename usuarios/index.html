@@ -135,7 +135,7 @@ const IC = { persona:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"
   ventas:'<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>', llave:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 const NOMBRE_ROL = { coordinador:'Coordinador de procesos', logistica:'Logística', despachos:'Auxiliar de empaque', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente', mercaderista:'Mercaderista', coordinador_b2b:'Coordinador B2B', contable:'Auxiliar contable', lider_produccion:'Líder de producción', compras:'Compras', supervisor_produccion:'Supervisor de producción', operario_produccion:'Operario de producción', calidad:'Calidad', coord_administrativa:'Coordinadora administrativa' };
-const ROLES_CONF = ['logistica', 'despachos', 'domiciliario', 'asesor', 'servicio', 'mercaderista', 'coordinador_b2b', 'contable', 'lider_produccion', 'compras', 'supervisor_produccion', 'operario_produccion', 'calidad', 'coord_administrativa'];
+const ROLES_CONF = ['logistica', 'despachos', 'domiciliario', 'asesor', 'servicio', 'mercaderista', 'coordinador_b2b', 'contable', 'lider_produccion', 'compras', 'supervisor_produccion', 'operario_produccion', 'calidad'];   // Coordinador de procesos y Coordinadora administrativa tienen todo
 const enVentas = u => ['ventas.acceso', 'b2b.visitas', 'b2b.coordinar', 'b2b.cotizador'].some(k => ef(u, k));   // Ventas = Ecommerce o B2B
 // Apps y módulos a los que pertenece cada permiso (columna "modulo" de la tabla permisos)
 const APPS = [['logistica', 'Logística', 'camion', ['validacion', 'distribuidores', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades']], ['produccion', 'Producción', 'fabrica', ['produccion']],
@@ -221,7 +221,8 @@ async function cargarAdmin() {
   });
 }
 const delRol = (u, k) => S.rolp.has(u.rol + '|' + k);
-const ef = (u, k) => !u.activo || !u.rol ? false : u.rol === 'coordinador' ? true : (S.exc[u.id] && k in S.exc[u.id] ? S.exc[u.id][k] : delRol(u, k));
+const esCoord = r => r === 'coordinador' || r === 'coord_administrativa';   // los dos roles con todos los permisos
+const ef = (u, k) => !u.activo || !u.rol ? false : esCoord(u.rol) ? true : (S.exc[u.id] && k in S.exc[u.id] ? S.exc[u.id][k] : delRol(u, k));
 const nivelProd = u => ef(u, 'produccion.editar') ? 'edit' : ef(u, 'produccion.acceso') ? 'view' : 'none';
 const modsLog = u => APPS[0][3].filter(m => S.perms.some(x => x.modulo === m && ef(u, x.clave)));
 const nExc = u => Object.keys(S.exc[u.id] || {}).length;
@@ -240,7 +241,7 @@ function pintarUsuarios() {
       <select id="fRol" aria-label="Filtrar por rol"><option value="">Todos los roles</option>${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${S.fRol === k ? 'selected' : ''}>${v}</option>`).join('')}<option value="-" ${S.fRol === '-' ? 'selected' : ''}>Sin rol</option></select>
       <select id="fEst" aria-label="Filtrar por estado"><option value="1" ${S.fEst === '1' ? 'selected' : ''}>Activos</option><option value="0" ${S.fEst === '0' ? 'selected' : ''}>Inactivos</option><option value="" ${S.fEst === '' ? 'selected' : ''}>Activos e inactivos</option></select></div>
     <div class="caja sin"><div class="scroll"><table><tr><th>Usuario</th><th>Rol</th><th>Logística</th><th>Producción</th><th>Ventas · canal</th><th class="c">Activo</th><th></th></tr>`;
-  l.forEach(u => { const yo = u.id === S.yo.id, co = u.rol === 'coordinador', ms = modsLog(u), ex = nExc(u), ini = (String(u.nombre || u.email || '?').trim()[0] || '?').toUpperCase();
+  l.forEach(u => { const yo = u.id === S.yo.id, co = esCoord(u.rol), ms = modsLog(u), ex = nExc(u), ini = (String(u.nombre || u.email || '?').trim()[0] || '?').toUpperCase();
     h += `<tr class="${u.activo ? '' : 'off'}"><td><div class="pc"><span class="ava ${co ? 'co' : ''}" aria-hidden="true">${esc(ini)}</span><span style="flex:1"><input class="nom" data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}" placeholder="Nombre" aria-label="Nombre de ${esc(u.email)}">
         <small>${u.sin_clave ? `Usuario: <b>${esc(u.usuario)}</b> · ingresa sin contraseña` : u.usuario ? `Usuario: <b>${esc(u.usuario)}</b> · con contraseña` : esc(u.email)}</small></span></div></td>
       <td><select data-u="${u.id}" data-c="rol" ${yo ? 'disabled' : ''} aria-label="Rol de ${esc(u.nombre || u.email)}"><option value="">Sin rol</option>${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
@@ -287,12 +288,12 @@ async function nuevoUsuario() {
 // ---------------- Permisos de una persona (todas las apps) ----------------
 function permisosUsuario(id) {
   const u = S.users.find(x => x.id === id); if (!u) return;
-  const d = $('#dlg'), co = u.rol === 'coordinador', exc = S.exc[u.id] || {};
+  const d = $('#dlg'), co = esCoord(u.rol), exc = S.exc[u.id] || {};
   const sel = x => { const v = x.clave in exc ? (exc[x.clave] ? 'permitir' : 'negar') : 'heredar';
     return `<label class="pfila"><span>${esc(x.nombre)}</span><select data-pu="${x.clave}" class="${v}"><option value="heredar" ${v === 'heredar' ? 'selected' : ''}>Según su rol (${delRol(u, x.clave) ? 'Sí' : 'No'})</option>
       <option value="permitir" ${v === 'permitir' ? 'selected' : ''}>Permitir</option><option value="negar" ${v === 'negar' ? 'selected' : ''}>Negar</option></select></label>`; };
   let h = `<form method="dialog"><h3>${ico('llave')} Permisos de ${esc(u.nombre || u.email)}</h3><p class="nota" style="margin-top:0">Rol: <b>${esc(NOMBRE_ROL[u.rol] || 'Sin rol')}</b>. Cambia solo lo que deba ser distinto a su rol.</p>`;
-  if (co || !u.rol) h += `<div class="gr">${ico('candado')} ${co ? 'El Coordinador siempre tiene todos los permisos en todas las apps.' : 'Primero asígnale un rol.'}</div>`;
+  if (co || !u.rol) h += `<div class="gr">${ico('candado')} ${co ? 'Este rol siempre tiene todos los permisos en todas las apps.' : 'Primero asígnale un rol.'}</div>`;
   else {
     const pv = 'produccion.acceso' in exc || 'produccion.editar' in exc ? nivelProd(u) : 'rol', nRol = delRol(u, 'produccion.editar') ? 'Edición' : delRol(u, 'produccion.acceso') ? 'Consulta' : 'Sin acceso';
     const uc = S.prod.userch[u.id] || '';
@@ -325,7 +326,7 @@ function permisosUsuario(id) {
 function pintarPermisos() {
   let h = `<div class="cabv"><h2>${ico('candado')} Roles y permisos</h2></div>
     <p class="nota">Marca lo que puede hacer cada rol en cada app. El Coordinador siempre tiene todo. Para una persona en particular, usa el botón Permisos en la lista de usuarios.</p>
-    <div class="caja sin"><div class="scroll"><table class="matriz"><tr><th>Permiso</th><th>Coordinador</th>${ROLES_CONF.map(r => `<th>${NOMBRE_ROL[r]}</th>`).join('')}</tr>`;
+    <div class="caja sin"><div class="scroll"><table class="matriz"><tr><th>Permiso</th><th>Coordinador de procesos y Coordinadora administrativa</th>${ROLES_CONF.map(r => `<th>${NOMBRE_ROL[r]}</th>`).join('')}</tr>`;
   APPS.forEach(([, nom, ic, mods]) => {
     const ps = S.perms.filter(x => mods.includes(x.modulo)); if (!ps.length) return;
     h += `<tr class="app"><td colspan="${ROLES_CONF.length + 2}">${ico(ic)} ${nom}</td></tr>`;

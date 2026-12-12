@@ -353,6 +353,14 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 .cupest{display:block;font-size:12px;margin-top:3px;color:var(--gris,#666)}.cupest.desactivado{color:#B42318;font-weight:600}.cupest.activo{color:#1B7F3B}
 .crm{margin:14px 0 0;border:1px solid var(--line,#e6e2d6);border-radius:12px;padding:14px 16px;background:#fff}.crmh{display:flex;align-items:center;justify-content:space-between;gap:10px}.crmh h4{margin:0}.crmn{margin:4px 0 8px;font-size:13px;color:var(--gris,#666)}
 .crm textarea{width:100%;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line,#e6e2d6);border-radius:8px;padding:10px;resize:vertical;background:#FBFAF6}.crmf{margin:8px 0 0;font-size:13px;color:#B42318;font-weight:600}.crmok{margin:8px 0 0;font-size:13px;color:#1B7F3B}
+.ctw{display:grid;grid-template-columns:auto 1fr;gap:6px;min-width:0}.ctw select.ctsel{width:auto;max-width:118px;padding-right:22px;font-size:13px}.ctw input{min-width:0}
+.fr.st{grid-template-columns:minmax(0,1fr);grid-row:span 2;align-content:center;gap:4px}
+.impg{display:flex;gap:6px}.impb{flex:1;min-width:0;border:2px solid transparent;border-radius:999px;padding:6px 10px;font-weight:700;font-size:13.5px;cursor:pointer;transition:transform .1s}
+.impb.b{background:#E7F5EC;color:#1B7F3B}.impb.m{background:#FFF3D6;color:#8A5A00}.impb.a{background:#FDE7E7;color:#B42318}
+.impb.on.b{background:#1B7F3B;color:#fff}.impb.on.m{background:#E8A317;color:#fff}.impb.on.a{background:#D92D20;color:#fff}.impb.on{box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.impb:not(:disabled):hover{transform:translateY(-1px);border-color:currentColor}.impb:disabled{cursor:default;opacity:.85}.impb:disabled:not(.on){opacity:.45}
+input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a5c00)}
+.crmrev{margin:6px 0 0;font-size:13px;font-weight:600}.crmrev.pend{color:#8A5A00}.crmrev.ok{color:#1B7F3B}.crmrev.mal{color:#B42318}
 </style>
 </head>
 <body>
@@ -466,7 +474,7 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
       <button type="button" class="primary icb" id="cNuevo" hidden>+ Nuevo cliente</button>
       <input type="file" id="cArchivo" accept=".xlsx,.xls,.csv" hidden>
     </div>
-    <div class="tw"><table class="t"><thead><tr><th>Identificación</th><th>Nombre</th><th>WhatsApp</th></tr></thead><tbody id="cCuerpo"></tbody></table><div class="vacio" id="cVacio" hidden></div></div>
+    <div class="tw"><table class="t"><thead><tr><th>Identificación</th><th>Nombre</th><th>Contacto</th></tr></thead><tbody id="cCuerpo"></tbody></table><div class="vacio" id="cVacio" hidden></div></div>
     <div class="pie" id="cPie"></div>
   </section>
   <section id="vParametros" hidden>
@@ -616,11 +624,18 @@ $('dBorrar').onclick=async()=>{const b=$('dBorrar');if(!b.dataset.seguro){b.data
   b.disabled=true;try{await dBorra();$('dlg').close();}catch(e){$('dErr').textContent=errMsg(e);}finally{b.disabled=false;}};
 
 /* ----- Clientes ----- */
-const CAMPOS_CLI=[{k:'identificacion',l:'Identificación',req:1},{k:'nombre',l:'Nombre',req:1},{k:'whatsapp',l:'WhatsApp',modo:'tel'}];
+/* Contacto del cliente: WhatsApp o, si no se tiene, el ID del contacto en Respond o un correo */
+const CONTACTOS=[['whatsapp','WhatsApp','Ej.: 3001234567','tel'],['respond_id','ID de Respond','Ej.: 549493098','numeric'],['correo','Correo','nombre@correo.com','email']];
+const contactoDe=c=>{if(!c)return '';const o=CONTACTOS.find(([k])=>c[k]);return o?(o[0]==='whatsapp'?'':o[1]+' ')+c[o[0]]:'';};
+function validaContacto(k,v){if(!v)return null;
+  if(k==='whatsapp'&&!/^\+?[\d\s()-]{7,20}$/.test(v))return 'El WhatsApp solo lleva números (por ejemplo 3001234567).';
+  if(k==='respond_id'&&!/^\d{3,20}$/.test(v))return 'El ID de Respond es solo números (está en la dirección del contacto en Respond).';
+  if(k==='correo'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return 'Escriba un correo válido, por ejemplo nombre@correo.com.';return null;}
+const CAMPOS_CLI=[{k:'identificacion',l:'Identificación',req:1},{k:'nombre',l:'Nombre',req:1},{k:'whatsapp',l:'WhatsApp',modo:'tel'},{k:'respond_id',l:'ID de Respond (si no tiene WhatsApp)'},{k:'correo',l:'Correo (si no tiene WhatsApp)'}];
 function pintarClientes(){
-  const q=norm($('cBuscar').value);const lista=q?D.clientes.filter(c=>norm(c.identificacion+' '+c.nombre+' '+(c.whatsapp||'')).includes(q)):D.clientes;
+  const q=norm($('cBuscar').value);const lista=q?D.clientes.filter(c=>norm(c.identificacion+' '+c.nombre+' '+(c.whatsapp||'')+' '+(c.respond_id||'')+' '+(c.correo||'')).includes(q)):D.clientes;
   const ver=lista.slice(0,300);
-  $('cCuerpo').replaceChildren(...ver.map(c=>{const tr=el('tr',null,[el('td',{text:c.identificacion}),el('td',{text:c.nombre}),el('td',{text:c.whatsapp||'—'})]);
+  $('cCuerpo').replaceChildren(...ver.map(c=>{const tr=el('tr',null,[el('td',{text:c.identificacion}),el('td',{text:c.nombre}),el('td',{text:contactoDe(c)||'—'})]);
     if(USER.edita){tr.className='clic';tr.tabIndex=0;tr.onclick=()=>editarCliente(c);tr.onkeydown=e=>{if(e.key==='Enter')editarCliente(c);};}return tr;}));
   $('cVacio').hidden=lista.length>0;$('cVacio').textContent=D.clientes.length?'Ningún cliente coincide con la búsqueda.':'Todavía no hay clientes.';
   $('cPie').textContent=D.clientes.length?(lista.length.toLocaleString('es-CO')+(lista.length===1?' cliente':' clientes')+(lista.length>ver.length?' · se muestran los primeros '+ver.length+'; use el buscador para encontrar los demás':'')):'';
@@ -629,7 +644,8 @@ function editarCliente(c){
   const nuevo=!c;
   abrirDlg(nuevo?'Nuevo cliente':'Cliente',CAMPOS_CLI,c||{},async v=>{
     if(!v.identificacion||!v.nombre)throw new Error('Escriba la identificación y el nombre.');
-    const fila={identificacion:v.identificacion,nombre:v.nombre,whatsapp:v.whatsapp||null};
+    for(const [k] of CONTACTOS){const er=validaContacto(k,limpio(v[k]||''));if(er)throw new Error(er);}
+    const fila={identificacion:v.identificacion,nombre:v.nombre,whatsapp:limpio(v.whatsapp||'')||null,respond_id:limpio(v.respond_id||'')||null,correo:(limpio(v.correo||'')||'').toLowerCase()||null};
     if(nuevo){const r=ok(await sb.from('sac_clientes').insert(fila).select().single());D.clientes.push(r);}
     else{const r=ok(await sb.from('sac_clientes').update(fila).eq('id',c.id).select().single());Object.assign(c,r);}
     D.clientes.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));pintarClientes();toast(nuevo?'Cliente creado':'Cliente actualizado','ok');
@@ -915,13 +931,13 @@ function faltanPorSol(t){const rg=reglasSol();if(!rg)return [];const out=[],ya=n
   return out;}
 const SOL=n=>({k:'solucion'+n+'_id',l:'Solución '+n,tipo:'lista',tabla:'sac_soluciones'});
 const FICHA=[
-  [{t:'Cliente',campos:[{l:'NIT / cédula',tipo:'nit'},{l:'Nombre',tipo:'cliNom'},{l:'WhatsApp',tipo:'cliWa'}]},
-   {t:'Reporte',campos:[{k:'fecha_reporte',l:'Fecha de reporte',tipo:'date'},{k:'estado',l:'Estado',tipo:'sel',opts:['En revisión','Resuelta','Descartada']},{k:'impacto_id',l:'Impacto',tipo:'lista',tabla:'sac_impactos'}]},
+  [{t:'Cliente',campos:[{l:'NIT / cédula',tipo:'nit'},{l:'Nombre',tipo:'cliNom'},{l:'Contacto',tipo:'cliWa',apila:1}]},
+   {t:'Reporte',campos:[{k:'fecha_reporte',l:'Fecha de reporte',tipo:'date'},{k:'estado',l:'Estado',tipo:'sel',opts:['En revisión','Resuelta','Descartada']},{k:'impacto_id',l:'Impacto',tipo:'imp',tabla:'sac_impactos',apila:1}]},
    {t:'Observaciones',campos:[{k:'observaciones',l:'Observaciones',tipo:'area',alto:3,solo:1}]}],
   // Problema, motivo y solución van juntos, en un solo bloque, porque se llenan a la vez
   [{t:'Problema',campos:[{k:'tipo_id',l:'Tipo',tipo:'lista',tabla:'sac_problemas'},{k:'categoria_id',l:'Categoría',tipo:'lista',tabla:'sac_categorias'},{k:'descripcion',l:'Descripción',tipo:'area',alto:2},{k:'evidencias',l:'Evidencia: enlaces',tipo:'links',alto:2}],productos:1},
-   {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
-   {t:'Solución',campos:[SOL(1),SOL(2),SOL(3),SOL(4),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2}]}],
+   {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'sin_motivo',l:'Sin motivo identificado',tipo:'chk'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
+   {t:'Solución',campos:[{k:'sin_solucion',l:'No existe solución',tipo:'chk'},SOL(1),SOL(2),SOL(3),SOL(4),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2}]}],
   [{t:'Guías, pedidos y factura',campos:[{k:'guias',l:'Guías asociadas',tipo:'varios'},{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'}]},
    {t:'Nota crédito y cupón',campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
    {t:'Deducciones',campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
@@ -953,7 +969,7 @@ function ordenados(lista){const s=kDesc?-1:1,num=(a,b)=>s*(a.numero-b.numero),al
   return lista.slice().sort(cmp);}
 // Búsqueda: el buscador general encuentra por cualquier dato del ticket (todas las palabras, en cualquier orden); la avanzada filtra campo por campo
 const AV={};
-const txtTicket=t=>{const c=cliDe(t)||{};return norm([t.numero,t.codigo,c.nombre,c.identificacion,c.whatsapp,t.reporte_punto,t.origen==='mercaderista'?t.creado_por_nombre:'',nomLista('sac_problemas',t.tipo_id),nomLista('sac_categorias',t.categoria_id),t.descripcion,t.observaciones,nomLista('sac_motivos',t.motivo_id),t.explicacion,nomLista('sac_responsables',t.responsable_id),
+const txtTicket=t=>{const c=cliDe(t)||{};return norm([t.numero,t.codigo,c.nombre,c.identificacion,c.whatsapp,c.respond_id,c.correo,t.reporte_punto,t.origen==='mercaderista'?t.creado_por_nombre:'',nomLista('sac_problemas',t.tipo_id),nomLista('sac_categorias',t.categoria_id),t.descripcion,t.observaciones,nomLista('sac_motivos',t.motivo_id),t.explicacion,nomLista('sac_responsables',t.responsable_id),
   ...[1,2,3,4].map(n=>nomLista('sac_soluciones',t['solucion'+n+'_id'])),t.pedido,t.pedido2,t.factura,(t.notas_credito||[]).join(' '),(t.guias||[]).join(' '),t.cupon,t.deduccion_concepto,...D.productos.filter(p=>p.novedad_id===t.id).map(p=>(p.lote||'')+' '+nomRef(p.producto_id))].join(' '));};
 const tiene_=(v,q)=>norm(v).includes(q);
 function cumpleAv(t){for(const k in AV){const v=AV[k];if(v===''||v==null)continue;const q=norm(v),c=cliDe(t)||{};
@@ -963,7 +979,7 @@ function cumpleAv(t){for(const k in AV){const v=AV[k];if(v===''||v==null)continu
     if(k==='cupon'&&!tiene_(t.cupon,q))return false;
     if(k==='guia'&&!(t.guias||[]).some(x=>tiene_(x,q)))return false;
     if(k==='lote'&&!D.productos.some(p=>p.novedad_id===t.id&&tiene_(p.lote,q)))return false;
-    if(k==='cliente'&&!(tiene_(c.nombre,q)||tiene_(c.identificacion,q)||tiene_(c.whatsapp,q)||tiene_(t.reporte_punto,q)))return false;
+    if(k==='cliente'&&!(tiene_(c.nombre,q)||tiene_(c.identificacion,q)||tiene_(c.whatsapp,q)||tiene_(c.respond_id,q)||tiene_(c.correo,q)||tiene_(t.reporte_punto,q)))return false;
     if(k==='alterno'&&!tiene_(t.codigo,q))return false;
     if(k==='desde'&&!(t.fecha_reporte&&t.fecha_reporte>=v))return false;
     if(k==='hasta'&&!(t.fecha_reporte&&t.fecha_reporte<=v))return false;
@@ -1014,7 +1030,7 @@ function resumenCRM(t){
   const L=[],j=(...xs)=>xs.filter(x=>x!=null&&String(x).trim()!=='').join(' · '),lst=(tb,id)=>id?nomLista(tb,id):'',cli=cliDe(t)||{};
   const ln=(et,v)=>{if(v!=null&&String(v).trim()!=='')L.push(et+': '+String(v).trim());};
   L.push('Ticket '+t.numero+(t.codigo?' (alterno '+t.codigo+')':'')+' · '+(t.estado||'')+' · '+AREAS[areaDe(t)]);
-  ln('Cliente',j(cli.nombre,cli.identificacion?'NIT/CC '+cli.identificacion:'',cli.whatsapp?'WhatsApp '+cli.whatsapp:''));
+  ln('Cliente',j(cli.nombre,cli.identificacion?'NIT/CC '+cli.identificacion:'',cli.whatsapp?'WhatsApp '+cli.whatsapp:'',cli.respond_id?'ID de Respond '+cli.respond_id:'',cli.correo?'Correo '+cli.correo:''));
   ln('Fecha de reporte',j(fFecha(t.fecha_reporte),lst('sac_impactos',t.impacto_id)?'Impacto: '+lst('sac_impactos',t.impacto_id):''));
   ln('Problema',j(lst('sac_problemas',t.tipo_id),lst('sac_categorias',t.categoria_id)));
   ln('Descripción',t.descripcion);
@@ -1022,9 +1038,9 @@ function resumenCRM(t){
     const lo=p.sin_lote?'sin lote':p.lote?'lote '+p.lote+(p.fecha_lote?' del '+fFecha(p.fecha_lote):''):'';return n+(nomRef(p.producto_id)||'Producto sin referencia')+(lo?' ('+lo+')':'');});
   ln('Productos afectados',ps.join('; '));
   ln('Evidencia',(t.evidencias||[]).join(' '));
-  ln('Motivo',j(lst('sac_motivos',t.motivo_id),t.explicacion));
+  ln('Motivo',j(t.sin_motivo&&!t.motivo_id?'Sin motivo identificado':lst('sac_motivos',t.motivo_id),t.explicacion));
   ln('Responsable',j(lst('sac_areas',t.area_id),lst('sac_responsables',t.responsable_id)));
-  ln('Solución',[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].filter(Boolean).map(id=>nomLista('sac_soluciones',id)).join(', '));
+  ln('Solución',t.sin_solucion?'No existe solución':[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].filter(Boolean).map(id=>nomLista('sac_soluciones',id)).join(', '));
   ln('Argumento',t.solucion_argumento);
   ln('Pedidos y factura',j(t.pedido?'Pedido '+t.pedido:'',t.factura?'Factura '+t.factura:'',(t.guias||[]).length?'Guías '+t.guias.join(', '):'',t.pedido2?'Segundo pedido '+t.pedido2:''));
   ln('Notas crédito',j((t.notas_credito||[]).join(', '),t.saldo_favor!=null?'Saldo a favor '+fPesos(t.saldo_favor)+' sin IVA':''));
@@ -1040,10 +1056,17 @@ function cajaCRM(t){
     const txt=resumenCRM(t),ta=el('textarea',{readOnly:true,value:txt,rows:Math.min(16,txt.split('\n').length+1)});ta.setAttribute('aria-label','Resumen del ticket '+t.numero+' para el CRM');
     const cp=el('button',{type:'button',className:'primary',text:'Copiar resumen'});
     cp.onclick=async()=>{try{await navigator.clipboard.writeText(ta.value);cp.textContent='¡Copiado!';}catch(e){ta.select();document.execCommand('copy');cp.textContent='¡Copiado!';}setTimeout(()=>cp.textContent='Copiar resumen',1600);};
-    const falt=CRM_CLAVE.filter(([k])=>t[k]==null||String(t[k]).trim()==='').map(([,n])=>n);
+    const falt=CRM_CLAVE.filter(([k])=>!(k==='motivo_id'&&t.sin_motivo)&&!(k==='solucion1_id'&&t.sin_solucion)&&(t[k]==null||String(t[k]).trim()==='')).map(([,n])=>n);
     caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Resumen para el CRM'}),cp]),
       el('p',{className:'crmn',text:'Pégalo en la nota del contacto en el CRM. Sirve para revisar que el ticket quedó bien registrado.'}),ta,
-      falt.length?el('p',{className:'crmf',text:'Sin registrar: '+falt.join(', ')+'.'}):el('p',{className:'crmok',text:'Los campos principales están completos.'}));};
+      falt.length?el('p',{className:'crmf',text:'Sin registrar: '+falt.join(', ')+'.'}):el('p',{className:'crmok',text:'Los campos principales están completos.'}));
+    // Revisión del responsable: al cerrar el ticket se le envía una solicitud para que lo revise
+    const rv=el('p',{className:'crmrev'});caja.appendChild(rv);
+    sb.from('solicitudes').select('estado,respuesta,comentario,atendida_en,creado_en').eq('ref_tabla','sac_novedades').eq('ref_id',t.id).eq('tipo','revision_ticket').order('creado_en',{ascending:false}).limit(1)
+      .then(({data,error})=>{if(error||!data||!data.length)return;const x=data[0],quien=nomLista('sac_responsables',t.responsable_id)||'el responsable';
+        if(x.estado==='pendiente'){rv.textContent='Revisión: enviada a '+quien+' el '+fMomento(x.creado_en)+'; aún no responde.';rv.className='crmrev pend';}
+        else if(x.estado==='atendida'){const mal=x.respuesta==='desacuerdo';rv.textContent=(mal?'Revisión: '+quien+' NO está de acuerdo':'Revisión: '+quien+' revisó y está de acuerdo')+' ('+fMomento(x.atendida_en)+')'+(x.comentario?'. Comentario: '+x.comentario:'');rv.className='crmrev '+(mal?'mal':'ok');}})
+      .catch(()=>{});};
   pinta();caja.pinta=pinta;return caja;
 }
 /* ----- Ficha del ticket elegido: cada campo guarda solo al cambiar; si falla, vuelve al valor anterior y avisa ----- */
@@ -1156,8 +1179,9 @@ function fichaTicket(t){
         el('div',{className:'pbm'},[mas,el('span',{text:ps.length?'':(ed?'Sin productos. Añada uno para registrar el lote, la referencia, la cantidad y su enlace.':'Sin productos registrados.')})])]));
     vacios();firmarFotos(cajaP);if(enfocar){const i=cajaP.querySelector('input[data-prod="'+enfocar+'"]');if(i)i.focus();}
   }
-  const pintaCliente=()=>{const c=cliDe(t);R.nit.value=c?c.identificacion:(R.nit.dataset.pend||'');R.nom.value=c?c.nombre:'';R.wa.value=c?(c.whatsapp||''):'';
-    const hay=!!c||!!R.nit.dataset.pend;R.nom.disabled=R.wa.disabled=!ed||!hay;R.nom.placeholder=!c&&R.nit.dataset.pend?'Cliente nuevo: escriba el nombre':'';vacios();};
+  const pintaCliente=()=>{const c=cliDe(t);R.nit.value=c?c.identificacion:(R.nit.dataset.pend||'');R.nom.value=c?c.nombre:'';
+    if(c&&!R.waElegido){const o=CONTACTOS.find(([k])=>c[k]);R.waSel.value=o?o[0]:'whatsapp';}R.waPinta();
+    const hay=!!c||!!R.nit.dataset.pend;R.nom.disabled=R.wa.disabled=R.waSel.disabled=!ed||!hay;R.nom.placeholder=!c&&R.nit.dataset.pend?'Cliente nuevo: escriba el nombre':'';vacios();};
   function control(c){let x,extra=null;
     if(c.tipo==='nit'){x=el('input',{type:'text',autocomplete:'off'});x.setAttribute('inputmode','numeric');R.nit=x;
       x.addEventListener('change',async()=>{const id=limpio(x.value);x.dataset.pend='';
@@ -1169,12 +1193,19 @@ function fichaTicket(t){
     else if(c.tipo==='cliNom'){x=el('input',{type:'text',autocomplete:'off'});R.nom=x;
       x.addEventListener('change',async()=>{const nom=limpio(x.value);const cli=cliDe(t);
         try{if(cli){if(!nom){x.value=cli.nombre;return;}const r=ok(await sb.from('sac_clientes').update({nombre:nom}).eq('id',cli.id).select().single());Object.assign(cli,r);marcarOk(x);actualizaItem(t);}
-          else if(R.nit.dataset.pend&&nom){const r=ok(await sb.from('sac_clientes').insert({identificacion:R.nit.dataset.pend,nombre:nom,whatsapp:limpio(R.wa.value)||null}).select().single());
+          else if(R.nit.dataset.pend&&nom){const cv=limpio(R.wa.value)||null,ck=R.waSel.value;if(validaContacto(ck,cv)){toast(validaContacto(ck,cv),'err');return;}
+            const r=ok(await sb.from('sac_clientes').insert({identificacion:R.nit.dataset.pend,nombre:nom,[ck]:ck==='correo'&&cv?cv.toLowerCase():cv}).select().single());
             D.clientes.push(r);D.clientes.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));R.nit.dataset.pend='';await guardar({cliente_id:r.id},x);pintaCliente();toast('Cliente '+r.nombre+' creado','ok');}
           pintarClientes();}catch(e){toast(errMsg(e),'err');pintaCliente();}});}
-    else if(c.tipo==='cliWa'){x=el('input',{type:'text',autocomplete:'off'});x.setAttribute('inputmode','tel');R.wa=x;
+    else if(c.tipo==='cliWa'){   // WhatsApp, o como alternativa el ID de Respond o un correo
+      x=el('input',{type:'text',autocomplete:'off'});R.wa=x;
+      const sel=el('select',{className:'ctsel'},CONTACTOS.map(([k,l])=>el('option',{value:k,text:l})));sel.setAttribute('aria-label','Tipo de contacto (ticket '+t.numero+')');R.waSel=sel;
+      R.waPinta=()=>{const o=CONTACTOS.find(([k])=>k===sel.value);x.placeholder=o[2];x.setAttribute('inputmode',o[3]==='email'?'email':o[3]);const cli=cliDe(t);x.value=cli?(cli[sel.value]||''):x.value;};
+      sel.addEventListener('change',()=>{R.waElegido=true;R.waPinta();x.focus();});
       x.addEventListener('change',async()=>{const cli=cliDe(t);if(!cli)return; // cliente nuevo: se guarda junto con el nombre
-        try{const r=ok(await sb.from('sac_clientes').update({whatsapp:limpio(x.value)||null}).eq('id',cli.id).select().single());Object.assign(cli,r);marcarOk(x);pintarClientes();}catch(e){toast(errMsg(e),'err');pintaCliente();}});}
+        const k=sel.value;let v=limpio(x.value)||null;if(k==='correo'&&v)v=v.toLowerCase();const er=validaContacto(k,v);if(er){toast(er,'err');R.waPinta();return;}
+        try{const r=ok(await sb.from('sac_clientes').update({[k]:v}).eq('id',cli.id).select().single());Object.assign(cli,r);marcarOk(x);pintarClientes();}catch(e){toast(errMsg(e),'err');pintaCliente();}});
+      extra=el('div',{className:'ctw'},[sel,x]);}
     else if(c.tipo==='date'){x=el('input',{type:'date',value:t[c.k]||'',max:hoyCol()});
       x.addEventListener('change',()=>{if(!x.value){x.value=t[c.k]||'';return;}if(x.value>hoyCol()){toast('La fecha no puede ser posterior a hoy.','err');x.value=t[c.k]||'';return;}guardar({[c.k]:x.value},x,()=>{x.value=t[c.k]||'';});});}
     else if(c.tipo==='sel'){x=el('select',null,(c.k==='estado'&&pre?['Preliminar']:[]).concat(c.opts).map(o=>el('option',{value:o,text:o})));x.value=t[c.k]||'';
@@ -1182,6 +1213,11 @@ function fichaTicket(t){
       x.addEventListener('change',async()=>{
         if(c.k!=='estado'){await guardar({[c.k]:x.value||null},x,()=>{x.value=t[c.k]||'';});return;}
         if(x.value!=='En revisión'&&!t.impacto_id){toast('Para cerrar la novedad primero indique el impacto.','err');x.value=t.estado;R.imp.focus();return;}
+        if(x.value==='Resuelta'||x.value==='Descartada'){const fa=[];
+          if(!t.tipo_id)fa.push(['el problema (tipo)',(R.lis||{}).tipo_id]);
+          if(!t.motivo_id&&!t.sin_motivo)fa.push(['el motivo, o marcar «Sin motivo identificado»',(R.lis||{}).motivo_id]);
+          if(![t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean)&&!t.sin_solucion)fa.push(['la solución, o marcar «No existe solución»',(R.lis||{}).solucion1_id]);
+          if(fa.length){x.value=t.estado;toast('Para cerrar la novedad falta: '+fa.map(z=>z[0]).join('; ')+'.','err');const c=fa[0][1];if(c&&!c.disabled)c.focus();return;}}
         if(x.value==='Resuelta'){const f=faltanPorSol(t);if(f.length){x.value=t.estado;
           toast('Para marcarla como resuelta falta: '+f.map(z=>z.campo+' (lo exige «'+z.sol+'»)').join(', ')+'.','err');const c=(R.campos||{})[f[0].k];if(c&&!c.disabled)c.focus();return;}}
         const antes=t.estado;const bien=await guardar({estado:x.value},x,()=>{x.value=t.estado;});x.className=CHIP[x.value]||'';pintaEst();if(R.crm)R.crm.pinta();
@@ -1193,8 +1229,26 @@ function fichaTicket(t){
       const crear=CREABLES.includes(c.tabla)&&(CREA_ADMIN.includes(c.tabla)?USER.admin:(USER.edita||USER.admin))?async nombre=>{try{const r=ok(await sb.from(c.tabla).insert({nombre}).select().single());(D.listas[c.tabla]=D.listas[c.tabla]||[]).push(r);D.listas[c.tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));toast('Se agregó «'+r.nombre+'» a '+tit+'.'+(c.tabla==='sac_responsables'?' Defina su cargo en Parámetros si le aplican deducciones.':''),'ok');return String(r.id);}catch(e){toast(errMsg(e),'err');return null;}}:null;
       x=campoLista(()=>(D.listas[c.tabla]||[]).map(i=>[String(i.id),i.nombre]),t[c.k]?String(t[c.k]):'',async v=>{
         if(c.k==='impacto_id'&&!v&&t.estado!=='En revisión'){toast('Una novedad cerrada debe conservar su impacto.','err');x.poner(String(t.impacto_id));return;}
-        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();if(/^solucion\d_id$/.test(c.k))ajustaCampos();},crear);
-      if(c.k==='impacto_id')R.imp=x;}
+        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();if(/^solucion\d_id$/.test(c.k))ajustaCampos();ajustaSinMS();},crear);
+      (R.lis=R.lis||{})[c.k]=x;}
+    else if(c.tipo==='imp'){   // impacto en botones de color: bajo (verde), medio (ámbar), alto (rojo)
+      const ops=()=>(D.listas.sac_impactos||[]).filter(i=>i.activo!==false||i.id===t.impacto_id).slice().sort((a,b)=>(a.puntos||0)-(b.puntos||0));
+      const nivel=i=>{const l=ops(),n=l.length,k=l.findIndex(z=>z.id===i.id);return n<=1?'m':k===0?'b':k===n-1?'a':'m';};
+      x=el('div',{className:'impg',role:'radiogroup'});
+      const pinta=()=>{x.replaceChildren(...ops().map(i=>{const b=el('button',{type:'button',className:'impb '+nivel(i)+(t.impacto_id===i.id?' on':''),text:i.nombre});
+        b.setAttribute('role','radio');b.setAttribute('aria-checked',String(t.impacto_id===i.id));b.disabled=x.disabled;if(i.puntos!=null)b.title=i.nombre+' · '+i.puntos+(i.puntos===1?' punto':' puntos');
+        b.onclick=async()=>{const v=t.impacto_id===i.id?null:i.id;
+          if(!v&&t.estado!=='En revisión'){toast('Una novedad cerrada debe conservar su impacto.','err');return;}
+          await guardar({impacto_id:v},b,()=>{});pinta();};return b;}));};
+      let dis=false;Object.defineProperty(x,'disabled',{get:()=>dis,set:v=>{dis=!!v;pinta();}});
+      x.poner=()=>pinta();x.focus=()=>{const b=x.querySelector('button');if(b)b.focus();};pinta();R.imp=x;}
+    else if(c.tipo==='chk'){   // casilla: «Sin motivo identificado» o «No existe solución»
+      x=el('input',{type:'checkbox',className:'chkf'});x.checked=!!t[c.k];
+      x.addEventListener('change',async()=>{
+        if(x.checked&&c.k==='sin_motivo'&&t.motivo_id){toast('Quite primero la categoría del motivo para marcar «Sin motivo identificado».','err');x.checked=false;return;}
+        if(x.checked&&c.k==='sin_solucion'&&[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean)){toast('Quite primero las soluciones para marcar «No existe solución».','err');x.checked=false;return;}
+        await guardar({[c.k]:x.checked},x,()=>{x.checked=!!t[c.k];});ajustaSinMS();});
+      (R.chk=R.chk||{})[c.k]=x;}
     else if(c.tipo==='area'){x=el('textarea',{value:t[c.k]||''});x.addEventListener('change',()=>guardar({[c.k]:x.value.trim()||null},x,()=>{x.value=t[c.k]||'';}));}
     else if(c.tipo==='url'){   // un solo enlace completo (https://), por ejemplo el del cupón creado en Shopify
       x=el('input',{type:'url',autocomplete:'off',value:t[c.k]||'',placeholder:'https://admin.shopify.com/…'});
@@ -1248,12 +1302,17 @@ function fichaTicket(t){
   }
   FICHA.forEach(bloque=>{const sec=el('section',{className:'bl'},bloque.map(col=>{const rs=el('div',{className:'rs'});
     col.campos.forEach(c=>{const [x,extra]=control(c);x.setAttribute('aria-label',col.t+': '+c.l+' (ticket '+t.numero+')');
-      const fr=el('label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);});
+      const fr=el(c.tipo==='imp'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);});
     if(col.t==='Deducciones')rs.appendChild(notaDed);
     return el('div',{className:'col'},[el('h4',{text:col.t}),rs]);}));
     if(bloque.some(col=>col.productos))sec.appendChild(cajaP); // los productos van al pie del mismo bloque, a todo el ancho
     art.appendChild(sec);});
-  pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();vacios();
+  /* Con «Sin motivo identificado» no se elige categoría de motivo; con «No existe solución» no se eligen soluciones (y viceversa) */
+  function ajustaSinMS(){if(!ed)return;const L=R.lis||{},C=R.chk||{};
+    if(L.motivo_id){L.motivo_id.disabled=!!t.sin_motivo;if(t.sin_motivo)L.motivo_id.title='Desmarque «Sin motivo identificado» para elegir el motivo';else L.motivo_id.removeAttribute('title');}
+    ['solucion1_id','solucion2_id','solucion3_id','solucion4_id'].forEach(k=>{if(L[k])L[k].disabled=!!t.sin_solucion;});
+    if(C.sin_motivo)C.sin_motivo.disabled=!!t.motivo_id;if(C.sin_solucion)C.sin_solucion.disabled=[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean);}
+  pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();ajustaSinMS();vacios();
   const crm=cajaCRM(t);art.appendChild(crm);R.crm=crm;
   if(USER.admin){const b=el('button',{type:'button',className:'x',text:'Eliminar ticket'});
     b.onclick=async()=>{if(!b.dataset.seguro){b.dataset.seguro='1';b.textContent='¿Seguro? Eliminar';setTimeout(()=>{b.dataset.seguro='';b.textContent='Eliminar ticket';},4000);return;}
@@ -1456,6 +1515,9 @@ async function iniciar(){
   if(USER.admin){const pf=await sb.from('perfiles').select('id,nombre,rol,activo').order('nombre');if(!pf.error&&Array.isArray(pf.data))D.perfiles=pf.data.filter(p=>p.activo&&p.nombre);}
   pintarTickets();pintarClientes();pintarParametros();
   iHora=fHoraAhora();irA('inicio');iListo=true; // quien gestiona tickets entra por el resumen
+  // Enlace directo a un ticket (?ticket=ID), por ejemplo desde el panel de solicitudes
+  const tq=Number(new URLSearchParams(location.search).get('ticket'));
+  if(tq){if(D.tickets.some(x=>x.id===tq))abrirTicket(tq);else toast('Ese ticket no existe o no está en las áreas que usted ve.','err');}
 }
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
 </script>
