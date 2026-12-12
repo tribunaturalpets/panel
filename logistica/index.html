@@ -1265,6 +1265,11 @@ $('#vista').addEventListener('change', ev => {
     if (!document.querySelector(`[data-rcm="${id}"]`).value) { aviso('Elige cómo pagó el pedido para guardar el pago completo.', '', 4000); document.querySelector(`[data-rcm="${id}"]`).focus(); return; }
     return guardarCobroRC(id);
   }
+  if (t.dataset.rcm && !t.value) {   // "Quitar": borra cómo pagó, el valor y la referencia (por si se marcó por error)
+    const id = t.dataset.rcm, p = RC.d.pedidos.find(x => x.id === id); if (!p || !p.cobro_medio) return;
+    return intentar(async () => { await rpc('ent_quitar_cobro', { p_pedido:id }); Object.assign(p, { cobro_medio:null, cobro_valor:null, cobro_ref:null, cobro_ok:false }); pintarRecaudo();
+      aviso(`Se quitó el cobro del pedido ${p.numero}: queda sin reportar.`, 'ok', 3500); });
+  }
   if (t.dataset.rcm || t.dataset.rcv || t.dataset.rcr) return guardarCobroRC(t.dataset.rcm || t.dataset.rcv || t.dataset.rcr);
   if (t.dataset.rck) { const p = RC.d.pedidos.find(x => x.id === t.dataset.rck), v = t.checked;
     return intentar(async () => { await rpc('ent_verificar_cobro', { p_pedido:p.id, p_ok:v }); Object.assign(p, { cobro_ok:v, cobro_ok_nombre:v ? S.perfil.nombre : null }); pintarRecaudo(); }).then(r => { if (r === undefined && p.cobro_ok !== v) t.checked = !v; }); }
@@ -2317,7 +2322,7 @@ function pintarRecaudo() {
       <div class="scroll"><table class="vtab rctab" data-rc="${k}"><tr><th>Pedido</th><th>Cliente</th><th>Ruta</th><th>Estado</th><th class="n">A cobrar</th><th>Cómo pagó</th><th class="n">Recibido</th><th>Referencia</th><th class="c">Verificado</th></tr>
       ${l.map(p => { const ed = gest && ent(p); return `<tr><td><b>${esc(p.numero)}</b><small class="sub">${esc(p.forma_pago || '')}${Number(p.pago_valor) ? ' · abonó ' + cop(Number(p.pago_valor)) : ''}</small></td>
         <td>${esc(nomPropio(p.cliente))}</td><td>${esc(p.ruta || '')}</td><td><span class="chip ${CHIP_ENT[p.estado]}">${EST_ENT[p.estado]}</span></td><td class="n"><b>${cop(Number(p.por_cobrar || 0))}</b></td>
-        <td>${ed ? `<select data-rcm="${p.id}" aria-label="Cómo pagó el pedido ${esc(p.numero)}"><option value="">${p.cobro_medio ? '' : 'Sin reportar'}</option>${MEDIOS_COBRO.map(([m, t]) => `<option value="${m}" ${p.cobro_medio === m ? 'selected' : ''}>${t}</option>`).join('')}</select>`
+        <td>${ed ? `<select data-rcm="${p.id}" aria-label="Cómo pagó el pedido ${esc(p.numero)}"><option value="">${p.cobro_medio ? 'Quitar (sin reportar)' : 'Sin reportar'}</option>${MEDIOS_COBRO.map(([m, t]) => `<option value="${m}" ${p.cobro_medio === m ? 'selected' : ''}>${t}</option>`).join('')}</select>`
           : p.cobro_medio ? nomMedio(p.cobro_medio) : ent(p) ? '<span class="chip fuera">Sin reportar</span>' : '—'}${p.cobro_nombre ? `<small class="sub">${esc(p.cobro_nombre)}</small>` : ''}</td>
         <td class="n">${ed ? (() => { const full = p.cobro_valor != null && Number(p.cobro_valor) === Number(p.por_cobrar);
             return `<span class="rcfull"><label class="pcomp" title="El cliente pagó lo que debía pagar (${cop(Number(p.por_cobrar || 0))})"><input type="checkbox" data-rcc="${p.id}" ${full ? 'checked' : ''} aria-label="Pago completo del pedido ${esc(p.numero)}">${ico('check')} Completo</label>
