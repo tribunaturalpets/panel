@@ -208,7 +208,11 @@
   .hero h2 { margin:0; font-size:26px; color:var(--azul); } .hfecha { margin:4px 0 0; color:var(--gris); font-size:15px; }
   .hstats { display:flex; gap:26px; flex-wrap:wrap; } .hst { display:flex; flex-direction:column; align-items:flex-start; } .hst b { font-size:28px; line-height:1.1; color:var(--azul); font-weight:700; } .hst small { color:var(--gris); font-size:13px; }
   .hst.mal b { color:var(--mal); }
-  .bento { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-auto-flow:dense; gap:14px; }
+  .bento { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:14px; }
+  .mod { position:relative; } .mod.ancho2 { grid-column:span 2; }
+  .mpaso { position:absolute; top:14px; right:14px; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700; background:var(--azulf); color:var(--azul); }
+  .mod.big .mpaso { background:rgba(255,255,255,.16); color:#fff; }
+  body.m-cont { --azul:#26292D; --azul2:#3B4046; --azulf:#ECEEF0; --verde:#6B7178; --verde2:#9AA0A6; --verde3:#D9DCE0; }
   .mod { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:10px; padding:20px; border-radius:18px; border:2px solid transparent; box-shadow:var(--sombra); background:#fff; text-align:left; min-height:150px; transition:transform .15s ease, border-color .15s ease; }
   .mod:hover { border-color:var(--verde); transform:translateY(-2px); }
   .mod .mico { width:48px; height:48px; border-radius:14px; background:var(--azulf); color:var(--azul); display:grid; place-items:center; font-size:24px; flex:none; } .mod .mico .ico { stroke-width:2.2; }
@@ -596,7 +600,8 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                recepcion:{ titulo:'Recepción de producto', desc:'Canastas que llegan de planta', ico:'caja' },
                entregas:{ titulo:'Despachos', desc:'Rutas, domiciliarios y evidencias', ico:'camion' },
                inventario:{ titulo:'Inventario de producto', desc:'Conteo por peso y cruce con el ERP', ico:'lista' },
-               novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' } };
+               novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' },
+               recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
                      'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Envíos nacionales', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
@@ -608,6 +613,7 @@ function tabsDe(m = S.modulo) {
   const gest = puede('entregas.gestionar');
   if (m === 'distribuidores') return veDist() ? ['di-pedidos', puede('validacion.gestionar') || puede('validacion.consultar') || puede('distribuidores.validar') ? 'di-val' : '',
     puede('validacion.gestionar') || puede('distribuidores.validar') ? 'di-inc' : ''].filter(Boolean) : [];
+  if (m === 'recaudo') return puede('entregas.recaudo') ? ['e-recaudo'] : [];     // Contabilidad (?app=contabilidad)
   if (m === 'novedades') return puede('novedades.consultar') || puede('novedades.gestionar') ? ['nv-tickets'] : [];
   if (m === 'inventario') return puede('inventario.consultar') || puede('inventario.registrar') ? ['i-conteos'] : [];
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
@@ -615,19 +621,24 @@ function tabsDe(m = S.modulo) {
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
     (puede('validacion.consultar') || puede('validacion.gestionar') || puede('validacion.empaque')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
   if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
-    puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias', puede('entregas.recaudo') && 'e-recaudo'].filter(Boolean)     // "Mis entregas" es para quien reparte
-    .sort((x, y) => (!gest && y === 'e-recaudo') - (!gest && x === 'e-recaudo'));     // Contabilidad entra directo a Recaudo
+    puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte; el recaudo está en Contabilidad
   if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
     .filter((t, i, l) => t !== 'productos' || l.includes('r-docs'));     // el catálogo solo acompaña a quien entra al módulo
   return [];
 }
 // Módulos divididos en partes, cada una con sus secciones
-const PARTES = { entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias', 'e-recaudo']], ['env', 'Envíos', 'caja', ['e-nac', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
+const PARTES = { entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
 const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
 const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
 // Distribuidores (registro y validación con Onyx) se usa desde Ventas → B2B: esta misma página abierta con ?app=b2b
-const MODO_B2B = new URLSearchParams(location.search).get('app') === 'b2b';
-const modulosDe = () => (MODO_B2B ? ['distribuidores'] : ['validacion', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades']).filter(m => tabsDe(m).length);
+// Recaudo es el módulo Contabilidad: esta misma página abierta con ?app=contabilidad
+const MODO_APP = new URLSearchParams(location.search).get('app') || '';
+const MODO_B2B = MODO_APP === 'b2b', MODO_CONT = MODO_APP === 'contabilidad';
+// Orden del flujo de bodega: entra el producto (recepción), se cuenta (inventario), llegan los pedidos (validación), se preparan, se despachan y se atienden las novedades
+const FLUJO = ['recepcion', 'inventario', 'validacion', 'pesos', 'entregas', 'novedades'];
+const modulosDe = () => (MODO_B2B ? ['distribuidores'] : MODO_CONT ? ['recaudo'] : FLUJO).filter(m => tabsDe(m).length);
+const APP_TIT = MODO_CONT ? 'Contabilidad' : 'Logística';
+if (MODO_CONT) { document.title = 'Tribu · Contabilidad'; document.addEventListener('DOMContentLoaded', () => document.body.classList.add('m-cont')); if (document.body) document.body.classList.add('m-cont'); }
 const NOMBRE_ESTADO = { dentro:'Dentro de tolerancia', fuera:'Fuera de tolerancia', sin_pesar:'Pendiente de preparar' };
 const ESTADO_PREP = { dentro:'Empacado', fuera:'Empacado · fuera de tolerancia', sin_pesar:'En preparación' };
 // Estado del pedido en el proceso
@@ -768,8 +779,9 @@ async function iniciar() {
   $('#uNombre').textContent = perfil.nombre || perfil.email; $('#uRol').textContent = NOMBRE_ROL[perfil.rol];
   let mods = [];
   try { S.perm = new Set(await rpc('mis_permisos')); mods = modulosDe(); } catch (e) { S.perm = new Set(); }
+  if (!mods.length && !MODO_APP && puede('entregas.recaudo')) { location.replace('?app=contabilidad'); return; }     // Contabilidad: solo el recaudo
   if (!mods.length && !MODO_B2B && veDist()) { location.replace('?app=b2b'); return; }     // quien solo maneja distribuidores trabaja desde Ventas B2B
-  if (!mods.length) { $('#nav').innerHTML = ''; $('#hTitulo').textContent = 'Logística';
+  if (!mods.length) { $('#nav').innerHTML = ''; $('#hTitulo').textContent = APP_TIT;
     $('#vista').innerHTML = `<div class="caja"><div class="vacio">${ico('candado')}</div><h2 class="centro">Sin permisos</h2><p style="text-align:center">Tu usuario no tiene permisos asignados. Pídele a Coordinación que los revise.</p></div>`; return; }
   if (mods.length === 1) entrar(mods[0]); else verInicio();     // con un solo módulo se entra directo
 }
@@ -804,13 +816,13 @@ $('#bSalir').addEventListener('click', async () => { await sb.auth.signOut({ sco
 
 // Página inicial: el usuario elige a qué módulo entrar
 function verInicio() {
-  S.modulo = 'inicio'; S.tab = ''; $('#nav').innerHTML = ''; $('#hTitulo').textContent = 'Logística';
+  S.modulo = 'inicio'; S.tab = ''; $('#nav').innerHTML = ''; $('#hTitulo').textContent = APP_TIT;
   document.body.classList.add('en-inicio');
-  const mods = modulosDe(), grande = mods.includes('entregas') ? 'entregas' : mods[0];
+  const mods = modulosDe(), grande = mods.includes('entregas') ? 'entregas' : '';
   const hoyTxt = new Date().toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long', timeZone:'America/Bogota' });
   $('#vista').innerHTML = `<div class="home"><section class="hero"><div><h2 class="saludo">Hola, <span class="nom">${esc((S.perfil.nombre || '').split(/[\s@]/)[0])}</span></h2>
       <p class="hfecha">${esc(hoyTxt.charAt(0).toUpperCase() + hoyTxt.slice(1))}<span id="hTotal"></span></p></div><div class="hstats" id="hStats"></div></section>
-    <div class="bento">${[grande, ...mods.filter(m => m !== grande)].map(m => `<button class="mod ${m} ${m === grande ? 'big' : ''} ${m === 'novedades' ? 'ancho' : ''}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}">
+    <div class="bento">${mods.map((m, i) => `<button class="mod ${m} ${m === grande ? 'big' : ''} ${['validacion', 'pesos', 'novedades'].includes(m) ? 'ancho2' : ''}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}"><span class="mpaso" aria-label="Paso ${i + 1}">${i + 1}</span>
       <span class="mico">${ico(MODS[m].ico)}</span><span class="mtxt"><b>${MODS[m].titulo}</b><small class="mdesc">${esc(MODS[m].desc)}</small></span><span class="mest" data-m="${m}"></span></button>`).join('')}</div></div>`;
   rpc('resumen_inicio').then(pintarResumenInicio).catch(() => {});
 }
