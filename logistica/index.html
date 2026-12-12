@@ -208,7 +208,7 @@
   .hero h2 { margin:0; font-size:26px; color:var(--azul); } .hfecha { margin:4px 0 0; color:var(--gris); font-size:15px; }
   .hstats { display:flex; gap:26px; flex-wrap:wrap; } .hst { display:flex; flex-direction:column; align-items:flex-start; } .hst b { font-size:28px; line-height:1.1; color:var(--azul); font-weight:700; } .hst small { color:var(--gris); font-size:13px; }
   .hst.mal b { color:var(--mal); }
-  .bento { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:14px; }
+  .bento { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; grid-auto-rows:minmax(176px, auto); }
   .mod { position:relative; } .mod.ancho2 { grid-column:span 2; }
   .mpaso { position:absolute; top:14px; right:14px; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700; background:var(--azulf); color:var(--azul); }
   .mod.big .mpaso { background:rgba(255,255,255,.16); color:#fff; }
@@ -221,7 +221,7 @@
   .hbar { display:block; height:6px; border-radius:6px; background:var(--neuf); overflow:hidden; width:100%; } .hbar i { display:block; height:100%; background:var(--azul2); border-radius:6px; }
   .mtag { align-self:flex-start; background:var(--azulf); color:var(--azul); font-size:13px; font-weight:600; padding:3px 10px; border-radius:999px; } .mtag.mal { background:var(--malf); color:var(--mal); }
   .mod.ancho { grid-column:1 / -1; min-height:0; flex-direction:row; align-items:center; } .mod.ancho .mest { margin:0 0 0 auto; width:auto; align-items:flex-end; }
-  .mod.big { grid-column:span 2; grid-row:span 2; background:var(--azul); padding:26px; } .mod.big:hover { border-color:var(--verde); }
+  .mod.big { grid-column:span 2; grid-row:span 1; background:var(--azul); padding:24px 26px; } .mod.big:hover { border-color:var(--verde); }
   .mod.big .mico { width:64px; height:64px; font-size:32px; border-radius:18px; background:var(--verde); color:var(--azul); } .mod.big b { color:#fff; font-size:24px; } .mod.big small { color:#CFE2F7; } .mod.big .mdesc { display:block; font-size:14px; }
   .mod.big .mest { gap:14px; } .mod.big .mlin { display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:4px 10px; color:#fff; } .mod.big .mlin > span { font-size:15px; } .mod.big .mlin b { color:var(--verde2); font-size:30px; font-weight:700; }
   .mod.big .mlin .hbar { grid-column:1 / -1; background:rgba(255,255,255,.18); } .mod.big .hbar i { background:var(--verde); } .mod.big .mtag { background:rgba(255,255,255,.14); color:#fff; } .mod.big .mtag.mal { background:var(--malf); color:var(--mal); display:inline-flex; gap:5px; align-items:center; } .mtag .ico { width:14px; height:14px; }
@@ -588,6 +588,7 @@
     body.lat #nav button[data-tab].act { box-shadow:inset 0 -3px 0 var(--azul); }
   }
   body.lat #nav .nbad { margin-left:auto; min-width:21px; height:21px; padding:0 6px; border-radius:11px; background:#D92D20; color:#fff; font-size:12px; font-weight:700; display:inline-grid; place-items:center; box-shadow:0 0 0 2px #fff; }
+  table.rectab th { white-space:normal; line-height:1.2; vertical-align:bottom; } table.rectab td, table.rectab th { padding-left:10px; padding-right:10px; } table.rectab td .dnum { white-space:nowrap; } table.rectab .nw { white-space:nowrap; }
   @media print { body.lat #app:not([hidden]) { display:block; } }
 </style>
 </head>
@@ -634,6 +635,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                entregas:{ titulo:'Despachos', desc:'Rutas, domiciliarios y evidencias', ico:'camion' },
                inventario:{ titulo:'Inventario de producto', desc:'Conteo por peso y cruce con el ERP', ico:'lista' },
                novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' },
+               conteo:{ titulo:'Conteo de producto', desc:'Recepción de planta e inventario', ico:'caja' },
                recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
                      'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Envíos nacionales', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
@@ -649,6 +651,7 @@ function tabsDe(m = S.modulo) {
     puede('validacion.gestionar') || puede('distribuidores.validar') ? 'di-inc' : ''].filter(Boolean) : [];
   if (m === 'recaudo') return puede('entregas.recaudo') ? ['e-recaudo'] : [];     // Contabilidad (?app=contabilidad)
   if (m === 'novedades') return puede('novedades.consultar') || puede('novedades.gestionar') ? ['nv-tickets'] : [];
+  if (m === 'conteo') return [...new Set([...tabsDe('recepcion'), ...tabsDe('inventario')])];     // Recepción e Inventario juntos
   if (m === 'inventario') return puede('inventario.consultar') || puede('inventario.registrar') ? ['i-conteos'] : [];
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
     return [ve && 'v-val', ve && 'v-inc', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
@@ -661,7 +664,7 @@ function tabsDe(m = S.modulo) {
   return [];
 }
 // Módulos divididos en partes, cada una con sus secciones
-const PARTES = { entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
+const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
 const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
 const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
 // Distribuidores (registro y validación con Onyx) se usa desde Ventas → B2B: esta misma página abierta con ?app=b2b
@@ -669,7 +672,7 @@ const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)
 const MODO_APP = new URLSearchParams(location.search).get('app') || '';
 const MODO_B2B = MODO_APP === 'b2b', MODO_CONT = MODO_APP === 'contabilidad';
 // Orden del flujo de bodega: entra el producto (recepción), se cuenta (inventario), llegan los pedidos (validación), se preparan, se despachan y se atienden las novedades
-const FLUJO = ['recepcion', 'inventario', 'validacion', 'pesos', 'entregas', 'novedades'];
+const FLUJO = ['conteo', 'validacion', 'pesos', 'entregas', 'novedades'];
 const modulosDe = () => (MODO_B2B ? ['distribuidores'] : MODO_CONT ? ['recaudo'] : FLUJO).filter(m => tabsDe(m).length);
 const APP_TIT = MODO_CONT ? 'Contabilidad' : 'Logística';
 if (MODO_CONT) { document.title = 'Tribu · Contabilidad'; document.addEventListener('DOMContentLoaded', () => document.body.classList.add('m-cont')); if (document.body) document.body.classList.add('m-cont'); }
@@ -856,7 +859,7 @@ function verInicio() {
   const hoyTxt = new Date().toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long', timeZone:'America/Bogota' });
   $('#vista').innerHTML = `<div class="home"><section class="hero"><div><h2 class="saludo">Hola, <span class="nom">${esc((S.perfil.nombre || '').split(/[\s@]/)[0])}</span></h2>
       <p class="hfecha">${esc(hoyTxt.charAt(0).toUpperCase() + hoyTxt.slice(1))}<span id="hTotal"></span></p></div><div class="hstats" id="hStats"></div></section>
-    <div class="bento">${mods.map((m, i) => `<button class="mod ${m} ${m === grande ? 'big' : ''} ${['validacion', 'pesos', 'novedades'].includes(m) ? 'ancho2' : ''}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}"><span class="mpaso" aria-label="Paso ${i + 1}">${i + 1}</span>
+    <div class="bento">${mods.map((m, i) => `<button class="mod ${m} ${m === grande ? 'big' : ''}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}"><span class="mpaso" aria-label="Paso ${i + 1}">${i + 1}</span>
       <span class="mico">${ico(MODS[m].ico)}</span><span class="mtxt"><b>${MODS[m].titulo}</b><small class="mdesc">${esc(MODS[m].desc)}</small></span><span class="mest" data-m="${m}"></span></button>`).join('')}</div></div>`;
   rpc('resumen_inicio').then(pintarResumenInicio).catch(() => {});
 }
@@ -871,6 +874,7 @@ function pintarResumenInicio(r) {
     entregas: `<span class="mlin"><span><b>${n(e.entregados)}</b> de ${n(e.domicilios)}</span><small>domicilios entregados</small>${barra(n(e.entregados), n(e.domicilios))}</span>
       <span class="mlin"><span><b>${n(e.envios)}</b></span><small>envíos nacionales${n(e.sin_transporte) ? ` · ${n(e.sin_transporte)} sin transporte` : ''}</small></span>${n(e.sin_ruta) ? `<span class="mtag">${n(e.sin_ruta)} domicilios sin ruta</span>` : ''}${n(e.no_entregados) ? `<span class="mtag mal">${ico('alerta')} ${n(e.no_entregados)} no entregado${n(e.no_entregados) === 1 ? '' : 's'} sin reprogramar</span>` : ''}${n(e.ruta0) ? `<span class="mtag">${n(e.ruta0)} en la Ruta 0</span>` : ''}`,
     recepcion: n(r.recepcion) ? `<span class="mtag">${n(r.recepcion)} en curso</span>` : '<small>Sin recepciones abiertas</small>',
+    conteo: [n(r.recepcion) ? `<span class="mtag">${n(r.recepcion)} recepción${n(r.recepcion) === 1 ? '' : 'es'} en curso</span>` : '', n(r.inventario) ? `<span class="mtag">${n(r.inventario)} conteo${n(r.inventario) === 1 ? '' : 's'} de inventario en curso</span>` : ''].join('') || '<small>Sin recepciones ni conteos abiertos</small>',
     inventario: n(r.inventario) ? `<span class="mtag">${n(r.inventario)} conteo${n(r.inventario) === 1 ? '' : 's'} en curso</span>` : '<small>Sin conteos abiertos</small>',
     novedades: n(r.novedades) ? `<span class="mtag mal">${n(r.novedades)} abierta${n(r.novedades) === 1 ? '' : 's'}</span>` : '<small>Sin novedades abiertas</small>',
  };
@@ -895,7 +899,7 @@ function ir(tab) {
   S.tab = tab; $('#hTitulo').textContent = MODS[S.modulo].titulo;
   const partes = partesDe(), parte = parteDe(tab), visibles = partes.length > 1 ? (partes.find(x => x[0] === parte) || partes[0])[3] : tabsDe();
   // Despachos (varias partes y pestañas): el menú va en una barra a la izquierda, agrupado por parte
-  const nTabs = partes.reduce((a, x) => a + x[3].length, 0), lat = (S.modulo === 'entregas' && nTabs >= 3) || (['validacion', 'pesos', 'distribuidores'].includes(S.modulo) && tabsDe().length >= 2);   // Despachos, Validación y Preparación: menú a la izquierda
+  const nTabs = partes.reduce((a, x) => a + x[3].length, 0), lat = (S.modulo === 'entregas' && nTabs >= 3) || (S.modulo === 'conteo' && nTabs >= 2) || (['validacion', 'pesos', 'distribuidores'].includes(S.modulo) && tabsDe().length >= 2);   // Despachos, Validación y Preparación: menú a la izquierda
   document.body.classList.toggle('lat', lat);
   if (lat) {
     const bt = (t, l, i) => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}" ${t === tab ? 'aria-current="page"' : ''}>${ico(i || ICO_TAB[t])} ${l || NOMBRE_TAB[t]}</button>`;
@@ -903,8 +907,9 @@ function ir(tab) {
     $('#nav').innerHTML = '<div class="lat-in">'
       + (modulosDe().length > 1 ? `<button type="button" class="tb-volver" data-inicio title="Volver al inicio de Logística"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Logística</button>`
         : MODO_B2B ? `<a class="tb-volver" href="../ventas/b2b/" title="Volver a Ventas B2B"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ventas B2B</a>` : '')
-      + multi.map(([k, l, i, ts]) => `<span class="stit">${l}</span>` + ts.map(t => bt(t)).join('')).join('')
-      + (solos.length ? `<span class="stit">${multi.length ? 'Otros despachos' : 'Despachos'}</span>` + solos.map(([k, l, i, ts]) => bt(ts[0], l, i)).join('') : '')
+      + (S.modulo !== 'entregas' ? partes.map(([k, l, i, ts]) => `<span class="stit">${l}</span>` + ts.map(t => bt(t)).join('')).join('')
+        : multi.map(([k, l, i, ts]) => `<span class="stit">${l}</span>` + ts.map(t => bt(t)).join('')).join('')
+          + (solos.length ? `<span class="stit">${multi.length ? 'Otros despachos' : 'Despachos'}</span>` + solos.map(([k, l, i, ts]) => bt(ts[0], l, i)).join('') : ''))
       + (partes.length ? '' : `<span class="stit">${esc(MODS[S.modulo].titulo)}</span>` + tabsDe().map(t => bt(t)).join(''))
       + '</div>';
     if (S.modulo === 'validacion') alertasVal();
@@ -2747,8 +2752,8 @@ function pintarRecepciones() {
       ${puede('recepcion.registrar') ? `<button class="pri" data-a="r-trs-recibir" data-id="${t.id}">${ico('caja')} Recibir</button>` : ''}</li>`).join('')}</ul></div>`;
   const trDe = {}; (R.trs || []).forEach(t => { if (t.recepcion) trDe[t.recepcion.id] = t; });
   if (!R.docs.length) h += `<div class="caja"><div class="vacio">${ico('caja')}<span>Aún no hay recepciones</span></div></div>`;
-  else h += `<div class="caja sin"><div class="scroll"><table class="lst"><tr><th>Documento</th><th>Fecha</th><th>Estado</th><th class="n">Unidades recibidas</th><th class="n">Kg netos</th><th class="n">Canastas</th><th class="n">Referencias</th><th class="n">En mal estado</th><th class="n">Fuera de tolerancia</th>${S.perfil.rol === 'coordinador' ? '<th></th>' : ''}</tr>${R.docs.map(d => { const ab = d.estado === 'abierto';
-      return `<tr class="vrow" data-a="r-abrir" data-id="${d.id}" tabindex="0"><td><b class="dnum">${esc(d.documento)}</b><small> · ${numRec(d.numero)}</small>${(e => e ? ` <span class="chip ${e[0]}" title="Comparado con el traslado de Producción">${e[1]}</span>` : '')(trDe[d.id] && estadoTr(trDe[d.id]))}</td><td>${esc(fechaLarga(d.fecha))}</td>
+  else h += `<div class="caja sin"><div class="scroll"><table class="lst rectab"><tr><th>Documento</th><th>Fecha</th><th>Estado</th><th class="n">Unidades recibidas</th><th class="n">Kg netos</th><th class="n">Canastas</th><th class="n">Referencias</th><th class="n">En mal estado</th><th class="n">Fuera de tolerancia</th>${S.perfil.rol === 'coordinador' ? '<th></th>' : ''}</tr>${R.docs.map(d => { const ab = d.estado === 'abierto';
+      return `<tr class="vrow" data-a="r-abrir" data-id="${d.id}" tabindex="0"><td><b class="dnum">${esc(d.documento)}</b><small> · ${numRec(d.numero)}</small>${(e => e ? ` <span class="chip ${e[0]}" title="Comparado con el traslado de Producción">${e[1]}</span>` : '')(trDe[d.id] && estadoTr(trDe[d.id]))}</td><td class="nw" title="${esc(fechaLarga(d.fecha))}">${esc(String(d.fecha).slice(8, 10) + '/' + String(d.fecha).slice(5, 7) + '/' + String(d.fecha).slice(0, 4))}</td>
         <td><span class="chip ${ab ? 'ruta' : 'dentro'}">${ab ? 'En curso' : 'Finalizada'}</span></td><td class="n"><b class="big">${und(d.unidades)}</b></td><td class="n"><b class="big">${kg(d.neto_g || 0)}</b></td>
         <td class="n">${d.canastas}</td><td class="n">${d.referencias}</td><td class="n">${Number(d.mal_estado) ? `<span class="chip fuera">${und(d.mal_estado)}</span>` : '—'}</td><td class="n">${d.fuera ? `<span class="chip fuera">${d.fuera}</span>` : '—'}</td>${S.perfil.rol === 'coordinador' ? `<td class="n"><button class="icb pel" data-a="r-eliminar-doc" data-id="${d.id}" title="Eliminar documento" aria-label="Eliminar el documento ${esc(d.documento)}">${ico('basura')}</button></td>` : ''}</tr>`; }).join('')}</table></div></div>`;
   $('#vista').innerHTML = h;
