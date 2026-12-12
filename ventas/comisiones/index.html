@@ -126,6 +126,7 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
   <span class="stit">Comisiones</span>
   <button role="tab" data-tab="cal" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg> Comisiones</button>
   <button role="tab" data-tab="val" aria-selected="false" id="tabVal" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg> Validación<span class="nbad" id="valN" hidden></span></button>
+  <button role="tab" data-tab="sim" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h8"/></svg> Simulador</button>
   <button role="tab" data-tab="por" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Porcentajes</button>
 </nav></aside>
 <main class="wrap">
@@ -150,6 +151,9 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
     <div id="vAlertas"></div>
     <div id="vDetalle"></div>
   </div>
+</section>
+
+<section id="v-sim" hidden>
   <div class="panel">
     <h2>Simulador de una venta</h2>
     <p>Calcula la comisión de un ítem con los porcentajes vigentes.</p>
@@ -283,7 +287,7 @@ $('porSave').onclick=async()=>{$('m-por').textContent='Guardando…';
   const r=await sb.from('cot_docs').upsert({clave:'com_tasas',data:T},{onConflict:'clave'});
   $('m-por').textContent=r.error?'No se pudo guardar. Revise la conexión.':'Guardado.';if(!r.error)cargarVentas();};
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
-  ['cal','val','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);if(b.dataset.tab==='val')pintarVal();});
+  ['cal','val','sim','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);if(b.dataset.tab==='val')pintarVal();});
 async function iniciar(){
   const r=await sb.from('cot_docs').select('data').eq('clave','com_tasas').maybeSingle();
   if(r.data&&r.data.data){const d=r.data.data;['canal','linea','pago','plat','ciclo'].forEach(k=>{if(Array.isArray(d[k]))T[k]=d[k];});['prodLinea','repCanal','coord','valid'].forEach(k=>{if(d[k]&&typeof d[k]==='object')T[k]=d[k];});}
@@ -387,12 +391,12 @@ function pintarVentas(){
   const cRep=T.coord&&T.coord.rep||'',cP=num(T.coord&&T.coord.p),comEq=suma(V.filas.filter(x=>!esCoord(x)),x=>x.com),cOver=cRep&&cP?comEq*cP/100:0;
   const verCoord=cOver>0&&(USER.edita?(!V.rep||nrm(V.rep)===nrm(cRep)):L.some(esCoord));
   const vtas=suma(L,x=>x.importe>0?x.importe:0),nc=suma(L,x=>x.importe<0?x.importe:0),com=suma(L,x=>x.com);
-  let h=`<div class="kpis"><div class="kpi"><small>Ventas antes de IVA</small><b>${money(vtas)}</b></div><div class="kpi"><small>Notas crédito</small><b>${money(nc)}</b></div>
-    <div class="kpi"><small>Neto</small><b>${money(vtas+nc)}</b></div><div class="kpi"><small>Comisión</small><b>${money(com)}</b></div>${verCoord?`<div class="kpi"><small>Coordinación (${pctT(cP)})</small><b>${money(cOver)}</b></div>`:''}<div class="kpi"><small>Facturas</small><b>${fac(L).toLocaleString('es-CO')}</b></div></div>`;
+  let h=`<div class="kpis"><div class="kpi"><small>Facturado antes de IVA</small><b>${money(vtas)}</b></div><div class="kpi"><small>Notas crédito</small><b>${money(nc)}</b></div>
+    <div class="kpi"><small>Ventas</small><b>${money(vtas+nc)}</b></div><div class="kpi"><small>Comisión</small><b>${money(com)}</b></div>${verCoord?`<div class="kpi"><small>Coordinación (${pctT(cP)})</small><b>${money(cOver)}</b></div>`:''}<div class="kpi"><small>Facturas</small><b>${fac(L).toLocaleString('es-CO')}</b></div></div>`;
   const porRep={};L.forEach(x=>{(porRep[x.asesor]=porRep[x.asesor]||[]).push(x);});
   if(verCoord&&!L.some(esCoord))porRep[cRep]=[];
   const ks=Object.keys(porRep).sort((a,b)=>suma(porRep[b],x=>x.com)-suma(porRep[a],x=>x.com));
-  if(ks.length>1||USER.edita){h+=`<h3>Por asesor</h3><table class="tbl"><thead><tr><th>Asesor</th><th>Canal</th><th class="num">Facturas</th><th class="num">Ventas</th><th class="num">Notas crédito</th><th class="num">Neto</th><th class="num">Comisión</th>${verCoord?'<th class="num">Coordinación</th><th class="num">Total</th>':''}</tr></thead><tbody>`+
+  if(ks.length>1||USER.edita){h+=`<h3>Por asesor</h3><table class="tbl"><thead><tr><th>Asesor</th><th>Canal</th><th class="num">Facturas</th><th class="num">Facturado</th><th class="num">Notas crédito</th><th class="num">Ventas</th><th class="num">Comisión</th>${verCoord?'<th class="num">Coordinación</th><th class="num">Total</th>':''}</tr></thead><tbody>`+
     ks.map(k=>{const l=porRep[k],v=suma(l,x=>x.importe>0?x.importe:0),n=suma(l,x=>x.importe<0?x.importe:0),c=suma(l,x=>x.com),co=verCoord&&nrm(k)===nrm(cRep)?cOver:0;
       return `<tr><td>${esc(k)}${co?' <span class="msg">(coordinador)</span>':''}</td><td>Ecommerce</td><td class="num">${fac(l)}</td><td class="num">${money(v)}</td><td class="num">${money(n)}</td><td class="num">${money(v+n)}</td><td class="num"><b>${money(c)}</b></td>${verCoord?`<td class="num">${co?money(co):'—'}</td><td class="num"><b>${money(c+co)}</b></td>`:''}</tr>`;}).join('')+
     (ks.length>1?`</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${fac(L)}</td><td class="num">${money(vtas)}</td><td class="num">${money(nc)}</td><td class="num">${money(vtas+nc)}</td><td class="num">${money(com)}</td>${verCoord?`<td class="num">${money(cOver)}</td><td class="num">${money(com+cOver)}</td>`:''}</tr></tfoot>`:'</tbody>')+'</table>'
