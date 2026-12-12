@@ -319,6 +319,11 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
   .lnw-in .ar .fl button{border-right:0;border-bottom:1px solid var(--borde);text-align:left;padding:8px 12px}.lnw-in .ar .fl button:last-child{border-bottom:0}
 }
 @media (max-width:899px){.lnw-in{display:flex;flex-wrap:wrap;align-items:center;width:100%}.lnw-in .stit{display:none}.lnw-in .tb-volver{margin:6px 8px}}
+.msel{position:relative;display:inline-block}.msel>button{height:36px;padding:0 30px 0 12px;border:1px solid var(--borde);border-radius:8px;background:#fff;font-size:14px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}
+.msel>button::after{content:'';position:absolute;right:11px;top:15px;border:5px solid transparent;border-top-color:var(--gris)}.msel>button.on{border-color:var(--azul2);color:var(--azul);font-weight:600;background:#FFFAEB}
+.mselp{position:absolute;z-index:50;top:calc(100% + 4px);right:0;min-width:300px;max-width:420px;max-height:360px;overflow:auto;background:#fff;border:1px solid var(--borde);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.16);padding:6px}
+.mselp label{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:400}.mselp label:hover{background:var(--azulf)}.mselp label span{flex:1}.mselp label small{color:var(--gris);font-size:12px}
+.mselp input{width:16px;height:16px;margin:0;accent-color:var(--azul)}.mselh{display:flex;gap:6px;padding:2px 4px 6px;border-bottom:1px solid var(--borde);margin-bottom:4px}.mselh button{font-size:12.5px;padding:4px 10px;height:auto}.mselp .nada{color:var(--gris);font-size:13px;padding:8px}
 /* Estilo menos saturado: el amarillo queda solo como acento; superficies en tonos neutros cálidos */
 :root{--azulf:#F4F3EF;--fondo:#F7F7F4;--bg:#F7F7F4;--borde:#E4E2DC;--line:#E4E2DC;--soft:#F4F3EF;--zebra:#FAFAF8;--verde3:#E8DFC0}
 .ar .fl button[aria-pressed="true"],.lst .lh2 .fl button[aria-pressed="true"]{background:#45403A;color:#fff;font-weight:600}
@@ -442,6 +447,7 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
   <section id="vInformes" hidden>
     <div class="barra"><h2 class="tit">Unidades no conformes por fecha del lote</h2><span class="sp"></span>
       <select id="rProd" aria-label="Producto"><option value="">Todos los productos</option></select>
+      <div class="msel" id="rMot"><button type="button" id="rMotB" aria-haspopup="true" aria-expanded="false" aria-controls="rMotP">Todos los motivos</button><div class="mselp" id="rMotP" role="group" aria-label="Motivos del ticket" hidden></div></div>
       <div class="rnav"><button type="button" id="rAnt" aria-label="Mes anterior">◀</button><b id="rMes"></b><button type="button" id="rSig" aria-label="Mes siguiente">▶</button><button type="button" id="rHoy">Últimos dos meses</button></div></div>
     <p class="nota2">Cada día del calendario es una fecha de producción (fecha del lote) y muestra las unidades reportadas como no conformes en los tickets de ese lote. No se cuentan los tickets descartados. Toque un día para ver el detalle.</p>
     <div id="rKpis"></div><div id="rCal"></div><div id="rDet"></div>
@@ -750,15 +756,16 @@ $('kImpT').onclick=()=>{cerrarMenuK();$('kArchT').click();};$('kImpP').onclick=(
 
 /* ===================== Informes: unidades no conformes por fecha del lote (calendario) ===================== */
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const RI={mes:null,dia:null,prod:''};
+const RI={mes:null,dia:null,prod:'',mot:new Set()}; // mot: motivos del ticket elegidos (vacío = todos; '' = sin motivo)
+const okMot=t=>!RI.mot.size||RI.mot.has(t.motivo_id==null?'':String(t.motivo_id));
 function filasInforme(){const tk=new Map(D.tickets.map(t=>[t.id,t]));
   return D.productos.map(p=>{const t=tk.get(p.novedad_id);if(!t||t.estado==='Descartada')return null;
     const f=p.fecha_lote||fechaDeLote(p.lote,t.fecha_reporte);if(!f)return null;return {f,cant:Number(p.cantidad)||0,prod:p.producto_id,lote:p.lote,motivo:p.motivo,t};}).filter(Boolean)
-    .filter(x=>!RI.prod||x.prod===RI.prod);}
+    .filter(x=>(!RI.prod||x.prod===RI.prod)&&okMot(x.t));}
 // Productos reportados sin lote: no tienen fecha de producción, así que se suman al mes en que se reportó el ticket, sin día
 function filasSinLote(){const tk=new Map(D.tickets.map(t=>[t.id,t]));
   return D.productos.map(p=>{const t=tk.get(p.novedad_id);if(!p.sin_lote||!t||t.estado==='Descartada'||!t.fecha_reporte)return null;
-    return {mes:String(t.fecha_reporte).slice(0,7),cant:Number(p.cantidad)||0,prod:p.producto_id,lote:'Sin lote',motivo:p.motivo,t};}).filter(Boolean).filter(x=>!RI.prod||x.prod===RI.prod);}
+    return {mes:String(t.fecha_reporte).slice(0,7),cant:Number(p.cantidad)||0,prod:p.producto_id,lote:'Sin lote',motivo:p.motivo,t};}).filter(Boolean).filter(x=>(!RI.prod||x.prod===RI.prod)&&okMot(x.t));}
 function calMes(mes,porDia,max,sl){const [y,m]=mes.split('-').map(Number),ult=new Date(Date.UTC(y,m,0)).getUTCDate(),pri=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,hoy=hoyCol();
   let h=`<div class="rmes"><h3>${MESES[m-1]} ${y}</h3><table class="rcal"><thead><tr>`+['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>`<th>${d}</th>`).join('')+'</tr></thead><tbody><tr>';
   for(let i=0;i<pri;i++)h+='<td class="fuera"></td>';
@@ -776,11 +783,12 @@ function pintarInforme(){
   const conLote=D.productos.filter(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);return t&&t.estado!=='Descartada';});
   const sel=$('rProd'),usados=[...new Set(conLote.map(p=>p.producto_id).filter(Boolean))];
   sel.innerHTML='<option value="">Todos los productos</option>'+usados.map(id=>[id,nomRef(id)]).sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([id,n])=>`<option value="${id}" ${RI.prod===id?'selected':''}>${esc(n)}</option>`).join('');
+  pintaMotivos();
   $('rMes').textContent=py===y?`${MESES[pm-1]} – ${MESES[m-1]} ${y}`:`${MESES[pm-1]} ${py} – ${MESES[m-1]} ${y}`;
   const per=todas.filter(x=>x.f>=desde&&x.f<=hasta),porDia={};per.forEach(x=>{(porDia[x.f]=porDia[x.f]||[]).push(x);});
   const sl=filasSinLote().filter(x=>x.mes===prev||x.mes===RI.mes);
   const tot=per.reduce((a,x)=>a+x.cant,0)+sl.reduce((a,x)=>a+x.cant,0),dias=Object.keys(porDia).length,max=Math.max(1,...Object.values(porDia).map(l=>l.reduce((a,x)=>a+x.cant,0)));
-  const sinFecha=D.productos.filter(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);return t&&t.estado!=='Descartada'&&!p.sin_lote&&!p.fecha_lote&&!fechaDeLote(p.lote,t.fecha_reporte)&&(!RI.prod||p.producto_id===RI.prod);}).length;
+  const sinFecha=D.productos.filter(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);return t&&t.estado!=='Descartada'&&okMot(t)&&!p.sin_lote&&!p.fecha_lote&&!fechaDeLote(p.lote,t.fecha_reporte)&&(!RI.prod||p.producto_id===RI.prod);}).length;
   const porProd={};per.concat(sl).forEach(x=>{const k=x.prod||'';porProd[k]=(porProd[k]||0)+x.cant;});const top=Object.entries(porProd).sort((a,b)=>b[1]-a[1])[0];
   $('rKpis').innerHTML=`<div class="rkpis"><div><small>Unidades no conformes</small><b>${tot.toLocaleString('es-CO')}</b></div><div><small>Días de producción con novedades</small><b>${dias}</b></div>
     <div><small>Tickets</small><b>${new Set(per.concat(sl).map(x=>x.t.id)).size}</b></div><div><small>Producto con más unidades</small><b class="sm">${top?esc(top[0]?nomRef(top[0]):'Sin referencia')+' · '+top[1].toLocaleString('es-CO'):'—'}</b></div></div>
@@ -796,6 +804,18 @@ $('rDet').addEventListener('click',ev=>{const a=ev.target.closest('[data-tk]');i
 const moverMes=n=>{const [y,m]=RI.mes.split('-').map(Number),d=new Date(Date.UTC(y,m-1+n,1));RI.mes=d.toISOString().slice(0,7);RI.dia=null;pintarInforme();};
 $('rAnt').onclick=()=>moverMes(-1);$('rSig').onclick=()=>moverMes(1);$('rHoy').onclick=()=>{RI.mes=hoyCol().slice(0,7);RI.dia=null;pintarInforme();};$('rHoy').textContent='Últimos dos meses';
 $('rProd').onchange=()=>{RI.prod=$('rProd').value;RI.dia=null;pintarInforme();};
+// Filtro de motivos (selección múltiple): lista con casillas de los motivos que tienen productos reportados
+function pintaMotivos(){const usados=new Map();D.productos.forEach(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);if(!t||t.estado==='Descartada')return;const k=t.motivo_id==null?'':String(t.motivo_id);
+    const x=usados.get(k)||{k,n:k?(nomLista('sac_motivos',t.motivo_id)||'Motivo '+k):'Sin motivo',u:0};x.u+=Number(p.cantidad)||0;usados.set(k,x);});
+  const l=[...usados.values()].sort((a,b)=>b.u-a.u||a.n.localeCompare(b.n,'es'));[...RI.mot].forEach(k=>{if(!usados.has(k))RI.mot.delete(k);});
+  $('rMotP').innerHTML=`<div class="mselh"><button type="button" data-m="todos" ${RI.mot.size?'':'disabled'}>Ver todos los motivos</button></div>`+(l.length?l.map(x=>`<label><input type="checkbox" value="${esc(x.k)}" ${RI.mot.has(x.k)?'checked':''}><span>${esc(x.n)}</span><small>${x.u.toLocaleString('es-CO')}</small></label>`).join(''):'<p class="nada">No hay productos reportados.</p>');
+  const n=RI.mot.size;$('rMotB').textContent=!n?'Todos los motivos':n===1?(usados.get([...RI.mot][0])||{n:'1 motivo'}).n:n+' motivos';$('rMotB').classList.toggle('on',!!n);$('rMotB').title=n?[...RI.mot].map(k=>(usados.get(k)||{}).n).join(' · '):'';}
+const motAbre=v=>{$('rMotP').hidden=!v;$('rMotB').setAttribute('aria-expanded',String(v));if(v){const c=$('rMotP').querySelector('input');if(c)c.focus();}};
+$('rMotB').onclick=()=>motAbre($('rMotP').hidden);
+$('rMotP').addEventListener('change',ev=>{const c=ev.target;if(c.type!=='checkbox')return;if(c.checked)RI.mot.add(c.value);else RI.mot.delete(c.value);RI.dia=null;pintarInforme();});
+$('rMotP').addEventListener('click',ev=>{const b=ev.target.closest('[data-m]');if(!b)return;RI.mot.clear();RI.dia=null;pintarInforme();});
+document.addEventListener('click',ev=>{if(!$('rMotP').hidden&&!ev.target.closest('#rMot'))motAbre(false);});
+$('rMot').addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('rMotP').hidden){motAbre(false);$('rMotB').focus();}});
 async function cargarListas(){const r=await Promise.all(LISTAS.map(([t])=>todos(t,'nombre')));LISTAS.forEach(([t],i)=>D.listas[t]=r[i]);}
 
 /* ===================== Tickets: lista a la izquierda y ficha del ticket elegido a la derecha ===================== */
