@@ -180,7 +180,7 @@
     + '.soli pre{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:#F7F8F4;border-radius:8px;padding:8px 10px;margin:8px 0;max-height:230px;overflow:auto}'
     + '.solacc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.solacc button,.solacc a{border:1px solid #CFD6C4;background:#fff;border-radius:8px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer;color:#2F3A1F;text-decoration:none}'
     + '.solacc button.pri{background:#2F3A1F;color:#fff;border-color:#2F3A1F}.solacc button:disabled{opacity:.5;cursor:default}.solcom{width:100%;min-height:64px;margin-top:8px;border:1px solid #CFD6C4;border-radius:8px;padding:8px;font:inherit;box-sizing:border-box}'
-    + '.solres{margin-top:6px;font-size:13px;font-weight:600}.solres.mal{color:#B42318}.solres.ok{color:#1B7F3B}.solnot{margin:0 18px 10px;font-size:12.5px;color:#555}.solnot button{border:0;background:none;color:#2F6F3E;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}'
+    + '.soltb{margin-top:4px;color:#8A5A00!important;font-weight:600}.solres{margin-top:6px;font-size:13px;font-weight:600}.solres.mal{color:#B42318}.solres.ok{color:#1B7F3B}.solnot{margin:0 18px 10px;font-size:12.5px;color:#555}.solnot button{border:0;background:none;color:#2F6F3E;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}'
     + '.solav{position:fixed;left:80px;bottom:18px;z-index:9998;max-width:min(380px,calc(100vw - 100px));background:#2F3A1F;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:14px/1.4 system-ui,sans-serif;cursor:pointer}'
     + '.solav b{display:block;margin-bottom:2px}@media print{.solb,.solp,.solav{display:none!important}}';
 
@@ -251,10 +251,10 @@
       + (permiso === 'default' ? '<p class="solnot">¿Quieres que el navegador te avise aunque estés en otra pestaña? <button type="button" data-a="notif">Activar avisos</button></p>' : '')
       + '<div class="soll">' + (ver.length ? ver.map(function (s) {
         var acc = Array.isArray(s.acciones) ? s.acciones : [], abrirE = s.enlace ? '<a href="' + esc(RAIZ + s.enlace) + '">Abrir</a>' : '';
-        var res = s.estado === 'anulada' ? '<div class="solres">Ya no aplica (' + esc(s.respuesta === 'reabierto' ? 'el ticket se reabrió' : 'anulada') + ')</div>'
+        var res = s.estado === 'anulada' ? '<div class="solres">' + (s.respuesta === 'otro' ? esc(s.comentario || 'La atendió otra persona') : s.respuesta === 'no_aplica' ? 'Ya no aplica: ' + esc(s.comentario || '') : 'Ya no aplica (' + esc(s.respuesta === 'reabierto' ? 'el ticket se reabrió' : 'anulada') + ')') + '</div>'
           : s.estado === 'atendida' ? (function () { var a = acc.filter(function (x) { return x.id === s.respuesta; })[0]; return '<div class="solres ' + (s.respuesta === 'desacuerdo' ? 'mal' : 'ok') + '">' + esc(a ? a.t : s.respuesta) + ' · ' + esc(cuando(s.atendida_en)) + '</div>' + (s.comentario ? '<small>' + esc(s.comentario) + '</small>' : ''); })() : '';
         return '<article class="soli ' + (s.estado === 'pendiente' ? 'pend' : '') + '" data-id="' + s.id + '"><h3>' + esc(s.titulo) + '</h3><small>' + esc(cuando(s.creado_en)) + (s.creado_por ? ' · enviada por ' + esc(s.creado_por) : '') + '</small>'
-          + (s.detalle ? '<pre>' + esc(s.detalle) + '</pre>' : '') + res
+          + (s.detalle ? '<pre>' + esc(s.detalle) + '</pre>' : '') + (s.tambien && s.estado === 'pendiente' ? '<small class="soltb">También le llegó a ' + esc(s.tambien) + '. La primera respuesta cierra la solicitud para los demás.</small>' : '') + res
           + (s.estado === 'pendiente' ? '<div class="solacc">' + acc.map(function (a, i) { return '<button type="button" class="' + (i === 0 ? 'pri' : '') + '" data-r="' + esc(a.id) + '" data-c="' + (a.comentario ? 1 : 0) + '">' + esc(a.t) + '</button>'; }).join('') + abrirE + '</div>' : (abrirE ? '<div class="solacc">' + abrirE + '</div>' : ''))
           + '</article>'; }).join('') : '<div class="solv">' + (VISTA === 'pend' ? 'No tienes solicitudes pendientes.' : 'No hay solicitudes atendidas en los últimos 7 días.') + '</div>') + '</div>';
     panel.querySelector('header button').onclick = cerrar;
@@ -269,7 +269,7 @@
     [].forEach.call(art.querySelectorAll('button'), function (x) { x.disabled = true; });
     rpc('sol_atender', { p_id: id, p_respuesta: b.dataset.r, p_comentario: com ? com.value.trim() : null })
       .then(function () { cargar(); })
-      .catch(function (e) { [].forEach.call(art.querySelectorAll('button'), function (x) { x.disabled = false; }); alert('No se pudo guardar la respuesta: ' + e.message); });
+      .catch(function (e) { [].forEach.call(art.querySelectorAll('button'), function (x) { x.disabled = false; }); alert(/atendi|no aplica|no está pendiente/i.test(e.message) ? e.message : 'No se pudo guardar la respuesta: ' + e.message); cargar(); });
   }
   function ciclo() { clearTimeout(T0); cargar(); T0 = setTimeout(ciclo, document.hidden ? 120000 : 30000); }
   function iniciar() { if (!sesion()) { setTimeout(iniciar, 5000); return; } ciclo(); }   // la campana aparece cuando la consulta responde

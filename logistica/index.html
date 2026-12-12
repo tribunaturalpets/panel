@@ -599,6 +599,7 @@
   table.rectab th { white-space:normal; line-height:1.2; vertical-align:bottom; } table.rectab td, table.rectab th { padding-left:10px; padding-right:10px; } table.rectab td .dnum { white-space:nowrap; } table.rectab .nw { white-space:nowrap; }
   @media print { body.lat #app:not([hidden]) { display:block; } }
 .rctab tr.rcfalta td { background:#FDECEC !important; } .rctab tr.rcfalta td:first-child { box-shadow:inset 4px 0 0 var(--mal); }
+.faltnd{border-left:4px solid var(--mal);color:var(--mal);padding:10px 14px}.tmal{color:var(--mal);font-size:18px}.tbien{color:var(--ok,#1B7F3B);font-size:18px}.faltsol{display:block;color:var(--gris);font-size:12px;margin:2px 0}
 </style>
 </head>
 <body>
@@ -3948,13 +3949,14 @@ function pintarEmpaque() {
 // Pedidos que llevan cada referencia con faltante, para decidir cuáles no se despachan
 function pintarFaltantes() {
   const d = V.falt, rs = [...(d.referencias || [])].sort(ordenProd), o = V.faltOrden;
-  const cols = [['numero', 'Pedido'], ['cliente', 'Cliente'], ['vendedor', 'Vendedor'], ['ciudad', 'Ciudad'], ['observacion', 'Observación'], ['cantidad', 'De este producto', 1], ['unidades_pedido', 'Total del pedido', 1]];
+  const cols = [['numero', 'Pedido'], ['cliente', 'Cliente'], ['vendedor', 'Vendedor'], ['ciudad', 'Ciudad'], ['observacion', 'Observación'], ['cantidad', 'De este producto', 1], ['asignado', 'Le alcanzan', 1], ['unidades_pedido', 'Total del pedido', 1]];
   const cmp = (a, b) => (cols.find(c => c[0] === o.k)[2] ? Number(a[o.k]) - Number(b[o.k]) : String(a[o.k] ?? '').localeCompare(String(b[o.k] ?? ''), 'es', { numeric:true })) * o.d
     || String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true });
   let h = `<div class="barra"><button data-a="v-emp-vista" data-e="">${ico('x')} Volver a la lista de empaque</button><button data-a="v-emp-recargar">${ico('refrescar')} Actualizar</button>
       ${veVal() ? `<button data-a="v-ir" data-t="v-hist">${ico('lista')} Reporte de cancelados para Ventas</button>` : ''}</div>
     <div class="cabv"><h2>${ico('alerta')} Productos que no alcanzan</h2></div>
-    <p class="nota">Pedidos que llevan cada producto con faltante. Toca un pedido para ver todo lo que lleva. ${d.puede_cancelar ? 'Cancela el despacho de los necesarios hasta que lo disponible alcance: el pedido sale de la validación, de Preparación de pedidos y de Despachos.' : 'Coordinación o Logística define cuáles no se despachan.'}</p>`;
+    <p class="nota">Lo disponible se asigna a los pedidos más antiguos (menor número de pedido). Los que no alcanzan quedan como <b>No se despacha</b>: al completar la lista de empaque, el asesor que validó el pedido y el vendedor reciben una solicitud para corregirlo o eliminarlo (la atiende el primero que responda). Si lo eliminan, el auxiliar de empaque recibe qué unidades quitar de lo alistado.</p>
+    ${(d.no_despachan || []).length ? `<div class="panel faltnd">${ico('alerta')} <b>No se podrán despachar ${d.no_despachan.length === 1 ? '1 pedido' : d.no_despachan.length + ' pedidos'}:</b> ${d.no_despachan.slice().sort((a, b) => String(a).localeCompare(String(b), 'es', { numeric:true })).map(esc).join(', ')}</div>` : ''}`;
   if (!rs.length) h += `<div class="caja"><div class="vacio">${ico('ok')}<span>No hay faltantes reportados</span></div></div>`;
   rs.forEach(r => { const ok = r.faltan <= 0;
     h += `<div class="panel"><div class="faltc">${cuadroProd(r)}<span class="emnom"><small>${esc(r.codigo)}</small>${esc(nomProd(r.nombre))}</span>
@@ -3963,9 +3965,9 @@ function pintarFaltantes() {
       <div class="scroll"><table class="vtab"><tr>${cols.map(([k, l, n]) => `<th class="${n ? 'n' : ''}"><button class="ord" data-a="v-falt-orden" data-k="${k}">${l}${o.k === k ? (o.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}<th></th></tr>${[...r.pedidos].sort(cmp).map(p => {
         const key = r.codigo + '|' + p.id, ab = V.faltAb === key;
         return `<tr class="vrow ${ab ? 'abierto' : ''}" data-a="v-falt-ver" data-key="${esc(key)}" tabindex="0"><td><b>${esc(p.numero)}</b></td><td>${esc(p.cliente || '')}</td><td>${esc(p.vendedor || '')}</td><td>${esc(p.ciudad || '')}</td>
-          <td class="obsc">${esc(p.observacion || '')}</td><td class="n"><b style="font-size:18px">${und(p.cantidad)}</b></td><td class="n">${und(p.unidades_pedido)} und · ${p.referencias_pedido} ref.</td>
+          <td class="obsc">${esc(p.observacion || '')}</td><td class="n"><b style="font-size:18px">${und(p.cantidad)}</b></td><td class="n nw">${p.asignado == null ? '—' : `<b class="${Number(p.asignado) < Number(p.cantidad) ? 'tmal' : 'tbien'}">${und(p.asignado)}</b>`}${p.despacha === false ? '<br><span class="chip fuera">No se despacha</span>' : p.despacha === true ? '<br><span class="chip dentro">Se despacha</span>' : ''}${p.solicitud ? `<small class="faltsol">${p.solicitud.estado === 'pendiente' ? 'Solicitud enviada al asesor' : p.solicitud.respuesta === 'corregido' ? esc(p.solicitud.quien) + ' dice que lo corrigió' : p.solicitud.respuesta === 'eliminar' ? esc(p.solicitud.quien) + ' lo eliminó' : ''}</small>` : ''}</td><td class="n">${und(p.unidades_pedido)} und · ${p.referencias_pedido} ref.</td>
           <td class="n nw">${p.creado ? '<span class="chip sin_pesar">En preparación</span> ' : ''}${puede('validacion.gestionar') && d.fecha === d.hoy ? `<button class="mini" data-a="v-erp" data-n="${esc(p.numero)}">${ico('lapiz')} Actualizar pedido</button> ` : ''}${d.puede_cancelar ? `<button class="pel mini" data-a="v-falt-cancelar" data-id="${p.id}" data-n="${esc(p.numero)}" data-k="${esc(r.codigo)}" data-c="${p.creado ? 1 : 0}">Cancelar despacho</button>` : ''}</td></tr>`
-          + (ab ? `<tr class="vdet"><td colspan="8"><div class="vd"><div class="vdtit">${ico('lista')} Pedido ${esc(p.numero)} · ${esc(p.cliente || '')}</div>
+          + (ab ? `<tr class="vdet"><td colspan="9"><div class="vd"><div class="vdtit">${ico('lista')} Pedido ${esc(p.numero)} · ${esc(p.cliente || '')}</div>
             <div class="kv">${[['Forma de pago', p.forma_pago], ['Valor', p.valor != null && p.valor !== '' ? cop(p.valor) : ''], ['Transportadora', p.transportadora], ['Ciudad', p.ciudad], ['Observación', p.observacion]].filter(x => x[1]).map(([l, x]) => `<div><small>${l}</small><b>${l === 'Valor' ? x : esc(x)}</b></div>`).join('')}</div>
             <ul class="pk">${[...(p.items || [])].sort(ordenProd).map(i => `<li class="${i.codigo === r.codigo ? 'corto' : ''}">${cuadroProd(i)}<span class="pkq">${und(i.cantidad)} ×</span><span class="pkn"><b>${esc(nomProd(i.nombre))}</b><small>${esc(i.codigo)}${i.codigo === r.codigo ? ' · producto con faltante' : ''}</small></span></li>`).join('')}</ul></div></td></tr>` : ''); }).join('')}</table></div></div>`; });
   $('#vista').innerHTML = h;
