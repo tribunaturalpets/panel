@@ -316,10 +316,10 @@ const esPlat=v=>!!v&&T.plat.some(x=>nrm(x.n)===nrm(v)&&nrm(x.n)!=='directa');
 const platDe=r=>{const v=esPlat(r.representante)?r.representante:esPlat(r.representante2)?r.representante2:'';return v?(T.plat.find(x=>nrm(x.n)===nrm(v))||{}).n:'Directa';};
 const asesorDe=r=>(!esPlat(r.representante)&&r.representante)||(!esPlat(r.representante2)&&r.representante2)||'Sin asesor';
 /* canal del asesor según Usuarios (B2B o Ecommerce); quien no está en la app cuenta como Ecommerce */
-const canalDe=r=>{const a=nrm(asesorDe(r));const u=(V.canales||[]).find(x=>a&&nrm(x.nombre).startsWith(a));return u&&u.canal==='b2b'?'B2B':'B2C';};
+const canalDe=r=>{const a=nrm(asesorDe(r));const u=(V.canales||[]).find(x=>a&&nrm(x.nombre).startsWith(a));return u&&u.canal==='ecommerce'?'B2C':u&&u.canal==='b2b'?'B2B':'';};
 function calcular(r){
   const v={canal:canalDe(r),linea:lineaDe(r),pago:pagoDe(r),plat:platDe(r),compra:r.compra||1,valor:r.importe};
-  const c=comision(v),b2b=v.canal==='B2B';     /* solo se comisiona Ecommerce (B2C) */
+  const c=comision(v),b2b=v.canal!=='B2C';     /* solo se comisiona Ecommerce (B2C) */
   return Object.assign({},r,v,{asesor:asesorDe(r),pct:b2b?0:(c.pct||0),com:b2b?0:(c.com||0),ciclo:c.ci?c.ci.n:'',nocom:b2b});
 }
 async function cargarVentas(){
@@ -327,7 +327,8 @@ async function cargarVentas(){
   $('vResumen').innerHTML='<p class="msg">Cargando…</p>';$('vDetalle').innerHTML='';$('vAlertas').innerHTML='';
   const[r,cn]=await Promise.all([sb.rpc('com_lineas',{p_desde:d,p_hasta:h}),sb.rpc('com_canales')]);V.canales=(cn&&cn.data)||[];
   if(r.error){$('vResumen').innerHTML='<p class="msg mal">No se pudieron cargar las facturas. Revise la conexión.</p>';return;}
-  V.filas=(r.data||[]).map(calcular);
+  const todas=(r.data||[]).map(calcular);V.filas=todas.filter(x=>x.canal==='B2C');     /* solo asesores comerciales con canal Ecommerce */
+  const fuera=todas.filter(x=>x.canal!=='B2C');V.fuera={n:fuera.length,v:fuera.reduce((a,x)=>a+x.importe,0),ases:[...new Set(fuera.map(x=>x.asesor))]};
   const reps=[...new Set(V.filas.map(x=>x.asesor))].sort((a,b)=>a.localeCompare(b,'es'));
   const sel=$('fRep'),cur=V.rep;sel.innerHTML='<option value="">Todos los asesores</option>'+reps.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
   sel.hidden=!USER.edita||reps.length<2;pintarVentas();
@@ -343,7 +344,7 @@ function pintarVentas(){
   const ks=Object.keys(porRep).sort((a,b)=>suma(porRep[b],x=>x.com)-suma(porRep[a],x=>x.com));
   if(ks.length>1||USER.edita){h+=`<h3>Por asesor</h3><table class="tbl"><thead><tr><th>Asesor</th><th>Canal</th><th class="num">Facturas</th><th class="num">Ventas</th><th class="num">Notas crédito</th><th class="num">Neto</th><th class="num">Comisión</th></tr></thead><tbody>`+
     ks.map(k=>{const l=porRep[k],v=suma(l,x=>x.importe>0?x.importe:0),n=suma(l,x=>x.importe<0?x.importe:0);
-      return `<tr><td>${esc(k)}</td><td>${l[0].canal==='B2B'?'B2B · no comisiona':'Ecommerce'}</td><td class="num">${fac(l)}</td><td class="num">${money(v)}</td><td class="num">${money(n)}</td><td class="num">${money(v+n)}</td><td class="num"><b>${money(suma(l,x=>x.com))}</b></td></tr>`;}).join('')+
+      return `<tr><td>${esc(k)}</td><td>Ecommerce</td><td class="num">${fac(l)}</td><td class="num">${money(v)}</td><td class="num">${money(n)}</td><td class="num">${money(v+n)}</td><td class="num"><b>${money(suma(l,x=>x.com))}</b></td></tr>`;}).join('')+
     (ks.length>1?`</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${fac(L)}</td><td class="num">${money(vtas)}</td><td class="num">${money(nc)}</td><td class="num">${money(vtas+nc)}</td><td class="num">${money(com)}</td></tr></tfoot>`:'</tbody>')+'</table>';}
   $('vResumen').innerHTML=h;
   /* revisiones: productos sin línea, formas de pago sin porcentaje y canal de cada representante (solo el coordinador) */
@@ -353,8 +354,9 @@ function pintarVentas(){
     const sinP=[...new Set(V.filas.filter(x=>x.forma_pago&&!x.pago).map(x=>x.forma_pago))];
         if(sinL.length)a+=`<div class="alerta"><h3>Productos sin línea (${sinL.length}): no generan comisión hasta asignarles una</h3>${sinL.map(([c,n])=>`<div class="fil"><code>${esc(c||'—')}</code> ${esc(n||'')} <select data-pl="${esc(c)}"><option value="">Elegir línea…</option>${T.linea.map(l=>`<option>${esc(l.n)}</option>`).join('')}</select></div>`).join('')}</div>`;
     if(sinP.length)a+=`<div class="alerta"><h3>Formas de pago que no están en la tabla de porcentajes</h3><div class="fil">${sinP.map(esc).join(' · ')}</div><div class="fil">Agréguelas en la pestaña Porcentajes (con 0 % si no suman) y guarde.</div></div>`;
-    a+=`<p class="msg">El canal de cada asesor (Ecommerce o B2B) se asigna en Usuarios. Solo comisionan las ventas de Ecommerce.</p>`;
+    a+=`<p class="msg">Solo se incluyen los asesores comerciales con canal Ecommerce (se asigna en Usuarios).</p>`;
   }
+  if(USER.edita&&V.fuera&&V.fuera.n)a+=`<p class="msg">No se incluyen ${V.fuera.n} renglones (${money(V.fuera.v)}) de asesores que no tienen canal Ecommerce en Usuarios: ${esc(V.fuera.ases.join(', '))}.</p>`;
   $('vAlertas').innerHTML=a;
   const lim=600,D=L.slice(0,lim);
   $('vDetalle').innerHTML=`<details class="det"><summary>Ver detalle (${L.length.toLocaleString('es-CO')} renglones)</summary><div class="tscroll"><table class="tbl"><thead><tr><th>Fecha</th><th>Factura</th><th>Cliente</th><th class="num">Compra</th><th>Artículo</th><th class="num">Importe</th><th>Línea</th><th>Pago</th><th>Plataforma</th><th class="num">%</th><th class="num">Comisión</th>${USER.edita?'<th>Asesor</th>':''}</tr></thead><tbody>`+

@@ -148,7 +148,7 @@ async function cargar(){
   I.d=r.data;I.semanas=[...Array(I.sem)].map((_,i)=>addD(desde,7*i));pintar();
 }
 function pintar(){
-  const F=(I.d.filas||[]).filter(x=>I.tipo==='todos'?x.tipo!=='otros':x.tipo===I.tipo);
+  const F=(I.d.filas||[]).filter(x=>x.canal==='ecommerce'&&(I.tipo==='todos'?x.tipo!=='otros':x.tipo===I.tipo));     /* solo asesores con canal Ecommerce en Usuarios */
   const S=I.semanas,ult=S[S.length-1],ant=S[S.length-2];
   const agg=(lst)=>lst.reduce((a,x)=>(a.v+=x.ventas,a.f+=x.fallidas,a.c+=x.cerradas,a),{v:0,f:0,c:0});
   const eq=S.map(s=>agg(F.filter(x=>x.semana===s)));
@@ -170,7 +170,7 @@ function pintar(){
   const T=agg(F.filter(x=>x.humano));
   h+=`<tr class="tot"><td>Equipo</td>${eq.map(g=>celda(g.v,g.f)).join('')}${celda(T.v,T.f)}</tr></tbody>`;
   $('iTab').innerHTML=h;
-  $('iNotaTab').textContent=(I.tipo==='leads'?'Leads: contactos que aún no han comprado (o que hacen su primera compra). ':I.tipo==='clientes'?'Clientes: contactos que ya habían comprado antes (recompra). ':'')+'Cada celda: tasa y ventas exitosas / oportunidades (exitosas + fallidas). La clasificación usa el ciclo de vida y el número de pedidos al cerrar la conversación.';
+  $('iNotaTab').textContent=(I.tipo==='leads'?'Leads: contactos que aún no han comprado (o que hacen su primera compra). ':I.tipo==='clientes'?'Clientes: contactos que ya habían comprado antes (recompra). ':'')+'Solo asesores comerciales con canal Ecommerce (se asigna en Usuarios). Cada celda: tasa y ventas exitosas / oportunidades (exitosas + fallidas). La clasificación usa el ciclo de vida y el número de pedidos al cerrar la conversación.';
   fuente();
 }
 function grafica(S,eq){
