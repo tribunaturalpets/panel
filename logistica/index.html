@@ -303,7 +303,7 @@
   .rrnota { font-style:normal; font-weight:900; } .rrobs { display:block; border-left:4px solid #000; padding-left:5px; font-weight:600; }
   .rrtab { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:4px; } .rrtab th { background:#000; color:#fff; text-align:left; font-size:11px; padding:6px 5px; text-transform:uppercase; letter-spacing:.02em; }
   .rrtab td { border-bottom:1px solid #777; padding:6px 5px; vertical-align:top; } .rrtab tbody tr:nth-child(even) td { background:#F0F0F0; }
-  .rrmeta.rrm8 { grid-template-columns:1.3fr 1fr 1.5fr 1fr 1.1fr 1.1fr 1.1fr 1.6fr; } .rctab2 td { font-size:12px; }
+  .rrmeta.rrm8 { grid-template-columns:1.2fr .9fr 1.5fr 1fr 1.1fr 1.2fr 1fr 1.6fr; } .rrmeta .rrsub { display:block; font-size:10px; line-height:1.25; margin-top:2px; color:#333; } .rrmeta .rrcob b { white-space:nowrap; } .rctab2 td { font-size:12px; }
   .rrfirmas { display:flex; gap:60px; margin:34px 4px 0; } .rrfirmas div { flex:1; } .rrfirmas span { display:block; border-bottom:1px solid #000; height:26px; } .rrfirmas small { display:block; font-size:11px; margin-top:4px; }
   .rrtab tr.cob td.rrnum { border-left:5px solid #000; } .rrtab td.rrnum { font-weight:900; font-size:14px; white-space:nowrap; } .rrtab .n { text-align:right; } .rrtab .nw { white-space:nowrap; }
   .rrval { font-size:14px; } .rrv { display:block; white-space:nowrap; margin-top:2px; } .rrcero { color:#555; } .rrtab tfoot td { border-top:2px solid #000; border-bottom:0; padding-top:8px; font-size:13px; }
@@ -2499,7 +2499,7 @@ function htmlRecaudoConta(grupos, fecha, idT) {
           <div><small>Fecha</small><b>${esc(fechaLarga(fecha))}</b></div><div><small>Pedidos</small><b>${lista.length} · ${le.length} entregados</b></div>
           <div><small>Por recaudar (entregados)</small><b>${cop(totE)}</b></div><div class="rrcob"><small>Total recaudado en la ruta</small><b>${cop(totR)}</b></div>
           <div><small>Efectivo de la ruta</small><b>${cop(ef)}</b></div>
-          <div><small>${varias ? `Efectivo recibido de ${esc(g.dom)} (sus ${d.rutas.size} rutas: ${cop(efDom)})` : 'Efectivo recibido'}</small><b>${recibido == null ? 'Pendiente' : cop(recibido) + (dif === 0 ? ' · cuadra' : ` · ${dif > 0 ? 'sobran' : 'faltan'} ${cop(Math.abs(dif))}`)}</b></div></div></div>
+          <div><small>Cuadre del efectivo</small><b>${recibido == null ? 'Pendiente' : dif === 0 ? 'Cuadra' : `${dif > 0 ? 'Sobran' : 'Faltan'} ${cop(Math.abs(dif))}`}</b>${varias ? `<small class="rrsub">Se cuadra con el total de ${esc(g.dom)} en sus ${d.rutas.size} rutas (${cop(efDom)}${recibido == null ? '' : ', recibido ' + cop(recibido)}). Ver el resumen.</small>` : recibido == null ? '' : `<small class="rrsub">Recibido ${cop(recibido)}</small>`}</div></div></div>
       <div class="rrley"><span>Efectivo <b>${cop(ef)}</b></span><span>Datáfono <b>${cop(sumaCobro(le, 'datafono'))}</b></span><span>Transferencia <b>${cop(sumaCobro(le, 'transferencia'))}</b></span><span>Pasarela <b>${cop(sumaCobro(le, 'pasarela'))}</b></span>
         ${sinRep ? `<span><b>${sinRep}</b> sin reportar cómo pagó</span>` : ''}${porVer ? `<span><b>${porVer}</b> por verificar en el banco</span>` : ''}<span>Total a cobrar de la ruta ${cop(totC)}</span></div>
       <table class="rrtab rctab2" id="${idT}-${gi}"><colgroup><col style="width:7%"><col style="width:17%"><col style="width:9%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:10%"><col style="width:9%"><col style="width:7%"></colgroup>
