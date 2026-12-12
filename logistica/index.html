@@ -2021,6 +2021,7 @@ function detalleEntrega(p, gest) {
     if (p.estado === 'no_entregado') h += `<button class="pri" data-a="e-ruta0" data-id="${p.id}">${ico('camion')} Pasar a Ruta 0</button>`;
     if (p.estado === 'entregado' || p.estado === 'no_entregado') h += `<button data-a="e-reabrir" data-id="${p.id}">${ico('refrescar')} Reabrir</button>`;
     if (p.estado !== 'entregado' && (p.fecha < S.hoy || p.estado === 'no_entregado')) h += `<button data-a="e-reprogramar" data-id="${p.id}">${ico('calendario')} Pasar a hoy</button>`;
+    if (p.estado !== 'entregado' && puede('entregas.entrega_manual')) h += `<button data-a="e-manual" data-id="${p.id}" title="Sin foto ni ubicación; pide el motivo y queda en el historial">${ico('check')} Marcar entregado a mano</button>`;
     if (p.estado !== 'entregado') h += `<button class="pel" data-a="e-eliminar" data-id="${p.id}">${ico('basura')} Eliminar</button>`;
     h += `</div>`;
   }
@@ -2050,6 +2051,7 @@ function pintarSeleccion() {
        <select id="eRuta" aria-label="Ruta"><option value="">Ruta…</option>${E.rutas.filter(r => r.activo).map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join('')}</select>
        <button class="pri" data-a="e-asignar">${ico('camion')} Asignar</button><button data-a="e-quitar">Quitar de ruta</button>
        ${puede('entregas.zona') ? `<select id="eZonaSel" aria-label="Zona para los seleccionados"><option value="">Zona…</option>${opcZonas({}, null).replace('<option value="">Sin zona</option>', '<option value="0">Quitar zona</option>')}</select><button data-a="e-zona-sel">${ico('pin')} Poner zona</button>` : ''}`)
+    + (puede('entregas.entrega_manual') && [...E.sel].some(id => (E.pedidos.find(x => x.id === id) || {}).estado !== 'entregado') ? `<button data-a="e-manual-sel">${ico('check')} Marcar entregados a mano</button>` : '')
     + `<button class="icb" data-a="e-limpiar" title="Quitar selección" aria-label="Quitar selección">${ico('x')}</button></div>`;
   if ($('#eRuta')) { $('#eRuta').value = E.selRuta; $('#eDom').value = E.selDom; }      // conserva lo ya elegido al volver a pintar
 }
@@ -2151,6 +2153,15 @@ async function accionEntregas(a, b) {
   else if (a === 'e-reabrir') {
     const r = await pedir(`Reabrir pedido ${p.numero}`, [{ id:'motivo', label:'Motivo (se borra la evidencia actual; queda en el historial)', required:true }], 'Reabrir');
     if (r) intentar(async () => { await rpc('ent_reabrir', { p_pedido:id, p_motivo:r.motivo }); aviso('Pedido reabierto.', 'ok'); await cargarEntregas(); });
+  }
+  else if (a === 'e-manual' || a === 'e-manual-sel') {   // entrega manual (Logística y Coordinación): sin foto, con motivo
+    const ids = a === 'e-manual' ? [id] : [...E.sel].filter(i => { const x = E.pedidos.find(y => y.id === i); return x && x.estado !== 'entregado' && !x.reprog_id; });
+    if (!ids.length) { aviso('Los pedidos seleccionados ya están entregados.', 'mal'); return; }
+    const tit = ids.length === 1 ? `Marcar como entregado el pedido ${(E.pedidos.find(x => x.id === ids[0]) || {}).numero || ''}` : `Marcar ${ids.length} pedidos como entregados`;
+    const r = await pedir(tit, [{ id:'motivo', label:'Motivo (por ejemplo: el domiciliario no lo marcó, entregado en bodega). Queda sin foto ni ubicación y se registra en el historial', required:true }], 'Marcar entregado');
+    if (r) intentar(async () => { const res = await rpc('ent_entregar_manual', { p_pedidos:ids, p_motivo:r.motivo }) || {};
+      const f = res.fallas || []; aviso(`${res.entregados === 1 ? '1 pedido marcado' : (res.entregados || 0) + ' pedidos marcados'} como entregado${f.length ? '. No se marcaron: ' + f.map(x => x.numero + ' (' + x.error + ')').join(', ') : '.'}`, f.length ? 'mal' : 'ok');
+      if (a === 'e-manual-sel') E.sel.clear(); await cargarEntregas(); });
   }
   else if (a === 'e-eliminar') {
     const r = await pedir(`Eliminar pedido ${p.numero}`, [{ id:'motivo', label:'Motivo', required:true }], 'Eliminar');
