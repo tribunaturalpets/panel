@@ -2288,7 +2288,8 @@ function dialogoEntrega(p, entregado, alTerminar) {
 // Cruza lo que cada domiciliario cobró al entregar: efectivo (lo entrega a Contabilidad) y datáfono, transferencia o pasarela (se verifican en el banco).
 const RC = { fecha:null, d:null, fDom:'' };
 async function verRecaudo() {
-  if (!S.hoy) S.hoy = await rpc('hoy'); RC.fecha = RC.fecha || S.hoy; $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  if (!S.hoy) S.hoy = await rpc('hoy'); $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  if (!RC.fecha) { try { RC.fecha = (await rpc('ent_ultimo_dia_entregas')) || S.hoy; } catch (e) { RC.fecha = S.hoy; } }     // abre en el último día con entregas
   await intentar(async () => { RC.d = await rpc('ent_recaudo', { p_fecha:RC.fecha }); (RC.d.pedidos || []).forEach(conIntento); if (S.tab === 'e-recaudo') pintarRecaudo(); });
 }
 function pintarRecaudo() {
