@@ -68,6 +68,8 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .tnota{margin-left:4px;color:var(--azul);font-style:normal}.ley{font-size:12.5px}
 #sEd tr.no input[type=time],#sEd tr.no select,#sEd tr.no input[type=number]{opacity:.45}
 #sEd input[type=text]{min-width:220px}.malt{color:var(--mal)}
+#dConf{border:0;border-radius:14px;padding:18px 20px;max-width:440px;width:calc(100vw - 32px);box-shadow:0 18px 50px rgba(0,0,0,.25)}#dConf h3{margin:0 0 6px;color:var(--azul)}#dConf::backdrop{background:rgba(20,10,40,.35)}
+#dConf .peligro{background:var(--mal);border-color:var(--mal);color:#fff;font-weight:600}
 /* Barra lateral de secciones */
 .ghlay{display:grid;grid-template-columns:248px minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 62px)}
 .side{background:#fff;border-right:1px solid var(--borde)}
@@ -366,6 +368,14 @@ async function copiarSem(){const uid=G.sel,pw=addF(G.sw,-7),pf=fechasSem(pw);
   if(r&&r.rol&&$('sRol'))$('sRol').value=r.rol;
   totSem();aviso((d||[]).length?'Se copió la semana anterior. Revise y guarde.':'La semana anterior no estaba programada: se copió el horario base. Revise y guarde.');}
 
+
+/* Confirmación propia: el foco queda en Cancelar, así un Enter o un clic apresurado no ejecuta la acción */
+function confirmar(titulo,texto,si){return new Promise(res=>{let d=document.getElementById('dConf');
+  if(!d){d=document.createElement('dialog');d.id='dConf';d.innerHTML='<h3></h3><p class="n"></p><div class="bar" style="justify-content:flex-end"><button type="button" data-r="0">Cancelar</button><button type="button" class="peligro" data-r="1"></button></div>';document.body.appendChild(d);}
+  d.querySelector('h3').textContent=titulo;d.querySelector('p').textContent=texto;d.querySelector('[data-r="1"]').textContent=si||'Confirmar';
+  const fin=v=>{d.onclick=null;d.oncancel=null;d.close();res(v);};
+  d.onclick=ev=>{const b=ev.target.closest('[data-r]');if(b)fin(b.dataset.r==='1');};d.oncancel=ev=>{ev.preventDefault();fin(false);};
+  d.showModal();d.querySelector('[data-r="0"]').focus();});}
 /* ===== Horas extras ===== */
 function semanaDe(f){const d=new Date(f+'T12:00:00Z'),w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return d.toISOString().slice(0,10);}
 function vExtras(){
@@ -472,7 +482,7 @@ $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-
   try{
   if(a==='q-ant'||a==='q-sig'||a==='q-hoy'){G.q=a==='q-hoy'?quincena(hoyCO()):moverQ(G.q,a==='q-ant'?-1:1);await cargarQ();pintar();}
   else if(a==='emp-agregar'){const u=$('nUsr').value;if(!u){aviso('Elija un usuario.',true);return;}await agregarEmp(u,$('nCargo').value,$('nJefe').value);aviso('Agregado al equipo, con el horario base de su cargo.');vEquipo();}
-  else if(a==='emp-retirar'){if(!confirm(`¿Retirar a ${nombreDe(id)} del equipo? Su historial se conserva y quienes dependían de esta persona quedan sin jefe.`))return;
+  else if(a==='emp-retirar'){if(!await confirmar(`¿Retirar a ${nombreDe(id)} del equipo?`,'Su historial se conserva y quienes dependían de esta persona quedan sin jefe. Puede volver a agregarla después.','Sí, retirar'))return;
     await q(sb.from('gh_empleados').update({jefe_id:null}).eq('jefe_id',id));await q(sb.from('gh_empleados').update({activo:false,jefe_id:null}).eq('usuario_id',id));await cargarBase();vEquipo();}
   else if(a==='emp-volver'){await q(sb.from('gh_empleados').update({activo:true}).eq('usuario_id',id));await cargarBase();vEquipo();}
   else if(a==='cargo-nuevo'){let n='Nuevo cargo',i=1;while(G.cargos.some(c=>c.nombre.toLowerCase()===n.toLowerCase()))n=`Nuevo cargo ${++i}`;await q(sb.from('gh_cargos').insert({nombre:n,actualizado_por:G.yo.id}));await cargarBase();vCargos();}

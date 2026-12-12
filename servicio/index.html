@@ -255,6 +255,25 @@ table.t tr.desc td{color:var(--gris)}
 .enlaces{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}.enlaces a{background:var(--azulf);color:var(--azul);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;text-decoration:none}.enlaces a:hover{text-decoration:underline}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Menú en una columna a la derecha */
+@media (min-width:900px){
+  .sacl{display:grid;grid-template-columns:minmax(0,1fr) 240px;align-items:stretch;min-height:calc(100vh - 62px)}
+  .sacl>main{grid-column:1;grid-row:1;min-width:0}
+  .sacl>.lnw{grid-column:2;grid-row:1;display:block;border-bottom:0;border-left:1px solid var(--borde)}
+  .lnw-in{position:sticky;top:0;display:flex;flex-direction:column;gap:2px;padding:14px 12px 28px}
+  .lnw-in .tb-volver{align-self:flex-start;margin:2px 4px 10px}
+  .lnw-in .stit{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--gris);padding:8px 12px 4px}
+  .lnw-in .ln{display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;background:none;gap:2px}
+  .lnw-in .ln button{width:100%;justify-content:flex-start;border:0;border-radius:10px;padding:10px 12px;color:var(--texto);font-weight:500;font-size:14.5px}
+  .lnw-in .ln button .ico{color:var(--gris)}
+  .lnw-in .ln button:hover{background:var(--azulf);color:var(--azul)}
+  .lnw-in .ln button[aria-selected="true"]{background:var(--azulf);color:var(--azul);font-weight:600;box-shadow:inset -3px 0 0 var(--azul)}
+  .lnw-in .ln button[aria-selected="true"] .ico,.lnw-in .ln button:hover .ico{color:var(--azul)}
+  .lnw-in .ar{flex-direction:column;align-items:stretch;padding:14px 4px 0;margin-top:10px;border-top:1px solid var(--borde)}
+  .lnw-in .ar .fl{display:flex;flex-direction:column;border:1px solid var(--borde);border-radius:10px;overflow:hidden}
+  .lnw-in .ar .fl button{border-right:0;border-bottom:1px solid var(--borde);text-align:left;padding:8px 12px}.lnw-in .ar .fl button:last-child{border-bottom:0}
+}
+@media (max-width:899px){.lnw-in{display:flex;flex-wrap:wrap;align-items:center;width:100%}.lnw-in .stit{display:none}.lnw-in .tb-volver{margin:6px 8px}}
 </style>
 </head>
 <body>
@@ -271,8 +290,9 @@ table.t tr.desc td{color:var(--gris)}
 <div id="app" hidden>
 <header class="lh"><h1><a href="../" title="Todas las apps"><img src="logo.png" alt="Tribu"></a><span>Servicio al cliente</span></h1>
   <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"><a href="../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Apps</a><a href="../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a><a href="../ventas/" title="Ir a la app de Ventas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg> Ventas</a><a href="../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a><a href="../usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/></svg> Usuarios</a></nav><a id="bCuenta" href="../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
-<div class="lnw">
-<nav class="ln" role="tablist" aria-label="Secciones">
+<div class="sacl">
+<div class="lnw"><div class="lnw-in"><a class="tb-volver" href="../" title="Volver a todas las apps"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Apps</a><span class="stit">Secciones</span>
+<nav class="ln" role="tablist" aria-label="Secciones" aria-orientation="vertical">
   <button type="button" role="tab" id="tInicio" data-v="inicio" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Inicio</button>
   <button type="button" role="tab" id="tTickets" data-v="tickets" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg> Tickets</button>
   <button type="button" role="tab" id="tConsulta" data-v="consulta" aria-selected="false" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> <span id="tConsultaT">Consulta por asesor</span></button>
@@ -281,7 +301,7 @@ table.t tr.desc td{color:var(--gris)}
   <button type="button" role="tab" id="tCondiciones" data-v="condiciones" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17"/></svg> Condiciones</button>
 </nav>
 <div class="ar" id="gAreaC" hidden><span id="gAreaT">Tickets de</span><div class="fl" id="gArea" role="group" aria-labelledby="gAreaT"><button type="button" data-a="sac" aria-pressed="true">Servicio al cliente</button><button type="button" data-a="b2b" aria-pressed="false">B2B</button><button type="button" data-a="todas" aria-pressed="false">Ambas</button></div></div>
-</div>
+</div></div>
 <main class="wrap">
   <section id="vInicio">
     <div class="barra"><h2 class="tit" id="iTitulo">Resumen de tickets</h2><span class="sp"></span><span class="iact" id="iAct">Cargando…</span><button type="button" id="iRef">Actualizar</button></div>
@@ -364,6 +384,7 @@ table.t tr.desc td{color:var(--gris)}
     <div class="conds" id="nLista"></div>
   </section>
 </main>
+</div>
 <dialog id="dlg"><form method="dialog" id="dForm"><h3 id="dTit"></h3><div id="dCampos"></div><div class="derr" id="dErr" role="alert"></div>
   <div class="acc"><button type="button" class="peligro" id="dBorrar" hidden>Eliminar</button><span class="sp"></span><button type="button" id="dCancelar">Cancelar</button><button type="submit" class="primary" id="dGuardar">Guardar</button></div></form></dialog>
 <dialog id="dImp"><h3 id="dImpT">Resultado de la importación</h3><div id="dImpC"></div><div class="acc"><span class="sp"></span><button type="button" class="primary" id="dImpX">Cerrar</button></div></dialog>
