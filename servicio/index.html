@@ -146,6 +146,18 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .ficha{max-width:1500px}.fvac{background:#fff;border:1px dashed var(--borde);border-radius:14px}
 .fh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 0 10px;padding:8px 14px;background:#fff;border:1px solid var(--borde);border-left:6px solid var(--verde);border-radius:12px;box-shadow:var(--sombra)}
 .fh .ft{font-size:22px;font-weight:700;color:var(--azul);white-space:nowrap}.fh .ft small{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-right:7px}
+.fr .cup{display:contents}.fr:has(.cup){align-items:center;row-gap:6px}.fr:has(.cup)>span{padding-top:0}.fr .cupr{grid-column:1 / -1}.cupr{display:flex;align-items:center;gap:6px;min-width:0}
+.cupc{flex:1 1 auto;min-width:0;word-break:break-all;font:600 13px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--azul);background:var(--azulf);border:1px dashed var(--verde);border-radius:7px;padding:7px 8px;user-select:all}
+.cupc.vacio{font:italic 12px/1.2 inherit;font-family:inherit;color:var(--gris);background:#fff;border-color:var(--borde);user-select:none;white-space:normal}
+.cupb{flex:none;height:32px;padding:0 12px;font-size:13px;font-weight:600}
+.fr.bloq>span::after{content:' · según la solución';font-weight:400;font-size:11px;color:var(--gris)}
+.dchk{border:1px solid var(--borde);border-radius:10px;padding:8px 12px 10px;margin:0 0 12px}.dchk legend{padding:0 4px;font-size:13.5px}.dchk label{display:flex;align-items:center;gap:8px;font-weight:400;margin:6px 0}.dchk input{width:16px;height:16px;margin:0}
+.fr .lnks{display:contents}.fr:has(.lnks){align-items:center;row-gap:6px}.fr:has(.lnks)>span{padding-top:0}
+.fr .lnkr{grid-column:1 / -1;display:flex;gap:6px;overflow-x:auto;min-width:0;padding-bottom:2px;scrollbar-width:thin}
+.lnk{flex:none;display:inline-flex;align-items:center;background:var(--azulf);border:1px solid var(--verde3);border-radius:8px;overflow:hidden}
+.lnk a{color:var(--azul);font-size:12px;font-weight:600;text-decoration:none;padding:5px 4px 5px 8px;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}.lnk a b{font-weight:800}
+.lnk a:hover{text-decoration:underline}.lnkx{border:0;background:none;color:var(--gris);font-size:16px;line-height:1;padding:3px 7px;height:auto;cursor:pointer}.lnkx:hover{color:var(--bad);background:var(--malf)}.lnkx:disabled{display:none}
+.lnk0{font-size:12px;color:var(--gris);font-style:italic;padding:5px 2px}
 .fh .fest{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700;padding:6px 15px 6px 12px;border-radius:99px;white-space:nowrap;letter-spacing:.01em}
 .fh .fest::before{content:'';width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
 .fh .fest.rev{background:#FFF1DC;color:#8A4B08;box-shadow:inset 0 0 0 1.5px #F2B45A}.fh .fest.res{background:#EAF6D5;color:#3F6212;box-shadow:inset 0 0 0 1.5px #A3CF6A}
@@ -533,7 +545,9 @@ window.addEventListener('resize',()=>{if(cboAbierto)cboAbierto.ubicar();});
 let dAccion=null,dBorra=null;
 function abrirDlg(titulo,campos,valores,alGuardar,alBorrar){
   $('dTit').textContent=titulo;$('dErr').textContent='';const caja=$('dCampos');caja.replaceChildren();
-  campos.forEach(c=>{const v0=valores[c.k]==null?'':String(valores[c.k]);let i;
+  campos.forEach(c=>{if(c.tipo==='checks'){const sel=valores[c.k]||[];const fs=el('fieldset',{className:'dchk',id:'d_'+c.k},[el('legend',{text:c.l}),...c.opts.map(([v,tx])=>el('label',null,[el('input',{type:'checkbox',value:v,checked:sel.includes(v)}),tx]))]);
+      fs.leer=()=>[...fs.querySelectorAll('input:checked')].map(x=>x.value);caja.appendChild(fs);return;}
+    const v0=valores[c.k]==null?'':String(valores[c.k]);let i;
     if(c.tipo==='sel'){i=campoLista(()=>c.opts.map(([v,t])=>[String(v),t]),v0,()=>{if(c.alCambiar)c.alCambiar(i);});i.id='d_'+c.k;}
     else{i=el('input',{type:'text',id:'d_'+c.k,value:v0,autocomplete:'off'});if(c.req)i.required=true;if(c.modo)i.setAttribute('inputmode',c.modo);}
     caja.appendChild(el('label',{htmlFor:'d_'+c.k,style:'margin-bottom:12px'},[c.l,i]));});
@@ -594,6 +608,7 @@ function pintarParametros(){
     const items=D.listas[tabla]||[];
     const ul=el('ul',null,items.map(it=>{const b=el('button',{type:'button'},[it.nombre]);
       if(tabla==='sac_responsables'){const u=D.perfiles.find(p=>p.id===it.usuario_id);b.appendChild(el('small',{className:it.cargo?'':'falta',text:(it.cargo||'Sin cargo definido')+(it.usuario_id?' · usuario: '+(u?u.nombre:'asociado'):'')}));}
+      if(tabla==='sac_soluciones'){const rg=reglasSol(),cs=rg?(rg[String(it.id)]||[]):[];if(cs.length)b.appendChild(el('small',{text:'Habilita: '+CAMPOS_SOL.filter(([k])=>cs.includes(k)).map(([,l])=>l).join(', ')+(D.cond.campos_por_solucion&&!D.cond.campos_por_solucion.activo?' (condición inactiva)':'')}));}
       if(tabla==='sac_impactos')b.appendChild(el('small',{className:it.puntos==null?'falta':'',text:it.puntos==null?'Sin puntos definidos':Number(it.puntos).toLocaleString('es-CO')+(Number(it.puntos)===1?' punto':' puntos')}));
       if(USER.admin){b.title='Editar o eliminar';b.onclick=()=>editarValor(tabla,titulo,it);}else b.disabled=true;return el('li',null,[b]);}));
     const kids=[el('h3',null,[titulo,el('span',{className:'n',text:String(items.length)})])];
@@ -608,18 +623,23 @@ function pintarParametros(){
 }
 function editarValor(tabla,titulo,it){
   const campos=[{k:'nombre',l:'Valor',req:1}];
+  if(tabla==='sac_soluciones')campos.push({k:'habilita',l:'Al elegir esta solución en un ticket, se habilitan estos campos:',tipo:'checks',opts:CAMPOS_SOL});
   if(tabla==='sac_impactos')campos.push({k:'puntos',l:'Puntos (para totalizar el impacto de cada mes)',modo:'decimal'});
   if(tabla==='sac_responsables'){
     campos.push({k:'cargo',l:'Cargo',tipo:'sel',opts:[['','Sin definir o externo'],...CARGOS.map(c=>[c,c])]});
     if(D.perfiles.length)campos.push({k:'usuario_id',l:'Usuario de la app (para que consulte sus novedades)',tipo:'sel',opts:[['','Ninguno'],...D.perfiles.map(p=>[p.id,p.nombre+(CARGO_ROL[p.rol]?' · '+CARGO_ROL[p.rol]:'')])],
       alCambiar:i=>{const u=D.perfiles.find(p=>p.id===i.leer()),c=$('d_cargo');if(u&&c&&!c.leer()&&CARGO_ROL[u.rol])c.poner(CARGO_ROL[u.rol]);}}); // al asociar el usuario, propone su cargo
   }
-  abrirDlg(titulo,campos,it,async v=>{if(!v.nombre)throw new Error('Escriba el valor.');
+  const vals=tabla==='sac_soluciones'?Object.assign({},it,{habilita:((D.cond.campos_por_solucion||{}).valor||{reglas:{}}).reglas?.[String(it.id)]||[]}):it;
+  abrirDlg(titulo,campos,vals,async v=>{if(!v.nombre)throw new Error('Escriba el valor.');
     const fila={nombre:v.nombre};
     if(tabla==='sac_impactos'){const n=v.puntos===''?null:Number(v.puntos.replace(',','.'));if(n!==null&&!(n>=0))throw new Error('Los puntos deben ser un número, por ejemplo 1, 3 o 5.');fila.puntos=n;}
     if(tabla==='sac_responsables'){fila.cargo=v.cargo||null;
       if('usuario_id' in v){fila.usuario_id=v.usuario_id||null;const otro=fila.usuario_id&&D.listas[tabla].find(x=>x.usuario_id===fila.usuario_id&&x.id!==it.id);if(otro)throw new Error('Ese usuario ya está asociado al responsable '+otro.nombre+'.');}}
-    const r=ok(await sb.from(tabla).update(fila).eq('id',it.id).select().single());Object.assign(it,r);D.listas[tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));pintarParametros();toast('Valor actualizado','ok');},
+    const r=ok(await sb.from(tabla).update(fila).eq('id',it.id).select().single());Object.assign(it,r);
+    if(tabla==='sac_soluciones'){const d=D.cond.campos_por_solucion;if(!d)throw new Error('Falta la condición «Campos según la solución». Avise al equipo de sistemas.');
+      const reglas=Object.assign({},(d.valor||{}).reglas||{});if(v.habilita.length)reglas[String(it.id)]=v.habilita;else delete reglas[String(it.id)];
+      D.cond.campos_por_solucion=ok(await sb.from('sac_condiciones').update({valor:Object.assign({},d.valor||{},{reglas})}).eq('clave','campos_por_solucion').select().single());}D.listas[tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));pintarParametros();toast('Valor actualizado','ok');},
     async()=>{const r=ok(await sb.from(tabla).delete().eq('id',it.id).select());if(!r.length)throw new Error('No se pudo eliminar.');D.listas[tabla]=D.listas[tabla].filter(x=>x.id!==it.id);pintarParametros();toast('Valor eliminado');});
 }
 const CLAVE_LISTA=[[/^problema/,'sac_problemas'],[/^motivo/,'sac_motivos'],[/^solucion/,'sac_soluciones'],[/^categoria/,'sac_categorias'],[/^area/,'sac_areas'],[/^resp/,'sac_responsables'],[/^impacto/,'sac_impactos']];
@@ -787,17 +807,27 @@ const fMomento=ts=>ts?new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota'
 const fHoraAhora=()=>new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',hour:'numeric',minute:'2-digit'}).format(new Date());
 // La ficha: tres bloques y, en cada uno, tres columnas. tipo: nit, cliNom, cliWa (datos del cliente) · date · sel (opciones fijas) ·
 // lista (tabla de Parámetros) · area (texto largo; alto = filas que ocupa) · txt · varios · links · money
+// Campos que se habilitan según la solución del ticket (condición «campos_por_solucion»; qué habilita cada solución se configura en Parámetros → Soluciones)
+const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['pedido2','Segundo pedido'],['guias','Guías asociadas']];
+const reglasSol=()=>{const c=cond('campos_por_solucion');return c?(c.reglas||{}):null;};
+// Cupón de saldo a favor: SAFA-<notas crédito separadas por NC>-<cantidad y código del producto a redimir>-<valor de las NC sin IVA>
+const ncCupon=t=>(t.notas_credito||[]).map(n=>String(n).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^NC/,'')).filter(Boolean).join('NC');
+const redCupon=txt=>String(txt||'').toUpperCase().replace(/[\s\-]+/g,'');
+const redDeCupon=c=>{const m=/^SAFA-[^-]*-([^-]*)-[^-]*$/.exec(c||'');return m?m[1]:'';};
+const armarCupon=(t,red)=>{const nc=ncCupon(t),v=t.saldo_favor!=null&&t.saldo_favor!==''?String(Math.round(Number(t.saldo_favor))):'',falta=[];
+  if(!nc)falta.push('las notas crédito');if(!red)falta.push('el producto a redimir');if(!v)falta.push('el saldo a favor');
+  return {cupon:falta.length?null:'SAFA-'+nc+'-'+red+'-'+v,falta};};
 const SOL=n=>({k:'solucion'+n+'_id',l:'Solución '+n,tipo:'lista',tabla:'sac_soluciones'});
 const FICHA=[
   [{t:'Cliente',campos:[{l:'NIT / cédula',tipo:'nit'},{l:'Nombre',tipo:'cliNom'},{l:'WhatsApp',tipo:'cliWa'}]},
    {t:'Reporte',campos:[{k:'fecha_reporte',l:'Fecha de reporte',tipo:'date'},{k:'estado',l:'Estado',tipo:'sel',opts:['En revisión','Resuelta','Descartada']},{k:'impacto_id',l:'Impacto',tipo:'lista',tabla:'sac_impactos'}]},
    {t:'Observaciones',campos:[{k:'observaciones',l:'Observaciones',tipo:'area',alto:3,solo:1}]}],
   // Problema, motivo y solución van juntos, en un solo bloque, porque se llenan a la vez
-  [{t:'Problema',campos:[{k:'tipo_id',l:'Tipo',tipo:'lista',tabla:'sac_problemas'},{k:'categoria_id',l:'Categoría',tipo:'lista',tabla:'sac_categorias'},{k:'descripcion',l:'Descripción',tipo:'area',alto:3},{k:'evidencias',l:'Evidencia: enlaces',tipo:'links'}],productos:1},
+  [{t:'Problema',campos:[{k:'tipo_id',l:'Tipo',tipo:'lista',tabla:'sac_problemas'},{k:'categoria_id',l:'Categoría',tipo:'lista',tabla:'sac_categorias'},{k:'descripcion',l:'Descripción',tipo:'area',alto:2},{k:'evidencias',l:'Evidencia: enlaces',tipo:'links',alto:2}],productos:1},
    {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
    {t:'Solución',campos:[SOL(1),SOL(2),SOL(3),SOL(4),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2}]}],
   [{t:'Guías, pedidos y factura',campos:[{k:'guias',l:'Guías asociadas',tipo:'varios'},{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'}]},
-   {t:'Nota crédito y cupón',campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'txt'}]},
+   {t:'Nota crédito y cupón',campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3}]},
    {t:'Deducciones',campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
 /* ----- Áreas que gestionan tickets -----
    Cada ticket lo gestiona Servicio al cliente (sac) o B2B. Todos los que entran ven los de ambas áreas; cada quien crea y edita los de la suya.
@@ -888,7 +918,13 @@ function fichaTicket(t){
     cab.appendChild(fp);}
   if(bloq)cab.appendChild(el('div',{className:'fb',text:'Novedad en estado '+t.estado+': no se puede editar. Para cambiarla, reábrala pasando el estado a «En revisión».'}));
   const art=el('article',{className:'ficha'},[cab]);art.setAttribute('aria-label','Ticket '+t.numero);
-  const ajustaSaldo=()=>{R.saldo.disabled=!ed||(!!sn&&!(t.notas_credito||[]).length);};
+  const ajustaSaldo=()=>ajustaCampos();
+  const ajustaCampos=()=>{const rg=reglasSol(),gob=new Set(),hab=new Set(),nomSol={};
+    if(rg){Object.entries(rg).forEach(([id,cs])=>(cs||[]).forEach(k=>{gob.add(k);const s=(D.listas.sac_soluciones||[]).find(x=>String(x.id)===id);if(s)(nomSol[k]=nomSol[k]||[]).push(s.nombre);}));
+      [1,2,3,4].forEach(n=>{const v=t['solucion'+n+'_id'];if(v!=null)(rg[String(v)]||[]).forEach(k=>hab.add(k));});}
+    Object.entries(R.campos||{}).forEach(([k,x])=>{const porSol=gob.has(k)&&!hab.has(k),porNc=k==='saldo_favor'&&!!sn&&!(t.notas_credito||[]).length;
+      x.disabled=!ed||porSol||porNc;const fr=x.closest('.fr');if(fr)fr.classList.toggle('bloq',ed&&porSol);
+      x.title=porSol?'Se habilita cuando la solución es: '+(nomSol[k]||[]).join(' o '):k==='saldo_favor'?'Valor de la nota crédito sin IVA'+(porNc?'. Se habilita al registrar una nota crédito':''):k==='cupon'?'Cantidad y código del producto que el cliente va a redimir, por ejemplo 1NC300':'';});};
   const elegible=()=>{if(!dc)return true;const r=(D.listas.sac_responsables||[]).find(k=>k.id===t.responsable_id);return !!(r&&r.cargo&&(dc.cargos||[]).includes(r.cargo));};
   const notaDed=el('div',{className:'nota'});
   const ajustaDed=()=>{const si=elegible();R.ded.forEach(x=>{x.disabled=!ed||!si;});
@@ -994,23 +1030,46 @@ function fichaTicket(t){
       const crear=CREABLES.includes(c.tabla)&&(CREA_ADMIN.includes(c.tabla)?USER.admin:(USER.edita||USER.admin))?async nombre=>{try{const r=ok(await sb.from(c.tabla).insert({nombre}).select().single());(D.listas[c.tabla]=D.listas[c.tabla]||[]).push(r);D.listas[c.tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));toast('Se agregó «'+r.nombre+'» a '+tit+'.'+(c.tabla==='sac_responsables'?' Defina su cargo en Parámetros si le aplican deducciones.':''),'ok');return String(r.id);}catch(e){toast(errMsg(e),'err');return null;}}:null;
       x=campoLista(()=>(D.listas[c.tabla]||[]).map(i=>[String(i.id),i.nombre]),t[c.k]?String(t[c.k]):'',async v=>{
         if(c.k==='impacto_id'&&!v&&t.estado!=='En revisión'){toast('Una novedad cerrada debe conservar su impacto.','err');x.poner(String(t.impacto_id));return;}
-        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();},crear);
+        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();if(/^solucion\d_id$/.test(c.k))ajustaCampos();},crear);
       if(c.k==='impacto_id')R.imp=x;}
     else if(c.tipo==='area'){x=el('textarea',{value:t[c.k]||''});x.addEventListener('change',()=>guardar({[c.k]:x.value.trim()||null},x,()=>{x.value=t[c.k]||'';}));}
     else if(c.tipo==='txt'){x=el('input',{type:'text',autocomplete:'off',value:t[c.k]||''});x.addEventListener('change',()=>guardar({[c.k]:limpio(x.value)||null},x,()=>{x.value=t[c.k]||'';}));}
     else if(c.tipo==='varios'){x=el('input',{type:'text',autocomplete:'off',value:(t[c.k]||[]).join(', '),placeholder:'Varias: separe con coma'});
       x.addEventListener('change',async()=>{const v=varios(x.value);const cambios={[c.k]:v};if(c.k==='notas_credito'&&!v.length&&sn)cambios.saldo_favor=null;
-        await guardar(cambios,x);x.value=(t[c.k]||[]).join(', ');if(c.k==='notas_credito'){ajustaSaldo();R.saldo.value=fPesos(t.saldo_favor);}vacios();});}
-    else if(c.tipo==='links'){x=el('input',{type:'text',autocomplete:'off',value:(t[c.k]||[]).join(' '),placeholder:'Pegue los enlaces'});extra=el('div',{className:'ev'},[x]);
-      const pinta=()=>{extra.replaceChildren(x,...(t[c.k]||[]).map((u,i)=>{const a=el('a',{href:u,target:'_blank',rel:'noopener noreferrer',text:(i+1)+' ↗',title:'Abrir evidencia '+(i+1)});a.setAttribute('aria-label','Abrir evidencia '+(i+1));return a;}));};pinta();
-      x.addEventListener('change',async()=>{const v=enlacesDe(x.value);const malo=v.find(u=>!/^https?:\/\/\S+$/i.test(u));
-        if(malo){toast('En evidencia solo van enlaces completos (que empiecen por https://). Revise: '+malo,'err');x.value=(t[c.k]||[]).join(' ');return;}
-        await guardar({[c.k]:v},x);x.value=(t[c.k]||[]).join(' ');pinta();vacios();});}
+        await guardar(cambios,x);x.value=(t[c.k]||[]).join(', ');if(c.k==='notas_credito'){ajustaSaldo();R.saldo.value=fPesos(t.saldo_favor);if(R.recup)await R.recup();}vacios();});}
+    else if(c.tipo==='links'){ // varios enlaces: se pegan uno o varios a la vez (Enter o al salir) y se quitan uno por uno
+      x=el('input',{type:'text',autocomplete:'off',placeholder:'Pegue un enlace y presione Enter'});x.setAttribute('inputmode','url');
+      const lista=el('div',{className:'lnkr'});extra=el('div',{className:'lnks'},[x,lista]);
+      const pinta=()=>{const l=t[c.k]||[];x.placeholder=l.length?'Añadir otro enlace…':'Pegue un enlace y presione Enter';x.dataset.novac=l.length?'1':'';
+        lista.replaceChildren(...(l.length?l.map((u,i)=>{const a=el('a',{href:u,target:'_blank',rel:'noopener noreferrer',title:u},[el('b',{text:String(i+1)}),' ',(()=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return 'enlace';}})(),' ↗']);a.setAttribute('aria-label','Abrir evidencia '+(i+1));
+          const q=el('button',{type:'button',className:'lnkx',text:'×',title:'Quitar este enlace'});q.setAttribute('aria-label','Quitar la evidencia '+(i+1));q.disabled=!ed;
+          q.onclick=async ev=>{ev.preventDefault();await guardar({[c.k]:l.filter((_,k)=>k!==i)},x);pinta();vacios();};
+          return el('span',{className:'lnk'},[a,q]);}):[el('span',{className:'lnk0',text:'Sin enlaces todavía'})]));};pinta();
+      const agregar=async()=>{const v=enlacesDe(x.value);if(!v.length)return;const malo=v.find(u=>!/^https?:\/\/\S+$/i.test(u));
+        if(malo){toast('En evidencia solo van enlaces completos (que empiecen por https://). Revise: '+malo,'err');return;}
+        const ya=t[c.k]||[],nuevos=v.filter((u,k)=>!ya.includes(u)&&v.indexOf(u)===k);
+        if(!nuevos.length){toast('Ese enlace ya está en la evidencia.','err');x.value='';return;}
+        const bien=await guardar({[c.k]:ya.concat(nuevos)},x);if(bien!==false)x.value='';pinta();vacios();};
+      x.addEventListener('change',agregar);x.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();agregar();}});}
     else if(c.tipo==='money'){x=el('input',{type:'text',autocomplete:'off',value:fPesos(t[c.k]),placeholder:'$'});x.setAttribute('inputmode','numeric');
-      if(c.k==='saldo_favor'){R.saldo=x;x.placeholder='$ sin IVA';x.title='Valor de la nota crédito sin IVA'+(sn?'. Se habilita al registrar una nota crédito':'');}
-      x.addEventListener('change',async()=>{await guardar({[c.k]:aNumero(x.value)},x);x.value=fPesos(t[c.k]);vacios();});}
+      if(c.k==='saldo_favor'){R.saldo=x;x.placeholder='$ sin IVA';}
+      x.addEventListener('change',async()=>{await guardar({[c.k]:aNumero(x.value)},x);x.value=fPesos(t[c.k]);if(c.k==='saldo_favor'&&R.recup)await R.recup();vacios();});}
+    else if(c.tipo==='cupon'){
+      const red=el('input',{type:'text',autocomplete:'off',value:redDeCupon(t.cupon),placeholder:'Producto a redimir: ej. 1NC300'});red.setAttribute('autocapitalize','characters');
+      red.title='Cantidad y código del producto que el cliente va a redimir, por ejemplo 1NC300';
+      const cod=el('code',{className:'cupc'}),cp=el('button',{type:'button',className:'cupb',text:'Copiar'});cp.setAttribute('aria-label','Copiar el cupón');
+      const pinta=msg=>{cod.title=t.cupon||'';cod.textContent=t.cupon||msg||'Se arma solo con las NC, el producto y el saldo';cod.classList.toggle('vacio',!t.cupon);cp.disabled=!t.cupon;};
+      cp.onclick=async ev=>{ev.preventDefault();try{await navigator.clipboard.writeText(t.cupon);cp.textContent='¡Copiado!';setTimeout(()=>{cp.textContent='Copiar';},1600);}catch(e){toast('No se pudo copiar. Selecciónelo y cópielo a mano: '+t.cupon,'err');}};
+      // Arma el cupón con lo que haya y lo guarda. Sin el producto a redimir no se toca un cupón anterior que no sea SAFA (los importados)
+      R.recup=async()=>{const r=redCupon(red.value);red.value=r;if(red.disabled)return;
+        if(!r&&t.cupon&&!/^SAFA-/.test(t.cupon)){pinta();return;}
+        const a=armarCupon(t,r);if((a.cupon||null)!==(t.cupon||null)){if(a.cupon||/^SAFA-/.test(t.cupon||''))await guardar({cupon:a.cupon},red);}
+        pinta(a.falta.length?'Falta '+a.falta.join(', ').replace(/, ([^,]*)$/,' y $1'):'');};
+      red.addEventListener('change',()=>{R.recup().then(vacios);});
+      pinta(t.cupon?'':(()=>{const a=armarCupon(t,redDeCupon(t.cupon));return a.falta.length?'Falta '+a.falta.join(', ').replace(/, ([^,]*)$/,' y $1'):'';})());
+      x=red;extra=el('div',{className:'cup'},[red,el('div',{className:'cupr'},[cod,cp])]);}
     if(!ed)x.disabled=true;if(c.k==='estado')x.disabled=!mia||pre; // el estado sigue disponible para poder reabrir; de preliminar se sale con «Recibir ticket»
-    if(c.k&&c.k.startsWith('deduccion_'))R.ded.push(x);return [x,extra];
+    if(c.k&&c.k.startsWith('deduccion_'))R.ded.push(x);if(c.k&&CAMPOS_SOL.some(([k])=>k===c.k))(R.campos=R.campos||{})[c.k]=x;return [x,extra];
   }
   FICHA.forEach(bloque=>{const sec=el('section',{className:'bl'},bloque.map(col=>{const rs=el('div',{className:'rs'});
     col.campos.forEach(c=>{const [x,extra]=control(c);x.setAttribute('aria-label',col.t+': '+c.l+' (ticket '+t.numero+')');
@@ -1074,6 +1133,7 @@ async function cargarTickets(){D.tickets=await traerTickets();}
 /* ===================== Panel de condiciones ===================== */
 const CONDS=[
   {k:'deducciones_por_cargo',t:'Deducciones según el cargo del responsable',d:'Los campos de deducciones (concepto, valor y estado) solo se habilitan cuando el responsable del ticket tiene uno de estos cargos:',op:'cargos',ops:CARGOS,nota:'El cargo de cada responsable se define en Parámetros, en la lista Responsable.'},
+  {k:'campos_por_solucion',t:'Campos según la solución',d:'Notas crédito, saldo a favor, cupón, segundo pedido y guías solo se habilitan cuando una de las soluciones del ticket los habilita. Los campos que ninguna solución habilita quedan siempre disponibles.',nota:'Qué campos habilita cada solución se define en Parámetros, en la lista Soluciones (toque la solución para editarla).'},
   {k:'saldo_requiere_nc',t:'Saldo a favor solo con nota crédito',d:'El saldo a favor por nota crédito (valor sin IVA) solo se puede registrar cuando el ticket tiene al menos una nota crédito asociada. Si se quitan las notas crédito, el saldo se borra.'},
   {k:'cerrada_no_editable',t:'Una novedad cerrada no se edita',d:'Cuando la novedad queda en uno de estos estados no se puede editar, a menos que se reabra regresándola al estado En revisión:',op:'estados',ops:['Resuelta','Descartada']}];
 async function guardarCond(k,cambios){
