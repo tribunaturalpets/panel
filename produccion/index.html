@@ -381,6 +381,7 @@ let GROSS={};
 const grossLog=p=>GROSS[norm(p.ref)],grossOf=p=>grossLog(p)!=null?grossLog(p):p.gross;
 const grossCell=p=>grossLog(p)!=null?`<span class="glog" title="Tomado de la tabla de productos de Logística; se edita allá">${N(grossLog(p))}<small>Logística</small></span>`:`<input type="number" min="0" class="n" id="p-gross-${p.id}" data-f="pgross" data-id="${p.id}" value="${p.gross==null?'':p.gross}" placeholder="—" aria-label="Peso bruto">`;
 let mode='connecting',ready=false,dead=false,me=null,wseq=0,lastJson='',pollT=0;const queue={};
+const VER={};   // fecha de la última modificación conocida de cada documento: antes de guardar se revisa que nadie más lo haya cambiado
 const LS='aspm-programacion-v1';
 function canWrite(){if(!ready){toast('Los datos aún están cargando. Intenta de nuevo en unos segundos.');return false}if(me&&me.edita===false){toast('Tu acceso es de solo consulta.');return false}return true}
 function put(col,id,data){if(!canWrite()){render();return false}D[col][id]=data;persist(col,id);render();return true}
@@ -390,14 +391,22 @@ function persist(col,id){wseq++;
   const k=col+'/'+id,q=queue[k]||(queue[k]={col,id,busy:false,dirty:false});q.dirty=true;q.val=D[col][id];if(!q.busy)flush(q);status()}
 async function flush(q){q.busy=true;
   while(q.dirty){q.dirty=false;const v=q.val;
-    try{const r=v===undefined?await sb.from('prod_docs').delete().eq('col',q.col).eq('id',q.id):await sb.from('prod_docs').upsert({col:q.col,id:q.id,data:v},{onConflict:'col,id'});
-      if(r.error)throw r.error;dead=false}
+    try{const k=q.col+'/'+q.id;
+      // ¿Otra persona lo cambió desde la última vez que se cargó? Entonces no se sobrescribe: se carga su versión y se avisa
+      if(VER[k]){const c=await sb.from('prod_docs').select('actualizado_en,actualizado_por').eq('col',q.col).eq('id',q.id).maybeSingle();
+        if(!c.error&&c.data&&c.data.actualizado_en!==VER[k]&&(!me||c.data.actualizado_por!==me.id)){q.dirty=false;q.busy=false;
+          toast('Otra persona cambió este dato mientras lo editabas. Se cargó su versión: revísala y vuelve a hacer tu cambio.');
+          lastJson='';try{await pull()}catch(_){}render();status();return}}
+      const r=v===undefined?await sb.from('prod_docs').delete().eq('col',q.col).eq('id',q.id):await sb.from('prod_docs').upsert({col:q.col,id:q.id,data:v},{onConflict:'col,id'}).select('actualizado_en').maybeSingle();
+      if(r.error)throw r.error;if(v===undefined)delete VER[k];else if(r.data)VER[k]=r.data.actualizado_en;dead=false}
     catch(e){dead=true;toast('No se pudo guardar el último cambio. Revisa la conexión y vuelve a intentarlo.')}}
   q.busy=false;wseq++;status()}
 async function pull(){const seq=wseq,o={};COLS.forEach(c=>o[c]={});let from=0;
-  for(;;){const r=await sb.from('prod_docs').select('col,id,data').order('col').order('id').range(from,from+999);if(r.error)throw r.error;
-    r.data.forEach(x=>{if(o[x.col])o[x.col][x.id]=x.data});if(r.data.length<1000)break;from+=1000}
+  const ver={};
+  for(;;){const r=await sb.from('prod_docs').select('col,id,data,actualizado_en').order('col').order('id').range(from,from+999);if(r.error)throw r.error;
+    r.data.forEach(x=>{if(o[x.col]){o[x.col][x.id]=x.data;ver[x.col+'/'+x.id]=x.actualizado_en}});if(r.data.length<1000)break;from+=1000}
   if(seq!==wseq||Object.values(queue).some(q=>q.busy||q.dirty))return;
+  Object.keys(VER).forEach(k=>delete VER[k]);Object.assign(VER,ver);
   const js=JSON.stringify(o);if(js===lastJson)return;lastJson=js;COLS.forEach(c=>D[c]=o[c])}
 async function poll(){if(document.visibilityState!=='visible'||mode!=='db'||!ready)return;const before=lastJson;if(ui.tab==='productos')loadGross();if(ui.tab==='entregas')loadTrs();
   try{await pull();dead=false;if(lastJson!==before)render()}catch(e){dead=true}status()}

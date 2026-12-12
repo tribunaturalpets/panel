@@ -61,7 +61,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
   <form id="lForm">
     <label for="lEmail">Correo o usuario<input id="lEmail" type="text" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" required></label>
     <label for="lPass" id="lPassL">Contraseña<input id="lPass" type="password" autocomplete="current-password"></label>
-    <p id="lUsuNota" hidden style="margin:0;font-size:14px;color:#5b6472">Los domiciliarios ingresan solo con su usuario, sin contraseña.</p>
+    <p id="lUsuNota" hidden style="margin:0;font-size:14px;color:#5b6472">Con usuario: escribe tu contraseña. Si no tienes, déjala vacía.</p>
     <button class="primary" id="lBtn" type="submit">Ingresar</button>
   </form>
   <div class="error" id="lErr" role="alert"></div>
@@ -108,12 +108,15 @@ async function entrar(ses){
   $('hola').textContent='Hola, '+String(n).split(/[\s@]/)[0];show('app');
 }
 // Si lo escrito no tiene @, es un usuario de domiciliario: entra sin contraseña
-$('lEmail').addEventListener('input',()=>{const u=$('lEmail').value.trim()!==''&&!$('lEmail').value.includes('@');$('lPassL').hidden=u;$('lUsuNota').hidden=!u;});
+$('lEmail').addEventListener('input',()=>{const u=$('lEmail').value.trim()!==''&&!$('lEmail').value.includes('@');$('lUsuNota').hidden=!u;});
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lErr').textContent='';const quien=$('lEmail').value.trim();
+  if(!quien.includes('@')&&$('lPass').value){$('lBtn').disabled=true;
+    const r=await sb.auth.signInWithPassword({email:quien.toLowerCase()+'@usuarios.tribunaturalpets.com',password:$('lPass').value});$('lBtn').disabled=false;
+    if(r.error){$('lErr').textContent='Usuario o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);return;}
   if(!quien.includes('@')){$('lBtn').disabled=true;
     try{const {data,error}=await sb.functions.invoke('ingreso-usuario',{body:{usuario:quien}});
       let m=data&&data.error;if(error){try{m=(await error.context.json()).error;}catch(_){m='No se pudo ingresar. Revise la conexión.';}}
-      if(m){$('lErr').textContent=m;return;}
+      if(m){$('lErr').textContent=/no encontrado/i.test(m)?'Usuario no encontrado o con contraseña: escribe tu contraseña.':m;return;}
       const v=await sb.auth.verifyOtp({token_hash:data.token_hash,type:'magiclink'});
       if(v.error){$('lErr').textContent='No se pudo iniciar la sesión. Intente de nuevo.';return;}
       entrar(v.data.session);

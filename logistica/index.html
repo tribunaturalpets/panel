@@ -557,7 +557,7 @@
   <form id="fLogin">
     <label>Correo o usuario <input type="text" id="lEmail" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
     <label id="lPassL">Contraseña <input type="password" id="lPass" autocomplete="current-password"></label>
-    <p class="nota" id="lUsuNota" hidden style="margin:0">Los domiciliarios con usuario ingresan sin contraseña.</p>
+    <p class="nota" id="lUsuNota" hidden style="margin:0">Con usuario: escribe tu contraseña. Si no tienes, déjala vacía.</p>
     <button class="pri">Ingresar</button>
     <div class="error" id="lError"></div>
   </form>
@@ -757,7 +757,8 @@ async function iniciar() {
     return;
   }
   S.perfil = perfil; S.fecha = null; S.abierto = null;
-  if (MODO_B2B && !document.querySelector('.apps a.b2b')) { document.title = 'Tribu · Ventas B2B · Distribuidores';
+  if (MODO_B2B) MODS.distribuidores.titulo = 'Pedidos';
+  if (MODO_B2B && !document.querySelector('.apps a.b2b')) { document.title = 'Tribu · Ventas B2B · Pedidos';
     const nv = document.querySelector('header nav.apps'); if (nv) nv.insertAdjacentHTML('afterbegin', `<a href="../ventas/b2b/" class="b2b" title="Volver a Ventas B2B">${ico('flecha')} Ventas B2B</a>`); }
   $('#uNombre').textContent = perfil.nombre || perfil.email; $('#uRol').textContent = NOMBRE_ROL[perfil.rol];
   let mods = [];
@@ -768,16 +769,21 @@ async function iniciar() {
   if (mods.length === 1) entrar(mods[0]); else verInicio();     // con un solo módulo se entra directo
 }
 // Si lo escrito no tiene @, es un usuario de domiciliario: entra sin contraseña
-$('#lEmail').addEventListener('input', () => { const u = $('#lEmail').value.trim() !== '' && !$('#lEmail').value.includes('@'); $('#lPassL').hidden = u; $('#lUsuNota').hidden = !u; });
+$('#lEmail').addEventListener('input', () => { const u = $('#lEmail').value.trim() !== '' && !$('#lEmail').value.includes('@'); $('#lUsuNota').hidden = !u; });
 $('#fLogin').addEventListener('submit', async ev => {
   ev.preventDefault(); $('#lError').textContent = '';
   const quien = $('#lEmail').value.trim();
+  if (!quien.includes('@') && $('#lPass').value) {     // usuario con contraseña
+    const { error } = await sb.auth.signInWithPassword({ email:`${quien.toLowerCase()}@usuarios.tribunaturalpets.com`, password:$('#lPass').value });
+    if (error) { $('#lError').textContent = /Invalid login/i.test(error.message) ? 'Usuario o contraseña incorrectos.' : traducir(error); return; }
+    $('#lPass').value = ''; return iniciar();
+  }
   if (!quien.includes('@')) {
     const btn = ev.target.querySelector('button'); btn.disabled = true;
     try {
       const { data, error } = await sb.functions.invoke('ingreso-usuario', { body:{ usuario:quien } });
       let m = data && data.error; if (error) { try { m = (await error.context.json()).error; } catch (_) { m = 'No se pudo ingresar. Revisa la conexión.'; } }
-      if (m) { $('#lError').textContent = m; return; }
+      if (m) { $('#lError').textContent = /no encontrado/i.test(m) ? 'Usuario no encontrado o con contraseña: escribe tu contraseña.' : m; return; }
       const v = await sb.auth.verifyOtp({ token_hash:data.token_hash, type:'magiclink' });
       if (v.error) { $('#lError').textContent = traducir(v.error); return; }
       iniciar();
@@ -2218,7 +2224,7 @@ function pintarRecaudo() {
     h += `<div class="caja sin rcdom"><div class="rccab"><h3>${ico('persona')} ${esc(n)} <small>${[...new Set(l.map(p => p.ruta).filter(Boolean))].map(esc).join(', ')} · ${le.length} entregado${le.length === 1 ? '' : 's'}${pend ? ` · ${pend} sin entregar` : ''}</small></h3>
       <div class="rcmet"><span>Por recaudar<b>${cop(tot(l))}</b></span><span class="ef">Efectivo a entregar<b>${cop(ef)}</b></span><span>Datáfono<b>${cop(med('datafono'))}</b></span><span>Transferencia<b>${cop(med('transferencia'))}</b></span><span>Pasarela<b>${cop(med('pasarela'))}</b></span></div></div>
       <div class="rccua">${c ? `${ico('check')} Efectivo recibido <b>${cop(Number(c.efectivo_recibido))}</b> <span class="chip ${dif === 0 ? 'dentro' : 'fuera'}">${dif === 0 ? 'Cuadra' : (dif > 0 ? 'Sobran ' : 'Faltan ') + cop(Math.abs(dif))}</span>
-          <small class="nota" style="margin:0">${esc(c.registrado_nombre || '')} · ${esc(hora(c.registrado_en))}${c.nota ? ' · ' + esc(c.nota) : ''}${cambio ? ' · el efectivo reportado cambió después del cuadre' : ''}</small>`
+          <small class="nota" style="margin:0">${esc(c.registrado_nombre || '')} · ${esc(hora(c.registrado_en))}${c.nota ? ' · ' + esc(c.nota) : ''}</small>`
         : `<span class="nota" style="margin:0">${ico('reloj')} Pendiente recibir el efectivo de ${esc(n)}</span>`}
         ${gest && k !== '-' ? `<button class="mini ${c ? '' : 'pri'}" data-a="rc-cuadrar" data-d="${k}">${ico('dinero')} ${c ? 'Corregir' : 'Registrar efectivo recibido'}</button>` : ''}</div>
       <div class="scroll"><table class="vtab rctab" data-rc="${k}"><tr><th>Pedido</th><th>Cliente</th><th>Ruta</th><th>Estado</th><th class="n">A cobrar</th><th>Cómo pagó</th><th class="n">Recibido</th><th>Referencia</th><th class="c">Verificado</th></tr>
@@ -2773,7 +2779,7 @@ async function accionRecepcion(a, b) {
 }
 
 // ====================== DESPACHOS NACIONALES: plataforma y transportadora según la matriz ======================
-const esLocal = c => ['pereira', 'dosquebradas'].includes(norm(String(c || '').split(',')[0]).replace(/[^a-z0-9ñ]/g, ''));
+const esLocal = c => /^(pereira|dosquebradas)/.test(norm(String(c || '')).replace(/[^a-z0-9ñ]/g, ''));     // local = la ciudad empieza por Pereira o Dosquebradas
 const NAC = { fPlat:'', fTr:'', buscar:'', matriz:[], servicios:[], mBuscar:'', sel:new Set(), orden:{ k:'numero', d:1 } };
 // Nombre del transporte: si la plataforma ya nombra a la transportadora (Coordinadora (convenio directo)) no se repite
 const mismaTransp = s => !!s.plataforma && !!s.transportadora && norm(s.plataforma).startsWith(norm(s.transportadora));
@@ -3381,10 +3387,10 @@ function extraerValidacion(m) {
   for (let r = 0; r < Math.min(m.length, 15); r++) {
     const cab = (m[r] || []).map(norm), crudo = (m[r] || []).map(x => String(x ?? '').trim()), col = (...ps) => { for (const p of ps) { const i = cab.findIndex(typeof p === 'function' ? p : x => x === p); if (i >= 0) return i; } return -1; };
     const emp = p => x => x.startsWith(p), filas = [], cel = (row, i) => i >= 0 ? txt(row[i]) : '', val = (row, i) => { if (i < 0 || txt(row[i]) === '') return null; const v = typeof row[i] === 'number' ? row[i] : num(String(row[i]).replace(/[$\s]|cop/gi, '')); return Number.isFinite(v) ? v : null; };
-    let tipo = null, f;
+    let tipo = null, f, ix0 = {}, req = {};     // req: columnas que deben venir (para avisar si a un archivo le cambiaron un título)
     if (col(emp('codigo articulo')) >= 0 && col('cantidad') >= 0) {
       tipo = 'items'; const ix = { pe:col('n pedido', 'pedido', emp('n pedido')), co:col(emp('codigo articulo')), ar:col('articulo'), ca:col('cantidad'), al:col('alm', 'almacen'), im:col(emp('importe total')) };
-      ajustarColsItems(m.slice(r + 1, r + 41), ix, col('serie'));
+      ajustarColsItems(m.slice(r + 1, r + 41), ix, col('serie')); ix0 = ix; req = { pe:'Nº Pedido', ar:'Artículo', al:'Alm.', im:'Importe total' };
       f = row => { const o = { pedido:cel(row, ix.pe), codigo:cel(row, ix.co), articulo:cel(row, ix.ar), cantidad:val(row, ix.ca), importe:val(row, ix.im) }; if (ix.al >= 0) o.almacen = cel(row, ix.al); return o; };
     } else if (col('whatsapp') >= 0 && col(emp('tipo de pago'), emp('forma de pago')) >= 0) {
       // Respond tiene dos formatos: nacional (Transportadora, Tipo de pago) y local (Forma de entrega, Forma de pago)
@@ -3394,23 +3400,27 @@ function extraerValidacion(m) {
       f = row => { const o = { pedido:cel(row, ix.pe), formato, documento:cel(row, ix.doc), nombre:cel(row, ix.nom), whatsapp:cel(row, ix.wa), direccion:cel(row, ix.dir), ciudad:cel(row, ix.ciu),
         transportadora:cel(row, ix.tra), observacion:cel(row, ix.obs), tipo_pago:cel(row, ix.tp), valor:val(row, ix.va), cuenta:cel(row, ix.cu), url:cel(row, ix.url), vendedor:cel(row, ix.ven) };
         if (ix.fe >= 0) o.forma_entrega = cel(row, ix.fe); return o; };
+      ix0 = ix; req = { pe:'# (pedido)', doc:'Documento', nom:'Nombre', dir:'Dirección', ciu:'Ciudad', va:'Valor', ven:'Vendedor', obs:'Observación', ...(formato === 'nacional' ? { tra:'Transportadora' } : { fe:'Forma de entrega' }) };
     } else if (col('n pedido', emp('n pedido')) >= 0 && col(emp('importe total')) >= 0 && col('representante') >= 0) {
       tipo = 'onyx'; const ix = { pe:col('n pedido', emp('n pedido')), cc:col(emp('cod cliente')), cl:col('cliente'), re:col('representante'), r2:col('rep 2'), tp:col(emp('tipo de pedido')), al:col('alm', 'almacen'), im:col(emp('importe total')), ob:col(emp('observ'), emp('obs'), emp('comentario'), emp('nota')) };
       f = row => ({ observacion:cel(row, ix.ob), pedido:cel(row, ix.pe), cod_cliente:cel(row, ix.cc), cliente:cel(row, ix.cl), representante:cel(row, ix.re), rep2:cel(row, ix.r2), tipo_pedido:cel(row, ix.tp), almacen:cel(row, ix.al), importe:val(row, ix.im) });
+      ix0 = ix; req = { cc:'Cód. Cliente', cl:'Cliente', tp:'Tipo de pedido', al:'Alm.', ob:'Observaciones' };
     }
     if (!tipo) continue;
     for (let k = r + 1; k < m.length; k++) { const o = f(m[k] || []); if (o.pedido) filas.push(o); }
-    return { tipo, filas };
+    return { tipo, filas, faltan:Object.entries(req).filter(([k]) => !(ix0[k] >= 0)).map(([, l]) => l) };
   }
   return null;
 }
+// Aviso cuando a un archivo le falta una columna esperada (por ejemplo, porque le cambiaron el título): el dato llegaría vacío
+const avisarFaltan = (nombre, r) => { if (r && r.faltan && r.faltan.length) aviso(`"${nombre}" (${ARCH[r.tipo]}) no trae ${r.faltan.length === 1 ? 'la columna' : 'las columnas'} ${r.faltan.join(', ')}. Revisa si le cambiaron el título: ese dato llegará vacío.`, 'mal', 10000); };
 async function leerArchivosVal(input) {
   for (const f of [...input.files]) {
     try {
       const wb = XLSX.read(await f.arrayBuffer()), r = extraerValidacion(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, raw:true, defval:'' }));
       if (!r) aviso(`No reconozco "${f.name}". Debe ser Pedidos de Respond, Pedidos de Onyx o Ítems de Onyx, con sus títulos de columna.`, 'mal', 8000);
       else if (!r.filas.length) aviso(`"${f.name}" (${ARCH[r.tipo]}) no tiene filas con número de pedido.`, 'mal', 7000);
-      else if (r.tipo === 'respond') {
+      else if ((avisarFaltan(f.name, r), r.tipo === 'respond')) {
         const fmt = r.filas[0].formato, partes = { ...((V.arch.respond || {}).partes || {}), [fmt]:{ nombre:f.name, filas:r.filas } };
         V.arch.respond = { partes, nombre:Object.values(partes).map(x => x.nombre).join(' + '), filas:Object.values(partes).flatMap(x => x.filas) };
       } else V.arch[r.tipo] = { nombre:f.name, filas:r.filas };
@@ -4062,7 +4072,12 @@ async function leerArchivosDist(input) {
         const r = extraerValidacion(XLSX.utils.sheet_to_json(wb.Sheets[hoja], { header:1, raw:true, defval:'' }));
         if (!r || r.tipo === 'respond') continue; hay++;
         if (!r.filas.length) aviso(`"${f.name}"${wb.SheetNames.length > 1 ? ` (hoja ${hoja})` : ''}: ${ARCH[r.tipo]} sin filas con número de pedido.`, 'mal', 7000);
-        else DI.arch[r.tipo] = { nombre:f.name + (wb.SheetNames.length > 1 ? ` · ${hoja}` : ''), filas:r.filas };
+        else { avisarFaltan(f.name, r);
+          // Si ya había un archivo del mismo tipo, se combinan: un pedido (o un producto de un pedido) repetido queda con lo último que se subió
+          const prev = DI.arch[r.tipo], clave = x => r.tipo === 'items' ? `${x.pedido}|${x.codigo}` : String(x.pedido), m = new Map();
+          [...(prev ? prev.filas : []), ...r.filas].forEach(x => m.set(clave(x), x));
+          const nom = f.name + (wb.SheetNames.length > 1 ? ` · ${hoja}` : '');
+          DI.arch[r.tipo] = { nombre:prev && prev.nombre !== nom ? `${prev.nombre} + ${nom}` : nom, filas:[...m.values()] }; }
       }
       if (!hay) aviso(`"${f.name}" no es un archivo de Onyx. Sube los Pedidos de Onyx y los Ítems de Onyx, o usa el formato.`, 'mal', 7000);
     } catch (e) { aviso(`No se pudo leer "${f.name}".`, 'mal', 6000); }

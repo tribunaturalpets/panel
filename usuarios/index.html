@@ -157,14 +157,19 @@ async function invocarFn(nombre, body) {
 }
 
 // ---------------- Ingreso (correo y contraseña, o solo usuario para domiciliarios) ----------------
-$('#lUser').addEventListener('input', () => { $('#lPassL').hidden = !!$('#lUser').value && !$('#lUser').value.includes('@'); });
+// Con usuario (sin @): si escribe contraseña entra con ella; si la deja vacía, entra solo con el usuario (domiciliarios sin contraseña)
+const DOM_USR = 'usuarios.tribunaturalpets.com';
 $('#lForm').addEventListener('submit', async ev => {
   ev.preventDefault(); $('#lErr').textContent = ''; const quien = $('#lUser').value.trim(), btn = ev.target.querySelector('button'); btn.disabled = true;
   try {
-    if (!quien.includes('@')) {
+    if (!quien.includes('@') && $('#lPass').value) {
+      const { error } = await sb.auth.signInWithPassword({ email:`${quien.toLowerCase()}@${DOM_USR}`, password:$('#lPass').value });
+      if (error) { $('#lErr').textContent = /Invalid login/i.test(error.message) ? 'Usuario o contraseña incorrectos.' : traducir(error); return; }
+      $('#lPass').value = '';
+    } else if (!quien.includes('@')) {
       const { data, error } = await sb.functions.invoke('ingreso-usuario', { body:{ usuario:quien } });
       let m = data && data.error; if (error) { try { m = (await error.context.json()).error; } catch (_) { m = 'No se pudo ingresar. Revisa la conexión.'; } }
-      if (m) { $('#lErr').textContent = m; return; }
+      if (m) { $('#lErr').textContent = /no encontrado/i.test(m) ? 'Usuario no encontrado o con contraseña: escribe tu contraseña.' : m; return; }
       const v = await sb.auth.verifyOtp({ token_hash:data.token_hash, type:'magiclink' }); if (v.error) { $('#lErr').textContent = traducir(v.error); return; }
     } else {
       if (!$('#lPass').value) { $('#lErr').textContent = 'Escribe tu contraseña.'; return; }
@@ -232,12 +237,12 @@ function pintarUsuarios() {
     <div class="caja sin"><div class="scroll"><table><tr><th>Usuario</th><th>Rol</th><th>Logística</th><th>Producción</th><th>Ventas</th><th class="c">Activo</th><th></th></tr>`;
   l.forEach(u => { const yo = u.id === S.yo.id, co = u.rol === 'coordinador', ms = modsLog(u), ex = nExc(u), ini = (String(u.nombre || u.email || '?').trim()[0] || '?').toUpperCase();
     h += `<tr class="${u.activo ? '' : 'off'}"><td><div class="pc"><span class="ava ${co ? 'co' : ''}" aria-hidden="true">${esc(ini)}</span><span style="flex:1"><input class="nom" data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}" placeholder="Nombre" aria-label="Nombre de ${esc(u.email)}">
-        <small>${u.sin_clave ? `Usuario: <b>${esc(u.usuario)}</b> · ingresa sin contraseña` : esc(u.email)}</small></span></div></td>
+        <small>${u.sin_clave ? `Usuario: <b>${esc(u.usuario)}</b> · ingresa sin contraseña` : u.usuario ? `Usuario: <b>${esc(u.usuario)}</b> · con contraseña` : esc(u.email)}</small></span></div></td>
       <td><select data-u="${u.id}" data-c="rol" ${yo ? 'disabled' : ''} aria-label="Rol de ${esc(u.nombre || u.email)}"><option value="">Sin rol</option>${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
       <td>${co ? '<span class="chip ed">Todo</span>' : ms.length ? `<span class="chip ok" title="${esc(ms.map(m => NOMBRE_MOD[m]).join(', '))}">${ms.length} módulo${ms.length === 1 ? '' : 's'}</span>` : '<span class="chip">Sin acceso</span>'}</td>
       <td>${chipProd(u)}</td><td>${chipSi(enVentas(u))}</td>
       <td class="c"><input type="checkbox" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${yo ? 'disabled' : ''} aria-label="Activo"></td>
-      <td><button class="mini" data-a="permisos-usuario" data-id="${u.id}">${ico('llave')} Permisos${ex ? ` <span class="chip mor">${ex}</span>` : ''}</button></td></tr>`; });
+      <td class="nw"><button class="mini" data-a="permisos-usuario" data-id="${u.id}">${ico('llave')} Permisos${ex ? ` <span class="chip mor">${ex}</span>` : ''}</button>${yo ? '' : ` <button class="mini" data-a="clave-usuario" data-id="${u.id}" title="Poner o cambiar la contraseña">${ico('candado')} Contraseña</button>`}</td></tr>`; });
   if (!l.length) h += `<tr><td colspan="7" class="nota">Ningún usuario coincide con los filtros.</td></tr>`;
   $('#vista').innerHTML = h + `</table></div></div><p class="nota">El rol define los permisos por defecto (pestaña Roles y permisos). Con el botón Permisos ajustas lo que debe ser distinto para una persona. Los cambios aplican cuando la persona vuelve a entrar a la app.</p>`;
 }
@@ -356,7 +361,27 @@ function verCuenta() {
 
 // ---------------- Eventos ----------------
 $('#vista').addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b) return;
-  if (b.dataset.a === 'nuevo') nuevoUsuario(); else if (b.dataset.a === 'permisos-usuario') permisosUsuario(b.dataset.id); });
+  if (b.dataset.a === 'nuevo') nuevoUsuario(); else if (b.dataset.a === 'permisos-usuario') permisosUsuario(b.dataset.id); else if (b.dataset.a === 'clave-usuario') claveUsuario(b.dataset.id); });
+// Poner o cambiar la contraseña de otra persona (si ingresaba solo con usuario, desde ahora usa usuario y contraseña)
+function claveUsuario(id) {
+  const u = S.users.find(x => x.id === id); if (!u) return;
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog"><h3>${ico('candado')} Contraseña de ${esc(u.nombre || u.email)}</h3>
+    <p class="nota" style="margin-top:0">${u.sin_clave ? `Hoy ingresa solo con su usuario <b>${esc(u.usuario)}</b>. Con contraseña, deberá escribir usuario y contraseña.` : 'Escribe la nueva contraseña y compártela con la persona.'}</p>
+    <label>Nueva contraseña<input id="cuP1" type="password" minlength="6" autocomplete="new-password" required></label>
+    <label>Repítela<input id="cuP2" type="password" minlength="6" autocomplete="new-password" required></label>
+    <p class="nota">Mínimo 6 caracteres. Mejor con letras y números.</p><div class="error" id="cuErr"></div>
+    <div class="acc"><button type="button" id="cuNo">Cancelar</button><button type="button" class="pri" id="cuOk">Guardar</button></div></form>`;
+  $('#cuNo').onclick = () => d.close();
+  $('#cuOk').onclick = async () => { const p1 = $('#cuP1').value, p2 = $('#cuP2').value;
+    if (p1.length < 6) return $('#cuErr').textContent = 'Debe tener al menos 6 caracteres.';
+    if (p1 !== p2) return $('#cuErr').textContent = 'Las dos contraseñas no coinciden.';
+    $('#cuOk').disabled = true;
+    try { await invocarFn('clave-usuario', { usuario_id:u.id, password:p1 }); d.close(); u.sin_clave = false;
+      aviso(`Contraseña guardada. ${u.usuario ? `Ingresa con el usuario ${u.usuario} y esa contraseña.` : 'Ingresa con su correo y esa contraseña.'}`, 'ok', 7000); await cargarAdmin(); pintarUsuarios(); }
+    catch (e) { $('#cuErr').textContent = e.message; $('#cuOk').disabled = false; } };
+  d.showModal(); $('#cuP1').focus();
+}
 $('#vista').addEventListener('change', ev => { const t = ev.target;
   if (t.dataset.pr) return cambiarPermisoRol(t);
   if (t.dataset.u) return cambiarUsuario(t);
