@@ -3780,6 +3780,7 @@ async function cargarValidacion() {
   V.nGrupo = {}; act.forEach(v => V.nGrupo[v.grupo] = (V.nGrupo[v.grupo] || 0) + 1);
   if (!V.grupo || !GRUPOS_VAL.includes(V.grupo) || (!V.grupoElegido && !V.nGrupo[V.grupo])) V.grupo = GRUPOS_VAL.find(k => V.nGrupo[k]) || (GRUPOS_VAL.includes(V.grupo) ? V.grupo : 'manana');
   filtrarGrupoVal();
+  if (S.tab === 'v-env') await cargarGarantias(data);
   if (S.tab === 'v-val') pintarValidacion(); else if (S.tab === 'v-dir') pintarDirecciones(); else if (S.tab === 'v-env') pintarEnvioVal(); else if (S.tab === 'v-inc' || S.tab === 'di-inc') pintarInconsistencias();
 }
 function filtrarGrupoVal() {
@@ -3898,6 +3899,13 @@ async function verEnvioVal() {
     await cargarValidacion();
   });
 }
+// Garantías: pedido con saldo a favor que es la reposición (pedido 2) de un ticket de Servicio al cliente; su envío no se valida
+const esSaldoFavor = v => /saldo\s*a\s*favor/i.test(String((v.respond || {}).tipo_pago || ''));
+async function cargarGarantias(data) {
+  V.garantias = {}; const nums = (data || []).filter(esSaldoFavor).map(v => String(v.numero).trim());
+  if (!nums.length) return;
+  try { ((await rpc('val_tickets_reposicion', { p_numeros:nums })) || []).forEach(t => { V.garantias[String(t.numero)] = t; }); } catch (e) { console.warn('Garantías', e); }
+}
 const ENV_TOL_MAS = 2000, ENV_TOL_MENOS = 500;   // margen: hasta $ 2.000 de más; de menos solo el redondeo
 const esEnvioItem = i => /env[ií]o|domicilio/i.test(String(i.articulo || ''));
 function envioDe(v) {
@@ -3913,28 +3921,30 @@ function envioDe(v) {
   const ml = /mercado\s*libre/i.test([r.nombre, (v.onyx || {}).cliente].join(' '));
   const e = ml ? { kg:0, valor:0, ml:true, zona:'Traslado a Mercado Libre' } : T ? T.esperado(depto, gramos, productos, ciudad) : { valor:null, motivo:'sin_tarifa' };
   let estado, dif = null;
+  const gar = esSaldoFavor(v) && (V.garantias || {})[String(v.numero).trim()];
+  if (gar) return { cobrado, productos, gramos, sinPeso:[...sinPeso], ciudad, depto, e:{ valor:null, garantia:gar }, dif:null, estado:'garantia' };
   if (!it.length) estado = 'sin_items';
   else if (e.valor == null) estado = e.motivo;
   else { dif = cobrado - e.valor; estado = dif < -ENV_TOL_MENOS ? 'menos' : dif > ENV_TOL_MAS ? 'mas' : 'ok'; }   // se permite cobrar hasta $ 2.000 más
   if (ml) { dif = cobrado; estado = cobrado > 0 ? 'mas' : 'ok'; }   // a Mercado Libre no se le cobra envío: cualquier cobro es error
   return { cobrado, productos, gramos, sinPeso:[...sinPeso], ciudad, depto, e, dif, estado };
 }
-const ENV_EST = { ok:['dentro', 'Correcto'], menos:['fuera', 'Error: cobró de menos'], mas:['fuera', 'Error: cobró de más'], sin_tarifa:['sin_pesar', 'Sin tarifa'], sin_destino:['sin_pesar', 'Sin destino'], sin_items:['sin_pesar', 'Sin ítems de Onyx'] };
+const ENV_EST = { ok:['dentro', 'Correcto'], menos:['fuera', 'Error: cobró de menos'], mas:['fuera', 'Error: cobró de más'], sin_tarifa:['sin_pesar', 'Sin tarifa'], sin_destino:['sin_pesar', 'Sin destino'], sin_items:['sin_pesar', 'Sin ítems de Onyx'], garantia:['sin_pesar', 'Garantía: no se valida'] };
 function pintarEnvioVal() {
   const f = V.filas || [], filas = f.map(v => ({ v, x:envioDe(v) })), n = k => filas.filter(z => z.x.estado === k).length;
   const sumDif = k => filas.filter(z => z.x.estado === k).reduce((a, z) => a + Math.abs(z.x.dif || 0), 0);
-  V.envFiltro = V.envFiltro || ''; const ver = filas.filter(z => !V.envFiltro || (V.envFiltro === 'otros' ? !['ok', 'menos', 'mas'].includes(z.x.estado) : z.x.estado === V.envFiltro));
+  V.envFiltro = V.envFiltro || ''; const ver = filas.filter(z => !V.envFiltro || (V.envFiltro === 'otros' ? !['ok', 'menos', 'mas', 'garantia'].includes(z.x.estado) : z.x.estado === V.envFiltro));
   const fil = (k, t, num, cls = '') => `<button class="nfil ${cls} ${V.envFiltro === k ? 'act' : ''}" data-a="v-env-fil" data-e="${k}" aria-pressed="${V.envFiltro === k}"><span>${t}</span><b>${num}</b></button>`;
   let h = selGrupoVal() + `<div class="cabv"><h2>${ico('dinero')} Valor del envío <span class="chip sin_pesar">Informativo</span></h2>
       <div class="acc2"><label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"></label><button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div></div>
-    <p class="nota">Compara el envío cobrado en Onyx (líneas de «Envío» o «Domicilio», con IVA) con la tarifa del cotizador según el departamento de destino y los kilos de los productos (Pereira $ 8.000 y Dosquebradas $ 7.000 fijos). A los pedidos de Mercado Libre no se les cobra envío: son un traslado a su bodega. Envío gratis desde ${cop((window.TribuEnvios || {}).gratisDesde)} en productos. Se acepta cobrar hasta ${cop(ENV_TOL_MAS)} más; por fuera de ese margen se marca como error. Por ahora solo es informativo: no bloquea la validación.</p>`;
+    <p class="nota">Compara el envío cobrado en Onyx (líneas de «Envío» o «Domicilio», con IVA) con la tarifa del cotizador según el departamento de destino y los kilos de los productos (Pereira $ 8.000 y Dosquebradas $ 7.000 fijos). A los pedidos de Mercado Libre no se les cobra envío: son un traslado a su bodega. Los pedidos con saldo a favor que son la reposición de un ticket (garantía) no se validan. Envío gratis desde ${cop((window.TribuEnvios || {}).gratisDesde)} en productos. Se acepta cobrar hasta ${cop(ENV_TOL_MAS)} más; por fuera de ese margen se marca como error. Por ahora solo es informativo: no bloquea la validación.</p>`;
   if (!f.length) { $('#vista').innerHTML = h + `<div class="caja"><div class="vacio">${ico('dinero')}<span>No hay pedidos en la validación de esta fecha</span></div></div>`; return; }
-  h += barraProg(n('ok'), f.length, 'Envíos cobrados según la tarifa', n('menos') + n('mas'), 'con error');
-  h += `<div class="nfils nfh">${fil('', 'Todos', f.length)}${fil('ok', 'Correcto', n('ok'), 'dentro')}${fil('menos', 'Cobró de menos', n('menos'), n('menos') ? 'fuera' : '')}${fil('mas', 'Cobró de más', n('mas'), n('mas') ? 'fuera' : '')}${fil('otros', 'Sin calcular', f.length - n('ok') - n('menos') - n('mas'))}</div>`;
+  h += barraProg(n('ok'), f.length - n('garantia'), 'Envíos cobrados según la tarifa', n('menos') + n('mas'), 'con error');
+  h += `<div class="nfils nfh">${fil('', 'Todos', f.length)}${fil('ok', 'Correcto', n('ok'), 'dentro')}${fil('menos', 'Cobró de menos', n('menos'), n('menos') ? 'fuera' : '')}${fil('mas', 'Cobró de más', n('mas'), n('mas') ? 'fuera' : '')}${n('garantia') ? fil('garantia', 'Garantías', n('garantia')) : ''}${fil('otros', 'Sin calcular', f.length - n('ok') - n('menos') - n('mas') - n('garantia'))}</div>`;
   if (n('menos') || n('mas')) h += `<p class="nota">${n('menos') ? `<b class="tmal">${cop(sumDif('menos'))}</b> dejados de cobrar en ${n('menos')} pedido${n('menos') === 1 ? '' : 's'}` : ''}${n('menos') && n('mas') ? ' · ' : ''}${n('mas') ? `${cop(sumDif('mas'))} cobrados de más en ${n('mas')} pedido${n('mas') === 1 ? '' : 's'}` : ''}.</p>`;
   h += `<div class="caja"><div class="scroll"><table class="vtab envt"><tr><th>Pedido</th><th>Destino</th><th class="n">Peso</th><th class="n">Productos</th><th class="n">Envío cobrado</th><th class="n">Según tarifa</th><th class="n">Diferencia</th><th>Revisión</th></tr>
     ${ver.map(({ v, x }) => { const r = v.respond || {}, est = ENV_EST[x.estado] || ['sin_pesar', x.estado];
-      const esp = x.e.ml ? '<b>$ 0</b><small>traslado a Mercado Libre</small>' : x.e.valor == null ? (x.estado === 'sin_destino' ? 'Ciudad sin departamento' : x.estado === 'sin_tarifa' ? 'Sin tarifa (manual)' : '—') : x.e.gratis ? `<b>Gratis</b><small>supera ${cop(window.TribuEnvios.gratisDesde)}</small>` : cop(x.e.valor);
+      const g = x.e.garantia, esp = g ? `No se valida<small>garantía · <a href="../servicio/?ticket=${encodeURIComponent(g.id)}" target="_blank" rel="noopener">ticket ${esc(g.codigo || g.id)}</a></small>` : x.e.ml ? '<b>$ 0</b><small>traslado a Mercado Libre</small>' : x.e.valor == null ? (x.estado === 'sin_destino' ? 'Ciudad sin departamento' : x.estado === 'sin_tarifa' ? 'Sin tarifa (manual)' : '—') : x.e.gratis ? `<b>Gratis</b><small>supera ${cop(window.TribuEnvios.gratisDesde)}</small>` : cop(x.e.valor);
       return `<tr><td><b>${esc(v.numero)}</b><small>${esc(r.nombre || (v.onyx || {}).cliente || '')}</small>${r.vendedor ? `<small>${esc(r.vendedor)}</small>` : ''}</td>
         <td>${esc(x.ciudad || '—')}<small>${esc([x.depto, x.e.zona].filter(Boolean).join(' · '))}</small></td>
         <td class="n">${x.gramos ? (x.gramos / 1000).toLocaleString('es-CO', { maximumFractionDigits:1 }) + ' kg' : '—'}${x.e.kg && !x.e.local ? `<small>se cobra ${x.e.kg} kg</small>` : ''}${x.sinPeso.length ? `<small class="tmal">sin peso: ${esc(x.sinPeso.join(', '))}</small>` : ''}</td>
