@@ -34,8 +34,8 @@ const TAR=[['Caldas','Regional 1 (Eje)','eje'],['Quindio','Regional 1 (Eje)','ej
   ];
   var kgTxt = function (g) { return (g / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 }); };
   /* Envío esperado según Shopify (mismo resultado que vería el cliente en la tienda) */
-  function esperadoShopify(depto, gramos, productosConIva, ciudad) {
-    var loc = LOCALES[ciudadClave(ciudad)];
+  function esperadoShopify(depto, gramos, productosConIva, ciudad, fecha) {
+    var loc = localDe(ciudad, fecha);
     if (loc != null) {   // Pereira y Dosquebradas: domicilio con valor fijo
       if (productosConIva >= GRATIS_DESDE) return { valor: 0, gratis: true, zona: 'Domicilio local', tarifa: loc, local: true };
       return { valor: loc, zona: 'Domicilio local', local: true };
@@ -52,7 +52,10 @@ const TAR=[['Caldas','Regional 1 (Eje)','eje'],['Quindio','Regional 1 (Eje)','ej
     return { valor: r[1], zona: t.z, rango: rango, sinGratis: !t.gratis };
   }
   /* Domicilios locales: valor fijo por ciudad (no aplica la matriz por kilos) */
-  var LOCALES = { pereira: 8000, dosquebradas: 7000 };
+  var LOCALES = { pereira: 8000, dosquebradas: 8000 };
+  /* Valores anteriores, para revisar validaciones de fechas pasadas: Dosquebradas fue $ 7.000 hasta el 12-dic-2026 */
+  var LOCALES_ANTES = [{ hasta: '2026-12-12', ciudad: 'dosquebradas', valor: 7000 }];
+  function localDe(ciudad, fecha) { var c = ciudadClave(ciudad), a = LOCALES_ANTES.filter(function (x) { return x.ciudad === c && fecha && fecha <= x.hasta; })[0]; return a ? a.valor : LOCALES[c]; }
   function ciudadClave(ciudad) { return String(ciudad || '').split(',')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
   /* Código de departamento que trae la ciudad de Respond («Cali, VAC») → departamento de la tabla de tarifas */
   var DEPTOS = { ANT:'Antioquia', ATL:'Atlantico', DC:'Cundinamarca', BOG:'Cundinamarca', CUN:'Cundinamarca', BOL:'Bolivar', BOY:'Boyaca', CAL:'Caldas', CAQ:'Caqueta', CAS:'Casanare',
