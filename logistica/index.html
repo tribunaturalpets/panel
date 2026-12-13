@@ -3898,6 +3898,7 @@ async function verEnvioVal() {
     await cargarValidacion();
   });
 }
+const ENV_TOL_MAS = 2000, ENV_TOL_MENOS = 500;   // margen: hasta $ 2.000 de más; de menos solo el redondeo
 const esEnvioItem = i => /env[ií]o|domicilio/i.test(String(i.articulo || ''));
 function envioDe(v) {
   const T = window.TribuEnvios, iva = 1 + (Number(V.iva) || 0) / 100, it = Array.isArray(v.items) ? v.items : [], r = v.respond || {};
@@ -3911,10 +3912,10 @@ function envioDe(v) {
   let estado, dif = null;
   if (!it.length) estado = 'sin_items';
   else if (e.valor == null) estado = e.motivo;
-  else { dif = cobrado - e.valor; estado = Math.abs(dif) <= 500 ? 'ok' : dif < 0 ? 'menos' : 'mas'; }
+  else { dif = cobrado - e.valor; estado = dif < -ENV_TOL_MENOS ? 'menos' : dif > ENV_TOL_MAS ? 'mas' : 'ok'; }   // se permite cobrar hasta $ 2.000 más
   return { cobrado, productos, gramos, sinPeso:[...sinPeso], ciudad, depto, e, dif, estado };
 }
-const ENV_EST = { ok:['dentro', 'Correcto'], menos:['fuera', 'Cobró de menos'], mas:['sin_pesar', 'Cobró de más'], sin_tarifa:['sin_pesar', 'Sin tarifa'], sin_destino:['sin_pesar', 'Sin destino'], sin_items:['sin_pesar', 'Sin ítems de Onyx'] };
+const ENV_EST = { ok:['dentro', 'Correcto'], menos:['fuera', 'Error: cobró de menos'], mas:['fuera', 'Error: cobró de más'], sin_tarifa:['sin_pesar', 'Sin tarifa'], sin_destino:['sin_pesar', 'Sin destino'], sin_items:['sin_pesar', 'Sin ítems de Onyx'] };
 function pintarEnvioVal() {
   const f = V.filas || [], filas = f.map(v => ({ v, x:envioDe(v) })), n = k => filas.filter(z => z.x.estado === k).length;
   const sumDif = k => filas.filter(z => z.x.estado === k).reduce((a, z) => a + Math.abs(z.x.dif || 0), 0);
@@ -3922,10 +3923,10 @@ function pintarEnvioVal() {
   const fil = (k, t, num, cls = '') => `<button class="nfil ${cls} ${V.envFiltro === k ? 'act' : ''}" data-a="v-env-fil" data-e="${k}" aria-pressed="${V.envFiltro === k}"><span>${t}</span><b>${num}</b></button>`;
   let h = selGrupoVal() + `<div class="cabv"><h2>${ico('dinero')} Valor del envío <span class="chip sin_pesar">Informativo</span></h2>
       <div class="acc2"><label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"></label><button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div></div>
-    <p class="nota">Compara el envío cobrado en Onyx (líneas de «Envío» o «Domicilio», con IVA) con la tarifa del cotizador según el departamento de destino y los kilos de los productos (Pereira $ 8.000 y Dosquebradas $ 7.000 fijos). Envío gratis desde ${cop((window.TribuEnvios || {}).gratisDesde)} en productos. Por ahora solo es informativo: no bloquea la validación.</p>`;
+    <p class="nota">Compara el envío cobrado en Onyx (líneas de «Envío» o «Domicilio», con IVA) con la tarifa del cotizador según el departamento de destino y los kilos de los productos (Pereira $ 8.000 y Dosquebradas $ 7.000 fijos). Envío gratis desde ${cop((window.TribuEnvios || {}).gratisDesde)} en productos. Se acepta cobrar hasta ${cop(ENV_TOL_MAS)} más; por fuera de ese margen se marca como error. Por ahora solo es informativo: no bloquea la validación.</p>`;
   if (!f.length) { $('#vista').innerHTML = h + `<div class="caja"><div class="vacio">${ico('dinero')}<span>No hay pedidos en la validación de esta fecha</span></div></div>`; return; }
-  h += barraProg(n('ok'), f.length, 'Envíos cobrados según la tarifa', n('menos') + n('mas'), 'con diferencia');
-  h += `<div class="nfils nfh">${fil('', 'Todos', f.length)}${fil('ok', 'Correcto', n('ok'), 'dentro')}${fil('menos', 'Cobró de menos', n('menos'), n('menos') ? 'fuera' : '')}${fil('mas', 'Cobró de más', n('mas'))}${fil('otros', 'Sin calcular', f.length - n('ok') - n('menos') - n('mas'))}</div>`;
+  h += barraProg(n('ok'), f.length, 'Envíos cobrados según la tarifa', n('menos') + n('mas'), 'con error');
+  h += `<div class="nfils nfh">${fil('', 'Todos', f.length)}${fil('ok', 'Correcto', n('ok'), 'dentro')}${fil('menos', 'Cobró de menos', n('menos'), n('menos') ? 'fuera' : '')}${fil('mas', 'Cobró de más', n('mas'), n('mas') ? 'fuera' : '')}${fil('otros', 'Sin calcular', f.length - n('ok') - n('menos') - n('mas'))}</div>`;
   if (n('menos') || n('mas')) h += `<p class="nota">${n('menos') ? `<b class="tmal">${cop(sumDif('menos'))}</b> dejados de cobrar en ${n('menos')} pedido${n('menos') === 1 ? '' : 's'}` : ''}${n('menos') && n('mas') ? ' · ' : ''}${n('mas') ? `${cop(sumDif('mas'))} cobrados de más en ${n('mas')} pedido${n('mas') === 1 ? '' : 's'}` : ''}.</p>`;
   h += `<div class="caja"><div class="scroll"><table class="vtab envt"><tr><th>Pedido</th><th>Destino</th><th class="n">Peso</th><th class="n">Productos</th><th class="n">Envío cobrado</th><th class="n">Según tarifa</th><th class="n">Diferencia</th><th>Revisión</th></tr>
     ${ver.map(({ v, x }) => { const r = v.respond || {}, est = ENV_EST[x.estado] || ['sin_pesar', x.estado];
@@ -3934,7 +3935,7 @@ function pintarEnvioVal() {
         <td>${esc(x.ciudad || '—')}<small>${esc([x.depto, x.e.zona].filter(Boolean).join(' · '))}</small></td>
         <td class="n">${x.gramos ? (x.gramos / 1000).toLocaleString('es-CO', { maximumFractionDigits:1 }) + ' kg' : '—'}${x.e.kg && !x.e.local ? `<small>se cobra ${x.e.kg} kg</small>` : ''}${x.sinPeso.length ? `<small class="tmal">sin peso: ${esc(x.sinPeso.join(', '))}</small>` : ''}</td>
         <td class="n">${cop(x.productos)}</td><td class="n"><b>${x.cobrado ? cop(x.cobrado) : '$ 0'}</b></td><td class="n">${esp}</td>
-        <td class="n">${x.dif == null ? '—' : x.dif === 0 ? '—' : `<b class="${x.dif < 0 ? 'tmal' : ''}">${x.dif < 0 ? '− ' : '+ '}${cop(Math.abs(x.dif))}</b>`}</td>
+        <td class="n">${x.dif == null ? '—' : x.dif === 0 ? '—' : `<b class="${x.estado === 'ok' ? '' : 'tmal'}">${x.dif < 0 ? '− ' : '+ '}${cop(Math.abs(x.dif))}</b>${x.estado === 'ok' ? '<small>dentro del margen</small>' : ''}`}</td>
         <td><span class="chip ${est[0]}">${est[1]}</span></td></tr>`; }).join('') || `<tr><td colspan="8" class="vacio">No hay pedidos con ese filtro</td></tr>`}</table></div></div>`;
   $('#vista').innerHTML = h;
 }
