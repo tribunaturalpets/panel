@@ -16,7 +16,7 @@ const TAR=[['Caldas','Regional 1 (Eje)','eje'],['Quindio','Regional 1 (Eje)','ej
  ['Caqueta','Zonal 2','z2'],['Cordoba','Zonal 2','z2'],['La Guajira','Zonal 2','z2'],['Sucre','Zonal 2','z2'],['Casanare','Zonal 2','cas'],
  ['Choco','Especial Choco','cho'],['Arauca','Especial Arauca','ara'],['Amazonas','Especial Amazonas','ama'],['Guainia','Especial Amazonas','ama'],
  ['Guaviare','','no'],['San Andres','','no'],['Vaupes','','no'],['Vichada','','no']].map(r=>({d:r[0],z:r[1],v:Z[r[2]].slice()}));
-  var GRAMOS = {NC150:157,NC300:314,NC600:620,NS150:157,NS300:311,NS600:620,NM150:157,NM300:315,NM600:620,NGM150:155,NGM300:318,NGS150:155,NGS300:318,AC350:370,DC04:40,DP04:40,DS04:40,DGM04:40,DGS04:40,DC90:911,DP90:911,DS90:911,DC230:2269,DP230:2269,DS230:2269};
+  var GRAMOS = {NC150:157,NC300:317,NC600:620,NS150:157,NS300:314,NS600:620,NM150:157,NM300:316,NM600:620,NGM150:161,NGM300:315,NGS150:161,NGS300:315,AC350:370,DC04:40,DP04:40,DS04:40,DGM04:40,DGS04:40,DC90:911,DP90:911,DS90:911,DC230:2269,DP230:2269,DS230:2269};
   var GRATIS_DESDE = 240000;
   /* Tarifas de la tienda Shopify (Configuración → Envíos, «Perfil general»), copiadas el 12-dic-2026.
      Rangos por peso total del pedido en gramos: [hasta, valor]; hasta = null es «en adelante». gratis: envío $ 0 desde GRATIS_DESDE. */
