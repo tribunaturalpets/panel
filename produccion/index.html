@@ -421,6 +421,12 @@ function persist(col,id){wseq++;
 async function flush(q){q.busy=true;
   while(q.dirty){q.dirty=false;const v=q.val;
     try{const k=q.col+'/'+q.id;
+      if(q.col==='products'){   // tabla única: Producción guarda solo su parte (en maquila, todo)
+        const r=v===undefined?await sb.rpc('prod_producto_borrar',{p_id:q.id}):await sb.rpc('prod_producto_guardar',{p_id:q.id,p_data:v});
+        if(r.error){q.dirty=false;q.busy=false;toast(r.error.message||'No se pudo guardar el producto.');lastJson='';try{await pull()}catch(_){}render();status();return}
+        if(v===undefined){delete VER[k];if(r.data&&r.data.oculto)toast('El producto salió de Producción. Sigue en Logística y Ventas.')}
+        else if(r.data){if(r.data.id!==q.id){delete D.products[q.id];lastJson='';try{await pull()}catch(_){}render()}else{D.products[q.id]=r.data.data;VER['products/'+q.id]=r.data.actualizado_en;render()}}
+        dead=false;continue}
       // ¿Otra persona lo cambió desde la última vez que se cargó? Entonces no se sobrescribe: se carga su versión y se avisa
       if(VER[k]){const c=await sb.from('prod_docs').select('actualizado_en,actualizado_por').eq('col',q.col).eq('id',q.id).maybeSingle();
         if(!c.error&&c.data&&c.data.actualizado_en!==VER[k]&&(!me||c.data.actualizado_por!==me.id)){q.dirty=false;q.busy=false;
@@ -434,6 +440,9 @@ async function pull(){const seq=wseq,o={};COLS.forEach(c=>o[c]={});let from=0;
   const ver={};
   for(;;){const r=await sb.from('prod_docs').select('col,id,data,actualizado_en').order('col').order('id').range(from,from+999);if(r.error)throw r.error;
     r.data.forEach(x=>{if(o[x.col]){o[x.col][x.id]=x.data;ver[x.col+'/'+x.id]=x.actualizado_en}});if(r.data.length<1000)break;from+=1000}
+  // Productos: vienen de la tabla única de productos (Logística, Ventas y Producción). Si no responde, se usa la copia anterior
+  {const pr=await sb.rpc('prod_productos');if(!pr.error&&Array.isArray(pr.data)){o.products={};Object.keys(ver).forEach(k=>{if(k.startsWith('products/'))delete ver[k]});
+    pr.data.forEach(x=>{o.products[x.id]=x.data;ver['products/'+x.id]=x.actualizado_en})}}
   if(seq!==wseq||Object.values(queue).some(q=>q.busy||q.dirty))return;
   Object.keys(VER).forEach(k=>delete VER[k]);Object.assign(VER,ver);
   const js=JSON.stringify(o);if(js===lastJson)return;lastJson=js;COLS.forEach(c=>D[c]=o[c])}
@@ -589,7 +598,7 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
   const ps=all.filter(p=>(!pf.ref||fold(p.ref).includes(fold(pf.ref)))&&(!pf.name||fold(p.name).includes(fold(pf.name)))&&(!msSel('pf','line').length||msSel('pf','line').includes(p.line&&LN[p.line]?p.line:'-'))&&(!msSel('pf','ch').length||msSel('pf','ch').some(c=>c==='-'?!chansOf(p).length:inCh(p,c))))
     .sort((a,b)=>{const x=val(a,so.k),y=val(b,so.k);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'es',{numeric:true}))*so.dir||String(a.ref).localeCompare(String(b.ref),'es',{numeric:true})});
   const th=(k,t,n)=>`<th class="${n?'n ':''}ord" aria-sort="${so.k===k?(so.dir>0?'ascending':'descending'):'none'}"><button data-act="psort" data-v="${k}" id="ps-${k}">${t}<span aria-hidden="true">${so.k===k?(so.dir>0?' ▲':' ▼'):''}</span></button></th>`;
-  let h=`<div class="cabv"><h2>Productos</h2><div class="acc2"><button class="btn" data-act="pcfg" id="pcfg" aria-expanded="${ui.pcfg}">Líneas y canales</button>${impBtn('products','Importar productos')}</div></div>${impPanel('products')}`;
+  let h=`<div class="cabv"><h2>Productos</h2><div class="acc2"><button class="btn" data-act="pcfg" id="pcfg" aria-expanded="${ui.pcfg}">Líneas y canales</button>${impBtn('products','Importar productos')}</div></div><p class="nota" style="margin:0 0 10px">Tabla única de productos de la app. En los productos Tribu, el código, el nombre y los pesos se editan en Logística → Productos, y el precio en el cotizador; aquí se editan la línea, los canales, las unidades por bache y la receta. Los productos de maquila se crean y editan completos aquí.</p>${impPanel('products')}`;
   if(ui.pcfg){const ls=cfgLines(),cs=cfgChans();
     h+=`<div class="caja"><div class="cfg2"><div><h3 style="text-transform:none;margin-bottom:8px">Líneas</h3><table><thead><tr><th>Nombre</th><th>Letra</th><th></th></tr></thead><tbody>
      ${ls.map((l,i)=>`<tr><td><input type="text" id="cl-n-${i}" data-f="cfl" data-i="${i}" data-k="name" value="${esc(l.name)}" aria-label="Nombre de la línea"></td><td><input type="text" id="cl-l-${i}" data-f="cfl" data-i="${i}" data-k="letter" value="${esc(l.letter||'')}" maxlength="2" style="width:56px;text-align:center" aria-label="Letra"></td><td>${delBtn('cl'+l.id,'delline',l.id)}</td></tr>`).join('')}
@@ -604,11 +613,11 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
    <th>${ms('pf','line',LINES.concat([['-','Sin línea']]),'Todas','Filtrar por línea')}</th>
    <th>${ms('pf','ch',CH.concat([['-','Sin canal']]),'Todos','Filtrar por canal')}</th>
    <th colspan="2" class="n" style="text-transform:none;letter-spacing:0;font-weight:500">${ps.length} de ${all.length}</th><th>${pf.ref||pf.name||msSel('pf','line').length||msSel('pf','ch').length?'<button class="btn mini" data-act="pfclear" id="pf-clear">Quitar</button>':''}</th></tr></thead><tbody>`;
-  ps.forEach(p=>{h+=`<tr><td>${sq(p)}<input type="text" id="p-ref-${p.id}" data-f="p" data-id="${p.id}" data-k="ref" value="${esc(p.ref)}" style="width:120px"></td>
-   <td><input type="text" class="w" id="p-name-${p.id}" data-f="p" data-id="${p.id}" data-k="name" value="${esc(p.name)}"></td>
+  ps.forEach(p=>{h+=`<tr><td>${sq(p)}<input type="text" id="p-ref-${p.id}" data-f="p" data-id="${p.id}" data-k="ref" value="${esc(p.ref)}" style="width:120px"${p.maquila===false?' readonly title="Se edita en Logística → Productos"':''}></td>
+   <td><input type="text" class="w" id="p-name-${p.id}" data-f="p" data-id="${p.id}" data-k="name" value="${esc(p.name)}"${p.maquila===false?' readonly title="Se edita en Logística → Productos"':''}></td>
    <td><select id="p-line-${p.id}" data-f="p" data-id="${p.id}" data-k="line" class="${p.line&&LN[p.line]?'':'bad'}"><option value="">Sin línea</option>${opts(LINES,p.line)}</select></td>
    <td><div class="chk">${CH.map(c=>`<label class="${inCh(p,c[0])?'on':''}"><input type="checkbox" id="p-ch-${p.id}-${c[0]}" data-f="pch" data-id="${p.id}" data-c="${c[0]}"${inCh(p,c[0])?' checked':''}> ${esc(CHN[c[0]])}</label>`).join('')}</div></td>
-   <td class="n"><input type="number" min="0" class="n" id="p-net-${p.id}" data-f="p" data-id="${p.id}" data-k="net" value="${netOf(p)==null?'':netOf(p)}"></td>
+   <td class="n"><input type="number" min="0" class="n" id="p-net-${p.id}" data-f="p" data-id="${p.id}" data-k="net" value="${netOf(p)==null?'':netOf(p)}"${p.maquila===false?' readonly title="Se edita en Logística → Productos"':''}></td>
    <td class="n">${grossCell(p)}</td>
    <td class="n"><input type="number" min="0" class="n${p.upb?'':' bad'}" id="p-upb-${p.id}" data-f="p" data-id="${p.id}" data-k="upb" value="${p.upb||''}"></td>
    <td>${delBtn('p'+p.id,'delprod',p.id)}</td></tr>`});

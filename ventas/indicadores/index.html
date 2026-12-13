@@ -60,7 +60,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 64%,rgba(255,206,0,.42) 64%,rgba(255,206,0,.42) 92%,transparent 92%)}
 .ind{max-width:1120px;margin:10px auto 0;padding:0 16px 40px}
 .icab{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin:6px 0 14px}.icab h2{margin:0;font-size:24px;color:var(--azul);font-weight:600}.isub{margin:4px 0 0;color:var(--gris);font-size:14px}
-.ictl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.seg{display:inline-flex;background:#fff;border:1px solid var(--borde);border-radius:999px;padding:3px;gap:3px}
+.ictl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.irango{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}.irango label{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--gris)}.irango input{font:inherit;padding:6px 8px;border:1px solid var(--borde);border-radius:8px}.seg{display:inline-flex;background:#fff;border:1px solid var(--borde);border-radius:999px;padding:3px;gap:3px}
 .seg button{border:0;background:none;border-radius:999px;padding:7px 14px;font-weight:600;font-size:13.5px;color:var(--gris);cursor:pointer}.seg button[aria-pressed="true"]{background:var(--azul);color:#fff}
 .ikpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:14px}
 .ikpi{background:#fff;border-radius:16px;box-shadow:var(--sombra);padding:16px 18px}.ikpi small{display:block;color:var(--gris);font-size:13px}.ikpi b{display:block;font-size:30px;color:var(--azul);font-weight:700;line-height:1.15;margin-top:2px}
@@ -103,7 +103,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 <main class="ind" id="home">
   <div class="icab"><div><h2>Tasa de conversión por asesor</h2><p class="isub">Semanas de lunes a domingo · ventas exitosas ÷ (ventas exitosas + ventas fallidas)</p></div>
     <div class="ictl"><div class="seg" role="group" aria-label="Tipo de cliente"><button type="button" data-tipo="leads" aria-pressed="true">Leads (clientes nuevos)</button><button type="button" data-tipo="clientes" aria-pressed="false">Clientes (recompra)</button><button type="button" data-tipo="todos" aria-pressed="false">Todos</button></div>
-      <select id="iAse" aria-label="Asesor"><option value="">Todos los asesores</option></select><select id="iSem" aria-label="Semanas"><option value="4">4 semanas</option><option value="8" selected>8 semanas</option><option value="12">12 semanas</option><option value="26">26 semanas</option></select></div></div>
+      <select id="iAse" aria-label="Asesor"><option value="">Todos los asesores</option></select><select id="iSem" aria-label="Semanas"><option value="4">4 semanas</option><option value="8" selected>8 semanas</option><option value="12">12 semanas</option><option value="26">26 semanas</option><option value="rango">Rango de días…</option></select><span id="iRango" class="irango" hidden><label>Desde <input type="date" id="iDesde"></label><label>Hasta <input type="date" id="iHasta"></label></span></div></div>
   <div id="iKpis" class="ikpis"></div>
   <div class="icaja"><h3>Equipo, semana a semana</h3><div id="iGraf"></div></div>
   <div class="icaja"><h3>Por asesor</h3><div class="tscroll"><table class="itab" id="iTab"></table></div><p class="inota" id="iNotaTab"></p></div>
@@ -117,7 +117,7 @@ const $=id=>document.getElementById(id);
 const sb=supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co','sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
 const show=id=>['login','app'].forEach(x=>$(x).hidden=x!==id);
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let USER=null;const I={tipo:'leads',sem:8,d:null,ase:''};
+let USER=null;const I={tipo:'leads',sem:8,d:null,ase:'',rango:null};   /* sem = número de semanas, o 'rango' (desde/hasta en I.rango) */
 async function entrar(ses){
   $('lErr').textContent='';
   const a=await sb.rpc('ventas_accesos');
@@ -137,10 +137,19 @@ const hoyCO=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
 const addD=(f,n)=>{const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const lunes=f=>{const d=new Date(f+'T12:00:00Z'),w=(d.getUTCDay()+6)%7;return addD(f,-w);};
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const etq=l=>{const f=addD(l,6),a=+l.slice(8),b=+f.slice(8),ma=MES[+l.slice(5,7)-1],mb=MES[+f.slice(5,7)-1];return ma===mb?`${a}–${b} ${mb}`:`${a} ${ma}–${b} ${mb}`;};
+const etq=l0=>{const R=I.sem==='rango'&&I.rango,l=R&&l0<R.desde?R.desde:l0,f0=addD(l0,6),f=R&&f0>R.hasta?R.hasta:f0;if(l===f)return `${+l.slice(8)} ${MES[+l.slice(5,7)-1]}`;const a=+l.slice(8),b=+f.slice(8),ma=MES[+l.slice(5,7)-1],mb=MES[+f.slice(5,7)-1];return ma===mb?`${a}–${b} ${mb}`:`${a} ${ma}–${b} ${mb}`;};
 const pct=(v,o)=>o?Math.round(1000*v/o)/10:null;
 const pctT=x=>x==null?'—':x.toLocaleString('es-CO',{maximumFractionDigits:1})+' %';
+const fCO=f=>f.split('-').reverse().join('/');
 async function cargar(){
+  if(I.sem==='rango'){   /* rango de días: los cierres diarios se cuentan por día exacto; las columnas siguen siendo semanas (recortadas al rango) */
+    const R=I.rango;if(!R||!R.desde||!R.hasta||R.desde>R.hasta){$('iKpis').innerHTML='<p class="ierr">Elige una fecha inicial y una final (la inicial no puede ser posterior a la final).</p>';return;}
+    $('iKpis').innerHTML='<p class="inota">Cargando…</p>';
+    const r=await sb.rpc('ind_datos_dias',{p_desde:R.desde,p_hasta:R.hasta});
+    if(r.error){$('iKpis').innerHTML='<p class="ierr">No se pudieron cargar los indicadores. Revise la conexión.</p>';return;}
+    const d=r.data||{};d.filas=(d.filas||[]).map(x=>Object.assign({},x,{semana:lunes(x.dia)}));I.d=d;
+    I.semanas=[];for(let w=lunes(R.desde);w<=R.hasta;w=addD(w,7))I.semanas.push(w);pintar();return;
+  }
   const h=hoyCO(),l=lunes(h),desde=addD(l,-7*(I.sem-1));
   $('iKpis').innerHTML='<p class="inota">Cargando…</p>';
   const r=await sb.rpc('ind_datos',{p_desde:desde,p_hasta:h});
@@ -158,9 +167,9 @@ function pintar(){
   const S=I.semanas,ult=S[S.length-1],ant=S[S.length-2];
   const agg=(lst)=>lst.reduce((a,x)=>(a.v+=x.ventas,a.f+=x.fallidas,a.c+=x.cerradas,a),{v:0,f:0,c:0});
   const eq=S.map(s=>agg(F.filter(x=>x.semana===s))),eqT=I.ase?S.map(s=>agg(FT.filter(x=>x.semana===s))):null;
-  const k=eq[eq.length-1],kp=eq[eq.length-2]||{v:0,f:0,c:0},t=pct(k.v,k.v+k.f),tp=pct(kp.v,kp.v+kp.f);
-  const delta=(t!=null&&tp!=null)?Math.round((t-tp)*10)/10:null;
-  $('iKpis').innerHTML=`<div class="ikpi"><small>Tasa ${I.ase?'de '+esc(nomAse):'del equipo'} · semana ${esc(etq(ult))}</small><b>${pctT(t)}</b>${delta!=null?`<span class="dl ${delta>=0?'up':'down'}">${delta>=0?'▲':'▼'} ${Math.abs(delta).toLocaleString('es-CO')} pts frente a la semana anterior</span>`:''}</div>
+  const enR=I.sem==='rango',k=enR?agg(F):eq[eq.length-1],kp=eq[eq.length-2]||{v:0,f:0,c:0},t=pct(k.v,k.v+k.f),tp=pct(kp.v,kp.v+kp.f);
+  const delta=(!enR&&t!=null&&tp!=null)?Math.round((t-tp)*10)/10:null;
+  $('iKpis').innerHTML=`<div class="ikpi"><small>Tasa ${I.ase?'de '+esc(nomAse):'del equipo'} · ${enR?`del ${esc(fCO(I.rango.desde))} al ${esc(fCO(I.rango.hasta))}`:'semana '+esc(etq(ult))}</small><b>${pctT(t)}</b>${delta!=null?`<span class="dl ${delta>=0?'up':'down'}">${delta>=0?'▲':'▼'} ${Math.abs(delta).toLocaleString('es-CO')} pts frente a la semana anterior</span>`:''}</div>
     <div class="ikpi"><small>Ventas exitosas</small><b>${k.v.toLocaleString('es-CO')}</b></div><div class="ikpi"><small>Ventas fallidas</small><b>${k.f.toLocaleString('es-CO')}</b></div>
     <div class="ikpi"><small>Conversaciones cerradas</small><b>${k.c.toLocaleString('es-CO')}</b></div>`;
   grafica(S,eq,eqT,nomAse);document.querySelector('#iGraf').previousElementSibling.textContent=I.ase?`${nomAse} frente al equipo, semana a semana`:'Equipo, semana a semana';
@@ -176,7 +185,7 @@ function pintar(){
   const T=agg(FT.filter(x=>x.humano)),eqE=eqT||eq;
   h+=`<tr class="tot"><td>Equipo</td>${eqE.map(g=>celda(g.v,g.f)).join('')}${celda(T.v,T.f)}</tr></tbody>`;
   $('iTab').innerHTML=h;
-  $('iNotaTab').textContent=(I.tipo==='leads'?'Leads: contactos que aún no han comprado (o que hacen su primera compra). ':I.tipo==='clientes'?'Clientes: contactos que ya habían comprado antes (recompra). ':'')+'Solo asesores comerciales con canal Ecommerce (se asigna en Usuarios). Cada celda: tasa y ventas exitosas / oportunidades (exitosas + fallidas). La clasificación usa el ciclo de vida y el número de pedidos al cerrar la conversación. No cuentan las ventas cuyo origen del pedido es Shopify, Rappi o Mercado Libre'+(I.d.config&&I.d.config.excluidas?` (${I.d.config.excluidas} en este periodo)`:'')+'.';
+  $('iNotaTab').textContent=(enR&&I.d.semanal?`Antes del ${fCO(I.d.config.corte)} los datos solo existen por semana: en ese tramo se cuentan completas las semanas que tocan el rango. `:'')+(I.tipo==='leads'?'Leads: contactos que aún no han comprado (o que hacen su primera compra). ':I.tipo==='clientes'?'Clientes: contactos que ya habían comprado antes (recompra). ':'')+'Solo asesores comerciales con canal Ecommerce (se asigna en Usuarios). Cada celda: tasa y ventas exitosas / oportunidades (exitosas + fallidas). La clasificación usa el ciclo de vida y el número de pedidos al cerrar la conversación. No cuentan las ventas cuyo origen del pedido es Shopify, Rappi o Mercado Libre'+(I.d.config&&I.d.config.excluidas?` (${I.d.config.excluidas} en este periodo)`:'')+'.';
   fuente();
 }
 function grafica(S,eq,eqT,nomAse){
@@ -211,7 +220,7 @@ function fuente(){
 $('iFuente').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.id==='bSync'){b.disabled=true;b.textContent='Actualizando…';const r=await sb.functions.invoke('sync-indicadores',{body:{}});
     if(r.error){let m='No se pudo actualizar.';try{m=(await r.error.context.json()).error||m;}catch(e){}alertaFuente(m);}cargar();}
-  if(b.id==='bUrl'){const r=await sb.rpc('ind_guardar_url',{p_url:$('iUrl').value});if(r.error){$('iUrlErr').textContent=r.error.message;return;}
+  if(b.id==='bUrl'){const u=$('iUrl').value.trim();if(u&&!/[?&]gid=\d+/.test(u)){$('iUrlErr').textContent='Ese enlace publica todo el documento y Google entrega la primera pestaña. En «Publicar en la web» elige solo la pestaña «Cierres por asesor» y el formato CSV, y pega ese enlace (lleva gid=…).';return;}const r=await sb.rpc('ind_guardar_url',{p_url:$('iUrl').value});if(r.error){$('iUrlErr').textContent=r.error.message;return;}
     $('iUrlErr').textContent='Guardado. Sincronizando…';const s=await sb.functions.invoke('sync-indicadores',{body:{}});if(s.error){let m='No se pudo leer la hoja.';try{m=(await s.error.context.json()).error||m;}catch(e){}$('iUrlErr').textContent=m;}cargar();}
   if(b.dataset.asg){const id=b.dataset.asg,n=document.querySelector(`[data-as="${CSS.escape(id)}"]`).value,hu=document.querySelector(`[data-hum="${CSS.escape(id)}"]`).checked;
     const r=await sb.rpc('ind_asesor_nombre',{p_id:id,p_nombre:n,p_humano:hu});if(r.error){b.textContent=r.error.message;return;}cargar();}
@@ -219,7 +228,10 @@ $('iFuente').addEventListener('click',async ev=>{const b=ev.target.closest('butt
 function alertaFuente(m){const p=document.createElement('p');p.className='ierr';p.textContent=m;$('iFuente').appendChild(p);}
 document.querySelector('.seg').addEventListener('click',ev=>{const b=ev.target.closest('[data-tipo]');if(!b)return;I.tipo=b.dataset.tipo;
   document.querySelectorAll('.seg [data-tipo]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(I.d)pintar();});
-$('iSem').onchange=()=>{I.sem=+$('iSem').value;cargar();};
+$('iSem').onchange=()=>{const v=$('iSem').value;$('iRango').hidden=v!=='rango';
+  if(v==='rango'){const h=hoyCO();if(!I.rango)I.rango={desde:addD(h,-6),hasta:h};$('iDesde').value=I.rango.desde;$('iHasta').value=I.rango.hasta;$('iDesde').max=$('iHasta').max=h;I.sem='rango';}
+  else I.sem=+v;cargar();};
+['iDesde','iHasta'].forEach(id=>$(id).onchange=()=>{I.rango={desde:$('iDesde').value,hasta:$('iHasta').value};cargar();});
 $('iAse').onchange=()=>{I.ase=$('iAse').value;if(I.d)pintar();};
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
 </script>

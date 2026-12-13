@@ -400,7 +400,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 
 <section class="panel" id="v-cat" hidden>
   <h2>Productos</h2>
-  <p>Se leen en vivo de la tabla de productos de Control de despachos (solo los activos). Para crear un producto o cambiar su nombre, línea o peso bruto, hágalo allá; aquí se actualiza al volver a abrir el cotizador. Los precios se administran en Listas de precios.</p>
+  <p>Se leen en vivo de la tabla única de productos (solo los activos, sin maquila). Código, nombre, línea y peso se editan en Logística → Productos. El precio general (con IVA) se edita aquí y queda igual para toda la app, incluido el cotizador B2B. Los descuentos por cliente se administran en Listas de precios.</p>
   <div class="scroll"><table class="cfg" id="tCat"><thead><tr><th>Código</th><th>Producto</th><th>Línea</th><th class="num">Peso bruto (g)</th><th class="num">Precio general</th></tr></thead><tbody></tbody></table></div>
   <h2 style="margin-top:20px">Logo</h2>
   <p>Para cambiar el logo del encabezado, suba otro archivo (PNG, JPG o SVG).</p>
@@ -884,7 +884,11 @@ function renderTar(){
 }
 function renderCat(){
   const tb=$('tCat').tBodies[0];tb.textContent='';
-  S.cat.forEach(p=>tb.appendChild(el('tr',null,[el('td',{text:p.c}),el('td',{text:p.n}),el('td',{text:p.l}),el('td',{className:'num',text:num(p.g).toLocaleString('es-CO')}),el('td',{className:'num',text:p.p?money(p.p):'Sin precio'})])));
+  S.cat.forEach(p=>{let pc;
+    if(edita&&sb){pc=el('input',{value:p.p?String(p.p):'',inputMode:'numeric',className:'v','aria-label':'Precio general de '+p.c,title:'Precio de venta con IVA. Se guarda para toda la app'});pc.style.width='110px';pc.style.textAlign='right';
+      pc.onchange=async()=>{const v=pc.value.trim()===''?null:num(pc.value);try{const r=await sb.rpc('productos_precio_guardar',{p_codigo:p.c,p_precio:v});if(r.error)throw r.error;p.p=v||0;pc.classList.remove('err');update();}
+        catch(e){pc.classList.add('err');alert('No se pudo guardar el precio de '+p.c+': '+((e&&e.message)||'revise la conexión'));}};}
+    tb.appendChild(el('tr',null,[el('td',{text:p.c}),el('td',{text:p.n}),el('td',{text:p.l}),el('td',{className:'num',text:num(p.g).toLocaleString('es-CO')}),el('td',{className:'num'},[pc||document.createTextNode(p.p?money(p.p):'Sin precio')])]));});
 }
 function renderLis(){
   if(!S.lis.some(l=>l.id===S.lisSel))S.lisSel='general';
@@ -975,7 +979,7 @@ async function load(){
   if(sb){
     const pr=await sb.rpc('cot_productos');
     if(pr.error||!Array.isArray(pr.data))ok=false;
-    else if(pr.data.length)S.cat=pr.data.map(r=>({c:String(r.codigo).trim().toUpperCase(),n:String(r.nombre||r.codigo),g:num(r.peso_bruto_g),l:LINEAS.includes(r.linea)?r.linea:'Otros',p:DEF_PRECIO[String(r.codigo).trim().toUpperCase()]||0}));
+    else if(pr.data.length)S.cat=pr.data.map(r=>({c:String(r.codigo).trim().toUpperCase(),n:String(r.nombre||r.codigo),g:num(r.peso_bruto_g),l:LINEAS.includes(r.linea)?r.linea:'Otros',p:r.precio!=null&&r.precio!==''?num(r.precio):(DEF_PRECIO[String(r.codigo).trim().toUpperCase()]||0)}));
     const iv=await sb.rpc('cot_inventario');
     if(!iv.error&&Array.isArray(iv.data)&&iv.data.length){S.inv.map={};iv.data.forEach(x=>{S.inv.map[String(x.codigo)]=num(x.unidades);S.inv.fecha=x.fecha||'';});}
     const d=await sb.from('cot_docs').select('clave,data');

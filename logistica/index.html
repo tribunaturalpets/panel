@@ -605,6 +605,8 @@
 .pgrb{height:12px;border-radius:99px;background:var(--neuf,#E9EDF2);overflow:hidden;display:flex}.pgrb i{display:block;height:100%;background:var(--azul);transition:width .5s ease}.pgrb i.err{background:var(--mal)}
 .pgr.lleno .pgrb i:first-child{background:var(--ok)}.pgr.lleno .pgrt span{color:var(--ok);font-weight:700}.pgr .ico{width:14px;height:14px;vertical-align:-2px}
 .envt td small{display:block;color:var(--gris);font-size:12px;margin-top:2px}.envt td small.tmal{color:var(--mal);font-size:12px}
+  .guarch{display:inline-flex;gap:6px;align-items:center;cursor:pointer;border:1px solid var(--borde);border-radius:8px;padding:8px 14px;background:#fff;font-weight:600;margin-top:6px}
+  .guarch:hover{border-color:var(--azul)} small.blq{display:block} .guman{display:inline-flex;gap:6px;align-items:center}
 </style>
 </head>
 <body>
@@ -653,7 +655,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                conteo:{ titulo:'Conteo de producto', desc:'Recepción de planta e inventario', ico:'caja' },
                recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
 // Validación en dos partes: domicilios (mañana y tarde) y envíos nacionales; historial y configuración son comunes
@@ -677,14 +679,14 @@ function tabsDe(m = S.modulo) {
     return [ve && 'v-val', ve && 'v-inc', ve && 'v-env', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
     (puede('validacion.empaque') || puede('pesos.consultar_hoy') || puede('pesos.consultar_todo') || puede('pesos.registrar')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
-  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-guias', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
+  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-guias', (gest || puede('entregas.consultar')) && 'e-guiasn', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
     puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte; el recaudo está en Contabilidad
   if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
     .filter((t, i, l) => t !== 'productos' || l.includes('r-docs'));     // el catálogo solo acompaña a quien entra al módulo
   return [];
 }
 // Módulos divididos en partes, cada una con sus secciones
-const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-guias', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
+const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-guias', 'e-guiasn', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
 const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
 const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
 // Distribuidores (registro y validación con Onyx) se usa desde Ventas → B2B: esta misma página abierta con ?app=b2b
@@ -748,7 +750,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'di-inc':'alerta', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -945,7 +947,7 @@ function ir(tab) {
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'di-inc': verInconsistencias, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
-     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -1315,6 +1317,9 @@ $('#vista').addEventListener('change', ev => {
   // Entregas
   if (t.id === 'eFecha' && t.value) { NAC.sel.clear(); E.fecha = t.value; E.sel.clear(); E.abierto = null; E.fRuta = E.fDom = ''; intentar(esNac() ? verNacionales : cargarEntregas); }
   if (t.id === 'eArchivo') leerEntregas();
+  if (t.id === 'fGuias' && t.files && t.files[0]) { const f = t.files[0]; t.value = ''; intentar(() => leerArchivoGuias(f)); }
+  if ((t.id === 'guCG' || t.id === 'guCR') && GU.prev) { GU.prev[t.id === 'guCG' ? 'cG' : 'cR'] = Number(t.value); armarPreviaGuias(); pintarNacionales(); }
+  if (t.dataset && t.dataset.gm != null && GU.prev) { if (t.value) GU.prev.manual[t.dataset.gm] = t.value; else delete GU.prev.manual[t.dataset.gm]; armarPreviaGuias(); pintarNacionales(); }
   if (t.id === 'eFRuta') { E.fRuta = t.value; filtrarEntregas(); }
   if (t.id === 'eFDom') { E.fDom = t.value; filtrarEntregas(); }
   if (t.id === 'eFCiu') { E.fCiu = t.value; E.fZona = ''; pintarEntregas(); }
@@ -1386,7 +1391,7 @@ $('#vista').addEventListener('click', async ev => {
   if (a === 'e-editar-dom') return fichaDomiciliario(id);
   if (a.startsWith('di-')) return accionDist(a, b);
   if (a.startsWith('e-dist-') || a.startsWith('e-terc-')) return accionDistDesp(a, b);
-  if (a.startsWith('e-nac-') || a.startsWith('e-mat-') || a.startsWith('e-serv-')) return accionNacionales(a, b);
+  if (a.startsWith('e-nac-') || a.startsWith('e-mat-') || a.startsWith('e-serv-') || a.startsWith('gu-')) return accionNacionales(a, b);
   if (a.startsWith('rc-')) return accionRecaudo(a, b);
   if (a.startsWith('e-')) return accionEntregas(a, b);
   if (a === 'prep-alerta') { b.disabled = true; return intentar(async () => { await rpc('prep_alerta_atendida', { p_id:+b.dataset.id }); aviso('Listo, aviso atendido.', 'ok');
@@ -1561,7 +1566,7 @@ async function verHistorial() {
 
 // ====================== CATÁLOGOS (solo Coordinación) ======================
 const CAT = {
-  productos: { titulo:'Productos', uno:'producto', nota:'Catálogo único para control de pesos y recepción. El peso bruto incluye el empaque propio. Al cambiar el peso o la tolerancia se actualizan los pedidos de hoy en adelante; los de días anteriores conservan el peso con que se pesaron.',
+  productos: { titulo:'Productos', uno:'producto', nota:'Tabla única de productos de la app: aquí se editan código, nombre, pesos, tolerancia y canasta; el precio de venta se edita en el cotizador y las unidades por bache, la línea y la receta en Producción. Los productos de maquila están en Producción. El peso bruto incluye el empaque propio. Al cambiar el peso o la tolerancia se actualizan los pedidos de hoy en adelante; los de días anteriores conservan el peso con que se pesaron.',
     cols:[['codigo','Código','text',true], ['nombre','Nombre','text',false], ['peso_bruto_g','Peso bruto unitario (g)','number',true], ['peso_neto_g','Peso neto unitario (g)','number',false], ['tolerancia_g','Tolerancia por unidad (g)','number',true],
           ['unidades_canasta','Unidades por canasta','entero',false], ['linea','Línea','linea',false]] },
   insumos: { titulo:'Insumos de empaque', uno:'insumo', nota:'Su peso se suma aparte del peso de los productos.',
@@ -1571,8 +1576,9 @@ const CATV = { q:'', linea:'', estado:'', neto:'', orden:{ k:'', d:1 } };     //
 
 async function verCatalogo(t) {
   await intentar(async () => {
-    const { data, error } = await sb.from(t).select('*').order('codigo');
+    let { data, error } = await sb.from(t).select('*').order('codigo');
     if (error) throw error;
+    if (t === 'productos') data = data.filter(x => !x.maquila);     // la maquila se maneja en Producción
     catDatos = data; const c = CAT[t];
     let tara = null;
     if (t === 'productos') { const aj = await sb.from('ajustes').select('*').eq('clave', 'tara_canasta_g').maybeSingle(); if (!aj.error && aj.data) tara = Number(aj.data.valor); }
@@ -1629,6 +1635,8 @@ async function fichaCatalogo(t, id) {
   const r = await pedir((id ? 'Editar ' : 'Nuevo ') + c.uno, [
     ...c.cols.map(([k, l, ty, req]) => ty === 'linea' ? { id:k, label:l + ' (para la lista de empaque)', type:'select', value:x[k] || '', options:[['', 'Automática, según el nombre'], ...LINEAS.map(n => [n, n])] }
       : ({ id:k, label:l, type:ty === 'entero' ? 'number' : ty, step:ty === 'entero' ? '1' : undefined, value:x[k], required:req })),
+    ...(t === 'productos' && id ? [{ id:'_precio', label:'Precio de venta con IVA (se edita en el cotizador)', value:x.precio != null ? cop(x.precio) : 'Sin precio', attrs:'readonly' },
+      { id:'_prod', label:'Producción (se edita en Producción)', value:x.prod && (x.prod.upb || x.prod.line) ? [x.prod.upb ? `${x.prod.upb} unidades por bache` : '', x.prod.rid ? 'con receta' : 'sin receta'].filter(Boolean).join(' · ') : 'Sin datos de producción', attrs:'readonly' }] : []),
     { id:'activo', label:'Activo', type:'checkbox', value:x.activo }]);
   if (!r) return;
   const fila = { activo: r.activo };
@@ -3030,6 +3038,7 @@ async function verNacionales() {
     E.fecha = E.fecha || S.hoy; E.verAtrasados = false;
     if (puede('entregas.gestionar') && E.fecha === S.hoy) await rpc('ent_asignar_matriz', { p_fecha:E.fecha });     // recalcula con el peso más reciente
     const s = await sb.from('desp_servicios').select('*').order('orden'); NAC.servicios = s.error ? [] : (s.data || []);
+    if (S.tab === 'e-guiasn') await cargarGuias();
     await cargarEntregas();
   });
 }
@@ -3038,7 +3047,7 @@ async function verNacionales() {
 const fechaCorta = f => f === S.hoy ? 'hoy' : f && S.hoy && f === new Date(new Date(S.hoy + 'T12:00:00').getTime() + 864e5).toISOString().slice(0, 10) ? 'mañana' : (f || '').split('-').reverse().slice(0, 2).join('/');
 const chipReprog = p => p.reprog_fecha ? `<span class="chip reprog" title="Se reprogramó: la copia está en ${esc(p.reprog_ruta || '')} del ${esc(p.reprog_fecha)}">${ico('refrescar')} Reprogramado · ${esc(p.reprog_ruta || '')} ${fechaCorta(p.reprog_fecha)}</span>` : '';
 const obsOnyx = p => p.obs_onyx ? `<span class="obsonx" title="Observación del pedido en Onyx">${ico('alerta')} <b>Onyx:</b> ${esc(p.obs_onyx)}</span>` : '';
-const esNac = () => S.tab === 'e-nac' || S.tab === 'e-guias';   // envíos nacionales: asignar transportadora / exportar guías
+const esNac = () => S.tab === 'e-nac' || S.tab === 'e-guias' || S.tab === 'e-guiasn';   // envíos nacionales: asignar transportadora / exportar guías
 /* Barra de progreso: hechos de total (verde al completar). otros: segmento rojo opcional (p. ej. por corregir) */
 function barraProg(hechos, total, txt, otros = 0, txtOtros = '') {
   if (!total) return '';
@@ -3067,6 +3076,7 @@ function pintarNacionales() {
     <div class="nfils nfh noprint">${fil(l.length, 'Todos', '')}${plats.map(p => fil(l.filter(x => x.plataforma === p).length, p, p, platCls(p))).join('')}${fil(sin, 'Sin asignar', '-', sin ? 'fuera' : '')}</div>
     ${barraProg(l.filter(p => p.transportadora).length, l.length, 'Pedidos con transportadora asignada')}`;
   if (S.tab === 'e-guias') { pintarGuias(l, arriba.replace(/<div class="nfils nfh noprint">[\s\S]*?<\/div>/, '')); return; }
+  if (S.tab === 'e-guiasn') { pintarRegGuias(l, arriba.replace(/<div class="nfils nfh noprint">[\s\S]*?<\/div>/, '').replace(/<div class="pgr[\s\S]*$/, '')); return; }
   const pago = p => !p.forma_pago ? '—' : `<span class="chip ${esContra(p) ? 'contra' : 'pago'}">${esc(p.forma_pago)}</span>`;
   let h = arriba;
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
@@ -3101,6 +3111,74 @@ const telGuia = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length 
 const ciuDep = c => { const [ciu, dep] = String(c || '').split(',').map(x => x.trim()); return [ciu || '', DEPTOS[(dep || '').toUpperCase()] || dep || '']; };
 const kgGuia = p => p.kg_guia || (Number(p.peso_guia_g) > 0 ? Math.max(1, Math.round(Number(p.peso_guia_g) / 1000)) : null);
 // Exportar guías: archivos para Coordinadora y Envia.com, con el resumen por transportadora
+/* ---------- Guías: número de guía de la transportadora asociado a cada pedido (archivo de la transportadora o a mano) ---------- */
+const GU = { lista:[], prev:null };
+async function cargarGuias() {
+  const { data, error } = await sb.from('ent_guias').select('*').eq('fecha', E.fecha).order('creado_en');
+  GU.lista = error ? [] : (data || []); GU.error = error ? (error.message || 'No se pudieron leer las guías') : null;
+}
+const guiasDe = id => GU.lista.filter(g => g.pedido_id === id);
+const RX_GUIA = /gu[ií]a|tracking|remesa|n[uú]mero\s*de\s*env/i, RX_REF = /referen|pedido|order|orden|observ/i;
+// Busca el pedido en una celda: el número exacto o un número de 4 a 7 cifras dentro del texto
+function pedidoEnCelda(v, porNum) {
+  const t = String(v ?? '').trim(); if (!t) return null;
+  if (porNum.has(t)) return porNum.get(t);
+  const n = t.replace(/\.0+$/, ''); if (porNum.has(n)) return porNum.get(n);
+  for (const m of t.matchAll(/\d{4,7}/g)) if (porNum.has(m[0])) return porNum.get(m[0]);
+  return null;
+}
+function armarPreviaGuias() {
+  const P = GU.prev, porNum = new Map(E.nac.map(p => [String(p.numero).trim(), p])), vistas = new Map();
+  P.filas = P.datos.map((r, i) => {
+    const guia = String(r[P.cG] ?? '').trim().replace(/\.0+$/, '').replace(/\s+/g, '').toUpperCase();
+    let ped = P.cR >= 0 ? pedidoEnCelda(r[P.cR], porNum) : null;
+    if (!ped) for (let j = 0; j < r.length && !ped; j++) if (j !== P.cG) ped = pedidoEnCelda(r[j], porNum);
+    if (P.manual[i]) ped = E.nac.find(p => p.id === P.manual[i]) || ped;
+    const ya = guia && GU.lista.find(g => g.guia.toUpperCase() === guia);
+    const rep = guia && vistas.has(guia); if (guia) vistas.set(guia, i);
+    return { i, guia, ped, estado:!guia ? 'sin_guia' : rep ? 'repetida' : !ped ? 'sin_pedido' : ya && ya.pedido_id === ped.id ? 'ya' : ya ? 'mueve' : 'ok' };
+  });
+}
+async function leerArchivoGuias(f) {
+  if (!window.XLSX) return aviso('No se pudo cargar el lector de Excel. Recarga la página.', 'mal');
+  const wb = XLSX.read(await f.arrayBuffer(), { type:'array' }), ws = wb.Sheets[wb.SheetNames[0]];
+  const aoa = XLSX.utils.sheet_to_json(ws, { header:1, raw:false, defval:'' }).filter(r => r.some(c => String(c).trim() !== ''));
+  if (aoa.length < 2) return aviso('El archivo no tiene filas de guías.', 'mal');
+  // Encabezado: la primera fila (entre las 10 primeras) que tenga una columna de guía
+  let hi = aoa.slice(0, 10).findIndex(r => r.some(c => RX_GUIA.test(String(c)))); if (hi < 0) hi = 0;
+  const cab = aoa[hi].map((c, i) => String(c).trim() || `Columna ${i + 1}`);
+  GU.prev = { archivo:f.name, cab, datos:aoa.slice(hi + 1), cG:Math.max(0, cab.findIndex(c => RX_GUIA.test(c))), cR:cab.findIndex(c => RX_REF.test(c) && !RX_GUIA.test(c)), manual:{} };
+  armarPreviaGuias(); pintarNacionales();
+}
+const EST_GU = { ok:['dentro', 'Nueva'], ya:['sin_pesar', 'Ya registrada'], mueve:['reprog', 'Cambia de pedido'], sin_pedido:['fuera', 'Sin pedido'], repetida:['sin_pesar', 'Repetida en el archivo'], sin_guia:['sin_pesar', 'Sin guía'] };
+function pintarRegGuias(l, arriba) {
+  const gest = puede('entregas.gestionar'), con = l.filter(p => guiasDe(p.id).length).length;
+  let h = arriba + barraProg(con, l.length, 'Pedidos con guía');
+  if (GU.error) h += `<div class="panel faltnd">${ico('alerta')} ${esc(GU.error)}</div>`;
+  if (gest) h += `<div class="caja noprint"><div class="gtt">${ico('subir')} <b>Importar guías</b></div>
+    <p class="nota">Sube el archivo que entrega la transportadora o la plataforma (Excel o CSV). Cada guía se asocia al pedido por la referencia (el número de pedido que va en los archivos de «Exportar guías»). Si no se encuentra, puedes elegir el pedido a mano antes de guardar. Se buscan los pedidos de la fecha elegida arriba.</p>
+    <label class="guarch">${ico('subir')} Elegir archivo<input type="file" id="fGuias" accept=".xlsx,.xls,.csv,.txt" hidden></label></div>`;
+  const P = GU.prev;
+  if (P && gest) {
+    const n = k => P.filas.filter(x => x.estado === k).length, guardables = P.filas.filter(x => x.estado === 'ok' || x.estado === 'mueve').length;
+    const selCol = (id, v, vacio) => `<select id="${id}">${vacio ? `<option value="-1" ${v < 0 ? 'selected' : ''}>${vacio}</option>` : ''}${P.cab.map((c, i) => `<option value="${i}" ${v === i ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
+    h += `<div class="caja"><div class="gtt">${ico('lista')} <b>${esc(P.archivo)}</b> · ${P.filas.length} filas</div>
+      <div class="barra"><label>Columna de la guía ${selCol('guCG', P.cG)}</label><label>Columna del pedido ${selCol('guCR', P.cR, 'Buscar en todas')}</label></div>
+      <p class="nota">${n('ok')} nuevas · ${n('mueve')} cambian de pedido · ${n('ya')} ya registradas · <b class="${n('sin_pedido') ? 'tmal' : ''}">${n('sin_pedido')} sin pedido</b>${n('repetida') ? ` · ${n('repetida')} repetidas` : ''}${n('sin_guia') ? ` · ${n('sin_guia')} sin guía` : ''}</p>
+      <div class="scroll" style="max-height:50vh"><table class="vtab"><tr><th>Guía</th><th>Pedido</th><th>Revisión</th></tr>
+      ${P.filas.map(x => `<tr><td><b>${esc(x.guia || '—')}</b></td><td>${x.estado === 'sin_pedido' || P.manual[x.i]
+          ? `<select data-gm="${x.i}" aria-label="Pedido de la guía ${esc(x.guia)}"><option value="">Elegir pedido…</option>${l.map(p => `<option value="${p.id}" ${x.ped && x.ped.id === p.id ? 'selected' : ''}>${esc(p.numero)} · ${esc(p.cliente || '')}</option>`).join('')}</select>`
+          : x.ped ? `${esc(x.ped.numero)}<small class="blq">${esc(x.ped.cliente || '')}</small>` : '—'}</td><td><span class="chip ${EST_GU[x.estado][0]}">${EST_GU[x.estado][1]}</span></td></tr>`).join('')}</table></div>
+      <div class="acc2" style="margin-top:10px"><button data-a="gu-cancelar">Cancelar</button><button class="pri" data-a="gu-guardar" ${guardables ? '' : 'disabled'}>${ico('check')} Guardar ${guardables} guía${guardables === 1 ? '' : 's'}</button></div></div>`;
+  }
+  if (!l.length) h += `<div class="caja"><div class="vacio">${ico('subir')}<span>No hay pedidos nacionales para esta fecha</span></div></div>`;
+  else h += `<div class="caja"><div class="scroll"><table class="vtab"><tr><th>Pedido</th><th>Destino</th><th>Transportadora</th><th>Guía</th></tr>
+    ${l.map(p => { const gs = guiasDe(p.id);
+      return `<tr><td><b>${esc(p.numero)}</b><small class="blq">${esc(p.cliente || '')}</small></td><td>${esc(p.ciudad || '')}</td><td>${esc(p.transportadora ? p.transportadora + (p.servicio ? ' ' + p.servicio : '') : '—')}</td>
+        <td>${gs.map(g => `<span class="chip pago" title="${esc((g.archivo ? 'Archivo ' + g.archivo + ' · ' : 'A mano · ') + (g.creado_nombre || ''))}">${esc(g.guia)}${gest ? ` <button class="x" data-a="gu-quitar" data-id="${g.id}" aria-label="Quitar la guía ${esc(g.guia)}">×</button>` : ''}</span>`).join(' ')}
+          ${gest ? `<span class="guman"><input id="gu-${p.id}" placeholder="${gs.length ? 'Otra guía' : 'Número de guía'}" aria-label="Guía del pedido ${esc(p.numero)}" style="width:150px"><button class="mini" data-a="gu-agregar" data-id="${p.id}">Agregar</button></span>` : gs.length ? '' : '—'}</td></tr>`; }).join('')}</table></div></div>`;
+  $('#vista').innerHTML = h;
+}
 function pintarGuias(l, arriba) {
   const conTr = l.filter(p => p.transportadora), sinTr = l.length - conTr.length, porTr = new Map();
   conTr.forEach(p => { const k = p.transportadora + (p.servicio ? ' ' + p.servicio : ''); const x = porTr.get(k) || { n:0, contra:0, sinEmp:0, kg:0 };
@@ -3213,6 +3291,22 @@ function nacBarra() { const b = $('#nBar'); if (!b) return; b.hidden = !NAC.sel.
 async function accionNacionales(a, b) {
   if (a === 'e-nac-plat') { NAC.fPlat = b.dataset.e; pintarNacionales(); }
   else if (a === 'e-nac-recargar') verNacionales();
+  else if (a === 'gu-cancelar') { GU.prev = null; pintarNacionales(); }
+  else if (a === 'gu-guardar') {
+    const P = GU.prev; if (!P) return;
+    const filas = P.filas.filter(x => (x.estado === 'ok' || x.estado === 'mueve') && x.ped).map(x => ({ pedido_id:x.ped.id, guia:x.guia }));
+    await intentar(async () => { const r = await rpc('ent_guias_guardar', { p_filas:filas, p_archivo:P.archivo });
+      aviso(`Guías guardadas: ${r.nuevas} nuevas${r.movidas ? `, ${r.movidas} cambiadas de pedido` : ''}${r.iguales ? `, ${r.iguales} ya estaban` : ''}.`, 'ok', 6000);
+      GU.prev = null; await cargarGuias(); pintarNacionales(); });
+  }
+  else if (a === 'gu-agregar') {
+    const i = $('#gu-' + b.dataset.id), g = i ? i.value.trim() : ''; if (!g) return aviso('Escribe el número de guía.', 'mal');
+    await intentar(async () => { await rpc('ent_guias_guardar', { p_filas:[{ pedido_id:b.dataset.id, guia:g }], p_archivo:null }); aviso('Guía registrada.', 'ok'); await cargarGuias(); pintarNacionales(); });
+  }
+  else if (a === 'gu-quitar') {
+    if (!(await pedir('¿Quitar esta guía del pedido?', [], 'Quitar'))) return;
+    await intentar(async () => { await rpc('ent_guia_borrar', { p_id:b.dataset.id }); await cargarGuias(); pintarNacionales(); });
+  }
   else if (a === 'e-nac-guias') archivoGuias(b.dataset.e);
   else if (a === 'e-nac-orden') { const o = NAC.orden; NAC.orden = { k:b.dataset.k, d:o.k === b.dataset.k ? -o.d : 1 }; pintarNacionales(); }
   else if (a === 'e-nac-limpiar') { NAC.sel.clear(); pintarNacionales(); }

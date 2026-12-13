@@ -879,7 +879,7 @@ async function load(){
   if(sb){
     const pr=await sb.rpc('cot_productos');
     if(pr.error||!Array.isArray(pr.data))ok=false;
-    else if(pr.data.length)S.cat=pr.data.map(r=>({c:String(r.codigo).trim().toUpperCase(),n:String(r.nombre||r.codigo),g:num(r.peso_bruto_g),l:LINEAS.includes(r.linea)?r.linea:'Otros',p:DEF_PRECIO[String(r.codigo).trim().toUpperCase()]||0}));
+    else if(pr.data.length)S.cat=pr.data.map(r=>({c:String(r.codigo).trim().toUpperCase(),n:String(r.nombre||r.codigo),g:num(r.peso_bruto_g),l:LINEAS.includes(r.linea)?r.linea:'Otros',p:r.precio!=null&&r.precio!==''?num(r.precio):(DEF_PRECIO[String(r.codigo).trim().toUpperCase()]||0)}));
     const iv=await sb.rpc('cot_inventario');
     if(!iv.error&&Array.isArray(iv.data)&&iv.data.length){S.inv.map={};iv.data.forEach(x=>{S.inv.map[String(x.codigo)]=num(x.unidades);S.inv.fecha=x.fecha||'';});}
     const d=await sb.from('cot_docs').select('clave,data').in('clave',['cat','logo','bb_lis','bb_vol']);
