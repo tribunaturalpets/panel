@@ -18,6 +18,39 @@ const TAR=[['Caldas','Regional 1 (Eje)','eje'],['Quindio','Regional 1 (Eje)','ej
  ['Guaviare','','no'],['San Andres','','no'],['Vaupes','','no'],['Vichada','','no']].map(r=>({d:r[0],z:r[1],v:Z[r[2]].slice()}));
   var GRAMOS = {NC150:157,NC300:314,NC600:620,NS150:157,NS300:311,NS600:620,NM150:157,NM300:315,NM600:620,NGM150:155,NGM300:318,NGS150:155,NGS300:318,AC350:370,DC04:40,DP04:40,DS04:40,DGM04:40,DGS04:40,DC90:911,DP90:911,DS90:911,DC230:2269,DP230:2269,DS230:2269};
   var GRATIS_DESDE = 240000;
+  /* Tarifas de la tienda Shopify (Configuración → Envíos, «Perfil general»), copiadas el 12-dic-2026.
+     Rangos por peso total del pedido en gramos: [hasta, valor]; hasta = null es «en adelante». gratis: envío $ 0 desde GRATIS_DESDE. */
+  var SHOPIFY = [
+    { z:'Nacional 1 (Centro)', d:['Antioquia','Bogota','Cauca','Cundinamarca','Huila','Tolima','Valle del Cauca'], gratis:true, r:[[1500,12000],[2500,14000],[3500,17000],[null,20000]] },
+    { z:'Nacional 2', d:['Atlantico','Bolivar','Cesar','Magdalena','Nariño'], gratis:true, r:[[1500,12000],[2500,14000],[3500,17000],[5500,20000],[null,34000]] },
+    { z:'Regional 1 (Eje)', d:['Caldas','Quindio'], gratis:true, r:[[1500,7000],[2500,8000],[3500,10000],[4500,12000],[null,14000]] },
+    { z:'Risaralda (otros municipios)', d:['Risaralda'], gratis:true, r:[[1500,7000],[2500,8000],[3500,10000],[null,12000]] },
+    { z:'Zonal 1 (Oriente)', d:['Boyaca','Meta','Norte de Santander','Santander'], gratis:true, r:[[1500,12000],[2500,14000],[3500,17000],[5500,20000],[null,30000]] },
+    { z:'Zonal 2', d:['Caqueta','Cordoba','Sucre','Casanare'], gratis:true, r:[[1500,14000],[2500,16000],[3500,20000],[4500,22000],[5500,26000],[null,34000]] },
+    { z:'Especial Putumayo', d:['Putumayo'], gratis:false, r:[[1500,14000],[3500,16000],[4500,20000],[5500,24000],[6500,28000],[7500,30000],[8500,36000],[9500,40000],[null,42000]] },
+    { z:'Chocó', d:['Choco'], gratis:false, r:[[1500,14000],[2500,16000],[3500,20000],[4500,22000],[5500,26000],[6500,30000],[7500,33000],[8500,36000],[9500,40000],[null,42000]] },
+    { z:'Especial Amazonas', d:['Amazonas','Guainia'], gratis:false, r:[[1500,29000],[2500,45000],[3500,55000],[4500,65000],[5500,75000],[6500,82000],[7500,95000],[8500,108000],[9500,121000],[10500,133000]] },
+    { z:'Otros', d:['Arauca','Guaviare','Vaupes','Vichada','La Guajira','San Andres'], gratis:false, r:[[1500,18000],[2500,22000],[3500,24000],[4500,27000],[5500,30000],[6500,33000],[7500,35000],[8500,37000],[9500,39000],[null,42000]] }
+  ];
+  var kgTxt = function (g) { return (g / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 }); };
+  /* Envío esperado según Shopify (mismo resultado que vería el cliente en la tienda) */
+  function esperadoShopify(depto, gramos, productosConIva, ciudad) {
+    var loc = LOCALES[ciudadClave(ciudad)];
+    if (loc != null) {   // Pereira y Dosquebradas: domicilio con valor fijo
+      if (productosConIva >= GRATIS_DESDE) return { valor: 0, gratis: true, zona: 'Domicilio local', tarifa: loc, local: true };
+      return { valor: loc, zona: 'Domicilio local', local: true };
+    }
+    if (!depto) return { valor: null, motivo: 'sin_destino' };
+    var t = SHOPIFY.filter(function (x) { return x.d.indexOf(depto) >= 0; })[0];
+    if (!t) return { valor: null, motivo: 'sin_tarifa' };
+    if (!(gramos > 0)) return { valor: null, motivo: 'sin_tarifa', zona: t.z };
+    var desde = 0, r = null;
+    for (var i = 0; i < t.r.length; i++) { if (t.r[i][0] == null || gramos <= t.r[i][0]) { r = t.r[i]; break; } desde = t.r[i][0]; }
+    if (!r) return { valor: null, motivo: 'sin_tarifa', zona: t.z, rango: 'más de ' + kgTxt(desde) + ' kg' };
+    var rango = r[0] == null ? 'más de ' + kgTxt(desde) + ' kg' : (desde ? kgTxt(desde) + ' a ' : 'hasta ') + kgTxt(r[0]) + ' kg';
+    if (t.gratis && productosConIva >= GRATIS_DESDE) return { valor: 0, gratis: true, zona: t.z, tarifa: r[1], rango: rango };
+    return { valor: r[1], zona: t.z, rango: rango, sinGratis: !t.gratis };
+  }
   /* Domicilios locales: valor fijo por ciudad (no aplica la matriz por kilos) */
   var LOCALES = { pereira: 8000, dosquebradas: 7000 };
   function ciudadClave(ciudad) { return String(ciudad || '').split(',')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
@@ -40,5 +73,5 @@ const TAR=[['Caldas','Regional 1 (Eje)','eje'],['Quindio','Regional 1 (Eje)','ej
     if (productosConIva >= GRATIS_DESDE) return { kg: kg, valor: 0, gratis: true, zona: t.z, tarifa: v };
     return { kg: kg, valor: v, zona: t.z, mas20: kg > 20 };
   }
-  window.TribuEnvios = { tarifas: TAR, locales: LOCALES, gramos: GRAMOS, gratisDesde: GRATIS_DESDE, deptoDeCiudad: deptoDeCiudad, esperado: esperado };
+  window.TribuEnvios = { esperadoShopify: esperadoShopify, shopify: SHOPIFY, tarifas: TAR, locales: LOCALES, gramos: GRAMOS, gratisDesde: GRATIS_DESDE, deptoDeCiudad: deptoDeCiudad, esperado: esperado };
 })();
