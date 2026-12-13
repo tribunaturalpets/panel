@@ -5,6 +5,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../comun/icon-192.png">
 <link rel="apple-touch-icon" href="../comun/apple-touch-icon.png">
 <script src="../comun/avisos.js"></script>
+<script src="../comun/tarifas.js"></script>
 <script src="../comun/apps.js" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -603,6 +604,7 @@
 .pgr{margin:10px 0 12px}.pgrt{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:13px;color:var(--gris);margin-bottom:5px}.pgrt b{color:var(--texto);white-space:nowrap}.pgrt em{font-style:normal;color:var(--mal);margin-left:6px}
 .pgrb{height:12px;border-radius:99px;background:var(--neuf,#E9EDF2);overflow:hidden;display:flex}.pgrb i{display:block;height:100%;background:var(--azul);transition:width .5s ease}.pgrb i.err{background:var(--mal)}
 .pgr.lleno .pgrb i:first-child{background:var(--ok)}.pgr.lleno .pgrt span{color:var(--ok);font-weight:700}.pgr .ico{width:14px;height:14px;vertical-align:-2px}
+.envt td small{display:block;color:var(--gris);font-size:12px;margin-top:2px}.envt td small.tmal{color:var(--mal);font-size:12px}
 </style>
 </head>
 <body>
@@ -651,7 +653,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                conteo:{ titulo:'Conteo de producto', desc:'Recepción de planta e inventario', ico:'caja' },
                recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
 const NOMBRE_ROL = { coordinador:'Coordinador de procesos', logistica:'Logística', despachos:'Auxiliar de empaque', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente', mercaderista:'Mercaderista', coordinador_b2b:'Coordinador B2B', contable:'Auxiliar contable', lider_produccion:'Líder de producción', compras:'Compras', supervisor_produccion:'Supervisor de producción', operario_produccion:'Operario de producción',calidad:'Calidad',coord_administrativa:'Coordinadora administrativa' };
@@ -667,7 +669,7 @@ function tabsDe(m = S.modulo) {
   if (m === 'conteo') return [...new Set([...tabsDe('recepcion'), ...tabsDe('inventario')])];     // Recepción e Inventario juntos
   if (m === 'inventario') return puede('inventario.consultar') || puede('inventario.registrar') ? ['i-conteos'] : [];
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
-    return [ve && 'v-val', ve && 'v-inc', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
+    return [ve && 'v-val', ve && 'v-inc', ve && 'v-env', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
     (puede('validacion.empaque') || puede('pesos.consultar_hoy') || puede('pesos.consultar_todo') || puede('pesos.registrar')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
   if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-guias', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
@@ -741,7 +743,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'di-inc':'alerta', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-inc':'alerta', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -932,7 +934,7 @@ function ir(tab) {
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'di-inc': verInconsistencias, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
-     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -3778,7 +3780,7 @@ async function cargarValidacion() {
   V.nGrupo = {}; act.forEach(v => V.nGrupo[v.grupo] = (V.nGrupo[v.grupo] || 0) + 1);
   if (!V.grupo || !GRUPOS_VAL.includes(V.grupo) || (!V.grupoElegido && !V.nGrupo[V.grupo])) V.grupo = GRUPOS_VAL.find(k => V.nGrupo[k]) || (GRUPOS_VAL.includes(V.grupo) ? V.grupo : 'manana');
   filtrarGrupoVal();
-  if (S.tab === 'v-val') pintarValidacion(); else if (S.tab === 'v-dir') pintarDirecciones(); else if (S.tab === 'v-inc' || S.tab === 'di-inc') pintarInconsistencias();
+  if (S.tab === 'v-val') pintarValidacion(); else if (S.tab === 'v-dir') pintarDirecciones(); else if (S.tab === 'v-env') pintarEnvioVal(); else if (S.tab === 'v-inc' || S.tab === 'di-inc') pintarInconsistencias();
 }
 function filtrarGrupoVal() {
   const data = (V.datos || []).filter(v => v.grupo === V.grupo);
@@ -3885,6 +3887,57 @@ function filtrarValidacion() {
 }
 // ---------- Direcciones: confirmación manual, una a la vez, contra el ERP; las erróneas abren un ticket que corrige el asesor ----------
 const porConfirmar = v => !v.dir_ok && v.dir_ticket !== 'abierto';
+/* ---------- Valor del envío (informativo): lo cobrado frente a la tarifa por destino y kilos (comun/tarifas.js) ---------- */
+async function verEnvioVal() {
+  $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  await intentar(async () => {
+    if (!V.gramos) {   // peso de cada producto: el del catálogo de Logística, o el del cotizador si no se puede leer
+      V.gramos = Object.assign({}, (window.TribuEnvios || {}).gramos || {});
+      try { const { data } = await sb.from('productos').select('codigo,peso_bruto_g'); (data || []).forEach(p => { if (p.codigo && Number(p.peso_bruto_g) > 0) V.gramos[String(p.codigo).trim().toUpperCase()] = Number(p.peso_bruto_g); }); } catch (e) {}
+    }
+    await cargarValidacion();
+  });
+}
+const esEnvioItem = i => /env[ií]o|domicilio/i.test(String(i.articulo || ''));
+function envioDe(v) {
+  const T = window.TribuEnvios, iva = 1 + (Number(V.iva) || 0) / 100, it = Array.isArray(v.items) ? v.items : [], r = v.respond || {};
+  const r100 = x => Math.round(x / 100) * 100;
+  const cobrado = r100(it.filter(esEnvioItem).reduce((a, i) => a + (Number(i.importe) || 0), 0) * iva);
+  const productos = r100(it.filter(i => !esEnvioItem(i)).reduce((a, i) => a + (Number(i.importe) || 0), 0) * iva);
+  const sinPeso = new Set(); let gramos = 0;
+  it.filter(i => i.fisico !== false && !esEnvioItem(i)).forEach(i => { const c = String(i.codigo || '').trim().toUpperCase(), g = (V.gramos || {})[c];
+    if (g) gramos += g * (Number(i.cantidad) || 0); else if (c) sinPeso.add(c); });
+  const ciudad = v.dir_ciudad_corr || r.ciudad || '', depto = T ? T.deptoDeCiudad(ciudad) : null, e = T ? T.esperado(depto, gramos, productos) : { valor:null, motivo:'sin_tarifa' };
+  let estado, dif = null;
+  if (!it.length) estado = 'sin_items';
+  else if (e.valor == null) estado = e.motivo;
+  else { dif = cobrado - e.valor; estado = Math.abs(dif) <= 500 ? 'ok' : dif < 0 ? 'menos' : 'mas'; }
+  return { cobrado, productos, gramos, sinPeso:[...sinPeso], ciudad, depto, e, dif, estado };
+}
+const ENV_EST = { ok:['dentro', 'Correcto'], menos:['fuera', 'Cobró de menos'], mas:['sin_pesar', 'Cobró de más'], sin_tarifa:['sin_pesar', 'Sin tarifa'], sin_destino:['sin_pesar', 'Sin destino'], sin_items:['sin_pesar', 'Sin ítems de Onyx'] };
+function pintarEnvioVal() {
+  const f = V.filas || [], filas = f.map(v => ({ v, x:envioDe(v) })), n = k => filas.filter(z => z.x.estado === k).length;
+  const sumDif = k => filas.filter(z => z.x.estado === k).reduce((a, z) => a + Math.abs(z.x.dif || 0), 0);
+  V.envFiltro = V.envFiltro || ''; const ver = filas.filter(z => !V.envFiltro || (V.envFiltro === 'otros' ? !['ok', 'menos', 'mas'].includes(z.x.estado) : z.x.estado === V.envFiltro));
+  const fil = (k, t, num, cls = '') => `<button class="nfil ${cls} ${V.envFiltro === k ? 'act' : ''}" data-a="v-env-fil" data-e="${k}" aria-pressed="${V.envFiltro === k}"><span>${t}</span><b>${num}</b></button>`;
+  let h = selGrupoVal() + `<div class="cabv"><h2>${ico('dinero')} Valor del envío <span class="chip sin_pesar">Informativo</span></h2>
+      <div class="acc2"><label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"></label><button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div></div>
+    <p class="nota">Compara el envío cobrado en Onyx (líneas de «Envío» o «Domicilio», con IVA) con la tarifa del cotizador según el departamento de destino y los kilos de los productos. Envío gratis desde ${cop((window.TribuEnvios || {}).gratisDesde)} en productos. Por ahora solo es informativo: no bloquea la validación.</p>`;
+  if (!f.length) { $('#vista').innerHTML = h + `<div class="caja"><div class="vacio">${ico('dinero')}<span>No hay pedidos en la validación de esta fecha</span></div></div>`; return; }
+  h += barraProg(n('ok'), f.length, 'Envíos cobrados según la tarifa', n('menos') + n('mas'), 'con diferencia');
+  h += `<div class="nfils nfh">${fil('', 'Todos', f.length)}${fil('ok', 'Correcto', n('ok'), 'dentro')}${fil('menos', 'Cobró de menos', n('menos'), n('menos') ? 'fuera' : '')}${fil('mas', 'Cobró de más', n('mas'))}${fil('otros', 'Sin calcular', f.length - n('ok') - n('menos') - n('mas'))}</div>`;
+  if (n('menos') || n('mas')) h += `<p class="nota">${n('menos') ? `<b class="tmal">${cop(sumDif('menos'))}</b> dejados de cobrar en ${n('menos')} pedido${n('menos') === 1 ? '' : 's'}` : ''}${n('menos') && n('mas') ? ' · ' : ''}${n('mas') ? `${cop(sumDif('mas'))} cobrados de más en ${n('mas')} pedido${n('mas') === 1 ? '' : 's'}` : ''}.</p>`;
+  h += `<div class="caja"><div class="scroll"><table class="vtab envt"><tr><th>Pedido</th><th>Destino</th><th class="n">Peso</th><th class="n">Productos</th><th class="n">Envío cobrado</th><th class="n">Según tarifa</th><th class="n">Diferencia</th><th>Revisión</th></tr>
+    ${ver.map(({ v, x }) => { const r = v.respond || {}, est = ENV_EST[x.estado] || ['sin_pesar', x.estado];
+      const esp = x.e.valor == null ? (x.estado === 'sin_destino' ? 'Ciudad sin departamento' : x.estado === 'sin_tarifa' ? 'Sin tarifa (manual)' : '—') : x.e.gratis ? `<b>Gratis</b><small>supera ${cop(window.TribuEnvios.gratisDesde)}</small>` : cop(x.e.valor);
+      return `<tr><td><b>${esc(v.numero)}</b><small>${esc(r.nombre || (v.onyx || {}).cliente || '')}</small>${r.vendedor ? `<small>${esc(r.vendedor)}</small>` : ''}</td>
+        <td>${esc(x.ciudad || '—')}<small>${esc([x.depto, x.e.zona].filter(Boolean).join(' · '))}</small></td>
+        <td class="n">${x.gramos ? (x.gramos / 1000).toLocaleString('es-CO', { maximumFractionDigits:1 }) + ' kg' : '—'}${x.e.kg ? `<small>se cobra ${x.e.kg} kg</small>` : ''}${x.sinPeso.length ? `<small class="tmal">sin peso: ${esc(x.sinPeso.join(', '))}</small>` : ''}</td>
+        <td class="n">${cop(x.productos)}</td><td class="n"><b>${x.cobrado ? cop(x.cobrado) : '$ 0'}</b></td><td class="n">${esp}</td>
+        <td class="n">${x.dif == null ? '—' : x.dif === 0 ? '—' : `<b class="${x.dif < 0 ? 'tmal' : ''}">${x.dif < 0 ? '− ' : '+ '}${cop(Math.abs(x.dif))}</b>`}</td>
+        <td><span class="chip ${est[0]}">${est[1]}</span></td></tr>`; }).join('') || `<tr><td colspan="8" class="vacio">No hay pedidos con ese filtro</td></tr>`}</table></div></div>`;
+  $('#vista').innerHTML = h;
+}
 async function verDirecciones() {
   if (!V.dirIni) { V.dirIni = true; if (!puede('validacion.direccion') && puede('validacion.corregir_direccion')) V.dirFiltro = 'corr'; }
   $('#vista').innerHTML = '<p class="nota">Cargando…</p>'; await intentar(cargarValidacion);
@@ -4107,8 +4160,9 @@ async function accionValidacion(a, b) {
   else if (a === 'v-subir') { V.subir = V.agregar ? true : !V.subir; V.agregar = false; pintarValidacion(); }
   else if (a === 'v-agregar') { V.subir = !V.agregar || !V.subir; V.agregar = V.subir; V.arch = {}; pintarValidacion(); }
   else if (a === 'v-ir') { if (b.dataset.t === 'v-emp') { V.empGrupo = V.grupo; V.empElegido = true; } ir(b.dataset.t); }
+  else if (a === 'v-env-fil') { V.envFiltro = b.dataset.e; pintarEnvioVal(); }
   else if (a === 'v-grupo') { V.grupo = b.dataset.e; V.grupoElegido = true; V.abierto = null; V.sel = new Set(); V.dirSel = null; V.arch = {}; V.subir = false; V.agregar = false; V.filtro = '';
-    filtrarGrupoVal(); if (S.tab === 'v-dir') pintarDirecciones(); else pintarValidacion(); }
+    filtrarGrupoVal(); if (S.tab === 'v-dir') pintarDirecciones(); else if (S.tab === 'v-env') pintarEnvioVal(); else pintarValidacion(); }
   else if (a === 'v-emp-recargar') intentar(cargarEmpaque);
   else if (a === 'v-emp-chk') { b.disabled = true; await intentar(() => rpc('val_empaque_marcar', { p_codigo:b.dataset.k, p_marcar:b.dataset.m === '1', p_grupo:V.empGrupo })); await intentar(cargarEmpaque); }
   else if (a === 'v-dir-filtro') { V.dirFiltro = b.dataset.e; V.dirSel = null; V.dirEdit = null; pintarDirecciones(); }
