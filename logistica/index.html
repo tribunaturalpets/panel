@@ -3907,7 +3907,7 @@ function envioDe(v) {
   const sinPeso = new Set(); let gramos = 0;
   it.filter(i => i.fisico !== false && !esEnvioItem(i)).forEach(i => { const c = String(i.codigo || '').trim().toUpperCase(), g = (V.gramos || {})[c];
     if (g) gramos += g * (Number(i.cantidad) || 0); else if (c) sinPeso.add(c); });
-  const ciudad = v.dir_ciudad_corr || r.ciudad || '', depto = T ? T.deptoDeCiudad(ciudad) : null, e = T ? T.esperado(depto, gramos, productos) : { valor:null, motivo:'sin_tarifa' };
+  const ciudad = v.dir_ciudad_corr || r.ciudad || '', depto = T ? T.deptoDeCiudad(ciudad) : null, e = T ? T.esperado(depto, gramos, productos, ciudad) : { valor:null, motivo:'sin_tarifa' };
   let estado, dif = null;
   if (!it.length) estado = 'sin_items';
   else if (e.valor == null) estado = e.motivo;
@@ -3922,7 +3922,7 @@ function pintarEnvioVal() {
   const fil = (k, t, num, cls = '') => `<button class="nfil ${cls} ${V.envFiltro === k ? 'act' : ''}" data-a="v-env-fil" data-e="${k}" aria-pressed="${V.envFiltro === k}"><span>${t}</span><b>${num}</b></button>`;
   let h = selGrupoVal() + `<div class="cabv"><h2>${ico('dinero')} Valor del envío <span class="chip sin_pesar">Informativo</span></h2>
       <div class="acc2"><label>${ico('calendario')} <input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"></label><button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div></div>
-    <p class="nota">Compara el envío cobrado en Onyx (líneas de «Envío» o «Domicilio», con IVA) con la tarifa del cotizador según el departamento de destino y los kilos de los productos. Envío gratis desde ${cop((window.TribuEnvios || {}).gratisDesde)} en productos. Por ahora solo es informativo: no bloquea la validación.</p>`;
+    <p class="nota">Compara el envío cobrado en Onyx (líneas de «Envío» o «Domicilio», con IVA) con la tarifa del cotizador según el departamento de destino y los kilos de los productos (Pereira $ 8.000 y Dosquebradas $ 7.000 fijos). Envío gratis desde ${cop((window.TribuEnvios || {}).gratisDesde)} en productos. Por ahora solo es informativo: no bloquea la validación.</p>`;
   if (!f.length) { $('#vista').innerHTML = h + `<div class="caja"><div class="vacio">${ico('dinero')}<span>No hay pedidos en la validación de esta fecha</span></div></div>`; return; }
   h += barraProg(n('ok'), f.length, 'Envíos cobrados según la tarifa', n('menos') + n('mas'), 'con diferencia');
   h += `<div class="nfils nfh">${fil('', 'Todos', f.length)}${fil('ok', 'Correcto', n('ok'), 'dentro')}${fil('menos', 'Cobró de menos', n('menos'), n('menos') ? 'fuera' : '')}${fil('mas', 'Cobró de más', n('mas'))}${fil('otros', 'Sin calcular', f.length - n('ok') - n('menos') - n('mas'))}</div>`;
@@ -3932,7 +3932,7 @@ function pintarEnvioVal() {
       const esp = x.e.valor == null ? (x.estado === 'sin_destino' ? 'Ciudad sin departamento' : x.estado === 'sin_tarifa' ? 'Sin tarifa (manual)' : '—') : x.e.gratis ? `<b>Gratis</b><small>supera ${cop(window.TribuEnvios.gratisDesde)}</small>` : cop(x.e.valor);
       return `<tr><td><b>${esc(v.numero)}</b><small>${esc(r.nombre || (v.onyx || {}).cliente || '')}</small>${r.vendedor ? `<small>${esc(r.vendedor)}</small>` : ''}</td>
         <td>${esc(x.ciudad || '—')}<small>${esc([x.depto, x.e.zona].filter(Boolean).join(' · '))}</small></td>
-        <td class="n">${x.gramos ? (x.gramos / 1000).toLocaleString('es-CO', { maximumFractionDigits:1 }) + ' kg' : '—'}${x.e.kg ? `<small>se cobra ${x.e.kg} kg</small>` : ''}${x.sinPeso.length ? `<small class="tmal">sin peso: ${esc(x.sinPeso.join(', '))}</small>` : ''}</td>
+        <td class="n">${x.gramos ? (x.gramos / 1000).toLocaleString('es-CO', { maximumFractionDigits:1 }) + ' kg' : '—'}${x.e.kg && !x.e.local ? `<small>se cobra ${x.e.kg} kg</small>` : ''}${x.sinPeso.length ? `<small class="tmal">sin peso: ${esc(x.sinPeso.join(', '))}</small>` : ''}</td>
         <td class="n">${cop(x.productos)}</td><td class="n"><b>${x.cobrado ? cop(x.cobrado) : '$ 0'}</b></td><td class="n">${esp}</td>
         <td class="n">${x.dif == null ? '—' : x.dif === 0 ? '—' : `<b class="${x.dif < 0 ? 'tmal' : ''}">${x.dif < 0 ? '− ' : '+ '}${cop(Math.abs(x.dif))}</b>`}</td>
         <td><span class="chip ${est[0]}">${est[1]}</span></td></tr>`; }).join('') || `<tr><td colspan="8" class="vacio">No hay pedidos con ese filtro</td></tr>`}</table></div></div>`;
