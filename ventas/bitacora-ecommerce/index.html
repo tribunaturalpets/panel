@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" href="../../comun/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="../../comun/icon-192.png">
+<link rel="apple-touch-icon" href="../../comun/apple-touch-icon.png">
+<script src="../../comun/avisos.js"></script>
+<script src="../../comun/apps.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribu · Ventas · Bitácora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F6F8F2;--paper:#fff;--ink:#313030;--muted:#676565;--line:#E3E6DD;--accent:#3F6212;--accent-ink:#fff;--soft:#EAF6D5;--zebra:#FAFCF6;--warn:#a4560a;--warn-bg:#fff1dc;--bad:#B00C19;
+  --display:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+/* Visual de la app Logística (Tribu) */
+:root{--azul:#3F6212;--azul2:#4A7313;--azulf:#EAF6D5;--fondo:#F6F8F2;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--verde:#94D32C;--verde2:#A9DB57;--verde3:#C9E996;--mal:#B00C19;--malf:#FCCFD3;--neuf:#EEEDED;
+  --sombra:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.05)}
+.lh{background:#fff;color:var(--texto);border-bottom:4px solid var(--verde);padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.lh h1{font-size:17px;font-weight:600;margin:0;display:flex;align-items:center;gap:14px;color:var(--azul)}
+.lh h1 img{height:30px;width:auto;display:block}.lh h1 span{border-left:2px solid var(--verde3);padding-left:14px}
+.lh .usr{font-size:14px;display:flex;gap:12px;align-items:center}
+.lh .rolp{display:inline-block;background:var(--azulf);color:var(--azul);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:bold}.lh .rolp::first-letter{text-transform:uppercase}
+.lh button{background:#fff;color:var(--gris);border-color:var(--borde);padding:6px 10px;font-weight:400}
+.ln{background:#fff;border-bottom:1px solid var(--borde);padding:0 12px;display:flex;flex-wrap:wrap;align-items:center}
+.ln button,.ln a{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 14px;background:none;color:var(--gris);font-weight:400;text-decoration:none;display:inline-flex;gap:7px;align-items:center;font-size:15px}
+.ln button[aria-selected="true"],.ln .act{color:var(--azul);border-bottom-color:var(--verde);font-weight:500}
+.ln .state{margin-left:auto;font-size:13px;color:var(--gris);padding:0 8px}
+.ico{width:1.2em;height:1.2em;vertical-align:-.22em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#login{max-width:360px;margin:9vh auto;background:#fff;border-radius:16px;padding:30px;box-shadow:var(--sombra);text-align:center}
+#login .logo{height:54px;width:auto;margin:4px 0 14px}
+#login h1{font-size:20px;color:var(--azul);margin:0 0 18px}
+#login form{text-align:left;display:block;background:none;border:0;padding:0;width:auto}
+#login label{display:block;margin-bottom:12px;font-size:14px;color:var(--gris)}
+#login input{display:block;width:100%;margin-top:4px}
+#login button{width:100%;margin-top:6px;justify-content:center;padding:11px}
+#login .error{color:var(--mal);font-size:14px;min-height:18px;margin-top:10px}
+.lh nav.apps{display:flex;gap:6px;padding:0 12px 0 0;margin:0;background:none;border:0;border-right:1px solid var(--borde)}
+.lh nav.apps a{display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--azul);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--azulf);border:1px solid transparent}
+.lh nav.apps a:hover{border-color:var(--verde);background:#fff}
+.lh #bCuenta{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:6px 8px;color:var(--texto);font-weight:500;text-decoration:none}.lh #bCuenta:hover{background:var(--azulf)}
+@media (max-width:700px){.lh nav.apps{border:0;padding:0;flex-wrap:wrap}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+input,select,button{font:inherit;color:inherit}
+input,select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--azul2);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 14px;font-weight:500}
+button:hover{border-color:var(--azul2)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}button.primary:hover{background:var(--azul2)}
+[hidden]{display:none!important}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.canal{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid var(--borde);box-shadow:var(--sombra);margin:0 auto 14px}
+.canal a{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:999px;font-weight:600;font-size:14px;color:var(--gris);text-decoration:none}
+.canal a[aria-current="page"]{background:var(--azul);color:#fff}.canal a:not([aria-current]):hover{background:var(--azulf);color:var(--azul)}
+.saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 64%,rgba(255,206,0,.42) 64%,rgba(255,206,0,.42) 92%,transparent 92%)}
+.rv{max-width:1840px;margin:10px auto 0;padding:0 16px 50px}
+.rcab{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;margin:6px 0 14px}.rcab h2{margin:0;font-size:24px;color:var(--azul);font-weight:600}.rsub{margin:3px 0 0;color:var(--gris);font-size:14px}
+.rnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rnav .flecha{width:38px;height:38px;padding:0;border-radius:10px;font-size:18px;display:grid;place-items:center}.rnav input[type=date]{height:38px;font-weight:600}
+.est{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:700}.est::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}
+.est.pen{background:#FFF1DC;color:#8A4B08}.est.rec{background:var(--azulf);color:var(--azul)}.est.nada{background:var(--neuf);color:var(--gris)}
+.rcaja{background:#fff;border-radius:16px;box-shadow:var(--sombra);padding:16px 18px;margin-bottom:14px}
+.rper{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px;align-items:end}.rper label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.rper select,.rper .val{display:block;width:100%;margin-top:4px;height:38px}
+.rper .val{display:flex;align-items:center;font-size:15px;font-weight:600;color:var(--texto)}
+.rkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}.rkp div{background:#fff;border-radius:14px;box-shadow:var(--sombra);padding:12px 16px}.rkp small{display:block;color:var(--gris);font-size:12.5px}.rkp b{display:block;font-size:22px;color:var(--azul);font-variant-numeric:tabular-nums}.rkp b.mal{color:var(--mal)}
+.tw{overflow:auto;border-radius:12px;border:1px solid var(--borde)}
+table.rt{border-collapse:separate;border-spacing:0;width:100%;min-width:1760px;table-layout:fixed;font-size:13.5px}
+.rt th{background:#F3F5EF;color:#4A4848;font-size:12px;font-weight:700;padding:6px 6px;border-bottom:1px solid var(--borde);border-right:1px solid #E9ECE4;text-align:center;line-height:1.2}
+.rt thead tr:first-child th{font-size:12.5px;color:var(--azul)}.rt th.p1{background:#EEF6E4}.rt th.p2{background:#EAF1FB}
+.rt td{padding:3px 4px;border-bottom:1px solid #EEF0EA;border-right:1px solid #F1F3EE;vertical-align:middle}
+.rt td.p1{background:#F8FBF3}.rt td.p2{background:#F5F8FD}
+.rt input,.rt select{width:100%;height:32px;border:1px solid transparent;border-radius:6px;padding:4px 6px;background:transparent;font-size:13.5px}
+.rt input:hover:not(:disabled),.rt select:hover:not(:disabled){border-color:var(--borde);background:#fff}.rt input:focus,.rt select:focus{background:#fff;border-color:var(--azul2)}
+.rt input.n{text-align:right;font-variant-numeric:tabular-nums}.rt input:disabled,.rt select:disabled{color:var(--texto);opacity:1;-webkit-text-fill-color:var(--texto)}
+.rt input[type=date]{padding-right:22px!important;background-size:13px!important;background-position:right 5px center!important;min-width:0}
+.rt td.ok{text-align:center}.rt td.ok input{width:18px;height:18px;accent-color:var(--azul)}
+.rt tr.dif td:first-child{box-shadow:inset 3px 0 0 #E8890C}.rt .difm{display:block;font-size:11px;color:#8A4B08;text-align:right;padding:0 6px 2px}
+.rt tfoot td{font-weight:700;background:#FAFBF8;padding:8px 10px;border-top:2px solid var(--borde);font-variant-numeric:tabular-nums}.rt tfoot td.n{text-align:right}
+.rt .x{border:0;background:none;color:var(--gris);font-size:17px;width:28px;height:28px;padding:0;border-radius:6px}.rt .x:hover{color:var(--mal);background:var(--malf)}
+.rmas{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rmas .nota{color:var(--gris);font-size:13px}
+.rpie{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px;margin-top:4px}.rpie label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.rpie select,.rpie .val{display:block;width:100%;margin-top:4px;height:38px}.rpie .val{display:flex;align-items:center;font-weight:600;color:var(--texto);padding:0 10px;background:#F7F8F4;border-radius:8px}
+.racc{display:flex;gap:8px;flex-wrap:wrap}.vacio{color:var(--gris);text-align:center;padding:26px}
+.msg{font-size:13px;color:var(--gris)}.msg.err{color:var(--mal)}
+#imp{display:none}
+@media print{@page{size:landscape;margin:10mm}
+  body{background:#fff!important}#app>*:not(#imp){display:none!important}#imp{display:block}
+  #imp h1{text-align:center;font-size:15px;margin:0 0 8px}#imp table{border-collapse:collapse;width:100%;font-size:9.5px;margin-bottom:8px}
+  #imp th,#imp td{border:1px solid #888;padding:3px 4px}#imp th{background:#e8e8e8}#imp .n{text-align:right}#imp .g1{background:#eef6e4}#imp .g2{background:#eaf1fb}#imp .lg{display:flex;justify-content:space-between;align-items:flex-start}#imp .lg img{height:34px}}
+</style>
+<style>
+body{background-color:#F4F7EE}
+.miga{max-width:1180px;margin:14px auto 0;padding:0 16px}
+.bw{max-width:1180px;margin:0 auto;padding:10px 16px 60px}
+.btabs{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid var(--borde);box-shadow:var(--sombra);margin:6px 0 16px;flex-wrap:wrap}
+.btabs button{border:0;border-radius:999px;padding:8px 18px;font-weight:600;font-size:14px;color:var(--gris);background:none}
+.btabs button[aria-selected="true"]{background:var(--azul);color:#fff}.btabs button:not([aria-selected="true"]):hover{background:var(--azulf);color:var(--azul)}
+.card{background:#fff;border-radius:18px;box-shadow:var(--sombra);padding:22px 22px}
+.hoy{max-width:560px;margin:0 auto;text-align:center}
+.hoy .fecha{color:var(--gris);font-size:15px}.hoy .fecha::first-letter{text-transform:uppercase}
+.reloj{font-size:44px;font-weight:700;color:var(--azul);font-variant-numeric:tabular-nums;letter-spacing:.5px;margin:2px 0 6px}
+.turno{display:inline-flex;gap:8px;align-items:center;background:var(--azulf);color:var(--azul);border-radius:999px;padding:7px 16px;font-weight:600;font-size:15px}
+.turno small{color:var(--gris);font-weight:500}
+.marcas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.marca{border:1px solid var(--borde);border-radius:14px;padding:12px 14px;text-align:left;background:#FAFCF6}
+.marca small{display:block;color:var(--gris);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.marca b{display:block;font-size:22px;color:var(--texto);font-variant-numeric:tabular-nums;margin:2px 0}
+.marca .sub{font-size:13px;color:var(--gris)}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.chip.ok{background:var(--azulf);color:var(--azul)}.chip.mal{background:var(--malf);color:var(--mal)}.chip.aviso{background:#FFF1DC;color:#8A4B08}.chip.neu{background:var(--neuf);color:var(--gris)}.chip.info{background:#E8F0FB;color:#1F4E8C}
+.bigbtn{width:100%;padding:18px;font-size:19px;font-weight:700;border-radius:14px;border:0;background:var(--azul);color:#fff;display:flex;gap:10px;align-items:center;justify-content:center}
+.bigbtn:hover:not(:disabled){background:var(--azul2)}.bigbtn:disabled{background:#DADED3;color:#6E6C6C;cursor:not-allowed}
+.bigbtn.sal{background:#8A4B08}.bigbtn.sal:hover:not(:disabled){background:#6F3C06}.bigbtn.sal:disabled,.bigbtn:disabled{background:#DADED3;color:#6E6C6C}
+.pista{color:var(--gris);font-size:14px;margin:10px 0 0}
+.res{margin-top:14px;border-radius:12px;padding:12px 14px;font-size:14.5px;text-align:left;display:flex;gap:10px;align-items:flex-start}
+.res.ok{background:var(--azulf);color:var(--azul)}.res.mal{background:var(--malf);color:var(--mal)}.res.info{background:#F0F2EC;color:var(--texto)}
+.res .ico{flex:none;margin-top:2px}
+.fil{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-bottom:12px}
+.fil label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.fil input,.fil select{display:block;margin-top:4px;height:38px}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid var(--borde);flex-wrap:wrap}.seg button{border:0;border-radius:999px;padding:6px 12px;font-size:13.5px;color:var(--gris);background:none}.seg button[aria-pressed="true"]{background:var(--azul);color:#fff}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}.kp div{background:#fff;border-radius:14px;box-shadow:var(--sombra);padding:12px 16px}.kp small{display:block;color:var(--gris);font-size:12.5px}.kp b{display:block;font-size:22px;color:var(--azul);font-variant-numeric:tabular-nums}.kp b.mal{color:var(--mal)}.kp b.av{color:#8A4B08}
+.tw{overflow:auto;border-radius:12px;border:1px solid var(--borde);background:#fff}
+table.bt{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;min-width:860px}
+.bt th{background:#F3F5EF;color:#4A4848;font-size:12px;font-weight:700;padding:9px 10px;text-align:left;border-bottom:1px solid var(--borde);white-space:nowrap;position:sticky;top:0}
+.bt td{padding:9px 10px;border-bottom:1px solid #EEF0EA;vertical-align:top}.bt td small{display:block;color:var(--gris);font-size:12px;margin-top:2px}
+.bt td.h{font-variant-numeric:tabular-nums;white-space:nowrap}.bt tr.desc td{color:var(--gris);background:#FBFCF9}
+.vacio{color:var(--gris);text-align:center;padding:26px}
+.msg{font-size:13px;color:var(--gris);margin:8px 0}.msg.err{color:var(--mal)}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px}.cfg label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.cfg input{display:block;width:100%;margin-top:4px;height:38px}
+.cfg .ayuda{font-weight:400;font-size:12px;color:var(--gris)}
+.acc{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}.acc a{color:var(--azul);font-weight:600}
+details.int{margin-top:14px}details.int summary{cursor:pointer;font-weight:600;color:var(--azul);padding:6px 0}
+.sin{max-width:440px;margin:8vh auto;background:#fff;border-radius:16px;padding:28px;box-shadow:var(--sombra);text-align:center}.sin b{display:block;font-size:18px;color:var(--azul);margin-bottom:6px}.sin p{color:var(--gris);margin:0 0 16px}
+@media (max-width:560px){.lh .usr{flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:100%}.lh nav.apps{display:none}.reloj{font-size:36px}.marcas{grid-template-columns:1fr}.card{padding:18px 14px}}
+@keyframes gira{to{transform:rotate(360deg)}}.spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:gira .8s linear infinite}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <img class="logo" src="../logo.png" alt="Tribu">
+  <h1>Bitácora</h1>
+  <form id="lForm">
+    <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" required></label>
+    <label for="lPass">Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <button class="primary" id="lBtn" type="submit">Ingresar</button>
+  </form>
+  <div class="error" id="lErr" role="alert"></div>
+</div>
+<div id="app" hidden>
+<header class="lh"><h1><a href="../../" title="Todas las apps"><img src="../logo.png" alt="Tribu"></a><span>Bitácora</span></h1>
+  <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"><a href="../../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Apps</a><a href="../../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a><a href="../../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a><a href="../../usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/></svg> Usuarios</a></nav><a id="bCuenta" href="../../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
+<div class="miga"><a class="tb-volver" href="../ecommerce/" title="Volver a Ecommerce"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ecommerce</a></div>
+<main class="bw">
+  <div class="btabs" role="tablist" aria-label="Secciones de la bitácora" id="tabs">
+    <button role="tab" data-t="hoy" id="tHoy">Mi bitácora</button>
+    <button role="tab" data-t="rep" id="tRep">Reportes</button>
+    <button role="tab" data-t="cfg" id="tCfg" hidden>Configuración</button>
+  </div>
+  <section id="vHoy" role="tabpanel" aria-labelledby="tHoy"></section>
+  <section id="vRep" role="tabpanel" aria-labelledby="tRep" hidden>
+    <div class="card">
+      <div class="fil">
+        <label>Desde<input type="date" id="rDesde"></label>
+        <label>Hasta<input type="date" id="rHasta"></label>
+        <label id="lAse">Asesor<select id="rAse"><option value="">Todos</option></select></label>
+        <div><label>&nbsp;</label><div class="seg" role="group" aria-label="Filtrar por estado" id="rSeg" style="margin-top:4px">
+          <button type="button" data-e="" aria-pressed="true">Todos</button><button type="button" data-e="a_tiempo" aria-pressed="false">A tiempo</button>
+          <button type="button" data-e="tarde" aria-pressed="false">Tarde</button><button type="button" data-e="sin_entrada" aria-pressed="false">Sin entrada</button>
+          <button type="button" data-e="sin_salida" aria-pressed="false">Sin salida</button></div></div>
+        <label style="display:flex;gap:6px;align-items:center;height:38px;font-weight:500;color:var(--texto)"><input type="checkbox" id="rDesc" style="height:auto;margin:0"> Ver días de descanso</label>
+        <button type="button" id="rCsv" style="height:38px">Descargar Excel (CSV)</button>
+      </div>
+      <div class="kp" id="rKp"></div>
+      <div class="tw"><table class="bt" id="rTab"></table></div>
+      <p class="msg" id="rMsg"></p>
+      <details class="int" id="rIntD"><summary>Intentos rechazados</summary><div class="tw" style="margin-top:8px"><table class="bt" id="rInt"></table></div></details>
+    </div>
+  </section>
+  <section id="vCfg" role="tabpanel" aria-labelledby="tCfg" hidden>
+    <div class="card">
+      <h2 style="margin:0 0 4px;color:var(--azul);font-size:20px">Ubicación y tiempos</h2>
+      <p class="msg" style="margin:0 0 14px">Se aplican a todos los asesores. El horario de cada asesor sale de Gestión Humana (ajuste del día o, si no hay, su horario base).</p>
+      <div class="cfg">
+        <label style="grid-column:1/-1">Lugar<input id="cOfi" maxlength="120"></label>
+        <label>Latitud<input id="cLat" inputmode="decimal"></label>
+        <label>Longitud<input id="cLng" inputmode="decimal"></label>
+        <label>Radio permitido (m)<input id="cRad" type="number" min="10" max="2000"></label>
+        <label>Precisión mínima del GPS (m)<input id="cPre" type="number" min="10" max="2000"><span class="ayuda">Si el celular reporta más error que esto, se pide reintentar.</span></label>
+        <label>Espera para la entrada (min)<input id="cEsp" type="number" min="0" max="120"><span class="ayuda">Desde la hora de entrada, cuenta a tiempo.</span></label>
+        <label>Salida habilitada antes del fin del turno (min)<input id="cSal" type="number" min="0" max="120"></label>
+        <label>Entrada habilitada antes del turno (min)<input id="cAnt" type="number" min="0" max="600"></label>
+      </div>
+      <div class="acc"><button type="button" id="cAqui">Usar mi ubicación actual</button><a id="cMapa" target="_blank" rel="noopener">Ver en el mapa</a>
+        <span style="flex:1"></span><button type="button" class="primary" id="cGuardar">Guardar</button></div>
+      <p class="msg" id="cMsg"></p>
+    </div>
+  </section>
+</main>
+<div class="sin" id="sin" hidden><b>Sin acceso a la bitácora</b><p>Su usuario no tiene la bitácora habilitada. Pídala al coordinador.</p><a href="../ecommerce/">Volver a Ecommerce</a></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=id=>document.getElementById(id);
+const sb=supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co','sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
+const show=id=>['login','app'].forEach(x=>$(x).hidden=x!==id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const errMsg=e=>{const m=String(e&&e.message||e||'');if(/row-level security|permission denied|42501/i.test(m))return 'Su usuario no tiene permiso para esto.';if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'No hay conexión. Revise el internet e intente de nuevo.';return m;};
+const ICO={ok:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>',mal:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>',
+  pin:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'};
+const TZ='America/Bogota';
+// Horas siempre en hora de Colombia
+const hora=t=>t?new Intl.DateTimeFormat('es-CO',{timeZone:TZ,hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(t)):'';
+const horaS=t=>new Intl.DateTimeFormat('es-CO',{timeZone:TZ,hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(t));
+const horaT=s=>{if(!s)return '';const [h,m]=String(s).split(':').map(Number);return `${(h%12)||12}:${String(m).padStart(2,'0')} ${h<12?'a. m.':'p. m.'}`;};
+const fLarga=f=>new Intl.DateTimeFormat('es-CO',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}).format(new Date(f+'T00:00:00Z'));
+const fCorta=f=>new Intl.DateTimeFormat('es-CO',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}).format(new Date(f+'T00:00:00Z'));
+// Momento (ms) de una hora del turno en Colombia (UTC−5, sin horario de verano). La salida menor que la entrada es del día siguiente
+const tsCO=(f,h,ent)=>{const [y,mo,d]=f.split('-').map(Number),[hh,mm]=String(h).split(':').map(Number);let ms=Date.UTC(y,mo-1,d,hh+5,mm);if(ent&&String(h)<=String(ent))ms+=864e5;return ms;};
+const durTxt=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60);return h?`${h} h ${m%60} min`:`${m} min`;};
+let USER=null,OFF=0,H=null,TICK=0,ocupado=false,RES=null;
+
+async function entrar(ses){
+  $('lErr').textContent='';
+  const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
+  USER={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol};
+  $('uNombre').textContent=USER.nombre;$('uRol').textContent=USER.rol==='coordinador'?'coordinador de procesos':USER.rol==='asesor'?'asesor comercial':(USER.rol||'');$('uRol').hidden=!USER.rol;
+  show('app');
+  if(!(await cargarHoy()))return;
+  const P=H.puede||{};
+  $('tHoy').hidden=!P.registrar;$('tCfg').hidden=!P.configurar;
+  if(!P.registrar&&!P.reportes&&!P.configurar){$('sin').hidden=false;document.querySelector('main').hidden=true;$('tabs').hidden=true;return;}
+  irA(P.registrar?'hoy':'rep');
+}
+$('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
+  const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
+  if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
+$('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
+
+function irA(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
+  $('vHoy').hidden=t!=='hoy';$('vRep').hidden=t!=='rep';$('vCfg').hidden=t!=='cfg';
+  if(t==='rep')iniciarRep();if(t==='cfg')pintarCfg();if(t==='hoy')pintarHoy();}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)irA(b.dataset.t);});
+
+/* ---------- Mi bitácora ---------- */
+async function cargarHoy(){
+  const r=await sb.rpc('bit_hoy');
+  if(r.error){$('vHoy').innerHTML=`<div class="card hoy"><div class="res mal">${ICO.mal}<span>No se pudo cargar la bitácora. ${esc(errMsg(r.error))}</span></div></div>`;return false;}
+  H=r.data;OFF=Date.parse(H.ahora)-Date.now();return true;
+}
+const ahora=()=>Date.now()+OFF;
+function estadoHoy(){
+  const h=H.horario||{},j=H.jornada,c=H.config,f=j?j.fecha:H.fecha;
+  if(!h.trabaja&&!j)return{k:'libre'};
+  const ent=tsCO(f,j?j.entrada_prog:h.entrada),sal=tsCO(f,j?j.salida_prog:h.salida,j?j.entrada_prog:h.entrada);
+  return{k:!j||!j.entrada_en?'entrada':!j.salida_en?'salida':'fin',ent,sal,abreEnt:ent-c.antes_entrada_min*6e4,limite:ent+c.espera_entrada_min*6e4,abreSal:sal-c.antes_salida_min*6e4};
+}
+function pintarHoy(){
+  if(!H)return;clearInterval(TICK);
+  const h=H.horario||{},j=H.jornada,c=H.config,e=estadoHoy(),n=ahora();
+  let marcas='',accion='',pista='';
+  if(e.k==='libre'){accion=`<div class="res info">${ICO.mal}<span>Hoy no tienes turno asignado en Gestión Humana (${esc(h.fuente||'sin horario')}). Si es un error, avisa a tu coordinador.</span></div>`;}
+  else{
+    const eTxt=j&&j.entrada_en?`<b>${hora(j.entrada_en)}</b><span class="chip ${j.entrada_estado==='tarde'?'mal':'ok'}">${j.entrada_estado==='tarde'?`Tarde · ${j.entrada_min_tarde} min`:'A tiempo'}</span>`:`<b>—</b><span class="sub">Turno desde las ${horaT(j?j.entrada_prog:h.entrada)}</span>`;
+    const sTxt=j&&j.salida_en?`<b>${hora(j.salida_en)}</b><span class="chip ok">Registrada</span>`:`<b>—</b><span class="sub">Turno hasta las ${horaT(j?j.salida_prog:h.salida)}</span>`;
+    marcas=`<div class="marcas"><div class="marca"><small>Entrada</small>${eTxt}</div><div class="marca"><small>Salida</small>${sTxt}</div></div>`;
+    if(e.k==='entrada'){
+      const antes=n<e.abreEnt,tarde=n>e.limite,fin=n>=e.sal;
+      accion=`<button class="bigbtn" id="bMarcar" data-tipo="entrada" ${antes||fin?'disabled':''}>${ICO.pin} Marcar entrada</button>`;
+      pista=fin?'Tu turno de hoy ya terminó sin registrar la entrada. Avisa a tu coordinador.':antes?`Podrás marcar la entrada desde las ${hora(e.abreEnt)} (en ${durTxt(e.abreEnt-n)}).`
+        :tarde?`Ya pasaron los ${c.espera_entrada_min} minutos de espera: la entrada quedará como tarde.`:`Tienes ${c.espera_entrada_min} minutos de espera: hasta las ${hora(e.limite)} cuenta a tiempo.`;
+    }else if(e.k==='salida'){
+      const antes=n<e.abreSal;
+      accion=`<button class="bigbtn sal" id="bMarcar" data-tipo="salida" ${antes?'disabled':''}>${ICO.pin} Marcar salida</button>`;
+      pista=antes?`La salida se habilita a las ${hora(e.abreSal)}, ${c.antes_salida_min} minutos antes de terminar tu turno (faltan ${durTxt(e.abreSal-n)}).`:'Ya puedes marcar la salida.';
+    }else{accion=`<div class="res ok">${ICO.ok}<span><b>Jornada completa.</b> Entrada ${hora(j.entrada_en)} · salida ${hora(j.salida_en)} (${durTxt(Date.parse(j.salida_en)-Date.parse(j.entrada_en))}).</span></div>`;}
+  }
+  $('vHoy').innerHTML=`<div class="card hoy"><div class="fecha">${esc(fLarga(H.fecha))}</div><div class="reloj" id="reloj" aria-live="off">${horaS(n)}</div>
+    ${e.k!=='libre'?`<span class="turno">Tu turno: ${horaT(j?j.entrada_prog:h.entrada)} – ${horaT(j?j.salida_prog:h.salida)} <small>· ${esc(j?j.horario_fuente||'':h.fuente||'')}</small></span>`:''}
+    ${marcas}${accion}${pista?`<p class="pista">${esc(pista)}</p>`:''}<div id="res" aria-live="polite">${RES||''}</div>
+    <p class="pista" style="font-size:12.5px">${ICO.pin} Para marcar debes estar en ${esc(c.oficina)} (radio de ${c.radio_m} m). El navegador te pedirá permiso de ubicación.</p></div>`;
+  const b=$('bMarcar');if(b)b.onclick=()=>marcar(b.dataset.tipo);
+  // Reloj y habilitación de botones según la hora del servidor
+  let ult=e.k;TICK=setInterval(()=>{const r=$('reloj');if(!r||$('vHoy').hidden)return;r.textContent=horaS(ahora());
+    const e2=estadoHoy(),bb=$('bMarcar');if(!bb||ocupado)return;
+    const dis=e2.k==='entrada'?(ahora()<e2.abreEnt||ahora()>=e2.sal):e2.k==='salida'?ahora()<e2.abreSal:true;
+    if(dis!==bb.disabled||ahora()%6e4<1000)pintarHoy();},1000);   // repinta al cambiar el minuto (cuenta regresiva)
+}
+function ubicacion(){return new Promise((ok,mal)=>{if(!navigator.geolocation)return mal(new Error('Este navegador no permite leer la ubicación.'));
+  navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>mal(new Error(e.code===1?'Bloqueaste el permiso de ubicación. Actívalo en el candado de la barra de dirección (o en Ajustes del celular → navegador → Ubicación) y vuelve a intentar.'
+    :e.code===3?'El GPS tardó demasiado. Revisa que la ubicación esté activa y vuelve a intentar.':'No se pudo leer tu ubicación. Activa el GPS y vuelve a intentar.')),{enableHighAccuracy:true,timeout:20000,maximumAge:0});});}
+async function marcar(tipo){
+  if(ocupado)return;ocupado=true;const b=$('bMarcar');b.disabled=true;b.innerHTML='<span class="spin"></span> Verificando ubicación…';RES='';$('res').innerHTML='';
+  try{
+    const c=await ubicacion();b.innerHTML='<span class="spin"></span> Registrando…';
+    const r=await sb.rpc('bit_marcar',{p_tipo:tipo,p_lat:c.latitude,p_lng:c.longitude,p_precision:Math.round(c.accuracy||0)});
+    if(r.error)throw r.error;
+    if(!r.data.ok)RES=`<div class="res mal">${ICO.mal}<span>${esc(r.data.error)}</span></div>`;
+    else{const jj=r.data.jornada;RES=tipo==='entrada'
+      ?`<div class="res ok">${ICO.ok}<span>Entrada registrada a las <b>${hora(jj.entrada_en)}</b>${jj.entrada_estado==='tarde'?` · <b>tarde, ${jj.entrada_min_tarde} min</b>`:' · a tiempo'}. Estás a ${Math.round(jj.entrada_dist_m)} m de la oficina.</span></div>`
+      :`<div class="res ok">${ICO.ok}<span>Salida registrada a las <b>${hora(jj.salida_en)}</b>. ¡Buen trabajo hoy!</span></div>`;}
+  }catch(e){RES=`<div class="res mal">${ICO.mal}<span>${esc(errMsg(e))}</span></div>`;}
+  ocupado=false;await cargarHoy();pintarHoy();
+}
+
+/* ---------- Reportes ---------- */
+const R={filas:[],ints:[],est:'',todo:false,ini:false};
+const hoyCO=()=>new Date(ahora()-5*36e5).toISOString().slice(0,10);
+const lunesDe=f=>{const d=new Date(f+'T00:00:00Z'),w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return d.toISOString().slice(0,10);};
+function iniciarRep(){if(!R.ini){R.ini=true;const h=hoyCO();$('rDesde').value=lunesDe(h);$('rHasta').value=h;$('rDesde').max=$('rHasta').max=h;}cargarRep();}
+async function cargarRep(){
+  const d=$('rDesde').value,h=$('rHasta').value;if(!d||!h||d>h){$('rMsg').textContent='Elige un rango de fechas válido.';$('rMsg').className='msg err';return;}
+  $('rMsg').textContent='Cargando…';$('rMsg').className='msg';
+  const [a,b]=await Promise.all([sb.rpc('bit_reporte',{p_desde:d,p_hasta:h,p_usuario:$('rAse').value||null}),sb.rpc('bit_intentos_rango',{p_desde:d,p_hasta:h})]);
+  if(a.error){$('rMsg').textContent='No se pudo cargar el reporte. '+errMsg(a.error);$('rMsg').className='msg err';return;}
+  R.filas=a.data.filas||[];R.todo=!!a.data.todo;R.inicio=a.data.inicio;R.ints=(b.data||[]).filter(x=>!$('rAse').value||x.usuario_id===$('rAse').value);
+  $('lAse').hidden=!R.todo;
+  if(R.todo&&$('rAse').options.length<=1)$('rAse').innerHTML='<option value="">Todos</option>'+(a.data.asesores||[]).map(x=>`<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
+  $('rMsg').textContent=R.inicio&&d<R.inicio?`La bitácora empezó el ${fCorta(R.inicio)}: antes de esa fecha no hay registros.`:'';pintarRep();
+}
+const EST={completa:['ok','Completa'],en_turno:['info','En turno'],sin_salida:['aviso','Sin salida'],sin_entrada:['mal','Sin entrada'],pendiente:['neu','Pendiente'],descanso:['neu','Descanso']};
+const pasa=(x,e)=>!e||(e==='a_tiempo'?x.entrada_estado==='a_tiempo':e==='tarde'?x.entrada_estado==='tarde':x.estado===e);
+function pintarRep(){
+  const F=R.filas,tur=F.filter(x=>x.trabaja||x.entrada_en),n=k=>tur.filter(x=>pasa(x,k)).length,ent=tur.filter(x=>x.entrada_en).length;
+  $('rKp').innerHTML=`<div><small>Turnos</small><b>${tur.length}</b></div><div><small>Entradas a tiempo</small><b>${n('a_tiempo')}</b>${ent?`<small>${Math.round(n('a_tiempo')*100/ent)} % de las entradas</small>`:''}</div>
+    <div><small>Entradas tarde</small><b class="${n('tarde')?'mal':''}">${n('tarde')}</b></div><div><small>Sin entrada</small><b class="${n('sin_entrada')?'mal':''}">${n('sin_entrada')}</b></div>
+    <div><small>Sin salida</small><b class="${n('sin_salida')?'av':''}">${n('sin_salida')}</b></div><div><small>Intentos rechazados</small><b>${R.ints.length}</b></div>`;
+  const vis=F.filter(x=>($('rDesc').checked||x.trabaja||x.entrada_en)&&pasa(x,R.est));
+  $('rTab').innerHTML=!vis.length?`<tr><td class="vacio">No hay registros con ese filtro.</td></tr>`:`<thead><tr><th>Fecha</th>${R.todo?'<th>Asesor</th>':''}<th>Turno</th><th>Entrada</th><th>Salida</th><th>Tiempo</th><th>Estado</th><th>Intentos</th></tr></thead><tbody>${vis.map(x=>{const e=EST[x.estado]||['neu',x.estado];
+    return `<tr class="${x.estado==='descanso'?'desc':''}"><td class="h">${esc(fCorta(x.fecha))}</td>${R.todo?`<td>${esc(x.nombre)}</td>`:''}
+      <td class="h">${x.trabaja||x.entrada_prog?`${horaT(x.entrada_prog)} – ${horaT(x.salida_prog)}<small>${esc(x.fuente||'')}</small>`:'—'}</td>
+      <td class="h">${x.entrada_en?`<b>${hora(x.entrada_en)}</b> <span class="chip ${x.entrada_estado==='tarde'?'mal':'ok'}">${x.entrada_estado==='tarde'?`Tarde ${x.entrada_min_tarde} min`:'A tiempo'}</span><small>a ${Math.round(x.entrada_dist_m)} m</small>`:'—'}</td>
+      <td class="h">${x.salida_en?`<b>${hora(x.salida_en)}</b><small>${x.salida_min_antes>0?`${x.salida_min_antes} min antes del fin`:x.salida_min_antes<0?`${-x.salida_min_antes} min después del fin`:'al terminar el turno'} · a ${Math.round(x.salida_dist_m)} m</small>`:'—'}</td>
+      <td class="h">${x.entrada_en&&x.salida_en?durTxt(Date.parse(x.salida_en)-Date.parse(x.entrada_en)):'—'}</td>
+      <td><span class="chip ${e[0]}">${e[1]}</span></td><td class="h">${x.intentos?`<span class="chip aviso">${x.intentos}</span>`:'—'}</td></tr>`;}).join('')}</tbody>`;
+  $('rIntD').hidden=!R.ints.length;
+  $('rInt').innerHTML=`<thead><tr><th>Momento</th>${R.todo?'<th>Asesor</th>':''}<th>Intentó</th><th>Motivo del rechazo</th></tr></thead><tbody>${R.ints.map(x=>`<tr><td class="h">${esc(fCorta(x.fecha))} · ${hora(x.en)}</td>${R.todo?`<td>${esc(x.nombre)}</td>`:''}<td>${x.tipo==='entrada'?'Entrada':'Salida'}</td><td>${esc(x.motivo)}</td></tr>`).join('')}</tbody>`;
+}
+['rDesde','rHasta','rAse'].forEach(id=>$(id).addEventListener('change',cargarRep));
+$('rDesc').addEventListener('change',pintarRep);
+$('rSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;R.est=b.dataset.e;$('rSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));pintarRep();});
+$('rCsv').onclick=()=>{
+  const vis=R.filas.filter(x=>($('rDesc').checked||x.trabaja||x.entrada_en)&&pasa(x,R.est)),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const cab=['Fecha','Asesor','Turno entrada','Turno salida','Origen del horario','Entrada','Estado entrada','Minutos tarde','Distancia entrada (m)','Salida','Minutos antes del fin','Distancia salida (m)','Tiempo','Estado','Intentos rechazados'];
+  const fil=vis.map(x=>[x.fecha,x.nombre,horaT(x.entrada_prog),horaT(x.salida_prog),x.fuente,hora(x.entrada_en),x.entrada_estado==='tarde'?'Tarde':x.entrada_estado?'A tiempo':'',x.entrada_min_tarde??'',x.entrada_dist_m??'',
+    hora(x.salida_en),x.salida_min_antes??'',x.salida_dist_m??'',x.entrada_en&&x.salida_en?durTxt(Date.parse(x.salida_en)-Date.parse(x.entrada_en)):'',(EST[x.estado]||[0,x.estado])[1],x.intentos||0]);
+  const csv='﻿'+[cab,...fil].map(f=>f.map(q).join(';')).join('\r\n'),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`Bitácora ${$('rDesde').value} a ${$('rHasta').value}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+
+/* ---------- Configuración ---------- */
+function pintarCfg(){const c=H.config;$('cOfi').value=c.oficina;$('cLat').value=c.lat;$('cLng').value=c.lng;$('cRad').value=c.radio_m;$('cPre').value=c.precision_max_m;$('cEsp').value=c.espera_entrada_min;$('cSal').value=c.antes_salida_min;$('cAnt').value=c.antes_entrada_min;mapa();}
+const mapa=()=>{$('cMapa').href=`https://www.google.com/maps?q=${encodeURIComponent($('cLat').value+','+$('cLng').value)}`;};
+['cLat','cLng'].forEach(id=>$(id).addEventListener('input',mapa));
+$('cAqui').onclick=async()=>{$('cMsg').textContent='Leyendo tu ubicación…';$('cMsg').className='msg';
+  try{const c=await ubicacion();$('cLat').value=c.latitude.toFixed(7);$('cLng').value=c.longitude.toFixed(7);mapa();$('cMsg').textContent=`Ubicación leída (± ${Math.round(c.accuracy)} m). Revisa en el mapa y guarda.`;}
+  catch(e){$('cMsg').textContent=errMsg(e);$('cMsg').className='msg err';}};
+$('cGuardar').onclick=async()=>{const lat=Number($('cLat').value),lng=Number($('cLng').value);
+  if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180){$('cMsg').textContent='Revisa la latitud y la longitud.';$('cMsg').className='msg err';return;}
+  $('cGuardar').disabled=true;const r=await sb.rpc('bit_config_guardar',{p:{oficina:$('cOfi').value,lat,lng,radio_m:+$('cRad').value,precision_max_m:+$('cPre').value,espera_entrada_min:+$('cEsp').value,antes_salida_min:+$('cSal').value,antes_entrada_min:+$('cAnt').value}});
+  $('cGuardar').disabled=false;if(r.error){$('cMsg').textContent='No se pudo guardar. '+errMsg(r.error);$('cMsg').className='msg err';return;}
+  await cargarHoy();$('cMsg').textContent='Configuración guardada.';$('cMsg').className='msg';};
+
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&H&&!$('vHoy').hidden&&!ocupado){await cargarHoy();pintarHoy();}});
+(async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
+</script>
+</body>
+</html>
