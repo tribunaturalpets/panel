@@ -431,7 +431,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 
 <section class="panel" id="v-tar" hidden>
   <h2>Tarifas de envío por departamento</h2>
-  <p>Valor del envío en pesos según el peso del pedido, de 1 a 20 kg. El peso se redondea hacia arriba al kilo siguiente. Un departamento con las casillas vacías queda sin tarifa y la cotización pide el valor manual.</p>
+  <p>Valor del envío en pesos por rango de peso, igual que en la tienda Shopify: hasta 1,5 kg, de 1,5 a 2,5 kg, y así hasta 20,5 kg. Las tarifas iniciales son las de Shopify. Un destino con las casillas vacías queda sin tarifa y la cotización pide el valor manual. «Sin envío gratis»: ese destino paga envío aunque la compra supere el mínimo, como en Shopify.</p>
   <div class="scroll" style="max-height:60vh"><table class="cfg" id="tTar"><thead></thead><tbody></tbody></table></div>
   <div class="field" style="margin-top:12px"><label for="empaque">Peso del empaque que se suma a cada pedido (g)</label><input id="empaque" inputmode="numeric" style="width:120px"></div>
   <div class="bar"><button id="tarAdd">+ Agregar departamento</button><button class="primary" data-save="tar">Guardar tarifas</button><span class="msg" id="m-tar"></span></div>
@@ -453,31 +453,38 @@ const LINEAS=['Natural','Deshidratado','Albóndigas','Otros'];
 const DEF_LOGO=$('logoBox').querySelector('img').src;
 
 /* ---------- valores iniciales ---------- */
-const rep=(a,v,n)=>a.concat(Array(n).fill(v)).map(x=>x*1000);
+/* Tarifas de envío iguales a las de la tienda Shopify (Perfil general, 12-dic-2026). Cada columna es un rango de peso de Shopify:
+   hasta 1,5 kg; 1,5 a 2,5 kg; 2,5 a 3,5 kg… El último valor de cada zona sigue «en adelante». sg: la zona no tiene envío gratis en Shopify */
+const rep=(a,n)=>a.concat(Array(Math.max(0,n-a.length)).fill(a[a.length-1])).slice(0,n).map(x=>x==null?null:x*1000);
 const Z={
- eje:rep([6,8,10,12,14],14,15), put:rep([14,16,16,20,24,28,30,36,40,42,42],20,9), cen:rep([12,14,17,20],20,16),
- val:rep([12,14,17,20,20,20,20,20,20,20,20],30,9), ori:rep([12,14,17,20,20],30,15), san:rep([12,14,17,20,20,30,30,30,30,30,30],34,9),
- n2:rep([12,14,17,20,20],34,15), z2:rep([14,16,20,22,26],34,15), cas:rep([14,16,20,22,26,34,34,34,34,34,34],42,9),
- cho:rep([14,16,20,22,26,30,33,36,40,42],42,10), ara:rep([14,18,24,30,34,48,52,62],62,12), ama:rep([29,45,55,65,75,82,95,108,121,133],133,10), no:Array(20).fill(null)
+ cen:rep([12,14,17,20],20), n2:rep([12,14,17,20,20,34],20), eje:rep([7,8,10,12,14],20), ris:rep([7,8,10,12],20),
+ ori:rep([12,14,17,20,20,30],20), z2:rep([14,16,20,22,26,34],20), put:rep([14,16,16,20,24,28,30,36,40,42],20),
+ cho:rep([14,16,20,22,26,30,33,36,40,42],20), ama:rep([29,45,55,65,75,82,95,108,121,133],10).concat(Array(10).fill(null)),
+ otr:rep([18,22,24,27,30,33,35,37,39,42],20), per:rep([8],20), ale:rep([10],20)
 };
-const DEF_TAR=[['Caldas','Regional 1 (Eje)','eje'],['Quindio','Regional 1 (Eje)','eje'],['Risaralda','Regional 1 (Eje)','eje'],['Putumayo','Especial Putumayo','put'],
- ['Antioquia','Nacional 1 (Centro)','cen'],['Cauca','Nacional 1 (Centro)','cen'],['Cundinamarca','Nacional 1 (Centro)','cen'],['Huila','Nacional 1 (Centro)','cen'],['Tolima','Nacional 1 (Centro)','cen'],['Valle del Cauca','Nacional 1 (Centro)','val'],
- ['Boyaca','Zonal 1 (Oriente)','ori'],['Meta','Zonal 1 (Oriente)','ori'],['Norte de Santander','Zonal 1 (Oriente)','ori'],['Santander','Zonal 1 (Oriente)','san'],
+const DEF_TAR=[['Pereira o Dosquebradas (zona urbana)','Domicilio Pereira y Dosquebradas','per'],['Pereira o Dosquebradas (zonas aledañas: Cerritos, Combia, Condina…)','Domicilio Pereira y Dosquebradas','ale'],
+ ['Risaralda (otros municipios)','Risaralda','ris'],['Caldas','Regional 1 (Eje)','eje'],['Quindio','Regional 1 (Eje)','eje'],
+ ['Antioquia','Nacional 1 (Centro)','cen'],['Bogota D.C.','Nacional 1 (Centro)','cen'],['Cauca','Nacional 1 (Centro)','cen'],['Cundinamarca','Nacional 1 (Centro)','cen'],['Huila','Nacional 1 (Centro)','cen'],['Tolima','Nacional 1 (Centro)','cen'],['Valle del Cauca','Nacional 1 (Centro)','cen'],
+ ['Boyaca','Zonal 1 (Oriente)','ori'],['Meta','Zonal 1 (Oriente)','ori'],['Norte de Santander','Zonal 1 (Oriente)','ori'],['Santander','Zonal 1 (Oriente)','ori'],
  ['Atlantico','Nacional 2','n2'],['Bolivar','Nacional 2','n2'],['Cesar','Nacional 2','n2'],['Magdalena','Nacional 2','n2'],['Nariño','Nacional 2','n2'],
- ['Caqueta','Zonal 2','z2'],['Cordoba','Zonal 2','z2'],['La Guajira','Zonal 2','z2'],['Sucre','Zonal 2','z2'],['Casanare','Zonal 2','cas'],
- ['Choco','Especial Choco','cho'],['Arauca','Especial Arauca','ara'],['Amazonas','Especial Amazonas','ama'],['Guainia','Especial Amazonas','ama'],
- ['Guaviare','','no'],['San Andres','','no'],['Vaupes','','no'],['Vichada','','no']].map(r=>({d:r[0],z:r[1],v:Z[r[2]].slice()}));
+ ['Caqueta','Zonal 2','z2'],['Cordoba','Zonal 2','z2'],['Sucre','Zonal 2','z2'],['Casanare','Zonal 2','z2'],
+ ['Putumayo','Especial Putumayo','put',1],['Choco','Chocó','cho',1],['Amazonas','Especial Amazonas','ama',1],['Guainia','Especial Amazonas','ama',1],
+ ['Arauca','Otros','otr',1],['Guaviare','Otros','otr',1],['La Guajira','Otros','otr',1],['San Andres','Otros','otr',1],['Vaupes','Otros','otr',1],['Vichada','Otros','otr',1]
+].map(r=>({d:r[0],z:r[1],v:Z[r[2]].slice(),sg:!!r[3]}));
+/* Rango de peso de Shopify: 1 = hasta 1,5 kg; k = de k−0,5 a k+0,5 kg */
+const rangoDe=g=>g>0?Math.max(1,Math.ceil(g/1000-0.5-1e-9)):0;
+const rangoTxt=k=>k<=0?'':k===1?'hasta 1,5 kg':k>20?'más de 20,5 kg':(k-0.5).toLocaleString('es-CO')+' a '+(k+0.5).toLocaleString('es-CO')+' kg';
 const DEF_CAT=[
- ['NC150','Natural del Campo x 150 g',157,5300,'Natural'],['NC300','Natural del Campo x 300 g',314,9900,'Natural'],['NC600','Natural del Campo x 600 g',620,16900,'Natural'],
- ['NS150','Natural de la Sabana x 150 g',157,5600,'Natural'],['NS300','Natural de la Sabana x 300 g',311,10400,'Natural'],['NS600','Natural de la Sabana x 600 g',620,17400,'Natural'],
- ['NM150','Natural del Mar x 150 g',157,5900,'Natural'],['NM300','Natural del Mar x 300 g',315,10900,'Natural'],['NM600','Natural del Mar x 600 g',620,17900,'Natural'],
+ ['NC150','Natural del Campo x 150 g',157,5300,'Natural'],['NC300','Natural del Campo x 300 g',314,9900,'Natural'],['NC600','Natural del Campo x 600 g',612,16900,'Natural'],
+ ['NS150','Natural de la Sabana x 150 g',157,5600,'Natural'],['NS300','Natural de la Sabana x 300 g',311,10400,'Natural'],['NS600','Natural de la Sabana x 600 g',612,17400,'Natural'],
+ ['NM150','Natural del Mar x 150 g',157,5900,'Natural'],['NM300','Natural del Mar x 300 g',315,10900,'Natural'],['NM600','Natural del Mar x 600 g',612,17900,'Natural'],
  ['NGM150','Natural Mix x 150 g',155,5500,'Natural'],['NGM300','Natural Mix x 300 g',318,10000,'Natural'],
  ['NGS150','Natural Salmón y Carnes x 150 g',155,5500,'Natural'],['NGS300','Natural Salmón y Carnes x 300 g',318,10000,'Natural'],
  ['AC350','Albóndigas de carne x 350 g',370,8900,'Albóndigas'],
  ['DC04','Deshidratado de Carnes x 4 scoops',40,4000,'Deshidratado'],['DP04','Deshidratado de Pollo x 4 scoops',40,4000,'Deshidratado'],['DS04','Deshidratado de Salmón x 4 scoops',40,4000,'Deshidratado'],
  ['DGM04','Deshidratado Mix x 4 scoops',40,4000,'Deshidratado'],['DGS04','Deshidratado Salmón y Carnes x 4 scoops',40,4000,'Deshidratado'],
- ['DC90','Deshidratado de Carnes x 90 scoops',911,49000,'Deshidratado'],['DP90','Deshidratado de Pollo x 90 scoops',911,49000,'Deshidratado'],['DS90','Deshidratado de Salmón x 90 scoops',911,49000,'Deshidratado'],
- ['DC230','Deshidratado de Carnes x 230 scoops',2269,110000,'Deshidratado'],['DP230','Deshidratado de Pollo x 230 scoops',2269,110000,'Deshidratado'],['DS230','Deshidratado de Salmón x 230 scoops',2269,110000,'Deshidratado']
+ ['DC90','Deshidratado de Carnes x 90 scoops',930,49000,'Deshidratado'],['DP90','Deshidratado de Pollo x 90 scoops',930,49000,'Deshidratado'],['DS90','Deshidratado de Salmón x 90 scoops',930,49000,'Deshidratado'],
+ ['DC230','Deshidratado de Carnes x 230 scoops',2245,110000,'Deshidratado'],['DP230','Deshidratado de Pollo x 230 scoops',2245,110000,'Deshidratado'],['DS230','Deshidratado de Salmón x 230 scoops',2245,110000,'Deshidratado']
 ].map(r=>({c:r[0],n:r[1],g:r[2],p:r[3],l:r[4]}));
 const DEF_VOL={lines:['Natural','Albóndigas'],tiers:[{min:6,pct:5},{min:15,pct:10},{min:30,pct:15}],sus:5,free:240000,maxMan:25,invMin:30};
 const K=(g,n,t)=>({id:(g+'-'+n).toLowerCase().replace(/[^a-z0-9]+/g,'-'),g,n,t});
@@ -563,24 +570,24 @@ function calc(){
   if(sf&&sf.producto){const p=prod(sf.producto),q=Math.max(1,num(sf.cantidad)||1),val=Math.round(num(sf.saldo)*(1+ivaDe(sf.producto)/100));
     safa={c:sf.producto,name:p?p.n:sf.producto,q,val,unit:Math.round(val/q),iva:ivaDe(sf.producto),saldo:num(sf.saldo),codigo:sf.codigo,falta:!p};if(p)peso+=q*num(p.g);}
   if(peso>0)peso+=num(S.empaque);
-  const kg=peso>0?Math.max(1,Math.ceil(peso/1000-1e-9)):0;
+  const kg=rangoDe(peso);   /* rango de peso de Shopify */
   const cv=num(S.q.cupVal);
   const cup=Math.min(sub,S.q.cupTipo==='pct'?sub*Math.min(cv,100)/100:cv);
   const t=S.tar.find(x=>x.d===S.q.depto);
   const manual=String(S.q.envManual).trim()!=='';
   /* destino sin tarifa para este peso: el envío se calcula a mano y nunca es gratis */
   const tv=t?t.v[Math.min(kg,20)-1]:null,sinTar=!!S.q.depto&&kg>0&&(tv==null||tv==='');
-  const free=!manual&&!sinTar&&num(V.free)>0&&sub>0&&(sub-cup)>=num(V.free);
+  const free=!manual&&!sinTar&&!(t&&t.sg)&&num(V.free)>0&&sub>0&&(sub-cup)>=num(V.free);
   let env=null,aviso='';
   if(manual)env=num(S.q.envManual);
   else if(kg===0||free)env=0;
   else if(!sinTar&&t)env=num(tv);
-  if(env===null)aviso=S.q.depto?S.q.depto+' no tiene tarifa para '+kg+' kg: calcule el envío y escríbalo en Envío manual. Este destino no aplica para envío gratis.':'Elija el destino para calcular el envío.';
+  if(env===null)aviso=S.q.depto?S.q.depto+' no tiene tarifa para '+rangoTxt(kg)+': calcule el envío y escríbalo en Envío manual. Este destino no aplica para envío gratis.':'Elija el destino para calcular el envío.';
   else if(sinTar&&manual)aviso='';
-  else if(kg>20&&!manual&&!free)aviso='El pedido pesa más de 20 kg. Se usó la tarifa de 20 kg; confirme el valor con la transportadora.';
-  return{rows,sub,bruto,ahorro:Math.max(0,bruto-sub+cup),peso,kg,cup,env,aviso,free,sinTar,units,volPct,sus,safa,zona:t&&t.z?t.z:'—',total:sub-cup+(env||0)};
+  else if(kg>20&&!manual&&!free)aviso='El pedido pesa más de 20,5 kg. Se usó la tarifa del último rango; confirme el valor con la transportadora.';
+  return{rows,sub,bruto,ahorro:Math.max(0,bruto-sub+cup),peso,kg,cup,env,aviso,free,sinTar,sinGratis:!!(t&&t.sg),units,volPct,sus,safa,zona:t&&t.z?t.z:'—',total:sub-cup+(env||0)};
 }
-const kgTxt=g=>(g>0?Math.max(1,Math.ceil(g/1000-1e-9)):0)+' kg'; /* entero, igual al peso que se cobra */
+const kgTxt=g=>g>0?(g/1000).toLocaleString('es-CO',{maximumFractionDigits:1})+' kg':'0 kg'; /* peso real del paquete; el envío se cobra por el rango de Shopify */
 
 /* ---------- buscador de código ---------- */
 let sug=null;
@@ -710,11 +717,12 @@ function update(){
   vi.appendChild(el('span',{className:'sub',text:nx?'Faltan '+(nx.min-c.units)+' und. para '+pctTxt(nx.pct):c.units?'Descuento máximo por volumen':'Natural y Albóndigas suman unidades'}));
   /* envío: peso, zona y barra hacia el envío gratis */
   const fv=num(S.vol.free),falta=fv-(c.sub-c.cup),man=String(S.q.envManual).trim()!=='';
-  {const show=fv>0&&!man&&!c.sinTar&&!c.free&&c.sub>0&&falta>0;$('faltaEnv').hidden=!show;
+  {const show=fv>0&&!man&&!c.sinTar&&!c.sinGratis&&!c.free&&c.sub>0&&falta>0;$('faltaEnv').hidden=!show;
     if(show){$('faltaV').textContent=money(falta);$('faltaBar').style.width=Math.max(4,Math.min(100,(c.sub-c.cup)/fv*100))+'%';}}
   const si=$('shipInfo');si.textContent='';
-  si.appendChild(el('div',{className:'top'},[el('span',null,[el('b',{text:kgTxt(c.peso)}),document.createTextNode(' · '+(c.zona==='—'?'sin destino':c.zona))])]));
+  si.appendChild(el('div',{className:'top'},[el('span',null,[el('b',{text:kgTxt(c.peso)}),document.createTextNode(' · '+(c.zona==='—'?'sin destino':c.zona)+(c.kg?' · tarifa '+rangoTxt(c.kg):''))])]));
   if(c.sinTar)si.appendChild(el('span',{className:'sub',text:man?'Envío manual · destino sin tarifa (no aplica envío gratis)':'Destino sin tarifa: envío manual, sin envío gratis'}));
+  else if(c.sinGratis&&!man)si.appendChild(el('span',{className:'sub',text:'Este destino no tiene envío gratis (igual que en la tienda)'}));
   else if(fv>0&&!man){const m=el('div',{className:'meter'},[el('i')]);m.firstChild.style.width=Math.max(0,Math.min(100,(c.sub-c.cup)/fv*100))+'%';si.appendChild(m);
     si.appendChild(el('span',{className:'sub'+(c.free?' ok':''),text:c.free?'Envío gratis aplicado':'Faltan '+money(Math.max(0,falta))+' para envío gratis'}));}
   else if(man)si.appendChild(el('span',{className:'sub',text:'Envío manual'}));
@@ -866,10 +874,11 @@ const inp=(val,on,cls)=>{const i=el('input',{value:val==null?'':val,className:cl
 const del=(arr,i,again)=>{const b=el('button',{className:'x',text:'×',title:'Quitar','aria-label':'Quitar'});b.onclick=()=>{arr.splice(i,1);again();};return b;};
 function renderTar(){
   const h=$('tTar').tHead;h.textContent='';
-  const tr=el('tr',null,[el('th',{text:'Departamento'}),el('th',{text:'Tarifa'})]);for(let k=1;k<=20;k++)tr.appendChild(el('th',{className:'num',text:k+' kg'}));tr.appendChild(el('th'));h.appendChild(tr);
+  const tr=el('tr',null,[el('th',{text:'Departamento'}),el('th',{text:'Tarifa'})]);for(let k=1;k<=20;k++)tr.appendChild(el('th',{className:'num',text:rangoTxt(k)}));tr.appendChild(el('th',{text:'Sin envío gratis'}));tr.appendChild(el('th'));h.appendChild(tr);
   const tb=$('tTar').tBodies[0];tb.textContent='';
   S.tar.forEach((t,i)=>{const r=el('tr',null,[el('td',null,[inp(t.d,v=>t.d=v)]),el('td',null,[inp(t.z,v=>t.z=v)])]);
     for(let k=0;k<20;k++)r.appendChild(el('td',null,[inp(t.v[k],v=>{t.v[k]=v.trim()===''?null:num(v);},'v')]));
+    {const cb=el('input',{type:'checkbox',checked:!!t.sg,'aria-label':'Sin envío gratis'});cb.onchange=()=>{t.sg=cb.checked;};r.appendChild(el('td',null,[cb]));}
     r.appendChild(el('td',null,[del(S.tar,i,renderTar)]));tb.appendChild(r);});
   $('empaque').value=S.empaque||0;$('empaque').oninput=()=>S.empaque=num($('empaque').value);
 }
@@ -934,7 +943,7 @@ const DEF_PRECIO=Object.fromEntries(DEF_CAT.map(p=>[p.c,p.p]));
 const payload=k=>k==='kits'?{items:S.kits}:k==='vol'?S.vol:k==='tar'?{rows:S.tar,empaque:num(S.empaque)}:k==='cat'?{precios:Object.fromEntries(S.cat.map(p=>[p.c,num(p.p)]))}:k==='lis'?{lists:S.lis,seen:DEF_LIS.map(x=>x.id)}:{src:S.logo||''};
 function apply(k,d){
   if(!d)return;
-  if(k==='tar'&&Array.isArray(d.rows)){S.empaque=num(d.empaque);S.tar=d.rows.map(r=>({d:String(r.d||''),z:String(r.z||''),v:Array.from({length:20},(_,i)=>r.v&&r.v[i]!=null&&r.v[i]!==''?num(r.v[i]):null)}));}
+  if(k==='tar'&&Array.isArray(d.rows)){S.empaque=num(d.empaque);S.tar=d.rows.map(r=>({d:String(r.d||''),z:String(r.z||''),v:Array.from({length:20},(_,i)=>r.v&&r.v[i]!=null&&r.v[i]!==''?num(r.v[i]):null),sg:!!r.sg}));}
   if(k==='cat'&&d.precios&&typeof d.precios==='object')S.cat.forEach(p=>{if(isN(d.precios[p.c]))p.p=num(d.precios[p.c]);});
   if(k==='lis'&&Array.isArray(d.lists)){
     const pr=cat=>{const p=S.cat.find(x=>x.c===cat);return p?num(p.p):0;};
@@ -1043,7 +1052,7 @@ $('lisSave').onclick=async()=>{const a=await save('lis');if(a){const b=await sav
 $('kitNew').onclick=()=>{S.kits.push({id:'k'+Date.now().toString(36),g:'Combo',n:'Nuevo',t:''});renderKits();};
 $('volAdd').onclick=()=>{S.vol.tiers.push({min:0,pct:0});renderVol();};
 $('lisAdd').onclick=()=>{const id='l'+Date.now().toString(36);S.lis.push({id,n:'Nueva lista',pct:0,tierMin:12,rules:{}});S.lisSel=id;renderLis();$('lisNombre').focus();$('lisNombre').select();};
-$('tarAdd').onclick=()=>{S.tar.push({d:'',z:'',v:Array(20).fill(null)});renderTar();};
+$('tarAdd').onclick=()=>{S.tar.push({d:'',z:'',v:Array(20).fill(null),sg:false});renderTar();};
 $('logoDel').onclick=()=>{S.logo=null;renderLogo();save('logo');};
 $('logoFile').onchange=e=>{
   const f=e.target.files[0];if(!f)return;
