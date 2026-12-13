@@ -656,6 +656,11 @@ const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'd
                      'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
+// Validación en dos partes: domicilios (mañana y tarde) y envíos nacionales; historial y configuración son comunes
+const PARTES_VAL = { dom:['Domicilios', 'pin', ['manana', 'tarde']], env:['Envíos', 'camion', ['nacional']] };
+const TABS_PARTE_VAL = ['v-val', 'v-inc', 'v-env', 'v-dir'];
+const parteDeGrupoVal = g => g === 'nacional' ? 'env' : 'dom';
+const gruposParteVal = () => PARTES_VAL[V.parte || 'dom'][2];
 const NOMBRE_ROL = { coordinador:'Coordinador de procesos', logistica:'Logística', despachos:'Auxiliar de empaque', domiciliario:'Domiciliario', asesor:'Asesor comercial', servicio:'Servicio al Cliente', mercaderista:'Mercaderista', coordinador_b2b:'Coordinador B2B', contable:'Auxiliar contable', lider_produccion:'Líder de producción', compras:'Compras', supervisor_produccion:'Supervisor de producción', operario_produccion:'Operario de producción',calidad:'Calidad',coord_administrativa:'Coordinadora administrativa' };
 // Permisos del usuario (los entrega la base de datos, que además los hace cumplir). Definen qué módulos y pestañas ve.
 const puede = p => S.perm.has(p);
@@ -901,8 +906,9 @@ function pintarResumenInicio(r) {
 }
 // Alertas del menú de Validación: círculo rojo con la cantidad (inconsistencias, direcciones por confirmar y lo que falta validar hoy)
 async function alertasVal() {
-  try { const r = await rpc('val_alertas'), m = { 'v-val':r.dia, 'v-inc':r.inc, 'v-dir':r.dir };
-    Object.entries(m).forEach(([t, n]) => { const b = document.querySelector(`#nav button[data-tab="${t}"]`); if (!b) return; let c = b.querySelector('.nbad');
+  try { const r = await rpc('val_alertas'), m = [];
+    ['dom', 'env'].forEach(p => { const x = r[p] || r; m.push([`[data-tab="v-val"][data-vp="${p}"]`, x.dia], [`[data-tab="v-inc"][data-vp="${p}"]`, x.inc], [`[data-tab="v-dir"][data-vp="${p}"]`, x.dir]); });
+    m.forEach(([sel, n]) => { const b = document.querySelector(`#nav button${sel}`); if (!b) return; let c = b.querySelector('.nbad');
       if (!Number(n)) { if (c) c.remove(); return; } if (!c) { c = document.createElement('span'); c.className = 'nbad'; b.appendChild(c); }
       c.textContent = Number(n) > 99 ? '99+' : String(n); c.setAttribute('aria-label', `${n} por atender`); });
   } catch (e) {}
@@ -911,13 +917,15 @@ function entrar(m) { S.modulo = m; ir(tabsDe()[0]); }
 function ir(tab) {
   document.body.classList.remove('en-inicio');
   if (!tabsDe().includes(tab)) { const m = modulosDe().find(x => tabsDe(x).includes(tab)); if (m) S.modulo = m; }     // pestañas de otro módulo (p. ej. la lista de empaque desde Validación)
-  S.tab = tab; $('#hTitulo').textContent = MODS[S.modulo].titulo;
+  S.tab = tab; $('#hTitulo').textContent = MODS[S.modulo].titulo + (S.modulo === 'validacion' && TABS_PARTE_VAL.includes(tab) ? ' · ' + PARTES_VAL[V.parte || 'dom'][0] : '');
   const partes = partesDe(), parte = parteDe(tab), visibles = partes.length > 1 ? (partes.find(x => x[0] === parte) || partes[0])[3] : tabsDe();
   // Despachos (varias partes y pestañas): el menú va en una barra a la izquierda, agrupado por parte
   const nTabs = partes.reduce((a, x) => a + x[3].length, 0), lat = (S.modulo === 'entregas' && nTabs >= 3) || (S.modulo === 'conteo' && nTabs >= 2) || (['validacion', 'pesos', 'distribuidores'].includes(S.modulo) && tabsDe().length >= 2);   // Despachos, Validación y Preparación: menú a la izquierda
   document.body.classList.toggle('lat', lat);
   if (lat) {
-    const bt = (t, l, i) => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}" ${t === tab ? 'aria-current="page"' : ''}>${ico(i || ICO_TAB[t])} ${l || NOMBRE_TAB[t]}</button>`;
+    const bt = (t, l, i, vp) => { const act = t === tab && (!vp || vp === (V.parte || 'dom'));
+      return `<button data-tab="${t}" ${vp ? `data-vp="${vp}"` : ''} class="${act ? 'act' : ''}" ${act ? 'aria-current="page"' : ''}>${ico(i || ICO_TAB[t])} ${l || NOMBRE_TAB[t]}</button>`; };
+    const tv = tabsDe(), comunesVal = tv.filter(t => !TABS_PARTE_VAL.includes(t));
     const multi = partes.filter(x => x[3].length > 1), solos = partes.filter(x => x[3].length === 1);
     $('#nav').innerHTML = '<div class="lat-in">'
       + (modulosDe().length > 1 ? `<button type="button" class="tb-volver" data-inicio title="Volver al inicio de Logística"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Logística</button>`
@@ -925,7 +933,10 @@ function ir(tab) {
       + (S.modulo !== 'entregas' ? partes.map(([k, l, i, ts]) => `<span class="stit">${l}</span>` + ts.map(t => bt(t)).join('')).join('')
         : multi.map(([k, l, i, ts]) => `<span class="stit">${l}</span>` + ts.map(t => bt(t)).join('')).join('')
           + (solos.length ? `<span class="stit">${multi.length ? 'Otros despachos' : 'Despachos'}</span>` + solos.map(([k, l, i, ts]) => bt(ts[0], l, i)).join('') : ''))
-      + (partes.length ? '' : `<span class="stit">${esc(MODS[S.modulo].titulo)}</span>` + tabsDe().map(t => bt(t)).join(''))
+      + (partes.length ? '' : S.modulo === 'validacion'
+        ? Object.entries(PARTES_VAL).map(([k, [l]]) => `<span class="stit">${l}</span>` + tv.filter(t => TABS_PARTE_VAL.includes(t)).map(t => bt(t, null, null, k)).join('')).join('')
+          + (comunesVal.length ? `<span class="stit">General</span>` + comunesVal.map(t => bt(t)).join('') : '')
+        : `<span class="stit">${esc(MODS[S.modulo].titulo)}</span>` + tabsDe().map(t => bt(t)).join(''))
       + '</div>';
     if (S.modulo === 'validacion') alertasVal();
   } else $('#nav').innerHTML = (modulosDe().length > 1 ? `<button data-inicio>${ico('casa')} Inicio</button>` : '')
@@ -939,7 +950,7 @@ function ir(tab) {
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
   const pt = ev.target.closest('[data-parte]'); if (pt) return ir(pt.dataset.t);
-  const b = ev.target.closest('[data-tab]'); if (b) ir(b.dataset.tab);
+  const b = ev.target.closest('[data-tab]'); if (b) { if (b.dataset.vp) cambiarParteVal(b.dataset.vp); ir(b.dataset.tab); }
 });
 $('#vista').addEventListener('click', ev => { const b = ev.target.closest('button[data-tab]'); if (b) ir(b.dataset.tab); });   // enlaces entre pestañas dentro de la vista
 
@@ -3520,7 +3531,7 @@ async function borrarProducto(id) {
 
 // ====================== MÓDULO: VALIDACIÓN (Respond contra Onyx) ======================
 // Se suben tres archivos del día. La base cruza los pedidos y marca las inconsistencias.
-const V = { fecha:null, filas:[], filtro:'', buscar:'', vend:'', abierto:null, arch:{}, chkDir:true, dirFiltro:'pend', dirSel:null, dirEdit:null, dirIni:false, sel:new Set(), subir:false, empVista:'', empFalt:new Set(), falt:null, nFalt:0, faltOrden:{ k:'numero', d:1 }, faltAb:null, emp:null, ignorados:0, soloOnyx:[] };
+const V = { parte:'dom', fecha:null, filas:[], filtro:'', buscar:'', vend:'', abierto:null, arch:{}, chkDir:true, dirFiltro:'pend', dirSel:null, dirEdit:null, dirIni:false, sel:new Set(), subir:false, empVista:'', empFalt:new Set(), falt:null, nFalt:0, faltOrden:{ k:'numero', d:1 }, faltAb:null, emp:null, ignorados:0, soloOnyx:[] };
 const CHK = [['cruce', 'Respond y Onyx'], ['cliente', 'Cliente'], ['valor', 'Valor'], ['bodega', 'Bodega DP'], ['vendedor', 'Vendedor'], ['items', 'Ítems'], ['catalogo', 'Catálogo']];
 const ARCH = { respond:'Pedidos de Respond', onyx:'Pedidos de Onyx', items:'Ítems de Onyx' };
 // Envío, Domicilio, Combo y Caja no son producto físico: la base los marca con fisico = false y no se despachan
@@ -3693,7 +3704,7 @@ const opcionesInc = (v, k) => {
 };
 const verDato = (k, x) => k === 'valor' && /^\d+$/.test(String(x)) ? cop(Number(x)) : esc(x || '—');
 function pintarInconsistencias() {
-  const soloDist = S.tab === 'di-inc', hoy = V.fecha === S.hoy, act = (V.datos || []).filter(v => (v.estado === 'ok' || v.estado === 'inconsistente') && (!soloDist || v.grupo === 'distribuidores'));
+  const soloDist = S.tab === 'di-inc', hoy = V.fecha === S.hoy, act = (V.datos || []).filter(v => (v.estado === 'ok' || v.estado === 'inconsistente') && (!soloDist || v.grupo === 'distribuidores') && (S.tab !== 'v-inc' || gruposParteVal().includes(v.grupo)));
   const malos = act.filter(v => Object.values(v.checks || {}).some(c => c.ok === false)), corr = act.filter(v => Object.values(v.checks || {}).some(c => c.corregido));
   const por = malos.filter(v => !v.aprobado), apr = malos.filter(v => v.aprobado);
   const puedeCorr = v => hoy && !v.enviado && (puede('validacion.gestionar') || (v.grupo === 'distribuidores' && puede('distribuidores.validar')));
@@ -3778,7 +3789,8 @@ async function cargarValidacion() {
   // La validación va por grupo: domicilios mañana, domicilios tarde y envíos nacionales
   const act = data.filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
   V.nGrupo = {}; act.forEach(v => V.nGrupo[v.grupo] = (V.nGrupo[v.grupo] || 0) + 1);
-  if (!V.grupo || !GRUPOS_VAL.includes(V.grupo) || (!V.grupoElegido && !V.nGrupo[V.grupo])) V.grupo = GRUPOS_VAL.find(k => V.nGrupo[k]) || (GRUPOS_VAL.includes(V.grupo) ? V.grupo : 'manana');
+  const GV = gruposParteVal();   // solo los grupos de la parte elegida (Domicilios o Envíos)
+  if (!V.grupo || !GV.includes(V.grupo) || (!V.grupoElegido && !V.nGrupo[V.grupo])) V.grupo = GV.find(k => V.nGrupo[k]) || (GV.includes(V.grupo) ? V.grupo : GV[0]);
   filtrarGrupoVal();
   if (S.tab === 'v-env') await cargarGarantias(data);
   if (S.tab === 'v-val') pintarValidacion(); else if (S.tab === 'v-dir') pintarDirecciones(); else if (S.tab === 'v-env') pintarEnvioVal(); else if (S.tab === 'v-inc' || S.tab === 'di-inc') pintarInconsistencias();
@@ -3789,7 +3801,13 @@ function filtrarGrupoVal() {
   V.filas = data.filter(v => v.estado === 'ok' || v.estado === 'inconsistente');
   V.nFalt = (V.faltCods || []).filter(x => x.grupo === V.grupo).length;
 }
-const selGrupoVal = () => pestanasGrupo('v-grupo', V.grupo, itemsGrupos(V.nGrupo, GRUPOS_VAL));
+const selGrupoVal = () => pestanasGrupo('v-grupo', V.grupo, itemsGrupos(V.nGrupo, gruposParteVal()));
+// Cambia entre Domicilios y Envíos: limpia lo que se estaba viendo del otro grupo
+function cambiarParteVal(p) {
+  if (!PARTES_VAL[p] || V.parte === p) return;
+  V.parte = p; V.grupoElegido = false; if (!PARTES_VAL[p][2].includes(V.grupo)) V.grupo = null;
+  V.abierto = null; V.sel = new Set(); V.dirSel = null; V.arch = {}; V.subir = false; V.agregar = false; V.filtro = ''; V.envFiltro = '';
+}
 function pintarValidacion() {
   const hoy = V.fecha === S.hoy, gest = hoy && puede('validacion.gestionar'), f = V.filas;
   const n = { ok:f.filter(v => v.estado === 'ok').length, mal:f.filter(v => v.estado !== 'ok' && !v.aprobado).length, apr:f.filter(v => v.estado !== 'ok' && v.aprobado).length,
@@ -4224,7 +4242,7 @@ async function accionValidacion(a, b) {
     // En nacionales todo pedido de Onyx debe estar en Respond; en locales solo se valida lo que está en Respond.
     const fr = Object.keys((V.arch.respond || {}).partes || {}), g = V.grupo, esperado = g === 'nacional' ? 'nacional' : 'local';
     const otro = fr.find(x => x !== esperado);
-    if (otro) return aviso(`Estás en ${GRUPOS[g]} y el archivo de Respond es de pedidos ${otro === 'local' ? 'locales' : 'nacionales'}. Cámbiate a ${otro === 'local' ? 'Domicilios mañana o tarde' : 'Envíos nacionales'} y súbelo allí.`, 'mal', 9000);
+    if (otro) return aviso(`Estás en ${GRUPOS[g]} y el archivo de Respond es de pedidos ${otro === 'local' ? 'locales' : 'nacionales'}. Súbelo en la parte ${otro === 'local' ? 'Domicilios (mañana o tarde)' : 'Envíos'} del menú de Validación.`, 'mal', 9000);
     const q = k => !V.arch[k] ? null : V.arch[k].filas.map(x => ({ ...x, grupo:g, formato:esperado }));
     const agregar = !!V.agregar;   // agregar: solo suma o actualiza los pedidos del archivo, sin quitar los demás del grupo
     const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items'), p_agregar:agregar });
