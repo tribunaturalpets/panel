@@ -132,8 +132,9 @@ button.lnk{border:0;background:none;color:var(--azul);text-decoration:underline;
 .hist{width:100%;border-collapse:collapse;font-size:13px}.hist th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;padding:6px;border-bottom:1px solid var(--line)}.hist td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 .hist tr.anu td{color:var(--muted);text-decoration:line-through}.av{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:8px;margin:1px 0}.av.pend{background:#FFF3D6;color:#7A4B00}.av.ok{background:#E7F5E9;color:#1E6B2C}.av.no{background:#FDECEA;color:#9B1C1C}.av.anu{background:#F1EFEA;color:#555}
 .shac .hmini{margin-top:6px;font-size:12.5px;color:var(--muted)}.shac .hmini div{padding:2px 0}
+.vatop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.vatop input[type=search]{flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 .shfil{display:contents;font-size:13px}.shfil select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;max-width:240px}.shfil .lnk{font-size:13px}
-.tbl th.so{cursor:pointer;user-select:none;white-space:nowrap}.tbl th.so:hover{color:var(--azul)}.tbl th.so[aria-sort]{color:var(--azul)}
+.tbl th .so{cursor:pointer}.tbl th .so[aria-sort]{color:var(--azul)}.tbl th.so{cursor:pointer;user-select:none;white-space:nowrap}.tbl th.so:hover{color:var(--azul)}.tbl th.so[aria-sort]{color:var(--azul)}
 .shtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}.shtop input[type=search]{flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 #shFiltro{flex-wrap:wrap}
 .shl{max-height:none}.shr.on td{background:#FFF8E3}.shr .sel,.cmp .sel{user-select:all}.shr td.dc{font-size:12.5px;word-break:break-all;min-width:150px;max-width:210px}.shr td{font-size:13.5px}.shr td{vertical-align:top}
@@ -235,6 +236,7 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
     <p class="msg">Las reglas para marcar una factura como sospechosa se definen en <a href="#" id="vaIrCond">Condiciones</a>.</p>
     <div class="seg2" id="vaFiltro" role="group" aria-label="Estado"><button type="button" data-f="pend" aria-pressed="true">Por revisar</button><button type="button" data-f="aprobada" aria-pressed="false">Aprobadas</button><button type="button" data-f="anulada" aria-pressed="false">Anuladas</button><button type="button" data-f="" aria-pressed="false">Todas</button></div>
     <div id="vaKpis"></div>
+    <div class="vatop"><span id="vaFil" class="shfil"></span><input type="search" id="vaBuscar" placeholder="Buscar factura, pedido, cliente o documento" aria-label="Buscar en la validación"></div>
     <div id="vaLista"></div>
   </div>
 </section>
@@ -488,7 +490,7 @@ $('vAlertas').addEventListener('change',async ev=>{const t=ev.target;
   if(t.dataset.rc!=null){T.repCanal=T.repCanal||{};T.repCanal[t.dataset.rc]=t.value;if(await guardarTasas()){V.filas=V.filas.map(calcular);pintarVentas();}}});
 
 /* ===== Validación de comisiones: facturas sospechosas que el coordinador aprueba o anula ===== */
-let VA={f:'pend'};
+let VA={f:'pend',fa:'',fp:'',fpl:'',fm:'',fn:'',q:'',ord:{k:'com',dir:-1}};
 const enLista=(v,l)=>!!v&&(l||[]).some(x=>nrm(x)&&nrm(v).includes(nrm(x)));
 const REGLAS_DEF=()=>JSON.parse(JSON.stringify(DEF.valid.reglas));
 function reglas(){const v=T.valid||{};if(!Array.isArray(v.reglas))T.valid={reglas:REGLAS_DEF()};return T.valid.reglas;}
@@ -527,15 +529,31 @@ function pintarVal(){
   $('valN').hidden=!pend.length;$('valN').textContent=pend.length>99?'99+':String(pend.length);
   $('vaKpis').innerHTML=`<div class="kpis"><div class="kpi"><small>Facturas sospechosas</small><b>${S.length}</b></div><div class="kpi"><small>Por revisar</small><b>${pend.length}</b></div>
     <div class="kpi"><small>Comisión por revisar</small><b>${money(pend.reduce((a,f)=>a+f.comBase,0))}</b></div><div class="kpi"><small>Comisión anulada</small><b>${money(anu.reduce((a,f)=>a+f.comBase,0))}</b></div></div>`;
-  const L=S.filter(f=>VA.f==='pend'?!f.validacion:VA.f?f.validacion===VA.f:true);
+  const E0=S.filter(f=>VA.f==='pend'?!f.validacion:VA.f?f.validacion===VA.f:true);
   document.querySelectorAll('#vaFiltro [data-f]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===VA.f)));
-  if(!L.length){$('vaLista').innerHTML=`<div class="pend">${VA.f==='pend'?'No hay facturas sospechosas por revisar en este período.':'No hay facturas en este estado.'}</div>`;return;}
-  $('vaLista').innerHTML=`<div class="tscroll"><table class="tbl"><thead><tr><th>Factura</th><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Documento</th><th>Asesor</th><th class="num">Valor</th><th>Pago</th><th>Por qué</th><th></th></tr></thead><tbody>`+
+  // Filtros (las opciones salen de las facturas del estado elegido) y búsqueda
+  const op=l=>[...new Set(l.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  const sl=(id,t,v,ls)=>(v&&!ls.includes(v)&&ls.push(v),`<select id="${id}" aria-label="${t}"><option value="">${t}: todos</option>${ls.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`);
+  const NIV={Alta:'Varias reglas',Media:'Sospechosa'};
+  $('vaFil').innerHTML=sl('vaFa','Asesor',VA.fa,op(E0.flatMap(f=>f.asesor.split(' y '))))+sl('vaFp','Pago',VA.fp,op(E0.map(f=>f.pago)))+sl('vaFpl','Plataforma',VA.fpl,op(E0.map(f=>f.plat)))+
+    sl('vaFm','Regla',VA.fm,op(E0.flatMap(f=>f.motivos)))+sl('vaFn','Nivel',VA.fn,op(E0.map(f=>NIV[f.nivel])))+(VA.fa||VA.fp||VA.fpl||VA.fm||VA.fn||VA.q?'<button type="button" class="lnk" id="vaLimpiar">Quitar filtros</button>':'');
+  const q=nrm(VA.q);
+  const L=E0.filter(f=>(!VA.fa||f.asesor.split(' y ').includes(VA.fa))&&(!VA.fp||f.pago===VA.fp)&&(!VA.fpl||f.plat===VA.fpl)&&(!VA.fm||f.motivos.includes(VA.fm))&&(!VA.fn||NIV[f.nivel]===VA.fn)&&
+    (!q||nrm([f.numero,f.pedido,f.cliente,f.doc,f.asesor].join(' ')).includes(q)));
+  const OK={fac:f=>num(f.numero),ped:f=>num(f.pedido),fecha:f=>f.fecha+String(num(f.numero)).padStart(8,'0'),cli:f=>nrm(f.cliente),doc:f=>f.doc||'',ases:f=>nrm(f.asesor),val:f=>f.valor,com:f=>f.comBase,pago:f=>nrm(f.pago+' '+f.plat),mot:f=>(f.nivel==='Alta'?'0':'1')+f.motivos.join(' ')};
+  const kf=OK[VA.ord.k]||OK.com;L.sort((a,b)=>{const x=kf(a),y=kf(b);return (x<y?-1:x>y?1:0)*VA.ord.dir;});
+  if(!L.length){$('vaLista').innerHTML=`<div class="pend">${VA.fa||VA.fp||VA.fpl||VA.fm||VA.fn||VA.q?'Ninguna factura cumple los filtros.':VA.f==='pend'?'No hay facturas sospechosas por revisar en este período.':'No hay facturas en este estado.'}</div>`;return;}
+  const th=(k,t,c='')=>`<th class="so ${c}" data-vord="${k}" ${VA.ord.k===k?`aria-sort="${VA.ord.dir>0?'ascending':'descending'}"`:''} title="Ordenar">${t} ${VA.ord.k===k?(VA.ord.dir>0?'▲':'▼'):''}</th>`;
+  $('vaLista').innerHTML=`<div class="tscroll"><table class="tbl"><thead><tr>${th('fac','Factura')}${th('ped','Pedido')}${th('fecha','Fecha')}${th('cli','Cliente')}${th('doc','Documento')}${th('ases','Asesor')}<th class="num">${['val','com'].map(k=>`<span class="so" data-vord="${k}" title="Ordenar" ${VA.ord.k===k?'aria-sort="'+(VA.ord.dir>0?'ascending':'descending')+'"':''}>${k==='val'?'Valor':'Comisión'} ${VA.ord.k===k?(VA.ord.dir>0?'▲':'▼'):''}</span>`).join(' · ')}</th>${th('pago','Pago')}${th('mot','Por qué')}<th></th></tr></thead><tbody>`+
     L.map(f=>`<tr><td class="nw">${esc((/^sin$/i.test(f.serie)?'':f.serie+' ')+f.numero)}</td><td class="nw">${esc(f.pedido||'—')}</td><td class="nw">${fCorta(f.fecha)}</td><td>${esc(tc(f.cliente||''))}</td><td class="nw sel">${esc(f.doc||'—')}</td><td>${esc(f.asesor)}</td>
       <td class="num">${money(f.valor)}<small class="sub">Comisión ${f.validacion==='anulada'?`<s>${money(f.comBase)}</s> $ 0`:money(f.comBase)}</small></td><td>${esc(f.pago)}<small class="sub">${esc(f.plat)}</small></td><td class="mot"><span class="niv ${f.nivel.toLowerCase()}">${f.nivel==='Alta'?'Varias reglas':'Sospechosa'}</span><br>${f.motivos.map(esc).join('<br>')}</td>
       <td class="vacc">${f.validacion?`<span class="est ${f.validacion}">${f.validacion==='aprobada'?'Aprobada':'Anulada'}</span> <button type="button" class="lnk" data-va="deshacer" data-k="${esc(f.k)}">Deshacer</button>`
         :`<button type="button" data-va="aprobada" data-k="${esc(f.k)}">Aprobar</button> <button type="button" class="peligro" data-va="anulada" data-k="${esc(f.k)}">Anular comisión</button>`}</td></tr>`).join('')+'</tbody></table></div>';
 }
+$('vaFil').addEventListener('change',ev=>{const t=ev.target,m={vaFa:'fa',vaFp:'fp',vaFpl:'fpl',vaFm:'fm',vaFn:'fn'}[t.id];if(m){VA[m]=t.value;pintarVal();}});
+$('vaFil').addEventListener('click',ev=>{if(ev.target.id!=='vaLimpiar')return;VA.fa=VA.fp=VA.fpl=VA.fm=VA.fn=VA.q='';$('vaBuscar').value='';pintarVal();});
+$('vaBuscar').addEventListener('input',()=>{VA.q=$('vaBuscar').value;pintarVal();});
+$('vaLista').addEventListener('click',ev=>{const h=ev.target.closest('[data-vord]');if(!h)return;const k=h.dataset.vord;VA.ord=VA.ord.k===k?{k,dir:-VA.ord.dir}:{k,dir:(k==='val'||k==='com')?-1:1};pintarVal();});
 $('vaFiltro').onclick=ev=>{const b=ev.target.closest('[data-f]');if(!b)return;VA.f=b.dataset.f;pintarVal();};
 $('vaIrCond').onclick=ev=>{ev.preventDefault();document.querySelector('.tabs [data-tab=cond]').click();};
 $('vaLista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-va]');if(!b)return;const [serie,numero]=b.dataset.k.split('|'),a=b.dataset.va;b.disabled=true;
