@@ -607,6 +607,17 @@
 .envt td small{display:block;color:var(--gris);font-size:12px;margin-top:2px}.envt td small.tmal{color:var(--mal);font-size:12px}
   .guarch{display:inline-flex;gap:6px;align-items:center;cursor:pointer;border:1px solid var(--borde);border-radius:8px;padding:8px 14px;background:#fff;font-weight:600;margin-top:6px}
   .guarch:hover{border-color:var(--azul)} small.blq{display:block} .guman{display:inline-flex;gap:6px;align-items:center}
+
+.nuevaver{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#2F3E0F;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center}.nuevaver button{background:#F2C200;color:#2b2b2b;border:0;border-radius:8px;padding:6px 10px;font-weight:600}
+/* Rodamiento */
+.rodtar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rodtar small{display:block;margin-top:2px}
+.rodf{display:inline-flex;align-items:center;gap:6px;font-size:13px}.rodhd{display:none}
+.rodkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}.rodkpi div{background:#fff;border:1px solid var(--borde,#e5e5e5);border-radius:12px;padding:10px 12px}
+.rodkpi small{display:block;font-size:12px;color:#6b6b6b}.rodkpi b{font-size:20px}.rodkpi .tot{border-color:#C9DDA8;background:#F4F9EC}
+.rodsub{margin:16px 0 6px;font-size:15px}.rodtab td,.rodtab th{font-size:13px}.rodtab tr.rodsin td{background:#FFF8EC}.rodtab tr.rodtot td{border-top:2px solid #ccc;background:#FAFAF7}.rodfor{margin-top:8px}.rodfir{display:none}
+@media print{body.imp-rod #nav,body.imp-rod header,body.imp-rod .noprint,body.imp-rod nav,body.imp-rod aside{display:none!important}
+  body.imp-rod .rodhd{display:flex;align-items:center;gap:12px;margin-bottom:8px}body.imp-rod .rodhd img{height:34px}body.imp-rod .rodhd b{display:block;font-size:16px}body.imp-rod .rodhd .rodgen{margin-left:auto}
+  body.imp-rod .rodfir{display:grid}body.imp-rod .scroll{overflow:visible;max-height:none}body.imp-rod .rodtab td,body.imp-rod .rodtab th{font-size:10.5px;padding:3px 5px}}
 </style>
 </head>
 <body>
@@ -655,7 +666,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                conteo:{ titulo:'Conteo de producto', desc:'Recepción de planta e inventario', ico:'caja' },
                recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', 'e-rod':'Rodamiento', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
 // Validación en dos partes: domicilios (mañana y tarde) y envíos nacionales; historial y configuración son comunes
@@ -671,7 +682,7 @@ function tabsDe(m = S.modulo) {
   const gest = puede('entregas.gestionar');
   if (m === 'distribuidores') return veDist() ? ['di-pedidos', puede('validacion.gestionar') || puede('validacion.consultar') || puede('distribuidores.validar') ? 'di-val' : '',
     puede('validacion.gestionar') || puede('distribuidores.validar') ? 'di-inc' : ''].filter(Boolean) : [];
-  if (m === 'recaudo') return puede('entregas.recaudo') ? ['e-recaudo'] : [];     // Contabilidad (?app=contabilidad)
+  if (m === 'recaudo') return [puede('entregas.recaudo') && 'e-recaudo', puede('entregas.rodamiento') && 'e-rod'].filter(Boolean);     // Contabilidad (?app=contabilidad)
   if (m === 'novedades') return puede('novedades.consultar') || puede('novedades.gestionar') ? ['nv-tickets'] : [];
   if (m === 'conteo') return [...new Set([...tabsDe('recepcion'), ...tabsDe('inventario')])];     // Recepción e Inventario juntos
   if (m === 'inventario') return puede('inventario.consultar') || puede('inventario.registrar') ? ['i-conteos'] : [];
@@ -679,14 +690,14 @@ function tabsDe(m = S.modulo) {
     return [ve && 'v-val', ve && 'v-inc', ve && 'v-env', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
     (puede('validacion.empaque') || puede('pesos.consultar_hoy') || puede('pesos.consultar_todo') || puede('pesos.registrar')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
-  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-guias', (gest || puede('entregas.consultar')) && 'e-guiasn', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.consultar')) && 'e-matriz',
+  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-guias', (gest || puede('entregas.consultar')) && 'e-guiasn', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.rodamiento')) && 'e-rod', (gest || puede('entregas.consultar')) && 'e-matriz',
     puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte; el recaudo está en Contabilidad
   if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
     .filter((t, i, l) => t !== 'productos' || l.includes('r-docs'));     // el catálogo solo acompaña a quien entra al módulo
   return [];
 }
 // Módulos divididos en partes, cada una con sus secciones
-const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-guias', 'e-guiasn', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
+const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-rod', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-guias', 'e-guiasn', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
 const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
 const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
 // Distribuidores (registro y validación con Onyx) se usa desde Ventas → B2B: esta misma página abierta con ?app=b2b
@@ -750,7 +761,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'di-inc':'alerta', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', 'e-rod':'dinero', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -947,7 +958,7 @@ function ir(tab) {
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'di-inc': verInconsistencias, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
-     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-rod': verRodamiento, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -1372,6 +1383,7 @@ $('#vista').addEventListener('click', async ev => {
   // Inicio y módulo de entregas
   if (a === 'modulo') return entrar(b.dataset.m);
   if (a === 'ir-tab') return ir(b.dataset.t);
+  if (a.startsWith('rod-')) return accionRod(a, b);
   if (a.startsWith('m-')) return accionMias(a, b);
   if (a.startsWith('mp-')) return accionMapa(a, b);
   if (a.startsWith('r-')) return accionRecepcion(a, b);
@@ -1967,12 +1979,7 @@ function pintarEntregas() {
         : `<span class="chip ${dom ? 'ruta' : 'sin_pesar'}">${ico('persona')} ${esc(dom ? nomDom(dom) : 'Sin domiciliario')}</span>`) : ''}
       ${r ? `<button class="mini" data-a="e-recaudo" data-g="${r.id}">${ico('lista')} Reporte de recaudo</button>` : ''}
       ${gest ? `<button class="mini" data-a="e-todos" data-g="${r ? r.id : ''}">Seleccionar todos</button>` : ''}</div>
-      ${j ? `<div class="jor">${ico('reloj')} Entrada <b>${esc(hora(j.entrada_en))}</b>${j.entrada_km != null ? ` · km ${Number(j.entrada_km).toLocaleString('es-CO')}` : ''}
-          <button class="mini" data-a="e-foto" data-p="${esc(j.entrada_foto)}">${ico('camara')} Foto km</button>
-          ${j.salida_en ? `<span>Salida <b>${esc(hora(j.salida_en))}</b>${j.salida_km != null ? ` · km ${Number(j.salida_km).toLocaleString('es-CO')}` : ''}</span>
-            <button class="mini" data-a="e-foto" data-p="${esc(j.salida_foto)}">${ico('camara')} Foto km</button>
-            ${j.entrada_km != null && j.salida_km != null ? `<span class="chip ruta">${(j.salida_km - j.entrada_km).toLocaleString('es-CO')} km recorridos</span>` : ''}`
-            : '<span class="chip sin_pesar">Sin salida</span>'}</div>` : r && dom && !E.verAtrasados ? `<div class="jor">${ico('reloj')} El domiciliario aún no marca entrada</div>` : ''}
+      ${j ? `<div class="jor">${ico('reloj')} Entrada <b>${esc(hora(j.entrada_en))}</b>${j.salida_en ? ` · Salida <b>${esc(hora(j.salida_en))}</b>` : ''}</div>` : r && dom && !E.verAtrasados ? `<div class="jor">${ico('reloj')} El domiciliario aún no marca entrada</div>` : ''}
       ${r ? `<div class="prog" role="img" aria-label="${ent} de ${lista.length} entregados"><span style="width:${lista.length ? ent / lista.length * 100 : 0}%"></span></div>` : ''}
       <div class="elista"><div class="erow ehead ${gest ? '' : 'solo'}"><span class="ehsp"></span>
         <div class="ecols">${COLS_ENT.map((g, gi) => `<span class="${gi >= 3 ? 'n' : ''}">${g.map(([c, l]) => `<button class="${E.orden.c === c ? 'act' : ''}" data-a="e-orden" data-c="${c}" title="Ordenar por ${l.toLowerCase()}"
@@ -2442,6 +2449,91 @@ async function accionRecaudo(a, b) {
   }
 }
 
+// ---------- Rodamiento de los domiciliarios: km recorridos por día × tarifa (valor base + valor por km). Informe para Contabilidad ----------
+const ROD = { desde:'', hasta:'', dom:'', d:null };
+const kmT = v => v == null ? '—' : Number(v).toLocaleString('es-CO', { maximumFractionDigits:1 });
+async function verRodamiento() {
+  if (!S.hoy) S.hoy = await rpc('hoy');
+  if (!ROD.desde) { ROD.desde = S.hoy.slice(0, 8) + '01'; ROD.hasta = S.hoy; }
+  $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  await intentar(async () => { ROD.d = await rpc('ent_rodamiento', { p_desde:ROD.desde, p_hasta:ROD.hasta }); if (S.tab === 'e-rod') pintarRodamiento(); });
+}
+function rodFiltrados() { return ((ROD.d && ROD.d.dias) || []).filter(x => !ROD.dom || x.domiciliario_id === ROD.dom); }
+function pintarRodamiento() {
+  const T = (ROD.d && ROD.d.tarifa) || {}, L = rodFiltrados(), doms = new Map();
+  ((ROD.d && ROD.d.dias) || []).forEach(x => doms.set(x.domiciliario_id, x.domiciliario || 'Sin nombre'));
+  const cerr = L.filter(x => x.pago != null), sinSal = L.filter(x => x.pago == null);
+  const sum = (l, f) => l.reduce((a, x) => a + (Number(f(x)) || 0), 0);
+  const porDom = new Map(); cerr.forEach(x => { const k = x.domiciliario || 'Sin nombre', v = porDom.get(k) || { dias:0, km:0, base:0, vkm:0, total:0 };
+    v.dias++; v.km += Number(x.km) || 0; v.base += Number(x.tarifa_base) || 0; v.vkm += (Number(x.km) || 0) * (Number(x.tarifa_km) || 0); v.total += Number(x.pago) || 0; porDom.set(k, v); });
+  const ed = puede('entregas.rodamiento_tarifa'), rango = `${fechaLarga(ROD.desde)} al ${fechaLarga(ROD.hasta)}`;
+  let h = `<div class="cabv noprint"><h2>${ico('dinero')} Rodamiento de domiciliarios</h2><div class="acc2">
+      <label class="rodf">Desde <input type="date" id="rodDesde" value="${esc(ROD.desde)}" max="${esc(S.hoy)}"></label><label class="rodf">Hasta <input type="date" id="rodHasta" value="${esc(ROD.hasta)}" max="${esc(S.hoy)}"></label>
+      <select id="rodDom" aria-label="Domiciliario"><option value="">Todos los domiciliarios</option>${[...doms].sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<option value="${esc(k)}" ${k === ROD.dom ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <button data-a="rod-excel">${ico('descargar')} Excel</button><button class="pri" data-a="rod-informe">${ico('lista')} Informe para Contabilidad</button></div></div>
+    <div class="caja rodtar noprint"><div><b>Tarifa</b> · Valor base por día <b>${cop(T.base_dia)}</b> · Valor por km recorrido <b>${cop(T.valor_km)}</b>
+      <small class="nota">${T.actualizado_por ? `Actualizada por ${esc(T.actualizado_por)} el ${esc(new Date(T.actualizado_en).toLocaleDateString('es-CO', { timeZone:'America/Bogota' }))}. ` : ''}Cada día se liquida con la tarifa vigente cuando el domiciliario marca la salida.</small></div>
+      ${ed ? `<button class="mini" data-a="rod-tarifa">${ico('lapiz')} Cambiar tarifa</button>` : ''}</div>
+    <div class="rodimp"><div class="rodhd"><img src="${$('header h1 img').src}" alt="Tribu"><div><b>INFORME DE RODAMIENTO</b><small>Domiciliarios${ROD.dom ? ' · ' + esc(doms.get(ROD.dom) || '') : ''} · ${esc(rango)}</small></div>
+      <small class="rodgen">Generado el ${esc(new Date().toLocaleString('es-CO', { timeZone:'America/Bogota', dateStyle:'medium', timeStyle:'short' }))}</small></div>
+    <div class="rodkpi"><div><small>Días liquidados</small><b>${cerr.length}</b></div><div><small>Km recorridos</small><b>${kmT(sum(cerr, x => x.km))}</b></div>
+      <div><small>Valor base</small><b>${cop(sum(cerr, x => x.tarifa_base))}</b></div><div><small>Valor por km</small><b>${cop(sum(cerr, x => (Number(x.km) || 0) * (Number(x.tarifa_km) || 0)))}</b></div>
+      <div class="tot"><small>Rodamiento total</small><b>${cop(sum(cerr, x => x.pago))}</b></div></div>`;
+  if (sinSal.length) h += `<div class="panel faltnd">${ico('alerta')} <b>${sinSal.length} día${sinSal.length === 1 ? '' : 's'} sin salida marcada:</b> no se liquida${sinSal.length === 1 ? '' : 'n'} hasta tener el kilometraje final${ed ? ' (puedes corregirlo con «Corregir km»)' : ''}.</div>`;
+  if (porDom.size > 1) h += `<h3 class="rodsub">Resumen por domiciliario</h3><div class="scroll"><table class="vtab rodtab"><tr><th>Domiciliario</th><th class="n">Días</th><th class="n">Km</th><th class="n">Valor base</th><th class="n">Valor por km</th><th class="n">Rodamiento</th></tr>
+    ${[...porDom].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td class="n">${v.dias}</td><td class="n">${kmT(v.km)}</td><td class="n">${cop(v.base)}</td><td class="n">${cop(v.vkm)}</td><td class="n"><b>${cop(v.total)}</b></td></tr>`).join('')}</table></div>`;
+  h += `<h3 class="rodsub">Detalle por día</h3>`;
+  if (!L.length) h += `<div class="caja"><div class="vacio">${ico('dinero')}<span>No hay jornadas en estas fechas</span><small>El rodamiento sale de la entrada y la salida que marca cada domiciliario en «Mis entregas»</small></div></div>`;
+  else h += `<div class="scroll"><table class="vtab rodtab"><tr><th>Fecha</th><th>Domiciliario</th><th>Entrada</th><th class="n">Km entrada</th><th>Salida</th><th class="n">Km salida</th><th class="n">Km recorridos</th><th class="n">Valor base</th><th class="n">Valor km</th><th class="n">Rodamiento</th><th class="noprint"></th></tr>
+    ${L.map(x => { const vkm = x.km != null ? Number(x.km) * Number(x.tarifa_km || 0) : null, map = (la, ln) => la != null ? ` <a class="noprint" href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener" title="Ver ubicación">${ico('pin')}</a>` : '';
+      return `<tr class="${x.pago == null ? 'rodsin' : ''}"><td class="nw">${esc(String(x.fecha).split('-').reverse().join('/'))}</td><td>${esc(x.domiciliario || '')}</td>
+        <td class="nw">${esc(hora(x.entrada_en))}${x.entrada_foto ? ` <button class="icb noprint" data-a="rod-foto" data-p="${esc(x.entrada_foto)}" aria-label="Foto del kilometraje de entrada">${ico('camara')}</button>` : ''}${map(x.entrada_lat, x.entrada_lng)}</td><td class="n">${kmT(x.entrada_km)}</td>
+        <td class="nw">${x.salida_en ? esc(hora(x.salida_en)) : '<span class="chip sin_pesar">Sin salida</span>'}${x.salida_foto ? ` <button class="icb noprint" data-a="rod-foto" data-p="${esc(x.salida_foto)}" aria-label="Foto del kilometraje de salida">${ico('camara')}</button>` : ''}${map(x.salida_lat, x.salida_lng)}</td><td class="n">${kmT(x.salida_km)}</td>
+        <td class="n"><b>${kmT(x.km)}</b></td><td class="n">${x.pago != null ? cop(x.tarifa_base) : '—'}</td><td class="n" title="${x.km != null ? esc(kmT(x.km) + ' km × ' + cop(x.tarifa_km)) : ''}">${vkm != null ? cop(vkm) : '—'}</td><td class="n"><b>${x.pago != null ? cop(x.pago) : '—'}</b>${x.tarifa_actual && x.pago != null ? '<small class="blq">tarifa actual</small>' : ''}${x.ajuste_nota ? `<small class="blq" title="${esc(x.ajuste_nota + ' · ' + (x.ajuste_por || ''))}">corregido</small>` : ''}</td>
+        <td class="noprint">${ed ? `<button class="mini" data-a="rod-ajustar" data-id="${esc(x.id)}">Corregir km</button>` : ''}</td></tr>`; }).join('')}
+    <tr class="rodtot"><td colspan="6"><b>Total</b></td><td class="n"><b>${kmT(sum(cerr, x => x.km))}</b></td><td class="n"><b>${cop(sum(cerr, x => x.tarifa_base))}</b></td><td class="n"><b>${cop(sum(cerr, x => (Number(x.km) || 0) * (Number(x.tarifa_km) || 0)))}</b></td><td class="n"><b>${cop(sum(cerr, x => x.pago))}</b></td><td class="noprint"></td></tr></table></div>`;
+  h += `<p class="nota rodfor">Rodamiento del día = valor base por día + km recorridos × valor por km. Km recorridos = kilometraje de salida − kilometraje de entrada (fotos del tablero de la moto).</p>
+    <div class="rrfir rodfir"><div><span></span>Elaboró: Logística</div><div><span></span>Revisó: Contabilidad</div><div><span></span>Aprobó</div></div></div>`;
+  $('#vista').innerHTML = h;
+}
+$('#vista').addEventListener('change', ev => {
+  const t = ev.target; if (!['rodDesde', 'rodHasta', 'rodDom'].includes(t.id)) return;
+  if (t.id === 'rodDom') { ROD.dom = t.value; return pintarRodamiento(); }
+  const d = $('#rodDesde').value, h = $('#rodHasta').value; if (!d || !h) return;
+  if (d > h) return aviso('La fecha inicial no puede ser posterior a la final.', 'mal');
+  ROD.desde = d; ROD.hasta = h; verRodamiento();
+});
+async function accionRod(a, b) {
+  if (a === 'rod-foto') return abrirFoto(b.dataset.p);
+  if (a === 'rod-informe') {
+    let st = $('#impHorCss'); if (!st) { st = document.createElement('style'); st.id = 'impHorCss'; document.head.appendChild(st); }
+    st.textContent = '@page { size: letter landscape; margin: 12.7mm; }'; document.body.classList.add('imp-rod');
+    const fin = () => { st.textContent = ''; document.body.classList.remove('imp-rod'); window.removeEventListener('afterprint', fin); };
+    window.addEventListener('afterprint', fin); return window.print();
+  }
+  if (a === 'rod-excel') {
+    if (!window.XLSX) return aviso('No se pudo cargar el generador de Excel. Recarga la página.', 'mal');
+    const L = rodFiltrados(), cab = ['Fecha', 'Domiciliario', 'Hora entrada', 'Km entrada', 'Hora salida', 'Km salida', 'Km recorridos', 'Valor base', 'Valor por km', 'Valor km recorridos', 'Rodamiento del día', 'Observación'];
+    const filas = L.map(x => [x.fecha, x.domiciliario || '', hora(x.entrada_en), x.entrada_km ?? '', hora(x.salida_en), x.salida_km ?? '', x.km ?? '', x.pago != null ? Number(x.tarifa_base) : '', x.pago != null ? Number(x.tarifa_km) : '',
+      x.km != null && x.pago != null ? Math.round(Number(x.km) * Number(x.tarifa_km)) : '', x.pago ?? '', [x.pago == null ? 'Sin salida' : '', x.ajuste_nota ? 'Corregido: ' + x.ajuste_nota : ''].filter(Boolean).join(' · ')]);
+    const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([cab, ...filas]); ws['!cols'] = cab.map(c => ({ wch:Math.max(12, c.length + 2) }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Rodamiento'); return XLSX.writeFile(wb, `Rodamiento domiciliarios ${ROD.desde} a ${ROD.hasta}.xlsx`);
+  }
+  if (a === 'rod-tarifa') {
+    const T = ROD.d.tarifa || {};
+    const r = await pedir('Tarifa de rodamiento', [{ id:'base', label:'Valor base por día ($)', type:'number', value:T.base_dia ?? 0, required:true }, { id:'km', label:'Valor por km recorrido ($)', type:'number', value:T.valor_km ?? 0, required:true }], 'Guardar tarifa');
+    if (!r) return;
+    return intentar(async () => { await rpc('ent_rod_tarifa_guardar', { p_base:Number(r.base), p_km:Number(r.km) }); aviso('Tarifa guardada. Aplica a los días que se cierren desde ahora.', 'ok', 6000); await verRodamiento(); });
+  }
+  if (a === 'rod-ajustar') {
+    const x = ((ROD.d && ROD.d.dias) || []).find(y => y.id === b.dataset.id); if (!x) return;
+    const r = await pedir(`Corregir km · ${x.domiciliario || ''} · ${fechaCorta(x.fecha)}`, [{ id:'ent', label:'Km de entrada', type:'number', value:x.entrada_km ?? '', required:true }, { id:'sal', label:'Km de salida', type:'number', value:x.salida_km ?? '' },
+      { id:'nota', label:'Motivo de la corrección', value:'', required:true, attrs:'placeholder="Ej.: no marcó la salida; km tomado de la foto"' }], 'Guardar');
+    if (!r) return;
+    return intentar(async () => { await rpc('ent_rod_ajustar', { p_id:x.id, p_entrada_km:Number(r.ent), p_salida_km:r.sal === '' ? null : Number(r.sal), p_nota:r.nota }); aviso('Kilometraje corregido.', 'ok'); await verRodamiento(); });
+  }
+}
+
 // ---------- Vista del domiciliario ----------
 let MI = { hoy:null, fecha:null, jornada:null, editable:false, pedidos:[] };
 async function verMias() {
@@ -2464,7 +2556,7 @@ function pintarMias() {
       <div class="prog" role="img" aria-label="${ent} de ${MIAS.length} entregados"><span style="width:${MIAS.length ? ent / MIAS.length * 100 : 0}%"></span></div></div>`;
   // Jornada: entrada y salida con foto del kilometraje
   const km = v => v != null ? ` · km ${Number(v).toLocaleString('es-CO')}` : '';
-  if (esHoy && !j) h += `<div class="caja jcard inicio"><span class="jico">${ico('reloj')}</span><div><b>Inicia tu día</b><small>Marca tu entrada con la foto del kilometraje de la moto</small></div>
+  if (esHoy && !j) h += `<div class="caja jcard inicio"><span class="jico">${ico('reloj')}</span><div><b>Inicia tu día</b><small>Marca tu entrada con la foto y el número del kilometraje de la moto, y tu ubicación</small></div>
       <button class="pri" data-a="m-entrada">${ico('camara')} Marcar entrada</button></div>`;
   else if (j) h += `<div class="caja jcard"><span class="jico ok">${ico('check')}</span><div><b>Entrada ${esc(hora(j.entrada_en))}${km(j.entrada_km)}</b>
       <small>${j.salida_en ? `Salida ${esc(hora(j.salida_en))}${km(j.salida_km)}${j.entrada_km != null && j.salida_km != null ? ` · ${(j.salida_km - j.entrada_km).toLocaleString('es-CO')} km recorridos` : ''}` : 'Jornada en curso'}</small></div>
@@ -2508,7 +2600,7 @@ function dialogoJornada(entrada) {
     <input type="file" id="dFoto" accept="image/*" capture="environment" class="oculto">
     <label class="drop foto" for="dFoto" id="dDrop">${ico('camara')}<b>Foto del kilometraje de la moto</b></label>
     <img id="dPrev" class="prev" alt="Vista previa de la foto" hidden>
-    <label style="margin-top:12px">Kilometraje <input id="dKm" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Opcional: el número que marca"></label>
+    <label style="margin-top:12px">Kilometraje de la moto <input id="dKm" type="number" min="0" step="0.1" inputmode="decimal" placeholder="El número que marca el tablero" required></label>
     <div class="geo" id="dGeo">${ico('pin')} Buscando ubicación…</div><div class="error" id="dErr"></div>
     <div class="acc"><button type="button" id="dlgNo">Cancelar</button><button type="button" class="pri" id="dOk" disabled>${ico('check')} ${entrada ? 'Marcar entrada' : 'Marcar salida'}</button></div></form>`;
   const geoP = ubicar().then(g => { geo = g; listoGeo = true; const el = $('#dGeo');
@@ -2519,9 +2611,13 @@ function dialogoJornada(entrada) {
   $('#dOk').onclick = async () => {
     const f = $('#dFoto').files[0], err = $('#dErr'), ok = $('#dOk'), kmv = $('#dKm').value.trim(); err.textContent = '';
     if (!f) { err.textContent = 'Toma la foto del kilometraje.'; return; }
+    if (kmv === '' || !(Number(kmv) >= 0)) { err.textContent = 'Escribe el kilometraje de la moto.'; $('#dKm').focus(); return; }
+    if (!entrada && MI.jornada && MI.jornada.entrada_km != null && Number(kmv) < Number(MI.jornada.entrada_km)) { err.textContent = `El kilometraje no puede ser menor que el de la entrada (${Number(MI.jornada.entrada_km).toLocaleString('es-CO')}).`; return; }
     ok.disabled = true; $('#dlgNo').disabled = true; ok.textContent = 'Guardando…';
     try {
-      const g = listoGeo ? geo : await geoP, foto = await subirFoto(f, entrada ? 'km-entrada' : 'km-salida');
+      const g = listoGeo ? geo : await geoP;
+      if (entrada && !g) throw new Error('No se pudo tomar tu ubicación. Activa el GPS del celular, permite la ubicación al navegador e inténtalo de nuevo.');
+      const foto = await subirFoto(f, entrada ? 'km-entrada' : 'km-salida');
       await rpc(entrada ? 'ent_marcar_entrada' : 'ent_marcar_salida', { p_foto:foto, p_km:kmv === '' ? null : Number(kmv), p_lat:g ? g.lat : null, p_lng:g ? g.lng : null });
       d.close(''); aviso(entrada ? 'Entrada marcada. ¡Buena ruta!' : 'Salida marcada. Jornada cerrada.', 'ok', 5000); await cargarMias();
     } catch (e) { err.textContent = traducir(e); ok.disabled = false; $('#dlgNo').disabled = false; ok.textContent = entrada ? 'Marcar entrada' : 'Marcar salida'; }
@@ -4671,6 +4767,28 @@ async function accionDistDesp(a, b) {
 }
 
 iniciar();
+
+// ---------- Actualización automática: si se publicó una versión nueva de la app, se recarga sola (o avisa si hay un formulario abierto) ----------
+(() => {
+  const hashTxt = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return h; };
+  const propio = hashTxt([...document.scripts].filter(x => !x.src).map(x => x.textContent).join('\n'));
+  let avisado = false;
+  async function revisar() {
+    try {
+      const r = await fetch(location.pathname, { cache:'no-store' }); if (!r.ok) return;
+      const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+      if (hashTxt([...doc.scripts].filter(x => !x.getAttribute('src')).map(x => x.textContent).join('\n')) === propio) return;
+      const ocupado = document.querySelector('dialog[open]') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+      if (!ocupado) return location.reload();
+      if (avisado) return; avisado = true;
+      const b = document.createElement('div'); b.className = 'nuevaver';
+      b.innerHTML = 'Hay una versión nueva de la app. <button type="button">Actualizar</button>'; b.querySelector('button').onclick = () => location.reload();
+      document.body.appendChild(b);
+    } catch (e) { /* sin conexión: se revisa después */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisar(); });
+  setInterval(revisar, 10 * 60 * 1000);
+})();
 </script>
 </body>
 </html>
