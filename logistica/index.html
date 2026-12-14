@@ -2574,7 +2574,8 @@ function pintarMias() {
       ${p.celular ? `<div class="mlin cel">${ico('telefono')} <span>${enlacesCel(p.celular)}</span></div>` : ''}
       <a class="mlin dir" href="${mapaDir(p)}" target="_blank" rel="noopener">${ico('pin')} <span>${esc([p.direccion, p.ciudad].filter(Boolean).join(' · ') || 'Sin dirección')}</span></a>
       ${p.forma_pago || p.valor != null ? `<div class="mlin pago">${ico('dinero')} <span>${esc(p.forma_pago || '')}${p.valor != null ? ` <b>${cop(p.valor)}</b>` : ''}${pagoAnt(p) ? ` · <b>${porCobrar(p) ? 'Cobrar ' + cop(porCobrar(p)) + ' (ya pagó ' + cop(pagoAnt(p)) + ')' : 'Ya pagado: no cobrar'}</b>` : ''}</span></div>` : ''}
-      ${p.observacion ? `<div class="mlin obs">${ico('lapiz')} <span>${esc(p.observacion)}</span></div>` : ''}`;
+      ${p.observacion ? `<div class="mlin obs">${ico('lapiz')} <span>${esc(p.observacion)}</span></div>` : ''}
+      ${p.obs_onyx ? `<div class="mlin obs onx">${ico('alerta')} <span><b>Onyx:</b> ${esc(p.obs_onyx)}</span></div>` : ''}`;
     if (p.estado === 'entregado') h += `<div class="mlin hecho">${ico('check')} <span>Entregado a las ${esc(hora(p.gestionado_en))}${p.nota ? ' · ' + esc(p.nota) : ''}</span></div>`;
     if (p.estado === 'no_entregado') h += `<div class="mlin mal">${ico('alerta')} <span>${esc(p.motivo || '')} · ${esc(hora(p.gestionado_en))}</span></div>`;
     if (p.estado === 'entregado' && p.cobro_medio) h += `<div class="mlin">${ico('dinero')} <span>Cobrado: <b>${nomMedio(p.cobro_medio)} ${cop(Number(p.cobro_valor || 0))}</b>${p.cobro_ok ? ' · verificado' : ''}</span></div>`;
@@ -2699,9 +2700,9 @@ function htmlRecaudo(grupos, fecha, idT) {
         <span><i class="rrciu d">D</i> Dosquebradas</span><span><i class="rrciu p">P</i> Pereira</span><span><i class="rrnota">✎</i> tiene nota del cliente</span></div>
       <table class="rrtab" id="${idT}-${gi}"><colgroup><col style="width:6.5%"><col style="width:7.5%"><col style="width:11%"><col style="width:7.5%"><col style="width:19.5%"><col style="width:10.5%"><col style="width:4.5%"><col style="width:7%"><col style="width:9.5%"><col style="width:7%"><col style="width:9.5%"></colgroup><thead><tr><th>Pedido</th><th>Documento o NIT</th><th>Nombre del cliente</th><th>Celular</th><th>Dirección</th><th>Ciudad</th><th class="n">Peso</th><th>Zona</th><th>Nota del cliente</th><th>Forma de pago</th><th class="n">Valor a cobrar</th></tr></thead><tbody>
       ${lista.map(p => { const dq = norm(ciuCorta(p.ciudad)) === 'dosquebradas', c = cobra(p) && Number(p.valor) > 0, kgp = kgPed(p);
-        return `<tr class="${c ? 'cob' : ''}"><td class="rrnum">${esc(p.numero)}${p.observacion ? ' <i class="rrnota">✎</i>' : ''}</td><td>${esc(p.documento || '')}</td><td>${esc(nomPropio(p.cliente))}</td><td class="nw">${esc(p.celular || '')}</td>
+        return `<tr class="${c ? 'cob' : ''}"><td class="rrnum">${esc(p.numero)}${p.observacion || p.obs_onyx ? ' <i class="rrnota">✎</i>' : ''}</td><td>${esc(p.documento || '')}</td><td>${esc(nomPropio(p.cliente))}</td><td class="nw">${esc(p.celular || '')}</td>
           <td>${esc(p.direccion || '')}</td><td class="nw"><i class="rrciu ${dq ? 'd' : 'p'}">${dq ? 'D' : 'P'}</i> ${esc(ciuCorta(p.ciudad))}</td><td class="n nw">${kgp ? kgp + ' kg' : '—'}</td><td>${esc(zonaN(p))}</td>
-          <td>${p.observacion ? `<span class="rrobs"><i class="rrnota">✎</i> ${esc(p.observacion)}</span>` : ''}</td><td>${esc(p.forma_pago || '—')}</td>
+          <td>${p.observacion ? `<span class="rrobs"><i class="rrnota">✎</i> ${esc(p.observacion)}</span>` : ''}${p.obs_onyx ? `<span class="rrobs"><b>Onyx:</b> ${esc(p.obs_onyx)}</span>` : ''}</td><td>${esc(p.forma_pago || '—')}</td>
           <td class="n nw">${c ? `<i class="rrbadge cob">COBRAR</i><b class="rrval rrv">${cop(aCobrar(p))}</b>${pagoAnt(p) ? `<small class="rrv">Abonó ${cop(pagoAnt(p))}</small>` : ''}` : `<i class="rrbadge pag">PAGADO</i>`}</td></tr>`; }).join('')}</tbody>
       <tfoot><tr><td colspan="6"><b>Totales</b></td><td class="n nw"><b>${kg} kg</b></td><td colspan="3"></td><td class="n nw"><b class="rrval">${cop(totC)}</b></td></tr></tfoot></table>
       <div class="rrfir"><div><span></span>Entrega: ${esc(g.dom || 'Domiciliario')}</div><div><span></span>Recibe: Contabilidad</div><div><span></span>Observaciones del recaudo</div></div></section>`;
@@ -3850,8 +3851,8 @@ function extraerValidacion(m) {
         if (ix.fe >= 0) o.forma_entrega = cel(row, ix.fe); return o; };
       ix0 = ix; req = { pe:'# (pedido)', doc:'Documento', nom:'Nombre', dir:'Dirección', ciu:'Ciudad', va:'Valor', ven:'Vendedor', obs:'Observación', ...(formato === 'nacional' ? { tra:'Transportadora' } : { fe:'Forma de entrega' }) };
     } else if (col('n pedido', emp('n pedido')) >= 0 && col(emp('importe total')) >= 0 && col('representante') >= 0) {
-      tipo = 'onyx'; const ix = { pe:col('n pedido', emp('n pedido')), cc:col(emp('cod cliente')), cl:col('cliente'), re:col('representante'), r2:col('rep 2'), tp:col(emp('tipo de pedido')), al:col('alm', 'almacen'), im:col(emp('importe total')), ob:col(emp('observ'), emp('obs'), emp('comentario'), emp('nota')) };
-      f = row => ({ observacion:cel(row, ix.ob), pedido:cel(row, ix.pe), cod_cliente:cel(row, ix.cc), cliente:cel(row, ix.cl), representante:cel(row, ix.re), rep2:cel(row, ix.r2), tipo_pedido:cel(row, ix.tp), almacen:cel(row, ix.al), importe:val(row, ix.im) });
+      tipo = 'onyx'; const ix = { pe:col('n pedido', emp('n pedido')), cc:col(emp('cod cliente')), cl:col('cliente'), re:col('representante'), r2:col('rep 2'), tp:col(emp('tipo de pedido')), al:col('alm', 'almacen'), im:col(emp('importe total')), ob:col(emp('observ'), emp('obs'), emp('comentario'), emp('nota')), rf:col(emp('referencia')) };
+      f = row => ({ observacion:[...new Set([cel(row, ix.ob), cel(row, ix.rf)].filter(Boolean))].join(' · '), pedido:cel(row, ix.pe), cod_cliente:cel(row, ix.cc), cliente:cel(row, ix.cl), representante:cel(row, ix.re), rep2:cel(row, ix.r2), tipo_pedido:cel(row, ix.tp), almacen:cel(row, ix.al), importe:val(row, ix.im) });
       ix0 = ix; req = { cc:'Cód. Cliente', cl:'Cliente', tp:'Tipo de pedido', al:'Alm.', ob:'Observaciones' };
     }
     if (!tipo) continue;
