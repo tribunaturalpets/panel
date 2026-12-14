@@ -255,6 +255,7 @@
 
   /* ---------- Entregas: domiciliario (celular) ---------- */
   .mias { max-width:560px; margin:0 auto; } .mruta { font-size:18px; color:var(--azul); }
+  .mrutas { display:flex; gap:8px; overflow-x:auto; margin:12px -2px 0; padding:2px; } .mrutas button { flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-start; gap:1px; padding:8px 12px; border-radius:12px; font-weight:600; min-height:48px; } .mrutas button small { font-weight:400; font-size:12px; color:var(--gris); } .mrutas button.act { background:var(--azul); color:#fff; border-color:var(--azul); } .mrutas button.act small { color:#dfe9ff; }
   .mnum { margin:12px 0 8px; font-size:15px; color:var(--gris); } .mnum b { font-size:30px; color:var(--texto); } .mprog .prog { margin:0; height:10px; }
   .mcard { background:#fff; border-radius:16px; box-shadow:var(--sombra); padding:16px; margin-bottom:12px; border-left:6px solid var(--morado); }
   .mcard.entregado { border-left-color:var(--ok); opacity:.85; } .mcard.no_entregado { border-left-color:var(--mal); }
@@ -2557,6 +2558,7 @@ async function accionRod(a, b) {
 
 // ---------- Vista del domiciliario ----------
 let MI = { hoy:null, fecha:null, jornada:null, editable:false, pedidos:[] };
+let MIRUTA = (() => { try { return localStorage.getItem('miRuta') || ''; } catch (_) { return ''; } })();     // ruta elegida por el domiciliario en «Mis entregas» ('' = todas); se recuerda al recargar
 async function verMias() {
   $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
   await intentar(cargarMias);
@@ -2567,14 +2569,21 @@ async function cargarMias() {
   if (S.tab === 'e-mias') pintarMias();
 }
 function pintarMias() {
-  const esHoy = MI.fecha === MI.hoy, j = MI.jornada, ent = MIAS.filter(p => p.estado === 'entregado').length, pend = MIAS.filter(p => p.estado === 'asignado').length;
-  const orden = { asignado:0, no_entregado:1, entregado:2 }, rutas = [...new Set(MIAS.map(p => p.ruta))].join(' · ');
+  const rn0 = p => p.ruta || 'Sin ruta', todasR = [...new Set(MIAS.map(rn0))].sort((x, y) => x.localeCompare(y, 'es', { numeric:true }));
+  if (!todasR.includes(MIRUTA) || todasR.length < 2) MIRUTA = '';
+  const VIS = MIRUTA ? MIAS.filter(p => rn0(p) === MIRUTA) : MIAS;
+  const esHoy = MI.fecha === MI.hoy, j = MI.jornada, ent = VIS.filter(p => p.estado === 'entregado').length, pend = MIAS.filter(p => p.estado === 'asignado').length;
+  const orden = { asignado:0, no_entregado:1, entregado:2 }, rutas = MIRUTA || [...new Set(MIAS.map(p => p.ruta))].join(' · ');
+  const selRuta = todasR.length > 1 ? `<div class="mrutas" role="group" aria-label="Elegir ruta">${[['', 'Todas', MIAS], ...todasR.map(r => [r, r, MIAS.filter(p => rn0(p) === r)])].map(([k, l, ps]) => {
+      const pe = ps.filter(p => p.estado === 'asignado').length;
+      return `<button data-a="m-ruta-sel" data-r="${esc(k)}" class="${MIRUTA === k ? 'act' : ''}" aria-pressed="${MIRUTA === k}">${k ? ico('camion') + ' ' : ''}${esc(l)} <small>${pe ? pe + ' por entregar' : ps.length + ' ✓'}</small></button>`; }).join('')}</div>` : '';
   let h = `<div class="mias"><div class="caja mprog"><div class="cabv" style="margin:0"><div><b class="mruta">${ico('camion')} ${esc(rutas || 'Mis entregas')}</b>
       <div class="nota" style="margin:2px 0 0">${esc(fechaLarga(MI.fecha))}${esHoy ? '' : ' · solo consulta'}</div></div>
       <div class="acc2"><input type="date" id="mFecha" value="${esc(MI.fecha)}" max="${esc(MI.hoy)}" aria-label="Ver otro día">
         <button data-a="m-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div></div>
-      <div class="mnum"><b>${ent}</b> de ${MIAS.length} entregados</div>
-      <div class="prog" role="img" aria-label="${ent} de ${MIAS.length} entregados"><span style="width:${MIAS.length ? ent / MIAS.length * 100 : 0}%"></span></div></div>`;
+      ${selRuta}
+      <div class="mnum"><b>${ent}</b> de ${VIS.length} entregados${MIRUTA ? ` en ${esc(MIRUTA)}` : ''}</div>
+      <div class="prog" role="img" aria-label="${ent} de ${VIS.length} entregados"><span style="width:${VIS.length ? ent / VIS.length * 100 : 0}%"></span></div></div>`;
   // Jornada: entrada y salida con foto del kilometraje
   const km = v => v != null ? ` · km ${Number(v).toLocaleString('es-CO')}` : '';
   if (esHoy && !j) h += `<div class="caja jcard inicio"><span class="jico">${ico('reloj')}</span><div><b>Inicia tu día</b><small>Marca tu entrada con la foto y el número del kilometraje de la moto, y tu ubicación</small></div>
@@ -2586,7 +2595,7 @@ function pintarMias() {
   if (MIAS.length && !pend) h += `<button class="pri ancho" data-a="m-reporte">${ico('lista')} Generar reporte del día</button>`;
   if (!MIAS.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>${esHoy ? 'Aún no tienes pedidos asignados para hoy' : 'No tuviste pedidos asignados ese día'}</span></div></div>`;
   // Una sección por ruta (Ruta 0 primero), y dentro de cada una: por entregar, no entregados y entregados
-  const secs = [...new Set(MIAS.map(p => p.ruta || 'Sin ruta'))].sort((x, y) => x.localeCompare(y, 'es', { numeric:true }));
+  const secs = MIRUTA ? [MIRUTA] : todasR;
   secs.forEach(rn => { const l = MIAS.filter(p => (p.ruta || 'Sin ruta') === rn), e = l.filter(p => p.estado === 'entregado').length;
   h += `<h3 class="msec">${ico('camion')} ${esc(rn)} <small>${e} de ${l.length} entregado${l.length === 1 ? '' : 's'}</small></h3>`;
   [...l].sort((a, b) => orden[a.estado] - orden[b.estado]).forEach(p => {
@@ -2782,6 +2791,7 @@ function textoReporte() {
 async function accionMias(a, b) {
   const p = MIAS.find(x => x.id === b.dataset.id);
   if (a === 'm-recargar') intentar(cargarMias);
+  if (a === 'm-ruta-sel') { MIRUTA = b.dataset.r || ''; try { localStorage.setItem('miRuta', MIRUTA); } catch (_) {} pintarMias(); window.scrollTo({ top:0 }); return; }
   else if (a === 'm-entregar' || a === 'm-no') dialogoEntrega(p, a === 'm-entregar', cargarMias);
   else if (a === 'm-cobro') dialogoCobro(p, cargarMias);
   else if (a === 'm-ruta0') pasarRuta0(p, cargarMias);
