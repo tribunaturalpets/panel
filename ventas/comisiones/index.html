@@ -117,7 +117,8 @@ button.lnk{border:0;background:none;color:var(--azul);text-decoration:underline;
 .peligro{color:var(--bad,#B00C19)}.msg{font-size:13px;color:var(--muted);min-height:18px}.msg.mal{color:var(--bad,#B00C19)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0 14px}
 .kpi{background:var(--soft);border-radius:12px;padding:12px 14px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:22px;color:var(--azul);font-weight:700}
-.tbl td.num,.tbl th.num{text-align:right;white-space:nowrap}.tbl tfoot td{font-weight:700;border-top:2px solid var(--line)}
+.tbl td.num,.tbl th.num{text-align:right;white-space:nowrap}
+.tscr{overflow-x:auto}.tbl.resa td{font-size:13px;padding:4px 4px}.tbl.resa th{padding:6px 4px;letter-spacing:0;white-space:normal;vertical-align:bottom;line-height:1.2}.tbl.resa th.num{white-space:normal}.tbl.resa td:first-child{min-width:110px}.tbl tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .tbl tr.nc td{color:#8a1f1f}.chipm{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#FDECEA;color:#9B1C1C}
 .alerta{border:1px solid #F3D19E;background:#FFF8EC;border-radius:12px;padding:12px 14px;margin:10px 0}.alerta h3{margin:0 0 6px;font-size:14px;color:#7A4B00}
 .aj{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:8px;white-space:nowrap}.aj.ajb{background:#E7F5E9;color:#1E6B2C}.aj.ajn{background:#F1EFEA;color:#555}.aj.ajm{background:#FFF3D6;color:#7A4B00}.aj.ajp{background:#FDECEA;color:#9B1C1C}
@@ -171,7 +172,7 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
   <button role="tab" data-tab="sim" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h8"/></svg> Simulador</button>
   <button role="tab" data-tab="por" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Porcentajes</button>
 </nav></aside>
-<main class="wrap">
+<main class="wrap ancho">
 
 <section id="v-cal">
   <div class="panel">
@@ -368,7 +369,7 @@ $('porSave').onclick=async()=>{$('m-por').textContent='Guardando…';
   $('m-por').textContent=r.error?'No se pudo guardar. Revise la conexión.':'Guardado.';if(!r.error)cargarVentas();};
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
   ['cal','val','shop','imp','cond','sim','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);if(b.dataset.tab==='imp')cargarImpacto();if(b.dataset.tab==='cond')pintarCond();if(b.dataset.tab==='val')pintarVal();
-  document.querySelector('.wrap').classList.toggle('ancho',b.dataset.tab==='val'||b.dataset.tab==='shop'||b.dataset.tab==='imp');
+  document.querySelector('.wrap').classList.toggle('ancho',['val','shop','imp','cal'].includes(b.dataset.tab));
   if(b.dataset.tab==='shop')cargarShop();if(b.dataset.tab==='cal'&&SH.sucio){SH.sucio=false;cargarVentas();}});
 async function iniciar(){
   const r=await sb.from('cot_docs').select('data').eq('clave','com_tasas').maybeSingle();
@@ -497,13 +498,13 @@ function pintarVentas(){
   const porRep={};L.forEach(x=>{(porRep[x.asesor]=porRep[x.asesor]||[]).push(x);});
   if(verCoord&&!L.some(esCoord))porRep[cRep]=[];
   const ks=Object.keys(porRep).sort((a,b)=>suma(porRep[b],x=>x.com)-suma(porRep[a],x=>x.com));
-  if(ks.length>1||USER.edita){h+=`<h3>Por asesor</h3><table class="tbl"><thead><tr><th>Asesor</th><th>Canal</th><th class="num">Facturas</th><th class="num">Facturado</th><th class="num">Notas crédito</th><th class="num">Ventas</th><th class="num">Comisión</th><th class="num" title="Puntos de novedades ÷ ventas cerradas × 100">Índice calidad</th><th class="num">Ajuste</th><th class="num">Comisión ajustada</th>${verCoord?'<th class="num">Coordinación</th><th class="num">Total</th>':''}</tr></thead><tbody>`+
+  if(ks.length>1||USER.edita){h+=`<h3>Por asesor</h3><div class="tscr"><table class="tbl resa"><thead><tr><th>Asesor</th><th class="num">Facturas</th><th class="num" title="Facturado antes de IVA menos notas crédito">Ventas</th><th class="num">Comisión</th><th class="num" title="Puntos de novedades ÷ ventas cerradas × 100">Índice calidad</th><th class="num">Ajuste</th><th class="num">Comisión ajustada</th>${verCoord?'<th class="num">Coordinación</th><th class="num">Total</th>':''}</tr></thead><tbody>`+
     ks.map(k=>{const l=porRep[k],v=suma(l,x=>x.importe>0?x.importe:0),n=suma(l,x=>x.importe<0?x.importe:0),c=suma(l,x=>x.com),co=verCoord&&nrm(k)===nrm(cRep)?cOver:0;
       const q=calDe(k),aj=q&&q.t?c*q.t.aj/100:0;
-      return `<tr><td>${esc(k)}${co?' <span class="msg">(coordinador)</span>':''}</td><td>Ecommerce</td><td class="num">${fac(l)}</td><td class="num">${money(v)}</td><td class="num">${money(n)}</td><td class="num">${money(v+n)}</td><td class="num"><b>${money(c)}</b></td>
+      return `<tr><td>${esc(k)}${co?' <span class="msg">(coordinador)</span>':''}</td><td class="num">${fac(l)}</td><td class="num">${money(v+n)}${n?`<small class="sub">Facturado ${money(v)} · NC ${money(n)}</small>`:''}</td><td class="num"><b>${money(c)}</b></td>
         <td class="num" title="${q?esc(`${q.pts} puntos (${q.nov} novedades) ÷ ${r1(q.ped)} ventas cerradas × 100`):''}">${q&&q.ind!=null?q.ind.toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1}):'—'}</td>
         <td class="num"><span class="aj ${ajCls(q&&q.t)}">${ajTxt(q&&q.t)}</span>${aj?`<small class="sub">${aj>0?'+':'−'}${money(Math.abs(aj))}</small>`:''}</td><td class="num"><b>${money(c+aj)}</b></td>${verCoord?`<td class="num">${co?money(co):'—'}</td><td class="num"><b>${money(c+aj+co)}</b></td>`:''}</tr>`;}).join('')+
-    (ks.length>1?`</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${fac(L)}</td><td class="num">${money(vtas)}</td><td class="num">${money(nc)}</td><td class="num">${money(vtas+nc)}</td><td class="num">${money(com)}</td><td></td><td class="num">${(()=>{const t=ks.reduce((a,k)=>{const q=calDe(k);return a+(q&&q.t?suma(porRep[k],x=>x.com)*q.t.aj/100:0);},0);return t?(t>0?'+':'−')+money(Math.abs(t)):'—';})()}</td><td class="num">${money(com+ks.reduce((a,k)=>{const q=calDe(k);return a+(q&&q.t?suma(porRep[k],x=>x.com)*q.t.aj/100:0);},0))}</td>${verCoord?`<td class="num">${money(cOver)}</td><td class="num">${money(com+cOver+ks.reduce((a,k)=>{const q=calDe(k);return a+(q&&q.t?suma(porRep[k],x=>x.com)*q.t.aj/100:0);},0))}</td>`:''}</tr></tfoot>`:'</tbody>')+'</table>'
+    (ks.length>1?`</tbody><tfoot><tr><td>Total</td><td class="num">${fac(L)}</td><td class="num">${money(vtas+nc)}</td><td class="num">${money(com)}</td><td></td><td class="num">${(()=>{const t=ks.reduce((a,k)=>{const q=calDe(k);return a+(q&&q.t?suma(porRep[k],x=>x.com)*q.t.aj/100:0);},0);return t?(t>0?'+':'−')+money(Math.abs(t)):'—';})()}</td><td class="num">${money(com+ks.reduce((a,k)=>{const q=calDe(k);return a+(q&&q.t?suma(porRep[k],x=>x.com)*q.t.aj/100:0);},0))}</td>${verCoord?`<td class="num">${money(cOver)}</td><td class="num">${money(com+cOver+ks.reduce((a,k)=>{const q=calDe(k);return a+(q&&q.t?suma(porRep[k],x=>x.com)*q.t.aj/100:0);},0))}</td>`:''}</tr></tfoot>`:'</tbody>')+'</table></div>'
     +(verCoord?`<p class="msg">Coordinación: ${pctT(cP)} de ${money(comEq)} que comisionaron los asesores en el período = ${money(cOver)}.</p>`:'');}
   $('vResumen').innerHTML=h;
   /* revisiones: productos sin línea, formas de pago sin porcentaje y canal de cada representante (solo el coordinador) */
