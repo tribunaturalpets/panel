@@ -553,7 +553,8 @@ function cruzar(d){
   P.filter(libre).forEach(o=>{const dd=dig(o.documento);if(!dd)return;const ks=new Set([dd,dd.slice(0,-1)].filter(k=>k.length>=5));
     const cs=new Map();ks.forEach(k=>(porDoc[k]||[]).forEach(f=>cs.set(fkey(f),f)));const tot=num(o.total),os=new Set((o.skus||[]).map(sku));
     cs.forEach(f=>{const dd2=dias(f.fecha,o.fecha);if(dd2<-1||dd2>Math.max(20,dias(desde,o.fecha)+20))return;const dif=Math.abs(f._tot-tot)/Math.max(tot,1);let sk=0;os.forEach(s=>{if(f._sk.has(s))sk++;});
-      if(dif>0.35&&!sk)return;pares.push([dif*100+Math.max(dd2,0)*0.5-sk*3,o.numero,fkey(f)]);});});
+      if(dif>0.35)return; // mismo cliente pero valor muy distinto: es otra compra (los pedidos juntos en una factura se cruzan después)
+      pares.push([dif*100+Math.max(dd2,0)*0.5-sk*3,o.numero,fkey(f)]);});});
   pares.sort((a,b)=>a[0]-b[0]).forEach(([,on,fk])=>{if(on in M||usado.has(fk))return;M[on]=fk;usado.add(fk);como[on]='documento';});
   // 2) nombre (2 palabras) + valor ±3 %
   P.filter(o=>libre(o)&&!o.cancelado).forEach(o=>{const nom=new Set(tokens(o.cliente)),tot=num(o.total);let best=null;
