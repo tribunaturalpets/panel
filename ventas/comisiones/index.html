@@ -118,6 +118,14 @@ button.lnk{border:0;background:none;color:var(--azul);text-decoration:underline;
 .tbl tr.nc td{color:#8a1f1f}.chipm{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#FDECEA;color:#9B1C1C}
 .alerta{border:1px solid #F3D19E;background:#FFF8EC;border-radius:12px;padding:12px 14px;margin:10px 0}.alerta h3{margin:0 0 6px;font-size:14px;color:#7A4B00}
 .shped{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:14px}.shped label{font-weight:600;color:var(--azul)}b.mal{color:#B00C19}.shped input{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+#shDlg{border:0;border-radius:14px;padding:18px 20px;max-width:440px;width:calc(100vw - 40px);box-shadow:0 10px 40px rgba(0,0,0,.25)}#shDlg::backdrop{background:rgba(0,0,0,.35)}
+#shDlg p{margin:0 0 10px;font-size:15px}#shDlg label{font-size:13px;font-weight:600;color:var(--azul)}#shDlg textarea{width:100%;box-sizing:border-box;margin:4px 0 6px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px}
+#shDlg .dlgb{display:flex;justify-content:flex-end;gap:8px}#shDlg button{padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer}#shDlg button.pri{background:var(--azul);color:#fff;border-color:var(--azul)}
+.hist{width:100%;border-collapse:collapse;font-size:13px}.hist th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;padding:6px;border-bottom:1px solid var(--line)}.hist td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.hist tr.anu td{color:var(--muted);text-decoration:line-through}.av{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:8px;margin:1px 0}.av.pend{background:#FFF3D6;color:#7A4B00}.av.ok{background:#E7F5E9;color:#1E6B2C}.av.no{background:#FDECEA;color:#9B1C1C}.av.anu{background:#F1EFEA;color:#555}
+.shac .hmini{margin-top:6px;font-size:12.5px;color:var(--muted)}.shac .hmini div{padding:2px 0}
+.shfil{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;font-size:13px}.shfil select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;max-width:240px}.shfil .lnk{font-size:13px}
+.tbl th.so{cursor:pointer;user-select:none;white-space:nowrap}.tbl th.so:hover{color:var(--azul)}.tbl th.so[aria-sort]{color:var(--azul)}
 .shtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}.shtop input{flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 #shFiltro{flex-wrap:wrap}
 .shl{max-height:none}.shr.on td{background:#FFF8E3}.shr .sel,.cmp .sel{user-select:all}.shr td.dc{font-size:12.5px;word-break:break-all;min-width:150px;max-width:210px}.shr td{font-size:13.5px}.shr td{vertical-align:top}
@@ -179,10 +187,14 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
     <p class="msg" id="shMsg"></p>
     <div id="shKpis"></div>
     <div class="shped"><label for="shPedDesde">Cruzar pedidos de Shopify desde</label><input type="date" id="shPedDesde"><span class="msg">hasta el fin del período. Incluya días antes del inicio para encontrar los pedidos que se facturaron en este período.</span></div>
-    <div class="shtop"><div class="seg2" id="shFiltro" role="group" aria-label="Qué mostrar"></div><input type="search" id="shBuscar" placeholder="Buscar pedido, factura, cliente o asesor" aria-label="Buscar en el cruce"></div>
+    <div class="shtop"><div class="seg2" id="shFiltro" role="group" aria-label="Qué mostrar"></div><input type="search" id="shBuscar" placeholder="Buscar pedido, factura, cliente, documento o correo" aria-label="Buscar en el cruce"></div>
+    <div class="shfil" id="shFil"></div>
     <div id="shLista"></div>
+    <details class="det" id="shHist"><summary id="shHistT">Historial de correcciones</summary><div id="shHistL"></div></details>
   </div>
 </section>
+<dialog id="shDlg" aria-labelledby="shDlgT"><form method="dialog"><p id="shDlgT"></p><label for="shDlgM">Motivo (opcional, lo ve el asesor)</label><textarea id="shDlgM" rows="3" placeholder="Por qué se corrige"></textarea>
+  <p class="msg">Se guardará en el historial y se avisará al asesor de la factura.</p><div class="dlgb"><button value="no" type="submit">Cancelar</button><button value="si" type="submit" class="pri">Confirmar</button></div></form></dialog>
 
 <section id="v-cond" hidden>
   <div class="panel">
@@ -526,7 +538,7 @@ $('vaLista').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
   if(r.error){b.disabled=false;alert('No se pudo guardar: '+r.error.message);return;}
   V.filas=V.filas.map(x=>x.serie===serie&&String(x.numero)===numero?calcular(Object.assign({},x,{validacion:a==='deshacer'?null:a})):x);pintarVentas();pintarVal();});
 /* ===== Cruce con Shopify: cada pedido de Shopify contra su factura, con corrección de plataforma y valor ===== */
-let SH={d:null,f:'corr',q:'',abierto:null,sucio:false,pedDesde:'',per:''};
+let SH={d:null,f:'corr',q:'',abierto:null,sucio:false,pedDesde:'',per:'',fa:'',fp:'',fr:'',ord:{k:'fecha',dir:1}};
 const menosDias=(f,n)=>new Date(Date.parse(f+'T12:00:00Z')-n*864e5).toISOString().slice(0,10);
 const TOL=20; // el valor del pedido y el de la factura deben coincidir con máximo $20 de diferencia
 const dig=s=>String(s||'').replace(/\D/g,'');
@@ -612,10 +624,23 @@ function pintarShop(){
   $('shKpis').innerHTML=`<div class="kpis"><div class="kpi"><small>Facturas con pedido de Shopify</small><b>${facs.toLocaleString('es-CO')}</b></div><div class="kpi"><small>Por corregir</small><b>${n('corr')}</b></div>
     <div class="kpi"><small>Corregidas o revisadas</small><b>${corrg}</b></div><div class="kpi"><small>Facturas Shopify o Treli sin pedido</small><b>${R.sinPed.filter(x=>x.grupo==='corr').length}</b></div></div>`;
   const q=nrm(SH.q);
-  const L=todos.filter(x=>(SH.f===''||x.grupo===SH.f)&&(!q||nrm([x.k,x.o&&x.o.cliente,x.o&&x.o.documento,x.o&&x.o.email,x.f&&x.f.cliente_cod,x.f&&x.f.numero,x.f&&x.f.cliente,x.f&&asesorFac(x.f),x.res].join(' ')).includes(q)));
-  if(!L.length){$('shLista').innerHTML=`<div class="pend">${SH.f==='corr'?'No hay nada por corregir en este período.':'No hay pedidos en este grupo.'}</div>`;return;}
+  const enGrupo=todos.filter(x=>SH.f===''||x.grupo===SH.f);
+  // Filtros por asesor, plataforma de la factura y resultado (las opciones salen de lo que hay en el grupo)
+  const opts=(f)=>[...new Set(enGrupo.map(f).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  const resDe=x=>String(x.res).split(' · ')[0].replace(/^Factura (Shopify|Treli) sin pedido.*/,'Factura sin pedido de Shopify');
+  const sel=(id,t,v,ls)=>(v&&!ls.includes(v)&&ls.push(v),`<select id="${id}" aria-label="${t}"><option value="">${t}: todos</option>${ls.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`);
+  $('shFil').innerHTML=sel('shFa','Asesor',SH.fa,[...new Set(enGrupo.flatMap(x=>x.f?asesorFac(x.f).split(' y '):[]))].sort((a,b)=>a.localeCompare(b,'es')))+sel('shFp','Plataforma de la factura',SH.fp,opts(x=>x.plat))+sel('shFr','Resultado',SH.fr,opts(resDe))+
+    (SH.fa||SH.fp||SH.fr||SH.q?'<button type="button" class="lnk" id="shLimpiar">Quitar filtros</button>':'');
+  const L=enGrupo.filter(x=>(!SH.fa||(x.f&&asesorFac(x.f).split(' y ').includes(SH.fa)))&&(!SH.fp||x.plat===SH.fp)&&(!SH.fr||resDe(x)===SH.fr)&&
+    (!q||nrm([x.k,x.o&&x.o.cliente,x.o&&x.o.documento,x.o&&x.o.email,x.f&&x.f.cliente_cod,x.f&&x.f.numero,x.f&&x.f.cliente,x.f&&asesorFac(x.f),x.res].join(' ')).includes(q)));
+  // Orden
+  const OK={factura:x=>num(x.f&&x.f.numero),fecha:x=>(x.f?x.f.fecha:x.o.fecha)+String(num(x.f&&x.f.numero)).padStart(8,'0'),pedido:x=>num(x.o&&x.o.numero),cliente:x=>nrm(x.o&&x.o.cliente||x.f&&x.f.cliente),
+    asesor:x=>nrm(x.f&&asesorFac(x.f)),vs:x=>num(x.o&&x.o.total),vf:x=>num(x.f&&(x.ajuste&&x.ajuste.total_manual!=null?x.ajuste.total_manual:x.f.total)),plat:x=>x.plat||'',res:x=>x.res||''};
+  const kf=OK[SH.ord.k]||OK.fecha,dir=SH.ord.dir;
+  L.sort((a,b)=>{const x=kf(a),y=kf(b);return (x<y?-1:x>y?1:0)*dir;});
+  if(!L.length){$('shLista').innerHTML=`<div class="pend">${SH.fa||SH.fp||SH.fr||SH.q?'Ningún caso cumple los filtros.':SH.f==='corr'?'No hay nada por corregir en este período.':'No hay casos en este grupo.'}</div>`;return;}
   const lim=300,V=L.slice(0,lim);
-  $('shLista').innerHTML=`<div class="tscroll shl"><table class="tbl"><thead><tr><th>Factura</th><th>Fecha</th><th>Pedido</th><th>Cliente</th><th>Documento y correo</th><th>Asesor</th><th class="num">Valor Shopify</th><th class="num">Valor factura</th><th>Plataforma</th><th>Resultado</th><th></th></tr></thead><tbody>`+
+  $('shLista').innerHTML=`<div class="tscroll shl"><table class="tbl"><thead><tr>${[['factura','Factura',''],['fecha','Fecha',''],['pedido','Pedido',''],['cliente','Cliente',''],['','Documento y correo',''],['asesor','Asesor',''],['vs','Valor Shopify','num'],['vf','Valor factura','num'],['plat','Plataforma',''],['res','Resultado','']].map(([k,t,c])=>k?`<th class="so ${c}" data-ord="${k}" ${SH.ord.k===k?`aria-sort="${SH.ord.dir>0?'ascending':'descending'}"`:''} title="Ordenar">${t} ${SH.ord.k===k?(SH.ord.dir>0?'▲':'▼'):''}</th>`:`<th class="${c}">${t}</th>`).join('')}<th></th></tr></thead><tbody>`+
     V.map(x=>{const o=x.o,f=x.f,ab=SH.abierto===x.tipo+':'+x.k;
       return `<tr class="shr${ab?' on':''}" data-sh="${esc(x.tipo+':'+x.k)}"><td class="nw">${f?esc(f.numero):'—'}</td><td class="nw">${fCorta(f?f.fecha:o.fecha)}</td><td class="nw">${o?esc(o.numero):'—'}</td><td>${esc(tc(o&&o.cliente||f&&f.cliente))}</td>
         <td class="dc">${(()=>{const dF=f&&f.cliente_cod||'',dO=o&&o.documento||'',igual=dig(dO)&&dig(dF).startsWith(dig(dO).slice(0,-1));return `<span class="sel">${esc(dF||dO)}</span>`+(dF&&dO&&!igual?`<br><small class="msg" title="Lo que el cliente escribió como documento en Shopify">En Shopify: ${esc(dO)}</small>`:'');})()}${o&&o.email?`<br><span class="sel">${esc(o.email)}</span>`:''}</td><td>${f?esc(asesorFac(f)):''}</td>
@@ -666,11 +691,26 @@ function detalleShop(x){const o=x.o,f=x.f,a=x.ajuste||{},R=SH.R;
   }
   const cs=o&&R.C[o.numero],aj=f&&R.A[fkey(f)];
   if(cs||aj)h+=`<p class="msg">${cs?`Decisión del pedido por ${esc(cs.por_nombre||'—')}${cs.nota?': '+esc(cs.nota):''}. <button type="button" class="lnk" data-ac="desP" data-k="${esc(o.numero)}">Deshacer</button> `:''}${aj?`Corrección de la factura por ${esc(aj.por_nombre||'—')}. <button type="button" class="lnk" data-ac="desF" data-k="${esc(fkey(f))}">Deshacer</button>`:''}</p>`;
+  const hf=f?histFac(fkey(f)):[];if(hf.length)h+=`<div class="hmini"><b>Historial de esta factura</b>${hf.map(x=>`<div>${fHora(x.en)} · ${esc(x.por_nombre||'')}: ${esc(x.cambio||'')}${x.motivo?' — '+esc(x.motivo):''} ${(x.avisos||[]).map(avisoChip).join(' ')}</div>`).join('')}</div>`;
   return h+'</div></div>';}
+
+function pedirMotivo(texto){return new Promise(res=>{const d=$('shDlg');$('shDlgT').textContent=texto;$('shDlgM').value='';
+  d.onclose=()=>res(d.returnValue==='si'?$('shDlgM').value.trim():null);d.returnValue='';d.showModal();setTimeout(()=>$('shDlgM').focus(),30);});}
+const AVT={entendido:'Entendido',desacuerdo:'No de acuerdo'};
+const avisoChip=v=>v.estado==='pendiente'?`<span class="av pend">${esc(v.nombre)}: pendiente</span>`:v.estado==='anulada'?`<span class="av anu">${esc(v.nombre)}: anulado</span>`:
+  `<span class="av ${v.respuesta==='desacuerdo'?'no':'ok'}" title="${esc(v.comentario||'')}">${esc(v.nombre)}: ${esc(AVT[v.respuesta]||v.respuesta||'atendido')}${v.comentario?' · '+esc(v.comentario):''}</span>`;
+const fHora=iso=>{const d=new Date(iso);return d.toLocaleDateString('es-CO',{timeZone:'America/Bogota',day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('es-CO',{timeZone:'America/Bogota',hour:'numeric',minute:'2-digit'});};
+function pintarHist(){const H=SH.hist||[];$('shHistT').textContent=`Historial de correcciones (${H.length})`;
+  $('shHistL').innerHTML=H.length?`<div class="tscroll"><table class="hist"><thead><tr><th>Fecha</th><th>Factura</th><th>Pedido</th><th>Cambio</th><th>Motivo</th><th>Por</th><th>Aviso al asesor</th></tr></thead><tbody>`+
+    H.map(h=>`<tr class="${h.anulado?'anu':''}"><td class="nw">${fHora(h.en)}</td><td class="nw">${esc(h.numero||'—')}</td><td class="nw">${esc(h.pedido||'—')}</td><td>${esc(h.cambio||'')}</td><td>${esc(h.motivo||'')}</td><td>${esc(h.por_nombre||'')}</td>
+      <td>${(h.avisos||[]).length?h.avisos.map(avisoChip).join('<br>'):`<span class="msg">${h.avisado?'':(h.tipo==='revisado'?'Sin aviso (no cambia la comisión)':(h.asesores||[]).length?'Sin usuario en la app: '+esc(h.asesores.join(', ')):'Sin asesor')}</span>`}</td></tr>`).join('')+'</tbody></table></div>'
+    :'<p class="msg">Aún no hay correcciones en este período.</p>';}
+const histFac=fk=>(SH.hist||[]).filter(h=>h.serie+'|'+h.numero===fk);
 async function cargarShop(){const per=$('fDesde').value+'|'+$('fHasta').value;if(SH.per!==per||!SH.pedDesde){SH.per=per;SH.pedDesde=menosDias($('fDesde').value,5);}$('shPedDesde').value=SH.pedDesde;$('shPedDesde').max=$('fDesde').value;
   SH.d=null;pintarShop();
   const r=await sb.rpc('com_cruce_datos',{p_desde:$('fDesde').value,p_hasta:$('fHasta').value,p_ped_desde:SH.pedDesde});
-  if(r.error){$('shLista').innerHTML='<p class="msg mal">No se pudo cargar el cruce. '+esc(r.error.message)+'</p>';return;}SH.d=r.data;pintarShop();}
+  if(r.error){$('shLista').innerHTML='<p class="msg mal">No se pudo cargar el cruce. '+esc(r.error.message)+'</p>';return;}SH.d=r.data;
+  const hh=await sb.rpc('com_cruce_historial',{p_desde:$('fDesde').value,p_hasta:$('fHasta').value});SH.hist=hh.error?[]:(hh.data||[]);pintarHist();pintarShop();}
 async function accionShop(b){const ac=b.dataset.ac,k=b.dataset.k,cont=b.closest('.shac'),inp=n=>(cont.querySelector(`[data-in="${n}"]`)||{}).value||'';
   const R=SH.R,A=R.A;
   // Confirmación antes de guardar, con lo que va a cambiar
@@ -688,9 +728,12 @@ async function accionShop(b){const ac=b.dataset.ac,k=b.dataset.k,cont=b.closest(
     revP:()=>`¿Dar por revisado el pedido ${k}?`,
     desP:()=>`¿Deshacer la decisión tomada sobre el pedido ${k}?`,
     desF:()=>`¿Deshacer la corrección de ${fT(k)}? La comisión vuelve a calcularse con los datos de la factura.`};
-  if(msj[ac]&&!confirm(msj[ac]()))return;
+  let mot=null;
+  if(msj[ac]){mot=await pedirMotivo(msj[ac]());if(mot===null)return;mot=mot||null;}
+  const pedAb=SH.abierto&&SH.abierto.startsWith('pedido:')?SH.abierto.slice(7):null;
+  const ctx=pn=>{const fk=R.M[pn];return fk?{p_ctx_serie:fk.split('|')[0],p_ctx_numero:fk.split('|')[1]}:{};};
   const ajuste=async(fk,c)=>{const [serie,numero]=fk.split('|'),a=Object.assign({plataforma:null,total_manual:null,revisado:false,nota:null},A[fk]||{},c);
-    return sb.rpc('com_ajuste_guardar',{p_serie:serie,p_numero:numero,p_plataforma:a.plataforma,p_total:a.total_manual,p_revisado:!!a.revisado,p_nota:a.nota});};
+    return sb.rpc('com_ajuste_guardar',{p_serie:serie,p_numero:numero,p_plataforma:a.plataforma,p_total:a.total_manual,p_revisado:!!a.revisado,p_nota:a.nota,p_pedido:pedAb,p_motivo:mot});};
   const buscaFac=t=>{const s=String(t).trim().replace(/^#/,'');if(!s)return null;return R.F.find(f=>String(f.numero)===s||nrm(f.serie+f.numero)===nrm(s))||null;};
   let r;
   if(ac==='plat')r=await ajuste(k,{plataforma:b.dataset.v,revisado:false});
@@ -698,18 +741,21 @@ async function accionShop(b){const ac=b.dataset.ac,k=b.dataset.k,cont=b.closest(
   else if(ac==='rev')r=await ajuste(k,{plataforma:null,revisado:true});
   else if(ac==='val')r=await ajuste(k,{total_manual:num(b.dataset.v)});
   else if(ac==='valOtro'){const v=num(inp('valv'));if(!(v>0)){alert('Escriba un valor mayor que cero.');return;}r=await ajuste(k,{total_manual:v});}
-  else if(ac==='vinc'){const [s,n]=b.dataset.f.split('|');r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'vinculado',p_serie:s,p_numero:n,p_nota:null});}
-  else if(ac==='vincNum'){const f=buscaFac(inp('fac'));if(!f){alert('No se encontró esa factura en las facturas cargadas para estas fechas.');return;}r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'vinculado',p_serie:f.serie,p_numero:f.numero,p_nota:null});}
-  else if(ac==='vincPed'){const pn='#'+inp('ped').trim().replace(/^#/,'');if(!R.PK[pn]){alert('Ese pedido no está entre los pedidos de Shopify cargados para estas fechas.');return;}const [s,n]=k.split('|');r=await sb.rpc('com_cruce_guardar',{p_pedido:pn,p_estado:'vinculado',p_serie:s,p_numero:n,p_nota:null});}
-  else if(ac==='vincPedS'){const [s,n]=k.split('|');r=await sb.rpc('com_cruce_guardar',{p_pedido:b.dataset.p,p_estado:'vinculado',p_serie:s,p_numero:n,p_nota:null});}
-  else if(ac==='sinfac')r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'sin_factura',p_nota:inp('nota')||null});
-  else if(ac==='revP')r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'revisado',p_nota:inp('nota')||null});
-  else if(ac==='desP')r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:null});
-  else if(ac==='desF'){const [s,n]=k.split('|');r=await sb.rpc('com_ajuste_guardar',{p_serie:s,p_numero:n,p_borrar:true});}
+  else if(ac==='vinc'){const [s,n]=b.dataset.f.split('|');r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'vinculado',p_serie:s,p_numero:n,p_nota:null,p_motivo:mot});}
+  else if(ac==='vincNum'){const f=buscaFac(inp('fac'));if(!f){alert('No se encontró esa factura en las facturas cargadas para estas fechas.');return;}r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'vinculado',p_serie:f.serie,p_numero:f.numero,p_nota:null,p_motivo:mot});}
+  else if(ac==='vincPed'){const pn='#'+inp('ped').trim().replace(/^#/,'');if(!R.PK[pn]){alert('Ese pedido no está entre los pedidos de Shopify cargados para estas fechas.');return;}const [s,n]=k.split('|');r=await sb.rpc('com_cruce_guardar',{p_pedido:pn,p_estado:'vinculado',p_serie:s,p_numero:n,p_nota:null,p_motivo:mot});}
+  else if(ac==='vincPedS'){const [s,n]=k.split('|');r=await sb.rpc('com_cruce_guardar',{p_pedido:b.dataset.p,p_estado:'vinculado',p_serie:s,p_numero:n,p_nota:null,p_motivo:mot});}
+  else if(ac==='sinfac')r=await sb.rpc('com_cruce_guardar',Object.assign({p_pedido:k,p_estado:'sin_factura',p_nota:inp('nota')||null,p_motivo:mot},ctx(k)));
+  else if(ac==='revP')r=await sb.rpc('com_cruce_guardar',Object.assign({p_pedido:k,p_estado:'revisado',p_nota:inp('nota')||null,p_motivo:mot},ctx(k)));
+  else if(ac==='desP')r=await sb.rpc('com_cruce_guardar',Object.assign({p_pedido:k,p_estado:null,p_motivo:mot},ctx(k)));
+  else if(ac==='desF'){const [s,n]=k.split('|');r=await sb.rpc('com_ajuste_guardar',{p_serie:s,p_numero:n,p_borrar:true,p_pedido:pedAb,p_motivo:mot});}
   if(!r)return;if(r.error){alert('No se pudo guardar: '+r.error.message);return;}
   SH.sucio=true;const ab=SH.abierto;await cargarShop();SH.abierto=ab;pintarShop();}
 $('shLista').addEventListener('click',ev=>{const a=ev.target.closest('[data-shab]');if(a){SH.abierto=SH.abierto===a.dataset.shab?null:a.dataset.shab;pintarShop();return;}
   const b=ev.target.closest('[data-ac]');if(b&&!b.disabled){b.disabled=true;accionShop(b).finally(()=>{b.disabled=false;});}});
+$('shFil').addEventListener('change',ev=>{const t=ev.target;if(t.id==='shFa')SH.fa=t.value;if(t.id==='shFp')SH.fp=t.value;if(t.id==='shFr')SH.fr=t.value;SH.abierto=null;pintarShop();});
+$('shFil').addEventListener('click',ev=>{if(ev.target.id!=='shLimpiar')return;SH.fa=SH.fp=SH.fr=SH.q='';$('shBuscar').value='';pintarShop();});
+$('shLista').addEventListener('click',ev=>{const h=ev.target.closest('th[data-ord]');if(!h)return;const k=h.dataset.ord;SH.ord=SH.ord.k===k?{k,dir:-SH.ord.dir}:{k,dir:(k==='vs'||k==='vf')?-1:1};pintarShop();});
 $('shFiltro').addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(!b)return;SH.f=b.dataset.f;SH.abierto=null;pintarShop();});
 $('shPedDesde').addEventListener('change',()=>{const v=$('shPedDesde').value;if(!v)return;SH.pedDesde=v>$('fDesde').value?$('fDesde').value:v;cargarShop();});
 $('shBuscar').addEventListener('input',()=>{SH.q=$('shBuscar').value;pintarShop();});
