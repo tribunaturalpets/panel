@@ -560,9 +560,9 @@ function cruzar(d){
     F.forEach(f=>{if(usado.has(fkey(f)))return;const dd=dias(f.fecha,o.fecha);if(dd<-1||dd>20)return;
       if(tokens(f.cliente).filter(w=>nom.has(w)).length>=2&&Math.abs(f._tot-tot)/Math.max(tot,1)<=0.03&&(!best||dd<best[0]))best=[dd,fkey(f)];});
     if(best){M[o.numero]=best[1];usado.add(best[1]);como[o.numero]='nombre y valor';}});
-  // 3) sin documento: valor exacto (±$100), un solo candidato
-  P.filter(o=>libre(o)&&!o.cancelado&&!dig(o.documento)).forEach(o=>{const tot=num(o.total);
-    const al=F.filter(f=>!usado.has(fkey(f))&&dias(f.fecha,o.fecha)>=0&&dias(f.fecha,o.fecha)<=20&&Math.abs(f._tot-tot)<=100);
+  // 3) sin documento válido: valor exacto (±$100), un solo candidato y al menos una palabra del nombre en común (el valor solo no basta)
+  P.filter(o=>libre(o)&&!o.cancelado&&dig(o.documento).length<5).forEach(o=>{const tot=num(o.total),nom=new Set(tokens(o.cliente).filter(w=>w.length>=3));
+    const al=F.filter(f=>!usado.has(fkey(f))&&dias(f.fecha,o.fecha)>=0&&dias(f.fecha,o.fecha)<=20&&Math.abs(f._tot-tot)<=100&&tokens(f.cliente).some(w=>nom.has(w)));
     if(al.length===1){M[o.numero]=fkey(al[0]);usado.add(fkey(al[0]));como[o.numero]='valor exacto';}});
   // 4) varios pedidos del mismo cliente en una factura, o mismo cliente y valor con otra fecha
   const pend={};P.filter(o=>libre(o)&&!o.cancelado).forEach(o=>{const d1=dig(String(o.documento||'').trim().split(/\s+/)[0]);if(d1)(pend[d1]=pend[d1]||[]).push(o);});
@@ -582,9 +582,10 @@ function cruzar(d){
       if(r.res==='No está en las facturas'){r.grupo='corr';r.prob.push('sinfac');}return r;}
     const a=A[fk]||{},pl=platFac(f,A),tots=(porFac[fk]||[o.numero]).reduce((s,n)=>s+num((PK[n]||{}).total),0);
     r.plat=pl;r.totPed=tots;r.dif=num(f.total)-tots;r.ajuste=A[fk]||null;r.juntos=(porFac[fk]||[]).length>1?porFac[fk]:null;
+    if(r.como==='valor exacto')r.prob.push('confirmar');
     if(pl!==esp&&!a.plataforma)r.prob.push('plat');
     if(Math.abs(r.dif)>0.05*Math.max(tots,1)&&a.total_manual==null)r.prob.push('valor');
-    if(r.prob.length){r.grupo='corr';r.res=r.prob.map(p=>p==='plat'?(platOrig(f)===esp?'Plataforma':pl==='Directa'?'Falta representante '+esp:esp+' facturado como '+pl):'Valor distinto').join(' · ');}
+    if(r.prob.length){r.grupo='corr';r.res=r.prob.map(p=>p==='confirmar'?'Confirmar el cruce':p==='plat'?(platOrig(f)===esp?'Plataforma':pl==='Directa'?'Falta representante '+esp:esp+' facturado como '+pl):'Valor distinto').join(' · ');}
     else if((a.plataforma&&a.plataforma!==platOrig(f))||(a.total_manual!=null&&Math.abs(a.total_manual-num(f.total))>=1))r.res='Corregido';else if(r.ajuste)r.res='Revisado';
     return r;});
   // Facturas del período con Shopify o Treli que no tienen pedido
@@ -653,6 +654,7 @@ function detalleShop(x){const o=x.o,f=x.f,a=x.ajuste||{},R=SH.R;
       <button type="button" class="${a.total_manual!=null&&Math.abs(a.total_manual-num(f.total))<1?'sel':''}" data-ac="val" data-v="${num(f.total)}" data-k="${fk}">Dejar el de la factura: ${money(f.total)}</button>
       <input data-in="valv" inputmode="numeric" placeholder="Otro valor" value="${a.total_manual!=null?Math.round(a.total_manual).toLocaleString('es-CO'):''}" style="width:140px"><button type="button" data-ac="valOtro" data-k="${fk}">Aplicar</button></div>
       <p class="msg">La comisión de la factura se ajusta en la misma proporción que el valor.</p>`;
+    if(x.prob.includes('confirmar'))h=h.replace('<div class="shac">',`<div class="shac"><p><b>Confirme que la factura es de este pedido.</b> Se cruzaron solo por el valor y una palabra del nombre; el documento de Shopify no sirve para cruzar.</p><div class="fil"><button type="button" data-ac="vinc" data-k="${esc(o.numero)}" data-f="${fk}">Sí, la factura es de este pedido</button><button type="button" data-ac="sinfac" data-k="${esc(o.numero)}">No corresponde</button></div>`);
     h+=`<div class="fil"><span class="msg">Cruzado por ${esc(x.como||'—')}.</span><input placeholder="Otra factura, ej. 11114" data-in="fac" style="width:180px"><button type="button" data-ac="vincNum" data-k="${esc(o.numero)}">Cambiar la factura</button><button type="button" class="lnk" data-ac="sinfac" data-k="${esc(o.numero)}">No corresponde: el pedido no tiene factura</button></div>`;
   }
   const cs=o&&R.C[o.numero],aj=f&&R.A[fkey(f)];
