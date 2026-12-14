@@ -533,6 +533,7 @@ const dig=s=>String(s||'').replace(/\D/g,'');
 const tokens=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,' ').split(/\s+/).filter(Boolean);
 const dias=(a,b)=>Math.round((Date.parse(a+'T12:00:00Z')-Date.parse(b+'T12:00:00Z'))/864e5); // a - b
 const fkey=f=>f.serie+'|'+f.numero;
+const nFac=f=>(/^sin$/i.test(f.serie||'')?'':f.serie+' ')+f.numero; // la serie «Sin» no se muestra
 const platFac=(f,A)=>{const a=A[fkey(f)];if(a&&a.plataforma)return a.plataforma;const r=[f.rep,f.rep2].map(x=>String(x||'').trim().toLowerCase());return r.includes('treli')?'Treli':r.includes('shopify')?'Shopify':'Directa';};
 const platOrig=f=>{const r=[f.rep,f.rep2].map(x=>String(x||'').trim().toLowerCase());return r.includes('treli')?'Treli':r.includes('shopify')?'Shopify':'Directa';};
 const asesorFac=f=>[f.rep,f.rep2].filter(x=>x&&!['shopify','treli'].includes(String(x).trim().toLowerCase())).join(' y ')||'Sin asesor';
@@ -625,7 +626,7 @@ function pintarShop(){
 function detalleShop(x){const o=x.o,f=x.f,a=x.ajuste||{},R=SH.R;
   const fila=(l,vo,vf,dif)=>`<tr${dif?' class="dif"':''}><th>${l}</th><td>${vo}</td><td>${vf}</td></tr>`;
   const prods=o?(o.skus||[]).join(', '):'',pf=f?(f.skus||[]).join(', '):'';
-  let h=`<div class="shcmp"><table class="cmp"><thead><tr><th></th><th>Shopify${o?' · pedido '+esc(o.numero):''}</th><th>Factura${f?' · '+esc(f.serie+' '+f.numero):''}</th></tr></thead><tbody>`+
+  let h=`<div class="shcmp"><table class="cmp"><thead><tr><th></th><th>Shopify${o?' · pedido '+esc(o.numero):''}</th><th>Factura${f?' · '+esc(nFac(f)):''}</th></tr></thead><tbody>`+
     fila('Fecha',o?fCorta(o.fecha):'—',f?fCorta(f.fecha):'—')+fila('Cliente',o?esc(tc(o.cliente)):'—',f?esc(tc(f.cliente)):'—')+fila('Correo',o?`<span class="sel">${esc(o.email||'—')}</span>`:'—','—')+
     fila('Documento',o?esc(o.documento||'—'):'—',f?esc(f.cliente_cod||'—'):'—',o&&f&&dig(o.documento)&&!dig(f.cliente_cod).startsWith(dig(o.documento).slice(0,-1)))+
     fila('Valor total',o?money(o.total)+(x.juntos?` <span class="msg">(con ${x.juntos.filter(n=>n!==o.numero).map(esc).join(', ')}: ${money(x.totPed)})</span>`:'')+(num(o.envio)?` <span class="msg">incluye envío ${money(o.envio)}</span>`:''):'—',
@@ -646,7 +647,7 @@ function detalleShop(x){const o=x.o,f=x.f,a=x.ajuste||{},R=SH.R;
   }else if(!f){
     const dd=dig(o.documento),sug=R.F.filter(g=>!R.usado.has(fkey(g))&&dias(g.fecha,o.fecha)>=-1&&dias(g.fecha,o.fecha)<=25&&((dd&&(g._doc===dd||g._doc===dd.slice(0,-1)))||Math.abs(num(g.total)-num(o.total))<=Math.max(100,0.02*num(o.total)))).slice(0,6);
     h+=`<p><b>No se encontró la factura de este pedido.</b> ${sug.length?'Facturas posibles:':''}</p>`+
-      (sug.length?`<div class="fil">${sug.map(g=>`<button type="button" data-ac="vinc" data-k="${k}" data-f="${esc(fkey(g))}">${esc(g.serie+' '+g.numero)} · ${fCorta(g.fecha)} · ${esc(tc(g.cliente))} · ${money(g.total)}</button>`).join('')}</div>`:'')+
+      (sug.length?`<div class="fil">${sug.map(g=>`<button type="button" data-ac="vinc" data-k="${k}" data-f="${esc(fkey(g))}">${esc(nFac(g))} · ${fCorta(g.fecha)} · ${esc(tc(g.cliente))} · ${money(g.total)}</button>`).join('')}</div>`:'')+
       `<div class="fil"><input placeholder="Nº de factura, ej. 11114" data-in="fac" style="width:180px"><button type="button" data-ac="vincNum" data-k="${k}">Vincular a esta factura</button></div>
       <div class="fil"><input placeholder="Nota (opcional)" data-in="nota" style="min-width:260px"><button type="button" data-ac="sinfac" data-k="${k}">No tiene factura</button><button type="button" data-ac="revP" data-k="${k}">Dar por revisado</button></div>`;
   }else{
@@ -672,6 +673,22 @@ async function cargarShop(){const per=$('fDesde').value+'|'+$('fHasta').value;if
   if(r.error){$('shLista').innerHTML='<p class="msg mal">No se pudo cargar el cruce. '+esc(r.error.message)+'</p>';return;}SH.d=r.data;pintarShop();}
 async function accionShop(b){const ac=b.dataset.ac,k=b.dataset.k,cont=b.closest('.shac'),inp=n=>(cont.querySelector(`[data-in="${n}"]`)||{}).value||'';
   const R=SH.R,A=R.A;
+  // Confirmación antes de guardar, con lo que va a cambiar
+  const fT=fk=>{const f=R.FK[fk];return f?`la factura ${nFac(f)} (${tc(f.cliente)})`:'la factura';};
+  const msj={plat:()=>`¿Usar la plataforma ${b.dataset.v} para la comisión de ${fT(k)}?`,
+    platOtra:()=>`¿Usar la plataforma ${inp('platv')||'—'} para la comisión de ${fT(k)}?`,
+    rev:()=>`¿Dejar ${fT(k)} como está y darla por revisada?`,
+    val:()=>`¿Usar ${money(num(b.dataset.v))} como valor de ${fT(k)} para la comisión?`,
+    valOtro:()=>`¿Usar ${money(num(inp('valv')))} como valor de ${fT(k)} para la comisión?`,
+    vinc:()=>`¿Vincular el pedido ${k} con ${fT(b.dataset.f)}?`,
+    vincNum:()=>`¿Vincular el pedido ${k} con la factura ${inp('fac')}?`,
+    vincPed:()=>`¿Vincular ${fT(k)} con el pedido #${inp('ped').trim().replace(/^#/,'')}?`,
+    vincPedS:()=>`¿Vincular ${fT(k)} con el pedido ${b.dataset.p}?`,
+    sinfac:()=>`¿Marcar que el pedido ${k} no tiene factura? Se quitará el cruce con su factura.`,
+    revP:()=>`¿Dar por revisado el pedido ${k}?`,
+    desP:()=>`¿Deshacer la decisión tomada sobre el pedido ${k}?`,
+    desF:()=>`¿Deshacer la corrección de ${fT(k)}? La comisión vuelve a calcularse con los datos de la factura.`};
+  if(msj[ac]&&!confirm(msj[ac]()))return;
   const ajuste=async(fk,c)=>{const [serie,numero]=fk.split('|'),a=Object.assign({plataforma:null,total_manual:null,revisado:false,nota:null},A[fk]||{},c);
     return sb.rpc('com_ajuste_guardar',{p_serie:serie,p_numero:numero,p_plataforma:a.plataforma,p_total:a.total_manual,p_revisado:!!a.revisado,p_nota:a.nota});};
   const buscaFac=t=>{const s=String(t).trim().replace(/^#/,'');if(!s)return null;return R.F.find(f=>String(f.numero)===s||nrm(f.serie+f.numero)===nrm(s))||null;};
