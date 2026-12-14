@@ -117,6 +117,20 @@ button.lnk{border:0;background:none;color:var(--azul);text-decoration:underline;
 .tbl td.num,.tbl th.num{text-align:right;white-space:nowrap}.tbl tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .tbl tr.nc td{color:#8a1f1f}.chipm{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#FDECEA;color:#9B1C1C}
 .alerta{border:1px solid #F3D19E;background:#FFF8EC;border-radius:12px;padding:12px 14px;margin:10px 0}.alerta h3{margin:0 0 6px;font-size:14px;color:#7A4B00}
+.shtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}.shtop input{flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+#shFiltro{flex-wrap:wrap}
+.shl{max-height:none}.shr.on td{background:#FFF8E3}.shr td{vertical-align:top}
+.shres{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:#E7F5E9;color:#1E6B2C}.shres.corr{background:#FDECEA;color:#9B1C1C}.shres.pend{background:#FFF3D6;color:#7A4B00}.shres.otros{background:#F1EFEA;color:#555}
+tr.shdet>td{background:#FFFCF2;padding:12px 10px 16px}
+.shcmp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+table.cmp{border-collapse:collapse;width:100%;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px}
+table.cmp th,table.cmp td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.cmp thead th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+table.cmp tbody th{color:var(--muted);font-weight:600;width:110px}table.cmp tr.dif td{background:#FDECEA}
+.shac p{margin:0 0 6px;font-size:13.5px;color:var(--texto,#313030)}.shac .fil{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.shac button{font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}.shac button:hover{border-color:var(--azul)}
+.shac button.sel{background:var(--azul);color:#fff;border-color:var(--azul)}.shac button.lnk{border:0;background:none;padding:0 4px}
+.shac input,.shac select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px}
+@media (max-width:900px){.shcmp{grid-template-columns:1fr;position:sticky;left:0;width:calc(100vw - 100px)}#shFiltro{border-radius:14px}}
 .alerta .fil{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;font-size:13px}.alerta select{padding:4px 6px}
 .prev{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;background:#fff}.prev .bar{margin-top:8px}
 details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 0}.tscroll{overflow:auto;max-height:560px}
@@ -126,6 +140,7 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
   <span class="stit">Comisiones</span>
   <button role="tab" data-tab="cal" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg> Comisiones</button>
   <button role="tab" data-tab="val" aria-selected="false" id="tabVal" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg> Validación<span class="nbad" id="valN" hidden></span></button>
+  <button role="tab" data-tab="shop" aria-selected="false" id="tabShop" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 016 0"/></svg> Cruce Shopify<span class="nbad" id="shN" hidden></span></button>
   <button role="tab" data-tab="cond" aria-selected="false" id="tabCond" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17"/></svg> Condiciones</button>
   <button role="tab" data-tab="sim" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h8"/></svg> Simulador</button>
   <button role="tab" data-tab="por" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Porcentajes</button>
@@ -151,6 +166,19 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
     <div id="vResumen"></div>
     <div id="vAlertas"></div>
     <div id="vDetalle"></div>
+  </div>
+</section>
+
+<section id="v-shop" hidden>
+  <div class="panel">
+    <h2>Cruce de pedidos de Shopify con las facturas</h2>
+    <p class="msg" id="shNota"></p>
+    <p>Cada pedido de Shopify debe estar facturado con su plataforma: <b>Shopify</b> o <b>Treli</b> (suscripciones). Abra cada caso para comparar los datos y elegir el correcto o escribir el valor a mano. Las correcciones cambian la comisión de esa factura y se conservan aunque vuelva a importar las facturas.</p>
+    <div class="bar"><label class="btnf">Cargar pedidos de Shopify (CSV)<input type="file" id="shArchivo" accept=".csv" hidden></label><span class="msg">En Shopify: Pedidos → filtrar por fecha → Exportar → CSV para Excel.</span></div>
+    <p class="msg" id="shMsg"></p>
+    <div id="shKpis"></div>
+    <div class="shtop"><div class="seg2" id="shFiltro" role="group" aria-label="Qué mostrar"></div><input type="search" id="shBuscar" placeholder="Buscar pedido, factura, cliente o asesor" aria-label="Buscar en el cruce"></div>
+    <div id="shLista"></div>
   </div>
 </section>
 
@@ -294,7 +322,8 @@ $('porSave').onclick=async()=>{$('m-por').textContent='Guardando…';
   const r=await sb.from('cot_docs').upsert({clave:'com_tasas',data:T},{onConflict:'clave'});
   $('m-por').textContent=r.error?'No se pudo guardar. Revise la conexión.':'Guardado.';if(!r.error)cargarVentas();};
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
-  ['cal','val','cond','sim','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);if(b.dataset.tab==='cond')pintarCond();if(b.dataset.tab==='val')pintarVal();});
+  ['cal','val','shop','cond','sim','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);if(b.dataset.tab==='cond')pintarCond();if(b.dataset.tab==='val')pintarVal();
+  if(b.dataset.tab==='shop')cargarShop();if(b.dataset.tab==='cal'&&SH.sucio){SH.sucio=false;cargarVentas();}});
 async function iniciar(){
   const r=await sb.from('cot_docs').select('data').eq('clave','com_tasas').maybeSingle();
   if(r.data&&r.data.data){const d=r.data.data;['canal','linea','pago','plat','ciclo'].forEach(k=>{if(Array.isArray(d[k]))T[k]=d[k];});['prodLinea','repCanal','coord','valid'].forEach(k=>{if(d[k]&&typeof d[k]==='object')T[k]=d[k];});}
@@ -380,7 +409,7 @@ function dividir(r){const a=r.representante,b=r.representante2;
 const esCoord=r=>!!(T.coord&&T.coord.rep)&&nrm(asesorDe(r))===nrm(T.coord.rep);
 const canalDe=r=>{if(esCoord(r))return 'B2C';const a=nrm(asesorDe(r));const u=(V.canales||[]).find(x=>a&&nrm(x.nombre).startsWith(a));return u&&u.canal==='ecommerce'?'B2C':u&&u.canal==='b2b'?'B2B':'';};
 function calcular(r){
-  const v={canal:canalDe(r),linea:lineaDe(r),pago:pagoDe(r),plat:platDe(r),compra:r.compra||1,valor:r.importe};
+  const v={canal:canalDe(r),linea:lineaDe(r),pago:pagoDe(r),plat:r.plat_aj||platDe(r),compra:r.compra||1,valor:r.importe};
   const c=comision(v),b2b=v.canal!=='B2C',anul=r.validacion==='anulada';     /* solo se comisiona Ecommerce (B2C); la validación puede anular la comisión de una factura */
   return Object.assign({},r,v,{asesor:asesorDe(r),pct:b2b||anul?0:(c.pct||0),com:b2b||anul?0:(c.com||0),comBase:b2b?0:(c.com||0),ciclo:c.ci?c.ci.n:'',nocom:b2b,anulada:anul});
 }
@@ -494,6 +523,182 @@ $('vaLista').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
     :await sb.from('com_validaciones').upsert({serie,numero,estado:a,por:USER.id,por_nombre:USER.nombre,en:new Date().toISOString()},{onConflict:'serie,numero'});
   if(r.error){b.disabled=false;alert('No se pudo guardar: '+r.error.message);return;}
   V.filas=V.filas.map(x=>x.serie===serie&&String(x.numero)===numero?calcular(Object.assign({},x,{validacion:a==='deshacer'?null:a})):x);pintarVentas();pintarVal();});
+/* ===== Cruce con Shopify: cada pedido de Shopify contra su factura, con corrección de plataforma y valor ===== */
+let SH={d:null,f:'corr',q:'',abierto:null,sucio:false};
+const dig=s=>String(s||'').replace(/\D/g,'');
+const tokens=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,' ').split(/\s+/).filter(Boolean);
+const dias=(a,b)=>Math.round((Date.parse(a+'T12:00:00Z')-Date.parse(b+'T12:00:00Z'))/864e5); // a - b
+const fkey=f=>f.serie+'|'+f.numero;
+const platFac=(f,A)=>{const a=A[fkey(f)];if(a&&a.plataforma)return a.plataforma;const r=[f.rep,f.rep2].map(x=>String(x||'').trim().toLowerCase());return r.includes('treli')?'Treli':r.includes('shopify')?'Shopify':'Directa';};
+const platOrig=f=>{const r=[f.rep,f.rep2].map(x=>String(x||'').trim().toLowerCase());return r.includes('treli')?'Treli':r.includes('shopify')?'Shopify':'Directa';};
+const asesorFac=f=>[f.rep,f.rep2].filter(x=>x&&!['shopify','treli'].includes(String(x).trim().toLowerCase())).join(' y ')||'Sin asesor';
+const esTreli=o=>o.origen==='treli'||/treli/i.test(o.pago||'');
+const sku=x=>String(x).replace(/^\d+x/i,'').trim().toUpperCase();
+
+function cruzar(d){
+  const P=d.pedidos||[],F=(d.facturas||[]).map(f=>Object.assign({},f,{_doc:dig(String(f.cliente_cod||'').split('-')[0]),_sk:new Set((f.skus||[]).map(x=>String(x).toUpperCase())),_tot:num(f.total)}));
+  const C={};(d.cruce||[]).forEach(x=>C[x.pedido]=x);const A={};(d.ajustes||[]).forEach(a=>A[a.serie+'|'+a.numero]=a);
+  const FK={};F.forEach(f=>FK[fkey(f)]=f);
+  const M={},usado=new Set(),como={};
+  P.forEach(o=>{const c=C[o.numero];if(!c)return;if(c.estado==='vinculado'&&FK[c.serie+'|'+c.numero]){M[o.numero]=c.serie+'|'+c.numero;usado.add(M[o.numero]);como[o.numero]='a mano';}else if(c.estado==='sin_factura')M[o.numero]=null;});
+  const libre=o=>!(o.numero in M)&&!o.prueba;
+  const porDoc={};F.forEach(f=>{(porDoc[f._doc]=porDoc[f._doc]||[]).push(f);});
+  // 1) documento del cliente + fecha + valor + productos
+  const pares=[];
+  P.filter(libre).forEach(o=>{const dd=dig(o.documento);if(!dd)return;const ks=new Set([dd,dd.slice(0,-1)].filter(k=>k.length>=5));
+    const cs=new Map();ks.forEach(k=>(porDoc[k]||[]).forEach(f=>cs.set(fkey(f),f)));const tot=num(o.total),os=new Set((o.skus||[]).map(sku));
+    cs.forEach(f=>{const dd2=dias(f.fecha,o.fecha);if(dd2<-1||dd2>20)return;const dif=Math.abs(f._tot-tot)/Math.max(tot,1);let sk=0;os.forEach(s=>{if(f._sk.has(s))sk++;});
+      if(dif>0.35&&!sk)return;pares.push([dif*100+Math.max(dd2,0)*0.5-sk*3,o.numero,fkey(f)]);});});
+  pares.sort((a,b)=>a[0]-b[0]).forEach(([,on,fk])=>{if(on in M||usado.has(fk))return;M[on]=fk;usado.add(fk);como[on]='documento';});
+  // 2) nombre (2 palabras) + valor ±3 %
+  P.filter(o=>libre(o)&&!o.cancelado).forEach(o=>{const nom=new Set(tokens(o.cliente)),tot=num(o.total);let best=null;
+    F.forEach(f=>{if(usado.has(fkey(f)))return;const dd=dias(f.fecha,o.fecha);if(dd<-1||dd>20)return;
+      if(tokens(f.cliente).filter(w=>nom.has(w)).length>=2&&Math.abs(f._tot-tot)/Math.max(tot,1)<=0.03&&(!best||dd<best[0]))best=[dd,fkey(f)];});
+    if(best){M[o.numero]=best[1];usado.add(best[1]);como[o.numero]='nombre y valor';}});
+  // 3) sin documento: valor exacto (±$100), un solo candidato
+  P.filter(o=>libre(o)&&!o.cancelado&&!dig(o.documento)).forEach(o=>{const tot=num(o.total);
+    const al=F.filter(f=>!usado.has(fkey(f))&&dias(f.fecha,o.fecha)>=0&&dias(f.fecha,o.fecha)<=20&&Math.abs(f._tot-tot)<=100);
+    if(al.length===1){M[o.numero]=fkey(al[0]);usado.add(fkey(al[0]));como[o.numero]='valor exacto';}});
+  // 4) varios pedidos del mismo cliente en una factura, o mismo cliente y valor con otra fecha
+  const pend={};P.filter(o=>libre(o)&&!o.cancelado).forEach(o=>{const d1=dig(String(o.documento||'').trim().split(/\s+/)[0]);if(d1)(pend[d1]=pend[d1]||[]).push(o);});
+  Object.entries(pend).forEach(([dd,os])=>{const fs=F.filter(f=>!usado.has(fkey(f))&&(f._doc===dd||f._doc===dd.slice(0,-1)));const tot=os.reduce((a,o)=>a+num(o.total),0);
+    const comb=os.length>1&&fs.find(f=>Math.abs(f._tot-tot)<=Math.max(100,0.01*tot));
+    if(comb){os.forEach(o=>{M[o.numero]=fkey(comb);como[o.numero]='varios pedidos en una factura';});usado.add(fkey(comb));return;}
+    os.forEach(o=>{const f=fs.find(f=>!usado.has(fkey(f))&&Math.abs(f._tot-num(o.total))<=100);if(f){M[o.numero]=fkey(f);usado.add(fkey(f));como[o.numero]='documento y valor (otra fecha)';}});});
+  // Resultado de cada pedido
+  const desde=$('fDesde').value,hasta=$('fHasta').value,cierre=new Date(Date.parse(hasta+'T12:00:00Z')-3*864e5).toISOString().slice(0,10);
+  const porFac={};Object.entries(M).forEach(([on,fk])=>{if(fk)(porFac[fk]=porFac[fk]||[]).push(on);});
+  const PK={};P.forEach(o=>PK[o.numero]=o);
+  const filas=P.filter(o=>!o.prueba).map(o=>{const fk=M[o.numero],f=fk?FK[fk]:null,c=C[o.numero],esp=esTreli(o)?'Treli':'Shopify';
+    const r={tipo:'pedido',k:o.numero,o,f,c,esp,como:como[o.numero]||'',grupo:'ok',res:'OK',prob:[]};
+    if(o.cancelado){r.grupo='otros';r.res='Cancelado en Shopify';return r;}
+    if(!f){if(c&&c.estado==='sin_factura'){r.res='Sin factura (confirmado)';return r;}
+      if(c&&c.estado==='revisado'){r.res='Revisado';return r;}
+      r.grupo='pend';r.res=o.fecha<desde?'Del mes anterior: pudo facturarse antes':/contraentrega/i.test(o.pago||'')?'Contraentrega sin facturar aún':o.fecha>=cierre?'Cierre de mes: puede facturarse el mes siguiente':'No está en las facturas';
+      if(r.res==='No está en las facturas'){r.grupo='corr';r.prob.push('sinfac');}return r;}
+    const a=A[fk]||{},pl=platFac(f,A),tots=(porFac[fk]||[o.numero]).reduce((s,n)=>s+num((PK[n]||{}).total),0);
+    r.plat=pl;r.totPed=tots;r.dif=num(f.total)-tots;r.ajuste=A[fk]||null;r.juntos=(porFac[fk]||[]).length>1?porFac[fk]:null;
+    if(pl!==esp&&!a.plataforma)r.prob.push('plat');
+    if(Math.abs(r.dif)>0.05*Math.max(tots,1)&&a.total_manual==null)r.prob.push('valor');
+    if(r.prob.length){r.grupo='corr';r.res=r.prob.map(p=>p==='plat'?(platOrig(f)===esp?'Plataforma':pl==='Directa'?'Falta representante '+esp:esp+' facturado como '+pl):'Valor distinto').join(' · ');}
+    else if((a.plataforma&&a.plataforma!==platOrig(f))||(a.total_manual!=null&&Math.abs(a.total_manual-num(f.total))>=1))r.res='Corregido';else if(r.ajuste)r.res='Revisado';
+    return r;});
+  // Facturas del período con Shopify o Treli que no tienen pedido
+  const sinPed=F.filter(f=>f.fecha>=desde&&f.fecha<=hasta&&!usado.has(fkey(f))&&platOrig(f)!=='Directa').map(f=>{const a=A[fkey(f)]||{},pl=platFac(f,A);
+    const ok=a.revisado||(a.plataforma==='Directa');return {tipo:'factura',k:fkey(f),f,plat:pl,ajuste:A[fkey(f)]||null,grupo:ok?'ok':'corr',res:ok?(a.plataforma==='Directa'?'Corregido: sin plataforma':'Revisado'):'Factura '+pl+' sin pedido de Shopify',prob:ok?[]:['sinped']};});
+  return {filas,sinPed,F,FK,A,C,PK,usado};
+}
+const SHF=[['corr','Por corregir'],['pend','Pendientes de facturar'],['ok','Bien o corregidos'],['otros','Cancelados'],['','Todos']];
+function pintarShop(){
+  const d=SH.d;if(!d){$('shLista').innerHTML='<p class="msg">Cargando…</p>';return;}
+  const R=SH.R=cruzar(d),todos=[...R.filas,...R.sinPed],cg=d.cargados||{};
+  const pd=new Date(Date.parse($('fDesde').value+'T12:00:00Z')-5*864e5).toISOString().slice(0,10);
+  $('shNota').textContent=(cg.n?`Hay ${cg.n.toLocaleString('es-CO')} pedidos de Shopify cargados, del ${fCorta(cg.desde)} al ${fCorta(cg.hasta)}. `:'Aún no hay pedidos de Shopify cargados. ')+
+    `Se cruzan los pedidos del ${fCorta(pd)} al ${fCorta($('fHasta').value)} con las facturas del período de Comisiones (${fCorta($('fDesde').value)} al ${fCorta($('fHasta').value)}).`;
+  const n=g=>todos.filter(x=>g===''||x.grupo===g).length;
+  $('shN').hidden=!n('corr');$('shN').textContent=n('corr');
+  $('shFiltro').innerHTML=SHF.map(([g,t])=>`<button type="button" data-f="${g}" aria-pressed="${SH.f===g}">${t} (${n(g)})</button>`).join('');
+  const sum=(l,f)=>l.reduce((a,x)=>a+f(x),0),ped=R.filas.filter(x=>!x.o.cancelado);
+  $('shKpis').innerHTML=`<div class="kpis"><div class="kpi"><small>Pedidos de Shopify</small><b>${ped.length.toLocaleString('es-CO')}</b></div><div class="kpi"><small>Con factura</small><b>${ped.filter(x=>x.f).length.toLocaleString('es-CO')}</b></div>
+    <div class="kpi"><small>Por corregir</small><b>${n('corr')}</b></div><div class="kpi"><small>Pendientes de facturar</small><b>${n('pend')}</b></div><div class="kpi"><small>Facturas sin pedido</small><b>${R.sinPed.filter(x=>x.grupo==='corr').length}</b></div></div>`;
+  const q=nrm(SH.q);
+  const L=todos.filter(x=>(SH.f===''||x.grupo===SH.f)&&(!q||nrm([x.k,x.o&&x.o.cliente,x.o&&x.o.documento,x.f&&x.f.numero,x.f&&x.f.cliente,x.f&&asesorFac(x.f),x.res].join(' ')).includes(q)));
+  if(!L.length){$('shLista').innerHTML=`<div class="pend">${SH.f==='corr'?'No hay nada por corregir en este período.':'No hay pedidos en este grupo.'}</div>`;return;}
+  const lim=300,V=L.slice(0,lim);
+  $('shLista').innerHTML=`<div class="tscroll shl"><table class="tbl"><thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Factura</th><th>Asesor</th><th class="num">Shopify</th><th class="num">Factura</th><th>Plataforma</th><th>Resultado</th><th></th></tr></thead><tbody>`+
+    V.map(x=>{const o=x.o,f=x.f,ab=SH.abierto===x.tipo+':'+x.k;
+      return `<tr class="shr${ab?' on':''}" data-sh="${esc(x.tipo+':'+x.k)}"><td class="nw">${o?esc(o.numero):'—'}</td><td class="nw">${fCorta(o?o.fecha:f.fecha)}</td><td>${esc(o?o.cliente:f.cliente)}</td><td class="nw">${f?esc(f.numero):'—'}</td><td>${f?esc(asesorFac(f)):''}</td>
+        <td class="num">${o?money(o.total):''}</td><td class="num">${f?money(x.ajuste&&x.ajuste.total_manual!=null?x.ajuste.total_manual:f.total):''}</td><td class="nw">${x.plat?esc(x.plat):''}</td>
+        <td><span class="shres ${x.grupo}">${esc(x.res)}</span></td><td class="nw"><button type="button" class="lnk" data-shab="${esc(x.tipo+':'+x.k)}">${ab?'Cerrar':x.grupo==='corr'?'Corregir':'Ver'}</button></td></tr>`+
+        (ab?`<tr class="shdet"><td colspan="10">${detalleShop(x)}</td></tr>`:'');}).join('')+'</tbody></table></div>'+(L.length>lim?`<p class="msg">Se muestran los primeros ${lim}. Use el buscador para encontrar otros.</p>`:'');
+}
+function detalleShop(x){const o=x.o,f=x.f,a=x.ajuste||{},R=SH.R;
+  const fila=(l,vo,vf,dif)=>`<tr${dif?' class="dif"':''}><th>${l}</th><td>${vo}</td><td>${vf}</td></tr>`;
+  const prods=o?(o.skus||[]).join(', '):'',pf=f?(f.skus||[]).join(', '):'';
+  let h=`<div class="shcmp"><table class="cmp"><thead><tr><th></th><th>Shopify${o?' · pedido '+esc(o.numero):''}</th><th>Factura${f?' · '+esc(f.serie+' '+f.numero):''}</th></tr></thead><tbody>`+
+    fila('Fecha',o?fCorta(o.fecha):'—',f?fCorta(f.fecha):'—')+fila('Cliente',o?esc(o.cliente||''):'—',f?esc(f.cliente||''):'—')+
+    fila('Documento',o?esc(o.documento||'—'):'—',f?esc(f.cliente_cod||'—'):'—',o&&f&&dig(o.documento)&&!dig(f.cliente_cod).startsWith(dig(o.documento).slice(0,-1)))+
+    fila('Valor total',o?money(o.total)+(x.juntos?` <span class="msg">(con ${x.juntos.filter(n=>n!==o.numero).map(esc).join(', ')}: ${money(x.totPed)})</span>`:'')+(num(o.envio)?` <span class="msg">incluye envío ${money(o.envio)}</span>`:''):'—',
+      f?money(f.total)+(a.total_manual!=null?` → <b>${money(a.total_manual)}</b> (corregido)`:''):'—',x.prob&&x.prob.includes('valor'))+
+    fila('Plataforma',o?esc(x.esp||(esTreli(o)?'Treli':'Shopify'))+` <span class="msg">(${esc(o.origen==='treli'?'suscripción Treli':o.origen==='draft'?'pedido manual':'tienda web')})</span>`:'—',
+      f?esc(platOrig(f))+(a.plataforma?` → <b>${esc(a.plataforma)}</b> (corregido)`:'')+` <span class="msg">(representantes: ${esc([f.rep,f.rep2].filter(Boolean).join(' / ')||'—')})</span>`:'—',x.prob&&x.prob.includes('plat'))+
+    fila('Forma de pago',o?esc(o.pago||''):'—',f?esc(f.fp||''):'—')+fila('Productos',esc(prods)||'—',esc(pf)||'—')+
+    (f?fila('Pedido Onyx','',esc(f.albaran||'—')):'')+`</tbody></table>`;
+  h+=`<div class="shac">`;const k=esc(x.k);
+  if(x.tipo==='factura'){
+    h+=`<p><b>Esta factura tiene ${esc(platOrig(f))} pero no se encontró su pedido de Shopify.</b></p>
+      <div class="fil"><input placeholder="Nº de pedido, ej. 34512" data-in="ped" style="width:180px"><button type="button" data-ac="vincPed" data-k="${k}">Vincular a este pedido</button></div>
+      <div class="fil"><button type="button" data-ac="plat" data-v="Directa" data-k="${k}">No es de Shopify: quitar la plataforma</button><button type="button" data-ac="rev" data-k="${k}">Dejar como está</button></div>`;
+  }else if(!f){
+    const dd=dig(o.documento),sug=R.F.filter(g=>!R.usado.has(fkey(g))&&dias(g.fecha,o.fecha)>=-1&&dias(g.fecha,o.fecha)<=25&&((dd&&(g._doc===dd||g._doc===dd.slice(0,-1)))||Math.abs(num(g.total)-num(o.total))<=Math.max(100,0.02*num(o.total)))).slice(0,6);
+    h+=`<p><b>No se encontró la factura de este pedido.</b> ${sug.length?'Facturas posibles:':''}</p>`+
+      (sug.length?`<div class="fil">${sug.map(g=>`<button type="button" data-ac="vinc" data-k="${k}" data-f="${esc(fkey(g))}">${esc(g.serie+' '+g.numero)} · ${fCorta(g.fecha)} · ${esc(g.cliente||'')} · ${money(g.total)}</button>`).join('')}</div>`:'')+
+      `<div class="fil"><input placeholder="Nº de factura, ej. 11114" data-in="fac" style="width:180px"><button type="button" data-ac="vincNum" data-k="${k}">Vincular a esta factura</button></div>
+      <div class="fil"><input placeholder="Nota (opcional)" data-in="nota" style="min-width:260px"><button type="button" data-ac="sinfac" data-k="${k}">No tiene factura</button><button type="button" data-ac="revP" data-k="${k}">Dar por revisado</button></div>`;
+  }else{
+    const fk=esc(fkey(f));
+    if(x.prob.includes('plat')||a.plataforma)h+=`<p><b>Plataforma para la comisión</b> · en Shopify: ${esc(x.esp)} · en la factura: ${esc(platOrig(f))}</p><div class="fil">
+      <button type="button" class="${a.plataforma===x.esp?'sel':''}" data-ac="plat" data-v="${esc(x.esp)}" data-k="${fk}">Usar la de Shopify: ${esc(x.esp)}</button>
+      <button type="button" class="${a.plataforma===platOrig(f)?'sel':''}" data-ac="plat" data-v="${esc(platOrig(f))}" data-k="${fk}">Dejar la de la factura: ${esc(platOrig(f))}</button>
+      <select data-in="platv"><option value="">Otra…</option>${['Shopify','Treli','Directa'].map(p=>`<option ${a.plataforma===p?'selected':''}>${p}</option>`).join('')}</select><button type="button" data-ac="platOtra" data-k="${fk}">Aplicar</button></div>`;
+    if(x.prob.includes('valor')||a.total_manual!=null)h+=`<p><b>Valor para la comisión</b> · en Shopify: ${money(x.totPed)} · en la factura: ${money(f.total)} · diferencia: ${money(x.dif)}</p><div class="fil">
+      <button type="button" class="${a.total_manual!=null&&Math.abs(a.total_manual-x.totPed)<1?'sel':''}" data-ac="val" data-v="${x.totPed}" data-k="${fk}">Usar el de Shopify: ${money(x.totPed)}</button>
+      <button type="button" class="${a.total_manual!=null&&Math.abs(a.total_manual-num(f.total))<1?'sel':''}" data-ac="val" data-v="${num(f.total)}" data-k="${fk}">Dejar el de la factura: ${money(f.total)}</button>
+      <input data-in="valv" inputmode="numeric" placeholder="Otro valor" value="${a.total_manual!=null?Math.round(a.total_manual).toLocaleString('es-CO'):''}" style="width:140px"><button type="button" data-ac="valOtro" data-k="${fk}">Aplicar</button></div>
+      <p class="msg">La comisión de la factura se ajusta en la misma proporción que el valor.</p>`;
+    h+=`<div class="fil"><span class="msg">Cruzado por ${esc(x.como||'—')}.</span><input placeholder="Otra factura, ej. 11114" data-in="fac" style="width:180px"><button type="button" data-ac="vincNum" data-k="${esc(o.numero)}">Cambiar la factura</button><button type="button" class="lnk" data-ac="sinfac" data-k="${esc(o.numero)}">No corresponde: el pedido no tiene factura</button></div>`;
+  }
+  const cs=o&&R.C[o.numero],aj=f&&R.A[fkey(f)];
+  if(cs||aj)h+=`<p class="msg">${cs?`Decisión del pedido por ${esc(cs.por_nombre||'—')}${cs.nota?': '+esc(cs.nota):''}. <button type="button" class="lnk" data-ac="desP" data-k="${esc(o.numero)}">Deshacer</button> `:''}${aj?`Corrección de la factura por ${esc(aj.por_nombre||'—')}. <button type="button" class="lnk" data-ac="desF" data-k="${esc(fkey(f))}">Deshacer</button>`:''}</p>`;
+  return h+'</div></div>';}
+async function cargarShop(){SH.d=null;pintarShop();
+  const r=await sb.rpc('com_cruce_datos',{p_desde:$('fDesde').value,p_hasta:$('fHasta').value});
+  if(r.error){$('shLista').innerHTML='<p class="msg mal">No se pudo cargar el cruce. '+esc(r.error.message)+'</p>';return;}SH.d=r.data;pintarShop();}
+async function accionShop(b){const ac=b.dataset.ac,k=b.dataset.k,cont=b.closest('.shac'),inp=n=>(cont.querySelector(`[data-in="${n}"]`)||{}).value||'';
+  const R=SH.R,A=R.A;
+  const ajuste=async(fk,c)=>{const [serie,numero]=fk.split('|'),a=Object.assign({plataforma:null,total_manual:null,revisado:false,nota:null},A[fk]||{},c);
+    return sb.rpc('com_ajuste_guardar',{p_serie:serie,p_numero:numero,p_plataforma:a.plataforma,p_total:a.total_manual,p_revisado:!!a.revisado,p_nota:a.nota});};
+  const buscaFac=t=>{const s=String(t).trim().replace(/^#/,'');if(!s)return null;return R.F.find(f=>String(f.numero)===s||nrm(f.serie+f.numero)===nrm(s))||null;};
+  let r;
+  if(ac==='plat')r=await ajuste(k,{plataforma:b.dataset.v,revisado:false});
+  else if(ac==='platOtra'){const v=inp('platv');if(!v){alert('Elija la plataforma.');return;}r=await ajuste(k,{plataforma:v,revisado:false});}
+  else if(ac==='rev')r=await ajuste(k,{plataforma:null,revisado:true});
+  else if(ac==='val')r=await ajuste(k,{total_manual:num(b.dataset.v)});
+  else if(ac==='valOtro'){const v=num(inp('valv'));if(!(v>0)){alert('Escriba un valor mayor que cero.');return;}r=await ajuste(k,{total_manual:v});}
+  else if(ac==='vinc'){const [s,n]=b.dataset.f.split('|');r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'vinculado',p_serie:s,p_numero:n,p_nota:null});}
+  else if(ac==='vincNum'){const f=buscaFac(inp('fac'));if(!f){alert('No se encontró esa factura en las facturas cargadas para estas fechas.');return;}r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'vinculado',p_serie:f.serie,p_numero:f.numero,p_nota:null});}
+  else if(ac==='vincPed'){const pn='#'+inp('ped').trim().replace(/^#/,'');if(!R.PK[pn]){alert('Ese pedido no está entre los pedidos de Shopify cargados para estas fechas.');return;}const [s,n]=k.split('|');r=await sb.rpc('com_cruce_guardar',{p_pedido:pn,p_estado:'vinculado',p_serie:s,p_numero:n,p_nota:null});}
+  else if(ac==='sinfac')r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'sin_factura',p_nota:inp('nota')||null});
+  else if(ac==='revP')r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'revisado',p_nota:inp('nota')||null});
+  else if(ac==='desP')r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:null});
+  else if(ac==='desF'){const [s,n]=k.split('|');r=await sb.rpc('com_ajuste_guardar',{p_serie:s,p_numero:n,p_borrar:true});}
+  if(!r)return;if(r.error){alert('No se pudo guardar: '+r.error.message);return;}
+  SH.sucio=true;const ab=SH.abierto;await cargarShop();SH.abierto=ab;pintarShop();}
+$('shLista').addEventListener('click',ev=>{const a=ev.target.closest('[data-shab]');if(a){SH.abierto=SH.abierto===a.dataset.shab?null:a.dataset.shab;pintarShop();return;}
+  const b=ev.target.closest('[data-ac]');if(b&&!b.disabled){b.disabled=true;accionShop(b).finally(()=>{b.disabled=false;});}});
+$('shFiltro').addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(!b)return;SH.f=b.dataset.f;SH.abierto=null;pintarShop();});
+$('shBuscar').addEventListener('input',()=>{SH.q=$('shBuscar').value;pintarShop();});
+/* Exportación de pedidos de Shopify (CSV): un renglón por producto; los datos del pedido van en el primero */
+$('shArchivo').addEventListener('change',async ev=>{const file=ev.target.files[0];ev.target.value='';if(!file)return;$('shMsg').className='msg';$('shMsg').textContent='Leyendo el archivo…';
+  try{const wb=XLSX.read(await file.text(),{type:'string',raw:true});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false});
+    if(!rows.length)throw new Error('El archivo no tiene pedidos.');
+    const cols=Object.keys(rows[0]),col=(...ns)=>cols.find(c=>ns.some(n=>nrm(c)===nrm(n)));
+    const C={n:col('Name','Nombre','Pedido'),c:col('Created at','Creado el','Fecha de creación'),x:col('Cancelled at','Cancelado el'),fs:col('Financial Status','Estado financiero'),t:col('Total'),s:col('Shipping','Envío'),
+      p:col('Payment Method','Método de pago'),bc:col('Billing Company','Empresa de facturación'),bn:col('Billing Name','Nombre de facturación'),sn:col('Shipping Name'),ci:col('Shipping City','Ciudad de envío'),
+      q:col('Lineitem quantity','Cantidad del artículo'),k:col('Lineitem sku','SKU del artículo'),so:col('Source','Origen'),tg:col('Tags','Etiquetas')};
+    if(!C.n||!C.c||!C.t)throw new Error('No parece la exportación de pedidos de Shopify: faltan las columnas Name, Created at o Total.');
+    const fecha=v=>{const m=String(v).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*([+-]\d{2}):?(\d{2})?/);if(m)return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]||'00'}${m[7]}:${m[8]||'00'}`;const d=new Date(v);return isNaN(d)?null:d.toISOString();};
+    const valor=v=>{const s=String(v).trim();return s===''?null:parseFloat(s.replace(/[^0-9.\-]/g,''));};
+    const P={};rows.forEach(r=>{const n=String(r[C.n]).trim();if(!n)return;let p=P[n];
+      if(!p){const pago=String(r[C.p]||'').trim(),src=String(r[C.so]||'').trim();
+        p=P[n]={numero:n.startsWith('#')?n:'#'+n,creado_en:fecha(r[C.c]),cancelado:!!String(r[C.x]||'').trim(),prueba:/test|prueba/i.test(String(r[C.tg]||'')),
+          origen:/treli/i.test(pago)||src==='49515200513'?'treli':src==='shopify_draft_order'?'draft':'web',pago:pago.replace(/\s*,\s*/g,' + '),estado_pago:String(r[C.fs]||'').toUpperCase()||null,
+          cliente:String(r[C.bn]||r[C.sn]||'').trim()||null,documento:String(r[C.bc]||'').trim()||null,ciudad:String(r[C.ci]||'').trim()||null,total:valor(r[C.t]),envio:valor(r[C.s]),skus:[]};}
+      const k=String(r[C.k]||'').trim();if(k)p.skus.push((parseInt(r[C.q])||1)+'x'+k);});
+    const L=Object.values(P).filter(p=>p.creado_en);if(!L.length)throw new Error('No se encontraron pedidos con fecha.');
+    let g=0;for(let i=0;i<L.length;i+=400){$('shMsg').textContent=`Guardando ${Math.min(i+400,L.length)} de ${L.length}…`;const r=await sb.rpc('com_shop_importar',{p_filas:L.slice(i,i+400)});if(r.error)throw r.error;g+=r.data.guardados;}
+    $('shMsg').textContent=`Listo: ${g.toLocaleString('es-CO')} pedidos de Shopify guardados.`;cargarShop();}
+  catch(e){$('shMsg').className='msg mal';$('shMsg').textContent='No se pudo cargar: '+(e.message||e);}});
 function exportar(){
   if(!window.XLSX)return;const L=V.filas.filter(x=>!V.rep||(x.asesor)===V.rep);
   const rows=L.map(x=>({'Fecha':x.fecha,'Serie':x.serie,'Nº Factura':x.numero,'Cód.':x.cliente_cod,'Cliente':x.cliente,'Compra #':x.compra,'Ciclo':x.ciclo,'Cód.Artículo':x.articulo_cod,'Artículo':x.articulo,'Cant':x.cant,'Importe':x.importe,
@@ -513,7 +718,7 @@ function formato(){
 }
 function iniciarVentas(){
   const[a,b]=mes(0);$('fDesde').value=a;$('fHasta').value=b;
-  ['lImp','bFormato','bBorrar'].forEach(i=>$(i).hidden=!USER.edita);$('tabVal').hidden=!USER.edita;$('tabCond').hidden=!USER.edita;
+  ['lImp','bFormato','bBorrar'].forEach(i=>$(i).hidden=!USER.edita);$('tabVal').hidden=!USER.edita;$('tabShop').hidden=!USER.edita;$('tabCond').hidden=!USER.edita;
   if(!USER.edita)$('vTit').textContent='Mis ventas facturadas y mis comisiones';   /* el asesor ve solo lo suyo (com_lineas filtra por su nombre) */
   $('vNota').textContent=USER.edita?'Importe el Excel de facturas con ítems del ERP. Las notas crédito restan. El número de compra de cada cliente (ciclo) se cuenta con el historial de facturas importadas.':'Sus ventas facturadas y su comisión según los porcentajes vigentes.';
   $('bMes').onclick=()=>{const[x,y]=mes(0);$('fDesde').value=x;$('fHasta').value=y;cargarVentas();};
