@@ -2470,7 +2470,7 @@ function rodFiltrados() { return ((ROD.d && ROD.d.dias) || []).filter(x => !ROD.
 function pintarRodamiento() {
   const T = (ROD.d && ROD.d.tarifa) || {}, L = rodFiltrados(), doms = new Map();
   ((ROD.d && ROD.d.dias) || []).forEach(x => doms.set(x.domiciliario_id, x.domiciliario || 'Sin nombre'));
-  const cerr = L.filter(x => x.pago != null), sinSal = L.filter(x => x.pago == null);
+  const cerr = L.filter(x => x.pago != null), enCurso = x => x.pago == null && x.fecha >= S.hoy, sinSal = L.filter(x => x.pago == null && !enCurso(x));
   const sum = (l, f) => l.reduce((a, x) => a + (Number(f(x)) || 0), 0);
   const porDom = new Map(); cerr.forEach(x => { const k = x.domiciliario || 'Sin nombre', v = porDom.get(k) || { dias:0, km:0, base:0, vkm:0, total:0 };
     v.dias++; v.km += Number(x.km) || 0; v.base += Number(x.tarifa_base) || 0; v.vkm += (Number(x.km) || 0) * (Number(x.tarifa_km) || 0); v.total += Number(x.pago) || 0; porDom.set(k, v); });
@@ -2480,7 +2480,7 @@ function pintarRodamiento() {
       <select id="rodDom" aria-label="Domiciliario"><option value="">Todos los domiciliarios</option>${[...doms].sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<option value="${esc(k)}" ${k === ROD.dom ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
       <button data-a="rod-excel">${ico('descargar')} Excel</button><button class="pri" data-a="rod-informe">${ico('lista')} Informe para Contabilidad</button></div></div>
     <div class="caja rodtar noprint"><div><b>Tarifa</b> · Valor base por día <b>${cop(T.base_dia)}</b> · Valor por km recorrido <b>${cop(T.valor_km)}</b>
-      <small class="nota">${T.actualizado_por ? `Actualizada por ${esc(T.actualizado_por)} el ${esc(new Date(T.actualizado_en).toLocaleDateString('es-CO', { timeZone:'America/Bogota' }))}. ` : ''}Cada día se liquida con la tarifa vigente cuando el domiciliario marca la salida.</small></div>
+      <small class="nota">${T.actualizado_por ? `Actualizada por ${esc(T.actualizado_por)} el ${esc(new Date(T.actualizado_en).toLocaleDateString('es-CO', { timeZone:'America/Bogota' }))}. ` : ''}Cada día se liquida con la tarifa vigente cuando el domiciliario marca la salida. Al cambiar la tarifa puedes aplicarla también a días anteriores.</small></div>
       ${ed ? `<button class="mini" data-a="rod-tarifa">${ico('lapiz')} Cambiar tarifa</button>` : ''}</div>
     <div class="rodimp"><div class="rodhd"><img src="${$('header h1 img').src}" alt="Tribu"><div><b>INFORME DE RODAMIENTO</b><small>Domiciliarios${ROD.dom ? ' · ' + esc(doms.get(ROD.dom) || '') : ''} · ${esc(rango)}</small></div>
       <small class="rodgen">Generado el ${esc(new Date().toLocaleString('es-CO', { timeZone:'America/Bogota', dateStyle:'medium', timeStyle:'short' }))}</small></div>
@@ -2497,8 +2497,8 @@ function pintarRodamiento() {
     ${L.map(x => { const vkm = x.km != null ? Number(x.km) * Number(x.tarifa_km || 0) : null, map = (la, ln) => la != null ? `<a class="icl noprint" href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener" title="Ver ubicación" aria-label="Ver ubicación">${ico('pin')}</a>` : '';
       const foto = (f, t) => f ? `<button class="icl noprint" data-a="rod-foto" data-p="${esc(f)}" title="${t}" aria-label="${t}">${ico('camara')}</button>` : '';
       const marca = (en, km, f, la, ln, t) => en ? `<div class="rodm"><span><b>${esc(hora(en))}</b>${foto(f, 'Foto del kilometraje de ' + t)}${map(la, ln)}</span><small>km ${kmT(km)}</small></div>` : `<span class="chip sin_pesar">Sin ${t}</span>`;
-      return `<tr class="${x.pago == null ? 'rodsin' : ''}"><td class="nw">${esc(String(x.fecha).split('-').reverse().join('/'))}</td><td class="rodnom">${esc(x.domiciliario || '')}</td>
-        <td>${marca(x.entrada_en, x.entrada_km, x.entrada_foto, x.entrada_lat, x.entrada_lng, 'entrada')}</td><td>${marca(x.salida_en, x.salida_km, x.salida_foto, x.salida_lat, x.salida_lng, 'salida')}</td>
+      return `<tr class="${x.pago == null && !enCurso(x) ? 'rodsin' : ''}"><td class="nw">${esc(String(x.fecha).split('-').reverse().join('/'))}</td><td class="rodnom">${esc(x.domiciliario || '')}</td>
+        <td>${marca(x.entrada_en, x.entrada_km, x.entrada_foto, x.entrada_lat, x.entrada_lng, 'entrada')}</td><td>${enCurso(x) && !x.salida_en ? '<span class="chip">En curso</span>' : marca(x.salida_en, x.salida_km, x.salida_foto, x.salida_lat, x.salida_lng, 'salida')}</td>
         <td class="n"><b>${kmT(x.km)}</b></td><td class="n">${x.pago != null ? cop(x.tarifa_base) : '—'}</td><td class="n" title="${x.km != null ? esc(kmT(x.km) + ' km × ' + cop(x.tarifa_km)) : ''}">${vkm != null ? cop(vkm) : '—'}${x.km != null && x.pago != null ? `<small class="blq">${kmT(x.km)} × ${cop(x.tarifa_km)}</small>` : ''}</td>
         <td class="n"><b>${x.pago != null ? cop(x.pago) : '—'}</b>${x.tarifa_actual && x.pago != null ? '<small class="blq">tarifa actual</small>' : ''}${x.ajuste_nota ? `<small class="blq" title="${esc(x.ajuste_nota + ' · ' + (x.ajuste_por || ''))}">corregido</small>` : ''}</td>
         <td class="noprint n">${ed ? `<button class="icb" data-a="rod-ajustar" data-id="${esc(x.id)}" title="Corregir km" aria-label="Corregir el kilometraje de ${esc(x.domiciliario || '')} el ${esc(x.fecha)}">${ico('lapiz')}</button>` : ''}</td></tr>`; }).join('')}
@@ -2532,9 +2532,19 @@ async function accionRod(a, b) {
   }
   if (a === 'rod-tarifa') {
     const T = ROD.d.tarifa || {};
-    const r = await pedir('Tarifa de rodamiento', [{ id:'base', label:'Valor base por día ($)', type:'number', value:T.base_dia ?? 0, required:true }, { id:'km', label:'Valor por km recorrido ($)', type:'number', value:T.valor_km ?? 0, required:true }], 'Guardar tarifa');
+    const r = await pedir('Tarifa de rodamiento', [{ id:'base', label:'Valor base por día ($)', type:'number', value:T.base_dia ?? 0, required:true }, { id:'km', label:'Valor por km recorrido ($)', type:'number', value:T.valor_km ?? 0, required:true },
+      { id:'aplicar', label:'Aplicar también a días anteriores ya cerrados', type:'checkbox', value:false },
+      { id:'desde', label:'Desde el día (si marcas la casilla anterior; hasta hoy)', type:'date', value:ROD.desde, attrs:`max="${esc(S.hoy)}"` }], 'Guardar tarifa');
     if (!r) return;
-    return intentar(async () => { await rpc('ent_rod_tarifa_guardar', { p_base:Number(r.base), p_km:Number(r.km) }); aviso('Tarifa guardada. Aplica a los días que se cierren desde ahora.', 'ok', 6000); await verRodamiento(); });
+    if (r.aplicar && !r.desde) return aviso('Indica desde qué día aplicar la tarifa.', 'mal');
+    if (r.aplicar && !confirm(`Se volverá a liquidar el rodamiento de los días cerrados desde el ${fechaLarga(r.desde)} hasta hoy con ${cop(Number(r.base))} por día y ${cop(Number(r.km))} por km. ¿Continuar?`)) return;
+    return intentar(async () => {
+      await rpc('ent_rod_tarifa_guardar', { p_base:Number(r.base), p_km:Number(r.km) });
+      if (r.aplicar) { const n = await rpc('ent_rod_tarifa_aplicar', { p_desde:r.desde, p_hasta:S.hoy });
+        aviso(`Tarifa guardada y aplicada a ${n} día${n === 1 ? '' : 's'} desde el ${fechaLarga(r.desde)}.`, 'ok', 7000);
+        if (r.desde < ROD.desde) ROD.desde = r.desde; }
+      else aviso('Tarifa guardada. Aplica a los días que se cierren desde ahora.', 'ok', 6000);
+      await verRodamiento(); });
   }
   if (a === 'rod-ajustar') {
     const x = ((ROD.d && ROD.d.dias) || []).find(y => y.id === b.dataset.id); if (!x) return;
