@@ -3219,15 +3219,19 @@ function avisoGuias(l, n, extra = []) {
   const ob = [...extra, sinEmp && `${sinEmp} aún sin empacar`, sinDoc && `${sinDoc} sin documento`, sinCel && `${sinCel} sin celular`].filter(Boolean);
   aviso(`Archivo con ${n} pedido${n === 1 ? '' : 's'}.${ob.length ? ' Revisa: ' + ob.join(', ') + '.' : ''}`, ob.length ? 'mal' : 'ok', ob.length ? 9000 : 4000);
 }
-function archivoGuias(k) {
+// Nombre del destinatario en las guías: el del cliente registrado en Onyx (si el pedido no está en la validación, el del pedido)
+async function archivoGuias(k) {
+  let onyx = {};
+  try { onyx = (await rpc('ent_clientes_onyx', { p_fecha:E.fecha })) || {}; } catch (e) { return aviso('No se pudo leer el nombre de los clientes en Onyx. Intenta de nuevo.', 'mal'); }
+  const nom = p => onyx[p.id] || p.cliente || '', sinOnyx = l => l.filter(p => !onyx[p.id]).length;
   const vivos = E.nac.filter(p => p.estado !== 'entregado').sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
   if (k.startsWith('coo-')) {
     const [, t, nombre, f] = TRAMOS_COO.find(x => 'coo-' + x[0] === k), todos = vivos.filter(p => esCooDirecto(p) && f(kgGuia(p) || 0));
     const l = todos.filter(p => !esContra(p)), contra = todos.length - l.length; if (!l.length) return aviso(`No hay pedidos pagados de Coordinadora de ${t}.`, 'mal');
     const cab = ['cedula ', 'División', 'Nombre', 'Dirección', 'Ciudad Destino', 'Teléfono', 'Referencia', 'Valor declarado', 'Total peso', 'Total volumen', 'Unidades', 'Contenido', 'Observaciones'];
-    const filas = l.map(p => { const kg = kgGuia(p) || ''; return [numSi(p.documento), 1, p.cliente || '', p.direccion || '', ciuDep(p.ciudad)[0], telGuia(p.celular), numSi(p.numero), Number(p.valor) || 0, kg, kg, 1, 'Alimento para mascotas', numSi(p.numero)]; });
+    const filas = l.map(p => { const kg = kgGuia(p) || ''; return [numSi(p.documento), 1, nom(p), p.direccion || '', ciuDep(p.ciudad)[0], telGuia(p.celular), numSi(p.numero), Number(p.valor) || 0, kg, kg, 1, 'Alimento para mascotas', numSi(p.numero)]; });
     textoGuias(cab, filas, nombre);
-    return avisoGuias(l, l.length, contra ? [`${contra} contraentrega quedaron fuera (Coordinadora directo solo lleva pagados)`] : []);
+    return avisoGuias(l, l.length, [contra && `${contra} contraentrega quedaron fuera (Coordinadora directo solo lleva pagados)`, sinOnyx(l) && `${sinOnyx(l)} sin nombre de Onyx (va el del pedido)`].filter(Boolean));
   }
   const l = vivos.filter(esEnvia); if (!l.length) return aviso('No hay pedidos de Envia.com.', 'mal');
   const cab = ['order reference', 'name origin', 'company origin', 'email origin', 'phone origin', 'country code origin', 'street origin', 'street number origin', 'interior number origin', 'district origin', 'city origin', 'zip code origin', 'state code origin', 'street reference origin', 'identification number origin',
@@ -3236,10 +3240,10 @@ function archivoGuias(k) {
   const sky = 'conjunto comercial sky plaza local 6, tv 10 No. 14-25 sector la popa';
   const origen = ['Alimentos saludables para mascotas', 'Alimentos saludables para mascotas', 'contacto@aspmascotas.com', 3102234852, 'CO', 'Carrera 10 17-104 Bodega 6 Opalo', sky, sky, '', 'Dosquebradas', '', 'Risaralda', 'Opalo Bodega 5', 901583957];
   const filas = l.map(p => { const [ciu, dep] = ciuDep(p.ciudad), v = Number(p.valor) || 0;
-    return [numSi(p.numero), ...origen, p.cliente || '', '', '', telGuia(p.celular), 'CO', p.direccion || '', '', '', '', ciu, '', dep, '', numSi(p.documento),
+    return [numSi(p.numero), ...origen, nom(p), '', '', telGuia(p.celular), 'CO', p.direccion || '', '', '', '', ciu, '', dep, '', numSi(p.documento),
       'box', 'Alimento para mascotas', 'CM', 10, 10, 10, 'KG', kgGuia(p) || '', v, 'COP', '', esContra(p) ? v : '', '', '', '', '', '', '', '', '']; });
   libroGuias('Shipments', cab, filas, 'Envia guias');
-  avisoGuias(l, l.length);
+  avisoGuias(l, l.length, sinOnyx(l) ? [`${sinOnyx(l)} sin nombre de Onyx (va el del pedido)`] : []);
 }
 // ---------- Matriz de transporte: destino × kilos (1 a 50) → servicio ----------
 async function verMatriz() {
