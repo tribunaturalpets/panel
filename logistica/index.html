@@ -2912,7 +2912,8 @@ async function verDomiciliarios() {
     if (!E.doms.length) h += `<div class="caja"><div class="vacio">${ico('persona')}<span>Aún no hay domiciliarios</span></div></div>`;
     else {
       h += `<div class="caja sin"><div class="scroll"><table><tr><th>Nombre</th><th>Ingresa con</th><th>Estado</th><th></th></tr>`;
-      E.doms.forEach(d => h += `<tr><td><b>${esc(d.nombre)}</b></td><td>${/@usuarios\.tribunaturalpets\.com$/i.test(d.email || '') ? `Usuario <b>${esc(d.email.split('@')[0])}</b> <small class="sub">sin contraseña</small>` : esc(d.email)}</td><td><span class="chip ${d.activo ? 'activo' : 'inactivo'}">${d.activo ? 'Activo' : 'Inactivo'}</span></td>
+      E.doms.forEach(d => h += `<tr><td><b>${esc(d.nombre)}</b></td><td>${(()=>{ const u = d.usuario || (/@usuarios\.tribunaturalpets\.com$/i.test(d.email || '') ? d.email.split('@')[0] : ''); if (!u) return `${esc(d.email)} <small class="sub">con contraseña</small>`;
+          const sc = d.sin_clave === undefined ? null : !!d.sin_clave; return `Usuario <b>${esc(u)}</b> <small class="sub">${sc === null ? '' : sc ? 'sin contraseña' : 'con contraseña'}</small>`; })()}</td><td><span class="chip ${d.activo ? 'activo' : 'inactivo'}">${d.activo ? 'Activo' : 'Inactivo'}</span></td>
         <td class="n"><button class="icb" data-a="e-editar-dom" data-id="${d.id}" title="Editar" aria-label="Editar ${esc(d.nombre)}">${ico('lapiz')}</button></td></tr>`);
       h += `</table></div></div>`;
     }
@@ -2927,12 +2928,14 @@ async function fichaDomiciliario(id) {
     return;
   }
   const r = await pedir('Nuevo domiciliario', [{ id:'nombre', label:'Nombre', required:true },
-    { id:'usuario', label:'Usuario (con este ingresa a la app, sin contraseña)', required:true, attrs:'pattern="[A-Za-z0-9._-]{3,30}" autocapitalize="none" spellcheck="false" title="De 3 a 30 caracteres: letras sin tildes, números, punto, guion o guion bajo"' }], 'Crear');
+    { id:'usuario', label:'Usuario (con este ingresa a la app)', required:true, attrs:'pattern="[A-Za-z0-9._-]{3,30}" autocapitalize="none" spellcheck="false" title="De 3 a 30 caracteres: letras sin tildes, números, punto, guion o guion bajo"' },
+    { id:'clave', label:'Contraseña (opcional: si la dejas vacía, ingresa solo con el usuario)', type:'password', attrs:'minlength="8" autocomplete="new-password"' }], 'Crear');
   if (!r) return;
   const usuario = r.usuario.trim().toLowerCase();
   await intentar(async () => {
-    await invocarFn('crear-usuario', { nombre:r.nombre, usuario, rol:'domiciliario' });
-    aviso(`Domiciliario ${r.nombre} creado. Ingresa escribiendo el usuario "${usuario}", sin contraseña.`, 'ok', 9000); verDomiciliarios();
+    const conClave = !!r.clave;
+    await invocarFn('crear-usuario', conClave ? { nombre:r.nombre, usuario, rol:'domiciliario', password:r.clave } : { nombre:r.nombre, usuario, rol:'domiciliario' });
+    aviso(conClave ? `Domiciliario ${r.nombre} creado. Ingresa con el usuario "${usuario}" y la contraseña que escribiste.` : `Domiciliario ${r.nombre} creado. Ingresa escribiendo el usuario "${usuario}", sin contraseña.`, 'ok', 9000); verDomiciliarios();
   });
 }
 
