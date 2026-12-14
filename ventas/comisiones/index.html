@@ -53,7 +53,8 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 [hidden]{display:none!important}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}.wrap.ancho{max-width:none}
-#vaLista .tbl td{font-size:13px;vertical-align:top;padding:5px}#vaLista .tbl th{padding:6px 5px}#vaLista small.sub{display:block;color:var(--muted);font-size:12px;white-space:nowrap}#vaLista .niv{font-size:11px;padding:2px 7px}#vaLista .tbl td.mot{min-width:150px;max-width:280px}#vaLista td.vacc{min-width:110px}#vaLista td.vacc button{display:block;width:100%;margin:0 0 4px;white-space:nowrap}#vaLista td.vacc .lnk{display:inline;width:auto}#vaLista td.sel{user-select:all}#vaLista .tscroll{max-height:none}
+#vaLista .tbl td{font-size:13px;vertical-align:top;padding:5px}#vaLista .tbl th{padding:6px 5px}#vaLista .vplat{display:block;margin-top:3px}#vaLista .vplat select{font:inherit;font-size:12px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;color:var(--azul)}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#vaLista small.sub{display:block;color:var(--muted);font-size:12px;white-space:nowrap}#vaLista .niv{font-size:11px;padding:2px 7px}#vaLista .tbl td.mot{min-width:150px;max-width:280px}#vaLista td.vacc{min-width:110px}#vaLista td.vacc button{display:block;width:100%;margin:0 0 4px;white-space:nowrap}#vaLista td.vacc .lnk{display:inline;width:auto}#vaLista td.sel{user-select:all}#vaLista .tscroll{max-height:none}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Barra lateral de secciones */
@@ -497,7 +498,7 @@ function reglas(){const v=T.valid||{};if(!Array.isArray(v.reglas))T.valid={regla
 const textoRegla=r=>[num(r.mayor)>0?`valor mayor a ${money(r.mayor)}`:'',(r.pagos||[]).length?`pago ${r.modo==='no'?'distinto a':'por'} ${(r.pagos||[]).join(', ')}`:'',r.plat==='sin'?'sin Shopify ni Treli':r.plat==='con'?'con Shopify o Treli':''].filter(Boolean).join(' · ');
 function sospechas(){
   const fac={};
-  V.filas.filter(x=>x.serie!=='NC').forEach(x=>{const k=x.serie+'|'+x.numero;if(fac[k]&&!fac[k].asesor.split(' y ').includes(x.asesor))fac[k].asesor+=' y '+x.asesor;const f=fac[k]=fac[k]||{k,serie:x.serie,numero:x.numero,fecha:x.fecha,cliente:x.cliente||x.cliente_cod,doc:String(x.cliente_cod||'').split('-')[0].trim(),pedido:x.albaran||'',asesor:x.asesor,pago:x.forma_pago||'',plat:x.plat,valor:0,com:0,comBase:0,validacion:x.validacion||''};
+  V.filas.filter(x=>x.serie!=='NC').forEach(x=>{const k=x.serie+'|'+x.numero;if(fac[k]&&!fac[k].asesor.split(' y ').includes(x.asesor))fac[k].asesor+=' y '+x.asesor;const f=fac[k]=fac[k]||{k,serie:x.serie,numero:x.numero,fecha:x.fecha,cliente:x.cliente||x.cliente_cod,doc:String(x.cliente_cod||'').split('-')[0].trim(),pedido:x.albaran||'',platAj:x.plat_aj||'',asesor:x.asesor,pago:x.forma_pago||'',plat:x.plat,valor:0,com:0,comBase:0,validacion:x.validacion||''};
     f.valor+=num(x.importe);f.com+=num(x.com);f.comBase+=num(x.comBase);});
   const R=reglas().filter(r=>r.a);
   return Object.values(fac).map(f=>{const enPlat=f.plat&&f.plat!=='Directa';
@@ -546,10 +547,20 @@ function pintarVal(){
   const th=(k,t,c='')=>`<th class="so ${c}" data-vord="${k}" ${VA.ord.k===k?`aria-sort="${VA.ord.dir>0?'ascending':'descending'}"`:''} title="Ordenar">${t} ${VA.ord.k===k?(VA.ord.dir>0?'▲':'▼'):''}</th>`;
   $('vaLista').innerHTML=`<div class="tscroll"><table class="tbl"><thead><tr>${th('fac','Factura')}${th('ped','Pedido')}${th('fecha','Fecha')}${th('cli','Cliente')}${th('doc','Documento')}${th('ases','Asesor')}<th class="num">${['val','com'].map(k=>`<span class="so" data-vord="${k}" title="Ordenar" ${VA.ord.k===k?'aria-sort="'+(VA.ord.dir>0?'ascending':'descending')+'"':''}>${k==='val'?'Valor':'Comisión'} ${VA.ord.k===k?(VA.ord.dir>0?'▲':'▼'):''}</span>`).join(' · ')}</th>${th('pago','Pago')}${th('mot','Por qué')}<th></th></tr></thead><tbody>`+
     L.map(f=>`<tr><td class="nw">${esc((/^sin$/i.test(f.serie)?'':f.serie+' ')+f.numero)}</td><td class="nw">${esc(f.pedido||'—')}</td><td class="nw">${fCorta(f.fecha)}</td><td>${esc(tc(f.cliente||''))}</td><td class="nw sel">${esc(f.doc||'—')}</td><td>${esc(f.asesor)}</td>
-      <td class="num">${money(f.valor)}<small class="sub">Comisión ${f.validacion==='anulada'?`<s>${money(f.comBase)}</s> $ 0`:money(f.comBase)}</small></td><td>${esc(f.pago)}<small class="sub">${esc(f.plat)}</small></td><td class="mot"><span class="niv ${f.nivel.toLowerCase()}">${f.nivel==='Alta'?'Varias reglas':'Sospechosa'}</span><br>${f.motivos.map(esc).join('<br>')}</td>
+      <td class="num">${money(f.valor)}<small class="sub">Comisión ${f.validacion==='anulada'?`<s>${money(f.comBase)}</s> $ 0`:money(f.comBase)}</small></td><td>${esc(f.pago)}<label class="vplat"><span class="sr-only">Plataforma de la factura ${esc(f.numero)}</span><select data-vplat="${esc(f.k)}" title="Corregir la plataforma de esta factura">${['Shopify','Treli','Directa'].map(o=>`<option ${o===f.plat?'selected':''}>${o}</option>`).join('')}</select>${f.platAj?'<small class="sub">corregida</small>':''}</label></td><td class="mot"><span class="niv ${f.nivel.toLowerCase()}">${f.nivel==='Alta'?'Varias reglas':'Sospechosa'}</span><br>${f.motivos.map(esc).join('<br>')}</td>
       <td class="vacc">${f.validacion?`<span class="est ${f.validacion}">${f.validacion==='aprobada'?'Aprobada':'Anulada'}</span> <button type="button" class="lnk" data-va="deshacer" data-k="${esc(f.k)}">Deshacer</button>`
         :`<button type="button" data-va="aprobada" data-k="${esc(f.k)}">Aprobar</button> <button type="button" class="peligro" data-va="anulada" data-k="${esc(f.k)}">Anular comisión</button>`}</td></tr>`).join('')+'</tbody></table></div>';
 }
+// Corregir la plataforma de una factura: queda en el registro y se avisa al asesor (como en Cruce Shopify)
+$('vaLista').addEventListener('change',async ev=>{const s=ev.target.closest('select[data-vplat]');if(!s)return;
+  const [serie,numero]=s.dataset.vplat.split('|'),nueva=s.value,f=sospechas().find(x=>x.k===s.dataset.vplat),antes=f?f.plat:'';
+  const mot=await pedirMotivo(`¿Cambiar la plataforma de la factura ${numero}${f?' ('+tc(f.cliente)+')':''} de ${antes} a ${nueva} para la comisión?`);
+  if(mot===null){s.value=antes;return;}
+  s.disabled=true;
+  const a=await sb.from('com_fac_ajustes').select('*').eq('serie',serie).eq('numero',numero).maybeSingle(),x=(a&&a.data)||{};
+  const r=await sb.rpc('com_ajuste_guardar',{p_serie:serie,p_numero:numero,p_plataforma:nueva,p_total:x.total_manual==null?null:x.total_manual,p_revisado:false,p_nota:x.nota||null,p_pedido:null,p_motivo:mot||null});
+  s.disabled=false;if(r.error){s.value=antes;alert('No se pudo guardar: '+r.error.message);return;}
+  V.filas=V.filas.map(y=>y.serie===serie&&String(y.numero)===numero?calcular(Object.assign({},y,{plat_aj:nueva})):y);SH.sucio=true;pintarVentas();pintarVal();});
 $('vaFil').addEventListener('change',ev=>{const t=ev.target,m={vaFa:'fa',vaFp:'fp',vaFpl:'fpl',vaFm:'fm',vaFn:'fn'}[t.id];if(m){VA[m]=t.value;pintarVal();}});
 $('vaFil').addEventListener('click',ev=>{if(ev.target.id!=='vaLimpiar')return;VA.fa=VA.fp=VA.fpl=VA.fm=VA.fn=VA.q='';$('vaBuscar').value='';pintarVal();});
 $('vaBuscar').addEventListener('input',()=>{VA.q=$('vaBuscar').value;pintarVal();});
