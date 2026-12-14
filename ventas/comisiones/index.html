@@ -528,6 +528,7 @@ $('vaLista').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
 /* ===== Cruce con Shopify: cada pedido de Shopify contra su factura, con corrección de plataforma y valor ===== */
 let SH={d:null,f:'corr',q:'',abierto:null,sucio:false,pedDesde:'',per:''};
 const menosDias=(f,n)=>new Date(Date.parse(f+'T12:00:00Z')-n*864e5).toISOString().slice(0,10);
+const TOL=20; // el valor del pedido y el de la factura deben coincidir con máximo $20 de diferencia
 const dig=s=>String(s||'').replace(/\D/g,'');
 const tokens=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,' ').split(/\s+/).filter(Boolean);
 const dias=(a,b)=>Math.round((Date.parse(a+'T12:00:00Z')-Date.parse(b+'T12:00:00Z'))/864e5); // a - b
@@ -553,24 +554,24 @@ function cruzar(d){
   P.filter(libre).forEach(o=>{const dd=dig(o.documento);if(!dd)return;const ks=new Set([dd,dd.slice(0,-1)].filter(k=>k.length>=5));
     const cs=new Map();ks.forEach(k=>(porDoc[k]||[]).forEach(f=>cs.set(fkey(f),f)));const tot=num(o.total),os=new Set((o.skus||[]).map(sku));
     cs.forEach(f=>{const dd2=dias(f.fecha,o.fecha);if(dd2<-1||dd2>Math.max(20,dias(desde,o.fecha)+20))return;const dif=Math.abs(f._tot-tot)/Math.max(tot,1);let sk=0;os.forEach(s=>{if(f._sk.has(s))sk++;});
-      if(dif>0.35)return; // mismo cliente pero valor muy distinto: es otra compra (los pedidos juntos en una factura se cruzan después)
+      if(Math.abs(f._tot-tot)>TOL)return; // el valor debe coincidir; si no, es otra compra (los pedidos juntos en una factura se cruzan después)
       pares.push([dif*100+Math.max(dd2,0)*0.5-sk*3,o.numero,fkey(f)]);});});
   pares.sort((a,b)=>a[0]-b[0]).forEach(([,on,fk])=>{if(on in M||usado.has(fk))return;M[on]=fk;usado.add(fk);como[on]='documento';});
   // 2) nombre (2 palabras) + valor ±3 %
   P.filter(o=>libre(o)&&!o.cancelado).forEach(o=>{const nom=new Set(tokens(o.cliente)),tot=num(o.total);let best=null;
     F.forEach(f=>{if(usado.has(fkey(f)))return;const dd=dias(f.fecha,o.fecha);if(dd<-1||dd>20)return;
-      if(tokens(f.cliente).filter(w=>nom.has(w)).length>=2&&Math.abs(f._tot-tot)/Math.max(tot,1)<=0.03&&(!best||dd<best[0]))best=[dd,fkey(f)];});
+      if(tokens(f.cliente).filter(w=>nom.has(w)).length>=2&&Math.abs(f._tot-tot)<=TOL&&(!best||dd<best[0]))best=[dd,fkey(f)];});
     if(best){M[o.numero]=best[1];usado.add(best[1]);como[o.numero]='nombre y valor';}});
   // 3) sin documento válido: valor exacto (±$100), un solo candidato y al menos una palabra del nombre en común (el valor solo no basta)
   P.filter(o=>libre(o)&&!o.cancelado&&dig(o.documento).length<5).forEach(o=>{const tot=num(o.total),nom=new Set(tokens(o.cliente).filter(w=>w.length>=3));
-    const al=F.filter(f=>!usado.has(fkey(f))&&dias(f.fecha,o.fecha)>=0&&dias(f.fecha,o.fecha)<=20&&Math.abs(f._tot-tot)<=100&&tokens(f.cliente).some(w=>nom.has(w)));
+    const al=F.filter(f=>!usado.has(fkey(f))&&dias(f.fecha,o.fecha)>=0&&dias(f.fecha,o.fecha)<=20&&Math.abs(f._tot-tot)<=TOL&&tokens(f.cliente).some(w=>nom.has(w)));
     if(al.length===1){M[o.numero]=fkey(al[0]);usado.add(fkey(al[0]));como[o.numero]='valor exacto';}});
   // 4) varios pedidos del mismo cliente en una factura, o mismo cliente y valor con otra fecha
   const pend={};P.filter(o=>libre(o)&&!o.cancelado).forEach(o=>{const d1=dig(String(o.documento||'').trim().split(/\s+/)[0]);if(d1)(pend[d1]=pend[d1]||[]).push(o);});
   Object.entries(pend).forEach(([dd,os])=>{const fs=F.filter(f=>!usado.has(fkey(f))&&(f._doc===dd||f._doc===dd.slice(0,-1)));const tot=os.reduce((a,o)=>a+num(o.total),0);
-    const comb=os.length>1&&fs.find(f=>Math.abs(f._tot-tot)<=Math.max(100,0.01*tot));
+    const comb=os.length>1&&fs.find(f=>Math.abs(f._tot-tot)<=TOL);
     if(comb){os.forEach(o=>{M[o.numero]=fkey(comb);como[o.numero]='varios pedidos en una factura';});usado.add(fkey(comb));return;}
-    os.forEach(o=>{const f=fs.find(f=>!usado.has(fkey(f))&&Math.abs(f._tot-num(o.total))<=100);if(f){M[o.numero]=fkey(f);usado.add(fkey(f));como[o.numero]='documento y valor (otra fecha)';}});});
+    os.forEach(o=>{const f=fs.find(f=>!usado.has(fkey(f))&&Math.abs(f._tot-num(o.total))<=TOL);if(f){M[o.numero]=fkey(f);usado.add(fkey(f));como[o.numero]='documento y valor (otra fecha)';}});});
   // Resultado de cada pedido
   const porFac={};Object.entries(M).forEach(([on,fk])=>{if(fk)(porFac[fk]=porFac[fk]||[]).push(on);});
   const PK={};P.forEach(o=>PK[o.numero]=o);
@@ -585,14 +586,14 @@ function cruzar(d){
     r.plat=pl;r.totPed=tots;r.dif=num(f.total)-tots;r.ajuste=A[fk]||null;r.juntos=(porFac[fk]||[]).length>1?porFac[fk]:null;
     if(r.como==='valor exacto')r.prob.push('confirmar');
     if(pl!==esp&&!a.plataforma)r.prob.push('plat');
-    if(Math.abs(r.dif)>0.05*Math.max(tots,1)&&a.total_manual==null)r.prob.push('valor');
+    if(Math.abs(r.dif)>TOL&&a.total_manual==null)r.prob.push('valor');
     if(r.prob.length){r.grupo='corr';r.res=r.prob.map(p=>p==='confirmar'?'Confirmar el cruce':p==='plat'?(platOrig(f)===esp?'Plataforma':pl==='Directa'?'Falta representante '+esp:esp+' facturado como '+pl):'Valor distinto').join(' · ');}
     else if((a.plataforma&&a.plataforma!==platOrig(f))||(a.total_manual!=null&&Math.abs(a.total_manual-num(f.total))>=1))r.res='Corregido';else if(r.ajuste)r.res='Revisado';
     return r;});
   // Facturas del período con Shopify o Treli que no tienen pedido
   const sinPed=F.filter(f=>f.fecha>=desde&&f.fecha<=hasta&&!usado.has(fkey(f))&&platOrig(f)!=='Directa').map(f=>{const a=A[fkey(f)]||{},pl=platFac(f,A);
     const ok=a.revisado||(a.plataforma==='Directa');return {tipo:'factura',k:fkey(f),f,plat:pl,ajuste:A[fkey(f)]||null,grupo:ok?'ok':'corr',res:ok?(a.plataforma==='Directa'?'Corregido: sin plataforma':'Revisado'):'Factura '+pl+' sin pedido de Shopify',prob:ok?[]:['sinped']};});
-  return {filas,sinPed,F,FK,A,C,PK,usado};
+  return {filas,sinPed,F,FK,A,C,PK,usado,M};
 }
 const SHF=[['corr','Por corregir'],['ok','Bien o corregidos'],['','Todos']];
 function pintarShop(){
@@ -636,6 +637,10 @@ function detalleShop(x){const o=x.o,f=x.f,a=x.ajuste||{},R=SH.R;
   h+=`<div class="shac">`;const k=esc(x.k);
   if(x.tipo==='factura'){
     h+=`<p><b>Esta factura tiene ${esc(platOrig(f))} pero no se encontró su pedido de Shopify.</b></p>
+      ${(()=>{const dF=f._doc,nomF=new Set(tokens(f.cliente).filter(w=>w.length>=3));
+        const sug=Object.values(R.PK).filter(o=>!o.prueba&&!o.cancelado&&!R.M[o.numero]&&dias(f.fecha,o.fecha)>=-1&&dias(f.fecha,o.fecha)<=45&&((dig(o.documento).length>=5&&(dF===dig(o.documento)||dF===dig(o.documento).slice(0,-1)))||tokens(o.cliente).filter(w=>nomF.has(w)).length>=2))
+          .sort((a,b)=>Math.abs(num(a.total)-num(f.total))-Math.abs(num(b.total)-num(f.total))).slice(0,6);
+        return sug.length?`<p>Pedidos sin factura del mismo cliente (el valor no coincide, por eso no se cruzaron solos):</p><div class="fil">${sug.map(o=>`<button type="button" data-ac="vincPedS" data-k="${k}" data-p="${esc(o.numero)}">${esc(o.numero)} · ${fCorta(o.fecha)} · ${esc(tc(o.cliente))} · ${money(o.total)}</button>`).join('')}</div>`:'';})()}
       <div class="fil"><input placeholder="Nº de pedido, ej. 34512" data-in="ped" style="width:180px"><button type="button" data-ac="vincPed" data-k="${k}">Vincular a este pedido</button></div>
       <div class="fil"><button type="button" data-ac="plat" data-v="Directa" data-k="${k}">No es de Shopify: quitar la plataforma</button><button type="button" data-ac="rev" data-k="${k}">Dejar como está</button></div>`;
   }else if(!f){
@@ -679,6 +684,7 @@ async function accionShop(b){const ac=b.dataset.ac,k=b.dataset.k,cont=b.closest(
   else if(ac==='vinc'){const [s,n]=b.dataset.f.split('|');r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'vinculado',p_serie:s,p_numero:n,p_nota:null});}
   else if(ac==='vincNum'){const f=buscaFac(inp('fac'));if(!f){alert('No se encontró esa factura en las facturas cargadas para estas fechas.');return;}r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'vinculado',p_serie:f.serie,p_numero:f.numero,p_nota:null});}
   else if(ac==='vincPed'){const pn='#'+inp('ped').trim().replace(/^#/,'');if(!R.PK[pn]){alert('Ese pedido no está entre los pedidos de Shopify cargados para estas fechas.');return;}const [s,n]=k.split('|');r=await sb.rpc('com_cruce_guardar',{p_pedido:pn,p_estado:'vinculado',p_serie:s,p_numero:n,p_nota:null});}
+  else if(ac==='vincPedS'){const [s,n]=k.split('|');r=await sb.rpc('com_cruce_guardar',{p_pedido:b.dataset.p,p_estado:'vinculado',p_serie:s,p_numero:n,p_nota:null});}
   else if(ac==='sinfac')r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'sin_factura',p_nota:inp('nota')||null});
   else if(ac==='revP')r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:'revisado',p_nota:inp('nota')||null});
   else if(ac==='desP')r=await sb.rpc('com_cruce_guardar',{p_pedido:k,p_estado:null});
