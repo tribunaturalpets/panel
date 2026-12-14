@@ -125,7 +125,7 @@ button.lnk{border:0;background:none;color:var(--azul);text-decoration:underline;
 small.sub{display:block;color:var(--muted);font-size:12px}
 .imprg{display:flex;gap:8px;flex-wrap:wrap}.imprg label{font-size:13px;display:flex;gap:6px;align-items:center}.imprg input{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
 .imm td,.imm th{text-align:center;white-space:nowrap}.imm td:first-child,.imm th:first-child{text-align:left}.imm td b{font-size:16px;display:block}.imm td small{color:var(--muted);font-size:11.5px;display:block}
-.imm td small.aj{display:inline-block;margin-top:3px}.imm td.cn b{color:#555}.imm td.c0 b{color:#1E6B2C}.imm td.c1 b{color:#7A4B00}.imm td.c2 b{color:#9B1C1C}.imt tr.imr{cursor:pointer}.imt tr.imr:hover td{background:#FAF8EE}.imt tr.imd td{background:#FFFCF2;font-size:12.5px}
+.imgab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0 10px}.imgab label{display:flex;align-items:center;gap:6px;font-weight:600}.imm td small.aj{display:inline-block;margin-top:3px}.imm td.cn b{color:#555}.imm td.c0 b{color:#1E6B2C}.imm td.c1 b{color:#7A4B00}.imm td.c2 b{color:#9B1C1C}.imt tr.imr{cursor:pointer}.imt tr.imr:hover td{background:#FAF8EE}.imt tr.imd td{background:#FFFCF2;font-size:12.5px}
 .imnov{border-collapse:collapse;width:100%}.imnov td,.imnov th{padding:3px 6px;border-bottom:1px solid var(--line);font-size:12.5px;text-align:left}
 .shhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.shhead h2{margin:0}
 .shbtn{display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--azul);font-weight:600;font-size:13px;padding:6px 12px;border-radius:9px}.shbtn:hover{border-color:var(--azul)}
@@ -217,7 +217,7 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
     <div class="shhead"><h2>Impacto de las novedades y pedidos por asesor</h2>
       <div class="imprg"><label>Desde <input type="month" id="imDesde"></label><label>Hasta <input type="month" id="imHasta"></label></div></div>
     <p class="msg">Calidad del servicio: cada mes se suman los puntos de las novedades atribuibles al asesor (Bajo 1, Medio 3, Alto 5), en el mes de la <b>fecha del reporte</b>; no cuentan las descartadas ni las preliminares. <b>Índice = puntos del mes ÷ ventas cerradas del mes × 100</b>, a un decimal. Ventas cerradas: facturas del mes a nombre del asesor (una venta compartida cuenta 0,5 para cada uno). El ajuste se aplica sobre la comisión ya calculada.</p>
-    <details class="det"><summary>Tramos del ajuste</summary><div id="imTramos"></div></details>
+    <details class="det"><summary>Tramos del ajuste y gabela</summary><div id="imTramos"></div></details>
     <div id="imKpis"></div>
     <h3>Puntos por mes</h3>
     <div class="tscroll" id="imMatriz"></div>
@@ -373,7 +373,7 @@ document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{document
   if(b.dataset.tab==='shop')cargarShop();if(b.dataset.tab==='cal'&&SH.sucio){SH.sucio=false;cargarVentas();}});
 async function iniciar(){
   const r=await sb.from('cot_docs').select('data').eq('clave','com_tasas').maybeSingle();
-  if(r.data&&r.data.data){const d=r.data.data;['canal','linea','pago','plat','ciclo'].forEach(k=>{if(Array.isArray(d[k]))T[k]=d[k];});['prodLinea','repCanal','coord','valid'].forEach(k=>{if(d[k]&&typeof d[k]==='object')T[k]=d[k];});}
+  if(r.data&&r.data.data){const d=r.data.data;['canal','linea','pago','plat','ciclo'].forEach(k=>{if(Array.isArray(d[k]))T[k]=d[k];});['prodLinea','repCanal','coord','valid','calidad'].forEach(k=>{if(d[k]&&typeof d[k]==='object')T[k]=d[k];});}
   $('formula').textContent='Comisión = valor antes de IVA × (canal + línea + forma de pago + ciclo) × plataforma';
   porRender();simFill();iniciarVentas();
 }
@@ -479,7 +479,10 @@ async function cargarVentas(){
 const CAL_DEF=[{max:1.9,aj:10},{max:3.9,aj:0},{max:5.9,aj:-10},{max:null,aj:-30,plan:true}];
 const tramosCal=()=>(T.calidad&&Array.isArray(T.calidad.tramos)&&T.calidad.tramos.length?T.calidad.tramos:CAL_DEF);
 const r1=v=>Math.round(v*10)/10;
-const indiceCal=(pts,ped)=>ped>0?r1(pts/ped*100):null;
+const gabelaCal=()=>{const g=Number(T.calidad&&T.calidad.gabela)||0;return Math.min(100,Math.max(0,g));};
+const indiceBruto=(pts,ped)=>ped>0?r1(pts/ped*100):null;
+/* índice de calidad = puntos ÷ ventas × 100, menos la gabela del equipo (%) */
+const indiceCal=(pts,ped)=>ped>0?r1(pts/ped*100*(1-gabelaCal()/100)):null;
 const tramoDe=ind=>ind==null?null:tramosCal().find(t=>t.max==null||t.max===''||ind<=Number(t.max))||null;
 const ajTxt=t=>!t?'—':(t.aj>0?'+':t.aj<0?'−':'')+Math.abs(t.aj)+' %'+(t.plan?' y plan de mejora':'');
 const ajCls=t=>!t?'':t.aj>0?'ajb':t.aj<0?(t.plan?'ajp':'ajm'):'ajn';
@@ -502,7 +505,7 @@ function pintarVentas(){
     ks.map(k=>{const l=porRep[k],v=suma(l,x=>x.importe>0?x.importe:0),n=suma(l,x=>x.importe<0?x.importe:0),c=suma(l,x=>x.com),co=verCoord&&nrm(k)===nrm(cRep)?cOver:0;
       const q=calDe(k),aj=q&&q.t?c*q.t.aj/100:0;
       return `<tr><td>${esc(k)}${co?' <span class="msg">(coordinador)</span>':''}</td><td class="num">${fac(l)}</td><td class="num">${money(v+n)}${n?`<small class="sub">Facturado ${money(v)} · NC ${money(n)}</small>`:''}</td><td class="num"><b>${money(c)}</b></td>
-        <td class="num" title="${q?esc(`${q.pts} puntos (${q.nov} novedades) ÷ ${r1(q.ped)} ventas cerradas × 100`):''}">${q&&q.ind!=null?q.ind.toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1}):'—'}</td>
+        <td class="num" title="${q?esc(`${q.pts} puntos (${q.nov} novedades) ÷ ${r1(q.ped)} ventas cerradas × 100`+(gabelaCal()?` = ${i1(indiceBruto(q.pts,q.ped))}, menos gabela ${gabelaCal()} %`:'')):''}">${q&&q.ind!=null?q.ind.toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1}):'—'}</td>
         <td class="num"><span class="aj ${ajCls(q&&q.t)}">${ajTxt(q&&q.t)}</span>${aj?`<small class="sub">${aj>0?'+':'−'}${money(Math.abs(aj))}</small>`:''}</td><td class="num"><b>${money(c+aj)}</b></td>${verCoord?`<td class="num">${co?money(co):'—'}</td><td class="num"><b>${money(c+aj+co)}</b></td>`:''}</tr>`;}).join('')+
     (ks.length>1?`</tbody><tfoot><tr><td>Total</td><td class="num">${fac(L)}</td><td class="num">${money(vtas+nc)}</td><td class="num">${money(com)}</td><td></td><td class="num">${(()=>{const t=ks.reduce((a,k)=>{const q=calDe(k);return a+(q&&q.t?suma(porRep[k],x=>x.com)*q.t.aj/100:0);},0);return t?(t>0?'+':'−')+money(Math.abs(t)):'—';})()}</td><td class="num">${money(com+ks.reduce((a,k)=>{const q=calDe(k);return a+(q&&q.t?suma(porRep[k],x=>x.com)*q.t.aj/100:0);},0))}</td>${verCoord?`<td class="num">${money(cOver)}</td><td class="num">${money(com+cOver+ks.reduce((a,k)=>{const q=calDe(k);return a+(q&&q.t?suma(porRep[k],x=>x.com)*q.t.aj/100:0);},0))}</td>`:''}</tr></tfoot>`:'</tbody>')+'</table></div>'
     +(verCoord?`<p class="msg">Coordinación: ${pctT(cP)} de ${money(comEq)} que comisionaron los asesores en el período = ${money(cOver)}.</p>`:'');}
@@ -890,7 +893,7 @@ function pintarImpacto(){
     ases.map(a=>{const fs=L.filter(f=>f.asesor===a),tp=tot(fs,'pts'),tpe=tot(fs,'pedidos');
       return `<tr><td><b>${esc(a)}</b></td>${meses.map(m=>{const f=fs.find(x=>x.mes===m);return f?`<td class="${cls(f.indice)}" title="${esc(`${n1(f.pts)} puntos (${f.nov} novedades) ÷ ${n1(f.pedidos)} ventas × 100`)}"><b>${i1(f.indice)}</b><small>${n1(f.pts)} pts · ${n1(f.pedidos)} ventas</small><small class="aj ${ajCls(f.t)}">${ajTxt(f.t)}</small></td>`:'<td>—</td>';}).join('')}
         <td class="${cls(indiceCal(tp,tpe))}"><b>${i1(indiceCal(tp,tpe))}</b><small>${n1(tp)} pts · ${n1(tpe)} ventas</small></td></tr>`;}).join('')+
-    `</tbody></table><p class="msg">En cada celda: índice del mes (puntos ÷ ventas cerradas × 100, a un decimal), los puntos y las ventas, y el ajuste a la comisión. La columna Total muestra el índice de todo el rango.</p>`;
+    `</tbody></table><p class="msg">En cada celda: índice del mes (puntos ÷ ventas cerradas × 100, a un decimal${gabelaCal()?`, con la gabela del ${String(gabelaCal()).replace('.',',')} % aplicada`:''}), los puntos y las ventas, y el ajuste a la comisión. La columna Total muestra el índice de todo el rango.</p>`;
   // Detalle con filtro por asesor y orden
   const sel=`<select id="imFa" aria-label="Asesor"><option value="">Asesor: todos</option>${ases.map(a=>`<option ${a===IM.fa?'selected':''}>${esc(a)}</option>`).join('')}</select>`;
   $('imFil').innerHTML=sel;
@@ -908,17 +911,21 @@ function pintarImpacto(){
 }
 
 function pintarTramos(){const T0=tramosCal(),ed=USER&&USER.edita;let ant=null;
-  $('imTramos').innerHTML=`<table class="tbl imtr"><thead><tr><th>Índice</th><th>Ajuste a la comisión</th><th>Plan de mejora</th></tr></thead><tbody>`+T0.map((t,i)=>{const desde=ant==null?'Hasta':`${i1(r1(ant+0.1))} a`;ant=t.max==null||t.max===''?null:Number(t.max);
+  const g=gabelaCal();
+  $('imTramos').innerHTML=`<div class="imgab"><label>Gabela del equipo ${ed?`<input id="imGab" value="${String(g).replace('.',',')}" inputmode="decimal" style="width:64px"> %`:`<b>${String(g).replace('.',',')} %</b>`}</label>
+    <small class="msg">El índice se reduce en este porcentaje antes de buscar el tramo: índice final = puntos ÷ ventas × 100 × (1 − gabela). ${g?`Ej.: índice 4,5 queda en ${i1(r1(4.5*(1-g/100)))}.`:'Con 0 % no hay gabela.'}</small></div>
+    <table class="tbl imtr"><thead><tr><th>Índice</th><th>Ajuste a la comisión</th><th>Plan de mejora</th></tr></thead><tbody>`+T0.map((t,i)=>{const desde=ant==null?'Hasta':`${i1(r1(ant+0.1))} a`;ant=t.max==null||t.max===''?null:Number(t.max);
     return `<tr data-ti="${i}"><td class="nw">${t.max==null||t.max===''?`${i1(r1(Number(T0[i-1].max)+0.1))} o más`:`${desde} ${ed?`<input data-tc="max" value="${String(t.max).replace('.',',')}" inputmode="decimal" style="width:60px">`:i1(Number(t.max))}`}</td>
       <td>${ed?`<input data-tc="aj" value="${t.aj}" inputmode="numeric" style="width:60px"> %`:ajTxt(t)}</td><td>${ed?`<input type="checkbox" data-tc="plan" ${t.plan?'checked':''}>`:t.plan?'Sí':'No'}</td></tr>`;}).join('')+'</tbody></table>'+
     (ed?`<div class="bar"><button type="button" id="imTGuardar">Guardar tramos</button><button type="button" class="lnk" id="imTDef">Volver a los del esquema</button><span class="msg" id="imTMsg"></span></div>`:'');}
 $('imTramos').addEventListener('click',async ev=>{
-  if(ev.target.id==='imTDef'){T.calidad={tramos:JSON.parse(JSON.stringify(CAL_DEF))};pintarTramos();return;}
+  if(ev.target.id==='imTDef'){T.calidad={tramos:JSON.parse(JSON.stringify(CAL_DEF)),gabela:gabelaCal()};pintarTramos();return;}
   if(ev.target.id!=='imTGuardar')return;
   const tr=[...$('imTramos').querySelectorAll('tr[data-ti]')].map((r,i,a)=>{const g=k=>r.querySelector(`[data-tc="${k}"]`);
     return {max:i===a.length-1?null:num(g('max').value),aj:Math.round(num(g('aj').value)),plan:!!g('plan').checked};});
   for(let i=1;i<tr.length-1;i++)if(!(tr[i].max>tr[i-1].max)){$('imTMsg').textContent='Los límites deben ir de menor a mayor.';return;}
-  T.calidad={tramos:tr};$('imTMsg').textContent='Guardando…';$('imTMsg').textContent=(await guardarTasas())?'Tramos guardados.':'No se pudo guardar.';pintarImpacto();if(V.filas)pintarVentas();});
+  const gab=num(($('imGab')||{}).value||0);if(!(gab>=0&&gab<100)){$('imTMsg').textContent='La gabela debe estar entre 0 y 99 %.';return;}
+  T.calidad={tramos:tr,gabela:gab};$('imTMsg').textContent='Guardando…';$('imTMsg').textContent=(await guardarTasas())?'Tramos y gabela guardados.':'No se pudo guardar.';pintarImpacto();if(V.filas)pintarVentas();});
 $('imDesde').addEventListener('change',cargarImpacto);$('imHasta').addEventListener('change',cargarImpacto);
 $('imFil').addEventListener('change',ev=>{if(ev.target.id==='imFa'){IM.fa=ev.target.value;pintarImpacto();}});
 $('imTabla').addEventListener('click',ev=>{const h=ev.target.closest('th[data-iord]');if(h){const k=h.dataset.iord;IM.ord=IM.ord.k===k?{k,dir:-IM.ord.dir}:{k,dir:k==='mes'||k==='ases'?1:-1};return pintarImpacto();}
