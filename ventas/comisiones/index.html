@@ -120,6 +120,10 @@ button.lnk{border:0;background:none;color:var(--azul);text-decoration:underline;
 .tbl td.num,.tbl th.num{text-align:right;white-space:nowrap}.tbl tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .tbl tr.nc td{color:#8a1f1f}.chipm{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#FDECEA;color:#9B1C1C}
 .alerta{border:1px solid #F3D19E;background:#FFF8EC;border-radius:12px;padding:12px 14px;margin:10px 0}.alerta h3{margin:0 0 6px;font-size:14px;color:#7A4B00}
+.imprg{display:flex;gap:8px;flex-wrap:wrap}.imprg label{font-size:13px;display:flex;gap:6px;align-items:center}.imprg input{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.imm td,.imm th{text-align:center;white-space:nowrap}.imm td:first-child,.imm th:first-child{text-align:left}.imm td b{font-size:16px;display:block}.imm td small{color:var(--muted);font-size:11.5px;display:block}
+.imm td.c0 b{color:#1E6B2C}.imm td.c1 b{color:#7A4B00}.imm td.c2 b{color:#9B1C1C}.imt tr.imr{cursor:pointer}.imt tr.imr:hover td{background:#FAF8EE}.imt tr.imd td{background:#FFFCF2;font-size:12.5px}
+.imnov{border-collapse:collapse;width:100%}.imnov td,.imnov th{padding:3px 6px;border-bottom:1px solid var(--line);font-size:12.5px;text-align:left}
 .shhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.shhead h2{margin:0}
 .shbtn{display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--azul);font-weight:600;font-size:13px;padding:6px 12px;border-radius:9px}.shbtn:hover{border-color:var(--azul)}
 .shinfo{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:4px 0 2px}.shinfo b.mal{color:#B00C19}
@@ -160,6 +164,7 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
   <button role="tab" data-tab="cal" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg> Comisiones</button>
   <button role="tab" data-tab="val" aria-selected="false" id="tabVal" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg> Validación<span class="nbad" id="valN" hidden></span></button>
   <button role="tab" data-tab="shop" aria-selected="false" id="tabShop" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 016 0"/></svg> Cruce Shopify<span class="nbad" id="shN" hidden></span></button>
+  <button role="tab" data-tab="imp" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg> Impacto y pedidos</button>
   <button role="tab" data-tab="cond" aria-selected="false" id="tabCond" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17"/></svg> Condiciones</button>
   <button role="tab" data-tab="sim" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h8"/></svg> Simulador</button>
   <button role="tab" data-tab="por" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Porcentajes</button>
@@ -203,6 +208,20 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
 </section>
 <dialog id="shDlg" aria-labelledby="shDlgT"><form method="dialog"><p id="shDlgT"></p><label for="shDlgM">Motivo (opcional, lo ve el asesor)</label><textarea id="shDlgM" rows="3" placeholder="Por qué se corrige"></textarea>
   <p class="msg">Se guardará en el historial y se avisará al asesor de la factura.</p><div class="dlgb"><button value="no" type="submit">Cancelar</button><button value="si" type="submit" class="pri">Confirmar</button></div></form></dialog>
+
+<section id="v-imp" hidden>
+  <div class="panel">
+    <div class="shhead"><h2>Impacto de las novedades y pedidos por asesor</h2>
+      <div class="imprg"><label>Desde <input type="month" id="imDesde"></label><label>Hasta <input type="month" id="imHasta"></label></div></div>
+    <p class="msg">Impacto: puntos de las novedades (tickets) de las que el asesor es responsable, por el mes de la <b>fecha del reporte</b>; no cuentan las descartadas ni las preliminares. Pedidos: facturas del mes con el asesor como representante (una venta compartida cuenta 0,5 para cada uno); salen de las facturas cargadas en Comisiones.</p>
+    <div id="imKpis"></div>
+    <h3>Puntos por mes</h3>
+    <div class="tscroll" id="imMatriz"></div>
+    <h3 style="margin-top:14px">Detalle por mes y asesor</h3>
+    <div class="vatop"><span class="shfil" id="imFil"></span></div>
+    <div class="tscroll" id="imTabla"></div>
+  </div>
+</section>
 
 <section id="v-cond" hidden>
   <div class="panel">
@@ -345,8 +364,8 @@ $('porSave').onclick=async()=>{$('m-por').textContent='Guardando…';
   const r=await sb.from('cot_docs').upsert({clave:'com_tasas',data:T},{onConflict:'clave'});
   $('m-por').textContent=r.error?'No se pudo guardar. Revise la conexión.':'Guardado.';if(!r.error)cargarVentas();};
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
-  ['cal','val','shop','cond','sim','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);if(b.dataset.tab==='cond')pintarCond();if(b.dataset.tab==='val')pintarVal();
-  document.querySelector('.wrap').classList.toggle('ancho',b.dataset.tab==='val'||b.dataset.tab==='shop');
+  ['cal','val','shop','imp','cond','sim','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);if(b.dataset.tab==='imp')cargarImpacto();if(b.dataset.tab==='cond')pintarCond();if(b.dataset.tab==='val')pintarVal();
+  document.querySelector('.wrap').classList.toggle('ancho',b.dataset.tab==='val'||b.dataset.tab==='shop'||b.dataset.tab==='imp');
   if(b.dataset.tab==='shop')cargarShop();if(b.dataset.tab==='cal'&&SH.sucio){SH.sucio=false;cargarVentas();}});
 async function iniciar(){
   const r=await sb.from('cot_docs').select('data').eq('clave','com_tasas').maybeSingle();
@@ -814,6 +833,54 @@ $('shArchivo').addEventListener('change',async ev=>{const file=ev.target.files[0
     let g=0;for(let i=0;i<L.length;i+=400){$('shMsg').textContent=`Guardando ${Math.min(i+400,L.length)} de ${L.length}…`;const r=await sb.rpc('com_shop_importar',{p_filas:L.slice(i,i+400)});if(r.error)throw r.error;g+=r.data.guardados;}
     $('shMsg').textContent=`Listo: ${g.toLocaleString('es-CO')} pedidos de Shopify guardados.`;setTimeout(()=>{if(/^Listo/.test($('shMsg').textContent))$('shMsg').textContent='';},8000);cargarShop();}
   catch(e){$('shMsg').className='msg mal';$('shMsg').textContent='No se pudo cargar: '+(e.message||e);}});
+
+/* ===== Impacto de las novedades (por fecha del reporte) y pedidos por asesor, mes a mes ===== */
+let IM={d:null,fa:'',ord:{k:'mes',dir:-1},abierto:null};
+const mesTxt=m=>{const [y,mm]=m.split('-');return ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+mm-1]+' '+y;};
+const mesFin=m=>{const [y,mm]=m.split('-').map(Number);return new Date(Date.UTC(y,mm,0)).toISOString().slice(0,10);};
+async function cargarImpacto(){
+  if(!$('imHasta').value){const h=new Date(Date.now()-5*36e5),y=h.getUTCFullYear(),m=h.getUTCMonth();$('imHasta').value=`${y}-${String(m+1).padStart(2,'0')}`;
+    const d=new Date(Date.UTC(y,m-5,1));$('imDesde').value=d.toISOString().slice(0,7);}
+  const d=$('imDesde').value,h=$('imHasta').value;if(!d||!h)return;if(d>h){$('imTabla').innerHTML='<p class="msg mal">El mes inicial no puede ser posterior al final.</p>';return;}
+  $('imTabla').innerHTML=$('imMatriz').innerHTML='<p class="msg">Cargando…</p>';
+  const r=await sb.rpc('com_impacto_mensual',{p_desde:d+'-01',p_hasta:mesFin(h)});
+  if(r.error){$('imTabla').innerHTML='<p class="msg mal">No se pudo cargar. '+esc(r.error.message)+'</p>';$('imMatriz').innerHTML='';return;}
+  IM.d=r.data;pintarImpacto();}
+function filasImpacto(){const d=IM.d||{},M=new Map(),k=(m,a)=>m+'|'+a;
+  const imps=(d.impactos||[]).map(i=>i.nombre);
+  const fila=(m,a)=>{const x=k(m,a);if(!M.has(x))M.set(x,{mes:m,asesor:a,pedidos:0,valor:0,nov:0,pts:0,porImp:{},lista:[]});return M.get(x);};
+  (d.pedidos||[]).forEach(p=>{const f=fila(p.mes,p.asesor);f.pedidos+=Number(p.pedidos)||0;f.valor+=Number(p.valor)||0;});
+  (d.novedades||[]).forEach(n=>{const f=fila(n.mes,n.asesor);f.nov++;f.pts+=Number(n.puntos)||0;if(n.impacto)f.porImp[n.impacto]=(f.porImp[n.impacto]||0)+1;f.lista.push(n);});
+  const L=[...M.values()];L.forEach(f=>{f.indice=f.pedidos>0?f.pts/f.pedidos*100:null;});return {L,imps};}
+const n1=v=>v==null?'—':(Math.round(v*10)/10).toLocaleString('es-CO');
+function pintarImpacto(){
+  const {L,imps}=filasImpacto(),meses=[...new Set(L.map(f=>f.mes))].sort(),ases=[...new Set(L.map(f=>f.asesor))].sort((a,b)=>a.localeCompare(b,'es'));
+  const tot=(l,k)=>l.reduce((a,f)=>a+f[k],0);
+  $('imKpis').innerHTML=`<div class="kpis"><div class="kpi"><small>Pedidos</small><b>${n1(tot(L,'pedidos'))}</b></div><div class="kpi"><small>Novedades con responsable asesor</small><b>${tot(L,'nov')}</b></div><div class="kpi"><small>Puntos de impacto</small><b>${n1(tot(L,'pts'))}</b></div><div class="kpi"><small>Puntos por cada 100 pedidos</small><b>${tot(L,'pedidos')?n1(tot(L,'pts')/tot(L,'pedidos')*100):'—'}</b></div></div>`;
+  if(!L.length){$('imMatriz').innerHTML='';$('imTabla').innerHTML='<div class="pend">No hay novedades ni pedidos en estos meses.</div>';$('imFil').innerHTML='';return;}
+  const cls=i=>i==null?'':i<10?'c0':i<20?'c1':'c2';
+  $('imMatriz').innerHTML=`<table class="tbl imm"><thead><tr><th>Asesor</th>${meses.map(m=>`<th>${mesTxt(m)}</th>`).join('')}<th>Total</th></tr></thead><tbody>`+
+    ases.map(a=>{const fs=L.filter(f=>f.asesor===a),tp=tot(fs,'pts'),tpe=tot(fs,'pedidos');
+      return `<tr><td><b>${esc(a)}</b></td>${meses.map(m=>{const f=fs.find(x=>x.mes===m);return f?`<td class="${cls(f.indice)}" title="${esc(`${n1(f.pts)} puntos · ${f.nov} novedades · ${n1(f.pedidos)} pedidos`)}"><b>${n1(f.pts)}</b><small>${n1(f.pedidos)} ped. · ${f.indice==null?'—':n1(f.indice)}/100</small></td>`:'<td>—</td>';}).join('')}
+        <td class="${cls(tpe?tp/tpe*100:null)}"><b>${n1(tp)}</b><small>${n1(tpe)} ped. · ${tpe?n1(tp/tpe*100):'—'}/100</small></td></tr>`;}).join('')+
+    `</tbody></table><p class="msg">En cada celda: puntos de impacto del mes; debajo, pedidos vendidos y puntos por cada 100 pedidos.</p>`;
+  // Detalle con filtro por asesor y orden
+  const sel=`<select id="imFa" aria-label="Asesor"><option value="">Asesor: todos</option>${ases.map(a=>`<option ${a===IM.fa?'selected':''}>${esc(a)}</option>`).join('')}</select>`;
+  $('imFil').innerHTML=sel;
+  const D=L.filter(f=>!IM.fa||f.asesor===IM.fa);
+  const OK={mes:f=>f.mes+f.asesor,ases:f=>nrm(f.asesor)+f.mes,ped:f=>f.pedidos,nov:f=>f.nov,pts:f=>f.pts,ind:f=>f.indice==null?-1:f.indice,val:f=>f.valor};
+  const kf=OK[IM.ord.k]||OK.mes;D.sort((a,b)=>{const x=kf(a),y=kf(b);return (x<y?-1:x>y?1:0)*IM.ord.dir;});
+  const th=(k,t,c='')=>`<th class="so ${c}" data-iord="${k}" ${IM.ord.k===k?`aria-sort="${IM.ord.dir>0?'ascending':'descending'}"`:''}>${t} ${IM.ord.k===k?(IM.ord.dir>0?'▲':'▼'):''}</th>`;
+  $('imTabla').innerHTML=`<table class="tbl imt"><thead><tr>${th('mes','Mes')}${th('ases','Asesor')}${th('ped','Pedidos','num')}${th('val','Ventas','num')}${th('nov','Novedades','num')}${imps.map(i=>`<th class="num">${esc(i)}</th>`).join('')}${th('pts','Puntos','num')}${th('ind','Puntos por 100 pedidos','num')}</tr></thead><tbody>`+
+    D.map(f=>{const k=f.mes+'|'+f.asesor,ab=IM.abierto===k;
+      return `<tr class="imr" data-imk="${esc(k)}"><td class="nw">${mesTxt(f.mes)}</td><td>${esc(f.asesor)}</td><td class="num">${n1(f.pedidos)}</td><td class="num">${money(f.valor)}</td><td class="num">${f.nov}</td>${imps.map(i=>`<td class="num">${f.porImp[i]||'—'}</td>`).join('')}<td class="num"><b>${n1(f.pts)}</b></td><td class="num ${cls(f.indice)}"><b>${n1(f.indice)}</b></td></tr>`+
+        (ab?`<tr class="imd"><td colspan="${7+imps.length}">${f.lista.length?`<table class="imnov"><tr><th>Ticket</th><th>Fecha del reporte</th><th>Cliente</th><th>Problema</th><th>Motivo</th><th>Impacto</th><th>Puntos</th><th>Estado</th></tr>${f.lista.map(n=>`<tr><td>${esc(n.numero)}</td><td>${fCorta(n.fecha)}</td><td>${esc(tc(n.cliente||''))}</td><td>${esc(n.problema||'')}</td><td>${esc(n.motivo||'')}</td><td>${esc(n.impacto||'Sin impacto')}</td><td>${n1(n.puntos)}</td><td>${esc(n.estado)}</td></tr>`).join('')}</table>`:'<span class="msg">Sin novedades en este mes.</span>'}</td></tr>`:'');}).join('')+
+    `</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${n1(tot(D,'pedidos'))}</td><td class="num">${money(tot(D,'valor'))}</td><td class="num">${tot(D,'nov')}</td>${imps.map(i=>`<td class="num">${D.reduce((a,f)=>a+(f.porImp[i]||0),0)}</td>`).join('')}<td class="num">${n1(tot(D,'pts'))}</td><td class="num">${tot(D,'pedidos')?n1(tot(D,'pts')/tot(D,'pedidos')*100):'—'}</td></tr></tfoot></table><p class="msg">Toca una fila para ver sus novedades.</p>`;
+}
+$('imDesde').addEventListener('change',cargarImpacto);$('imHasta').addEventListener('change',cargarImpacto);
+$('imFil').addEventListener('change',ev=>{if(ev.target.id==='imFa'){IM.fa=ev.target.value;pintarImpacto();}});
+$('imTabla').addEventListener('click',ev=>{const h=ev.target.closest('th[data-iord]');if(h){const k=h.dataset.iord;IM.ord=IM.ord.k===k?{k,dir:-IM.ord.dir}:{k,dir:k==='mes'||k==='ases'?1:-1};return pintarImpacto();}
+  const r=ev.target.closest('tr[data-imk]');if(r){IM.abierto=IM.abierto===r.dataset.imk?null:r.dataset.imk;pintarImpacto();}});
 function exportar(){
   if(!window.XLSX)return;const L=V.filas.filter(x=>!V.rep||(x.asesor)===V.rep);
   const rows=L.map(x=>({'Fecha':x.fecha,'Serie':x.serie,'Nº Factura':x.numero,'Cód.':x.cliente_cod,'Cliente':x.cliente,'Compra #':x.compra,'Ciclo':x.ciclo,'Cód.Artículo':x.articulo_cod,'Artículo':x.articulo,'Cant':x.cant,'Importe':x.importe,
