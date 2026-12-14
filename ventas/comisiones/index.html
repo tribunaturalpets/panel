@@ -117,6 +117,7 @@ button.lnk{border:0;background:none;color:var(--azul);text-decoration:underline;
 .tbl td.num,.tbl th.num{text-align:right;white-space:nowrap}.tbl tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .tbl tr.nc td{color:#8a1f1f}.chipm{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#FDECEA;color:#9B1C1C}
 .alerta{border:1px solid #F3D19E;background:#FFF8EC;border-radius:12px;padding:12px 14px;margin:10px 0}.alerta h3{margin:0 0 6px;font-size:14px;color:#7A4B00}
+.shped{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:14px}.shped label{font-weight:600;color:var(--azul)}b.mal{color:#B00C19}.shped input{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
 .shtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}.shtop input{flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 #shFiltro{flex-wrap:wrap}
 .shl{max-height:none}.shr.on td{background:#FFF8E3}.shr td{vertical-align:top}
@@ -177,6 +178,7 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
     <div class="bar"><label class="btnf">Cargar pedidos de Shopify (CSV)<input type="file" id="shArchivo" accept=".csv" hidden></label><span class="msg">En Shopify: Pedidos → filtrar por fecha → Exportar → CSV para Excel.</span></div>
     <p class="msg" id="shMsg"></p>
     <div id="shKpis"></div>
+    <div class="shped"><label for="shPedDesde">Cruzar pedidos de Shopify desde</label><input type="date" id="shPedDesde"><span class="msg">hasta el fin del período. Incluya días antes del inicio para encontrar los pedidos que se facturaron en este período.</span></div>
     <div class="shtop"><div class="seg2" id="shFiltro" role="group" aria-label="Qué mostrar"></div><input type="search" id="shBuscar" placeholder="Buscar pedido, factura, cliente o asesor" aria-label="Buscar en el cruce"></div>
     <div id="shLista"></div>
   </div>
@@ -524,7 +526,8 @@ $('vaLista').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
   if(r.error){b.disabled=false;alert('No se pudo guardar: '+r.error.message);return;}
   V.filas=V.filas.map(x=>x.serie===serie&&String(x.numero)===numero?calcular(Object.assign({},x,{validacion:a==='deshacer'?null:a})):x);pintarVentas();pintarVal();});
 /* ===== Cruce con Shopify: cada pedido de Shopify contra su factura, con corrección de plataforma y valor ===== */
-let SH={d:null,f:'corr',q:'',abierto:null,sucio:false};
+let SH={d:null,f:'corr',q:'',abierto:null,sucio:false,pedDesde:'',per:''};
+const menosDias=(f,n)=>new Date(Date.parse(f+'T12:00:00Z')-n*864e5).toISOString().slice(0,10);
 const dig=s=>String(s||'').replace(/\D/g,'');
 const tokens=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,' ').split(/\s+/).filter(Boolean);
 const dias=(a,b)=>Math.round((Date.parse(a+'T12:00:00Z')-Date.parse(b+'T12:00:00Z'))/864e5); // a - b
@@ -539,6 +542,7 @@ function cruzar(d){
   const P=d.pedidos||[],F=(d.facturas||[]).map(f=>Object.assign({},f,{_doc:dig(String(f.cliente_cod||'').split('-')[0]),_sk:new Set((f.skus||[]).map(x=>String(x).toUpperCase())),_tot:num(f.total)}));
   const C={};(d.cruce||[]).forEach(x=>C[x.pedido]=x);const A={};(d.ajustes||[]).forEach(a=>A[a.serie+'|'+a.numero]=a);
   const FK={};F.forEach(f=>FK[fkey(f)]=f);
+  const desde=$('fDesde').value,hasta=$('fHasta').value,cierre=new Date(Date.parse(hasta+'T12:00:00Z')-3*864e5).toISOString().slice(0,10);
   const M={},usado=new Set(),como={};
   P.forEach(o=>{const c=C[o.numero];if(!c)return;if(c.estado==='vinculado'&&FK[c.serie+'|'+c.numero]){M[o.numero]=c.serie+'|'+c.numero;usado.add(M[o.numero]);como[o.numero]='a mano';}else if(c.estado==='sin_factura')M[o.numero]=null;});
   const libre=o=>!(o.numero in M)&&!o.prueba;
@@ -547,7 +551,7 @@ function cruzar(d){
   const pares=[];
   P.filter(libre).forEach(o=>{const dd=dig(o.documento);if(!dd)return;const ks=new Set([dd,dd.slice(0,-1)].filter(k=>k.length>=5));
     const cs=new Map();ks.forEach(k=>(porDoc[k]||[]).forEach(f=>cs.set(fkey(f),f)));const tot=num(o.total),os=new Set((o.skus||[]).map(sku));
-    cs.forEach(f=>{const dd2=dias(f.fecha,o.fecha);if(dd2<-1||dd2>20)return;const dif=Math.abs(f._tot-tot)/Math.max(tot,1);let sk=0;os.forEach(s=>{if(f._sk.has(s))sk++;});
+    cs.forEach(f=>{const dd2=dias(f.fecha,o.fecha);if(dd2<-1||dd2>Math.max(20,dias(desde,o.fecha)+20))return;const dif=Math.abs(f._tot-tot)/Math.max(tot,1);let sk=0;os.forEach(s=>{if(f._sk.has(s))sk++;});
       if(dif>0.35&&!sk)return;pares.push([dif*100+Math.max(dd2,0)*0.5-sk*3,o.numero,fkey(f)]);});});
   pares.sort((a,b)=>a[0]-b[0]).forEach(([,on,fk])=>{if(on in M||usado.has(fk))return;M[on]=fk;usado.add(fk);como[on]='documento';});
   // 2) nombre (2 palabras) + valor ±3 %
@@ -566,7 +570,6 @@ function cruzar(d){
     if(comb){os.forEach(o=>{M[o.numero]=fkey(comb);como[o.numero]='varios pedidos en una factura';});usado.add(fkey(comb));return;}
     os.forEach(o=>{const f=fs.find(f=>!usado.has(fkey(f))&&Math.abs(f._tot-num(o.total))<=100);if(f){M[o.numero]=fkey(f);usado.add(fkey(f));como[o.numero]='documento y valor (otra fecha)';}});});
   // Resultado de cada pedido
-  const desde=$('fDesde').value,hasta=$('fHasta').value,cierre=new Date(Date.parse(hasta+'T12:00:00Z')-3*864e5).toISOString().slice(0,10);
   const porFac={};Object.entries(M).forEach(([on,fk])=>{if(fk)(porFac[fk]=porFac[fk]||[]).push(on);});
   const PK={};P.forEach(o=>PK[o.numero]=o);
   const filas=P.filter(o=>!o.prueba).map(o=>{const fk=M[o.numero],f=fk?FK[fk]:null,c=C[o.numero],esp=esTreli(o)?'Treli':'Shopify';
@@ -574,7 +577,7 @@ function cruzar(d){
     if(o.cancelado){r.grupo='otros';r.res='Cancelado en Shopify';return r;}
     if(!f){if(c&&c.estado==='sin_factura'){r.res='Sin factura (confirmado)';return r;}
       if(c&&c.estado==='revisado'){r.res='Revisado';return r;}
-      r.grupo='pend';r.res=o.fecha<desde?'Del mes anterior: pudo facturarse antes':/contraentrega/i.test(o.pago||'')?'Contraentrega sin facturar aún':o.fecha>=cierre?'Cierre de mes: puede facturarse el mes siguiente':'No está en las facturas';
+      r.grupo='pend';r.res=o.fecha<desde?'Anterior al período: sin factura entre las cargadas':/contraentrega/i.test(o.pago||'')?'Contraentrega sin facturar aún':o.fecha>=cierre?'Cierre de mes: puede facturarse el mes siguiente':'No está en las facturas';
       if(r.res==='No está en las facturas'){r.grupo='corr';r.prob.push('sinfac');}return r;}
     const a=A[fk]||{},pl=platFac(f,A),tots=(porFac[fk]||[o.numero]).reduce((s,n)=>s+num((PK[n]||{}).total),0);
     r.plat=pl;r.totPed=tots;r.dif=num(f.total)-tots;r.ajuste=A[fk]||null;r.juntos=(porFac[fk]||[]).length>1?porFac[fk]:null;
@@ -592,9 +595,11 @@ const SHF=[['corr','Por corregir'],['pend','Pendientes de facturar'],['ok','Bien
 function pintarShop(){
   const d=SH.d;if(!d){$('shLista').innerHTML='<p class="msg">Cargando…</p>';return;}
   const R=SH.R=cruzar(d),todos=[...R.filas,...R.sinPed],cg=d.cargados||{};
-  const pd=new Date(Date.parse($('fDesde').value+'T12:00:00Z')-5*864e5).toISOString().slice(0,10);
-  $('shNota').textContent=(cg.n?`Hay ${cg.n.toLocaleString('es-CO')} pedidos de Shopify cargados, del ${fCorta(cg.desde)} al ${fCorta(cg.hasta)}. `:'Aún no hay pedidos de Shopify cargados. ')+
-    `Se cruzan los pedidos del ${fCorta(pd)} al ${fCorta($('fHasta').value)} con las facturas del período de Comisiones (${fCorta($('fDesde').value)} al ${fCorta($('fHasta').value)}).`;
+  const pd=SH.pedDesde,falta=cg.n&&cg.desde>pd,fd=d.facturas_desde;
+  $('shNota').innerHTML=esc((cg.n?`Hay ${cg.n.toLocaleString('es-CO')} pedidos de Shopify cargados, del ${fCorta(cg.desde)} al ${fCorta(cg.hasta)}. `:'Aún no hay pedidos de Shopify cargados. ')+
+    `Se cruzan los pedidos del ${fCorta(pd)} al ${fCorta($('fHasta').value)} con las facturas del período de Comisiones (${fCorta($('fDesde').value)} al ${fCorta($('fHasta').value)}) y las anteriores que estén cargadas.`)+
+    (falta?`<br><b class="mal">Faltan los pedidos de Shopify del ${esc(fCorta(pd))} al ${esc(fCorta(menosDias(cg.desde,1)))}: cárguelos para cruzarlos.</b>`:'')+
+    (fd&&fd>pd?`<br>Las facturas cargadas empiezan el ${esc(fCorta(fd))}: los pedidos anteriores que se facturaron antes de esa fecha aparecerán como «anteriores al período».`:'');
   const n=g=>todos.filter(x=>g===''||x.grupo===g).length;
   $('shN').hidden=!n('corr');$('shN').textContent=n('corr');
   $('shFiltro').innerHTML=SHF.map(([g,t])=>`<button type="button" data-f="${g}" aria-pressed="${SH.f===g}">${t} (${n(g)})</button>`).join('');
@@ -651,8 +656,9 @@ function detalleShop(x){const o=x.o,f=x.f,a=x.ajuste||{},R=SH.R;
   const cs=o&&R.C[o.numero],aj=f&&R.A[fkey(f)];
   if(cs||aj)h+=`<p class="msg">${cs?`Decisión del pedido por ${esc(cs.por_nombre||'—')}${cs.nota?': '+esc(cs.nota):''}. <button type="button" class="lnk" data-ac="desP" data-k="${esc(o.numero)}">Deshacer</button> `:''}${aj?`Corrección de la factura por ${esc(aj.por_nombre||'—')}. <button type="button" class="lnk" data-ac="desF" data-k="${esc(fkey(f))}">Deshacer</button>`:''}</p>`;
   return h+'</div></div>';}
-async function cargarShop(){SH.d=null;pintarShop();
-  const r=await sb.rpc('com_cruce_datos',{p_desde:$('fDesde').value,p_hasta:$('fHasta').value});
+async function cargarShop(){const per=$('fDesde').value+'|'+$('fHasta').value;if(SH.per!==per||!SH.pedDesde){SH.per=per;SH.pedDesde=menosDias($('fDesde').value,5);}$('shPedDesde').value=SH.pedDesde;$('shPedDesde').max=$('fDesde').value;
+  SH.d=null;pintarShop();
+  const r=await sb.rpc('com_cruce_datos',{p_desde:$('fDesde').value,p_hasta:$('fHasta').value,p_ped_desde:SH.pedDesde});
   if(r.error){$('shLista').innerHTML='<p class="msg mal">No se pudo cargar el cruce. '+esc(r.error.message)+'</p>';return;}SH.d=r.data;pintarShop();}
 async function accionShop(b){const ac=b.dataset.ac,k=b.dataset.k,cont=b.closest('.shac'),inp=n=>(cont.querySelector(`[data-in="${n}"]`)||{}).value||'';
   const R=SH.R,A=R.A;
@@ -677,6 +683,7 @@ async function accionShop(b){const ac=b.dataset.ac,k=b.dataset.k,cont=b.closest(
 $('shLista').addEventListener('click',ev=>{const a=ev.target.closest('[data-shab]');if(a){SH.abierto=SH.abierto===a.dataset.shab?null:a.dataset.shab;pintarShop();return;}
   const b=ev.target.closest('[data-ac]');if(b&&!b.disabled){b.disabled=true;accionShop(b).finally(()=>{b.disabled=false;});}});
 $('shFiltro').addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(!b)return;SH.f=b.dataset.f;SH.abierto=null;pintarShop();});
+$('shPedDesde').addEventListener('change',()=>{const v=$('shPedDesde').value;if(!v)return;SH.pedDesde=v>$('fDesde').value?$('fDesde').value:v;cargarShop();});
 $('shBuscar').addEventListener('input',()=>{SH.q=$('shBuscar').value;pintarShop();});
 /* Exportación de pedidos de Shopify (CSV): un renglón por producto; los datos del pedido van en el primero */
 $('shArchivo').addEventListener('change',async ev=>{const file=ev.target.files[0];ev.target.value='';if(!file)return;$('shMsg').className='msg';$('shMsg').textContent='Leyendo el archivo…';
