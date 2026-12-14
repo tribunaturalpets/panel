@@ -120,8 +120,8 @@ button.lnk{border:0;background:none;color:var(--azul);text-decoration:underline;
 .shped{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:14px}.shped label{font-weight:600;color:var(--azul)}b.mal{color:#B00C19}.shped input{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
 .shtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}.shtop input{flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 #shFiltro{flex-wrap:wrap}
-.shl{max-height:none}.shr.on td{background:#FFF8E3}.shr td{vertical-align:top}
-.shres{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:#E7F5E9;color:#1E6B2C}.shres.corr{background:#FDECEA;color:#9B1C1C}.shres.pend{background:#FFF3D6;color:#7A4B00}.shres.otros{background:#F1EFEA;color:#555}
+.shl{max-height:none}.shr.on td{background:#FFF8E3}.shr .sel,.cmp .sel{user-select:all}.shr td.dc{font-size:12.5px;word-break:break-all;min-width:150px;max-width:210px}.shr td{font-size:13.5px}.shr td{vertical-align:top}
+.shres{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:8px;min-width:110px;background:#E7F5E9;color:#1E6B2C}.shres.corr{background:#FDECEA;color:#9B1C1C}.shres.pend{background:#FFF3D6;color:#7A4B00}.shres.otros{background:#F1EFEA;color:#555}
 tr.shdet>td{background:#FFFCF2;padding:12px 10px 16px}
 .shcmp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
 table.cmp{border-collapse:collapse;width:100%;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px}
@@ -172,9 +172,9 @@ details.det summary{cursor:pointer;font-weight:600;color:var(--azul);margin:8px 
 
 <section id="v-shop" hidden>
   <div class="panel">
-    <h2>Cruce de pedidos de Shopify con las facturas</h2>
+    <h2>Validación de las facturas contra los pedidos de Shopify</h2>
     <p class="msg" id="shNota"></p>
-    <p>Cada pedido de Shopify debe estar facturado con su plataforma: <b>Shopify</b> o <b>Treli</b> (suscripciones). Abra cada caso para comparar los datos y elegir el correcto o escribir el valor a mano. Las correcciones cambian la comisión de esa factura y se conservan aunque vuelva a importar las facturas.</p>
+    <p>Cada factura que corresponde a un pedido de Shopify debe tener su plataforma: <b>Shopify</b> o <b>Treli</b> (suscripciones), y un valor que coincida. Abra cada caso para comparar los datos y elegir el correcto o escribir el valor a mano. Las correcciones cambian la comisión de esa factura y se conservan aunque vuelva a importar las facturas.</p>
     <div class="bar"><label class="btnf">Cargar pedidos de Shopify (CSV)<input type="file" id="shArchivo" accept=".csv" hidden></label><span class="msg">En Shopify: Pedidos → filtrar por fecha → Exportar → CSV para Excel.</span></div>
     <p class="msg" id="shMsg"></p>
     <div id="shKpis"></div>
@@ -537,6 +537,7 @@ const platOrig=f=>{const r=[f.rep,f.rep2].map(x=>String(x||'').trim().toLowerCas
 const asesorFac=f=>[f.rep,f.rep2].filter(x=>x&&!['shopify','treli'].includes(String(x).trim().toLowerCase())).join(' y ')||'Sin asesor';
 const esTreli=o=>o.origen==='treli'||/treli/i.test(o.pago||'');
 const sku=x=>String(x).replace(/^\d+x/i,'').trim().toUpperCase();
+const tc=t=>String(t||'').toLocaleLowerCase('es').replace(/(^|[\s\-'(])([\p{L}])/gu,(m,a,b)=>a+b.toLocaleUpperCase('es'));
 
 function cruzar(d){
   const P=d.pedidos||[],F=(d.facturas||[]).map(f=>Object.assign({},f,{_doc:dig(String(f.cliente_cod||'').split('-')[0]),_sk:new Set((f.skus||[]).map(x=>String(x).toUpperCase())),_tot:num(f.total)}));
@@ -545,7 +546,7 @@ function cruzar(d){
   const desde=$('fDesde').value,hasta=$('fHasta').value,cierre=new Date(Date.parse(hasta+'T12:00:00Z')-3*864e5).toISOString().slice(0,10);
   const M={},usado=new Set(),como={};
   P.forEach(o=>{const c=C[o.numero];if(!c)return;if(c.estado==='vinculado'&&FK[c.serie+'|'+c.numero]){M[o.numero]=c.serie+'|'+c.numero;usado.add(M[o.numero]);como[o.numero]='a mano';}else if(c.estado==='sin_factura')M[o.numero]=null;});
-  const libre=o=>!(o.numero in M)&&!o.prueba;
+  const libre=o=>!(o.numero in M)&&!o.prueba&&!o.cancelado;
   const porDoc={};F.forEach(f=>{(porDoc[f._doc]=porDoc[f._doc]||[]).push(f);});
   // 1) documento del cliente + fecha + valor + productos
   const pares=[];
@@ -572,7 +573,7 @@ function cruzar(d){
   // Resultado de cada pedido
   const porFac={};Object.entries(M).forEach(([on,fk])=>{if(fk)(porFac[fk]=porFac[fk]||[]).push(on);});
   const PK={};P.forEach(o=>PK[o.numero]=o);
-  const filas=P.filter(o=>!o.prueba).map(o=>{const fk=M[o.numero],f=fk?FK[fk]:null,c=C[o.numero],esp=esTreli(o)?'Treli':'Shopify';
+  const filas=P.filter(o=>!o.prueba&&M[o.numero]&&FK[M[o.numero]]&&FK[M[o.numero]].fecha>=desde&&FK[M[o.numero]].fecha<=hasta).map(o=>{const fk=M[o.numero],f=fk?FK[fk]:null,c=C[o.numero],esp=esTreli(o)?'Treli':'Shopify';
     const r={tipo:'pedido',k:o.numero,o,f,c,esp,como:como[o.numero]||'',grupo:'ok',res:'OK',prob:[]};
     if(o.cancelado){r.grupo='otros';r.res='Cancelado en Shopify';return r;}
     if(!f){if(c&&c.estado==='sin_factura'){r.res='Sin factura (confirmado)';return r;}
@@ -591,37 +592,38 @@ function cruzar(d){
     const ok=a.revisado||(a.plataforma==='Directa');return {tipo:'factura',k:fkey(f),f,plat:pl,ajuste:A[fkey(f)]||null,grupo:ok?'ok':'corr',res:ok?(a.plataforma==='Directa'?'Corregido: sin plataforma':'Revisado'):'Factura '+pl+' sin pedido de Shopify',prob:ok?[]:['sinped']};});
   return {filas,sinPed,F,FK,A,C,PK,usado};
 }
-const SHF=[['corr','Por corregir'],['pend','Pendientes de facturar'],['ok','Bien o corregidos'],['otros','Cancelados'],['','Todos']];
+const SHF=[['corr','Por corregir'],['ok','Bien o corregidos'],['','Todos']];
 function pintarShop(){
   const d=SH.d;if(!d){$('shLista').innerHTML='<p class="msg">Cargando…</p>';return;}
   const R=SH.R=cruzar(d),todos=[...R.filas,...R.sinPed],cg=d.cargados||{};
   const pd=SH.pedDesde,falta=cg.n&&cg.desde>pd,fd=d.facturas_desde;
   $('shNota').innerHTML=esc((cg.n?`Hay ${cg.n.toLocaleString('es-CO')} pedidos de Shopify cargados, del ${fCorta(cg.desde)} al ${fCorta(cg.hasta)}. `:'Aún no hay pedidos de Shopify cargados. ')+
-    `Se cruzan los pedidos del ${fCorta(pd)} al ${fCorta($('fHasta').value)} con las facturas del período de Comisiones (${fCorta($('fDesde').value)} al ${fCorta($('fHasta').value)}) y las anteriores que estén cargadas.`)+
+    `Se validan las facturas del período de Comisiones (${fCorta($('fDesde').value)} al ${fCorta($('fHasta').value)}) contra los pedidos de Shopify del ${fCorta(pd)} al ${fCorta($('fHasta').value)}. Los pedidos sin facturar no se muestran.`)+
     (falta?`<br><b class="mal">Faltan los pedidos de Shopify del ${esc(fCorta(pd))} al ${esc(fCorta(menosDias(cg.desde,1)))}: cárguelos para cruzarlos.</b>`:'')+
-    (fd&&fd>pd?`<br>Las facturas cargadas empiezan el ${esc(fCorta(fd))}: los pedidos anteriores que se facturaron antes de esa fecha aparecerán como «anteriores al período».`:'');
+    '';
   const n=g=>todos.filter(x=>g===''||x.grupo===g).length;
   $('shN').hidden=!n('corr');$('shN').textContent=n('corr');
   $('shFiltro').innerHTML=SHF.map(([g,t])=>`<button type="button" data-f="${g}" aria-pressed="${SH.f===g}">${t} (${n(g)})</button>`).join('');
-  const sum=(l,f)=>l.reduce((a,x)=>a+f(x),0),ped=R.filas.filter(x=>!x.o.cancelado);
-  $('shKpis').innerHTML=`<div class="kpis"><div class="kpi"><small>Pedidos de Shopify</small><b>${ped.length.toLocaleString('es-CO')}</b></div><div class="kpi"><small>Con factura</small><b>${ped.filter(x=>x.f).length.toLocaleString('es-CO')}</b></div>
-    <div class="kpi"><small>Por corregir</small><b>${n('corr')}</b></div><div class="kpi"><small>Pendientes de facturar</small><b>${n('pend')}</b></div><div class="kpi"><small>Facturas sin pedido</small><b>${R.sinPed.filter(x=>x.grupo==='corr').length}</b></div></div>`;
+  const facs=new Set(R.filas.map(x=>fkey(x.f))).size,corrg=todos.filter(x=>x.res==='Corregido'||String(x.res).startsWith('Corregido')||x.res==='Revisado').length;
+  $('shKpis').innerHTML=`<div class="kpis"><div class="kpi"><small>Facturas con pedido de Shopify</small><b>${facs.toLocaleString('es-CO')}</b></div><div class="kpi"><small>Por corregir</small><b>${n('corr')}</b></div>
+    <div class="kpi"><small>Corregidas o revisadas</small><b>${corrg}</b></div><div class="kpi"><small>Facturas Shopify o Treli sin pedido</small><b>${R.sinPed.filter(x=>x.grupo==='corr').length}</b></div></div>`;
   const q=nrm(SH.q);
-  const L=todos.filter(x=>(SH.f===''||x.grupo===SH.f)&&(!q||nrm([x.k,x.o&&x.o.cliente,x.o&&x.o.documento,x.f&&x.f.numero,x.f&&x.f.cliente,x.f&&asesorFac(x.f),x.res].join(' ')).includes(q)));
+  const L=todos.filter(x=>(SH.f===''||x.grupo===SH.f)&&(!q||nrm([x.k,x.o&&x.o.cliente,x.o&&x.o.documento,x.o&&x.o.email,x.f&&x.f.cliente_cod,x.f&&x.f.numero,x.f&&x.f.cliente,x.f&&asesorFac(x.f),x.res].join(' ')).includes(q)));
   if(!L.length){$('shLista').innerHTML=`<div class="pend">${SH.f==='corr'?'No hay nada por corregir en este período.':'No hay pedidos en este grupo.'}</div>`;return;}
   const lim=300,V=L.slice(0,lim);
-  $('shLista').innerHTML=`<div class="tscroll shl"><table class="tbl"><thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Factura</th><th>Asesor</th><th class="num">Shopify</th><th class="num">Factura</th><th>Plataforma</th><th>Resultado</th><th></th></tr></thead><tbody>`+
+  $('shLista').innerHTML=`<div class="tscroll shl"><table class="tbl"><thead><tr><th>Factura</th><th>Fecha</th><th>Pedido</th><th>Cliente</th><th>Documento y correo</th><th>Asesor</th><th class="num">Valor Shopify</th><th class="num">Valor factura</th><th>Plataforma</th><th>Resultado</th><th></th></tr></thead><tbody>`+
     V.map(x=>{const o=x.o,f=x.f,ab=SH.abierto===x.tipo+':'+x.k;
-      return `<tr class="shr${ab?' on':''}" data-sh="${esc(x.tipo+':'+x.k)}"><td class="nw">${o?esc(o.numero):'—'}</td><td class="nw">${fCorta(o?o.fecha:f.fecha)}</td><td>${esc(o?o.cliente:f.cliente)}</td><td class="nw">${f?esc(f.numero):'—'}</td><td>${f?esc(asesorFac(f)):''}</td>
+      return `<tr class="shr${ab?' on':''}" data-sh="${esc(x.tipo+':'+x.k)}"><td class="nw">${f?esc(f.numero):'—'}</td><td class="nw">${fCorta(f?f.fecha:o.fecha)}</td><td class="nw">${o?esc(o.numero):'—'}</td><td>${esc(tc(o&&o.cliente||f&&f.cliente))}</td>
+        <td class="dc"><span class="sel">${esc((o&&o.documento)||(f&&f.cliente_cod)||'')}</span>${o&&o.email?`<br><span class="sel">${esc(o.email)}</span>`:''}</td><td>${f?esc(asesorFac(f)):''}</td>
         <td class="num">${o?money(o.total):''}</td><td class="num">${f?money(x.ajuste&&x.ajuste.total_manual!=null?x.ajuste.total_manual:f.total):''}</td><td class="nw">${x.plat?esc(x.plat):''}</td>
         <td><span class="shres ${x.grupo}">${esc(x.res)}</span></td><td class="nw"><button type="button" class="lnk" data-shab="${esc(x.tipo+':'+x.k)}">${ab?'Cerrar':x.grupo==='corr'?'Corregir':'Ver'}</button></td></tr>`+
-        (ab?`<tr class="shdet"><td colspan="10">${detalleShop(x)}</td></tr>`:'');}).join('')+'</tbody></table></div>'+(L.length>lim?`<p class="msg">Se muestran los primeros ${lim}. Use el buscador para encontrar otros.</p>`:'');
+        (ab?`<tr class="shdet"><td colspan="11">${detalleShop(x)}</td></tr>`:'');}).join('')+'</tbody></table></div>'+(L.length>lim?`<p class="msg">Se muestran los primeros ${lim}. Use el buscador para encontrar otros.</p>`:'');
 }
 function detalleShop(x){const o=x.o,f=x.f,a=x.ajuste||{},R=SH.R;
   const fila=(l,vo,vf,dif)=>`<tr${dif?' class="dif"':''}><th>${l}</th><td>${vo}</td><td>${vf}</td></tr>`;
   const prods=o?(o.skus||[]).join(', '):'',pf=f?(f.skus||[]).join(', '):'';
   let h=`<div class="shcmp"><table class="cmp"><thead><tr><th></th><th>Shopify${o?' · pedido '+esc(o.numero):''}</th><th>Factura${f?' · '+esc(f.serie+' '+f.numero):''}</th></tr></thead><tbody>`+
-    fila('Fecha',o?fCorta(o.fecha):'—',f?fCorta(f.fecha):'—')+fila('Cliente',o?esc(o.cliente||''):'—',f?esc(f.cliente||''):'—')+
+    fila('Fecha',o?fCorta(o.fecha):'—',f?fCorta(f.fecha):'—')+fila('Cliente',o?esc(tc(o.cliente)):'—',f?esc(tc(f.cliente)):'—')+fila('Correo',o?`<span class="sel">${esc(o.email||'—')}</span>`:'—','—')+
     fila('Documento',o?esc(o.documento||'—'):'—',f?esc(f.cliente_cod||'—'):'—',o&&f&&dig(o.documento)&&!dig(f.cliente_cod).startsWith(dig(o.documento).slice(0,-1)))+
     fila('Valor total',o?money(o.total)+(x.juntos?` <span class="msg">(con ${x.juntos.filter(n=>n!==o.numero).map(esc).join(', ')}: ${money(x.totPed)})</span>`:'')+(num(o.envio)?` <span class="msg">incluye envío ${money(o.envio)}</span>`:''):'—',
       f?money(f.total)+(a.total_manual!=null?` → <b>${money(a.total_manual)}</b> (corregido)`:''):'—',x.prob&&x.prob.includes('valor'))+
@@ -637,7 +639,7 @@ function detalleShop(x){const o=x.o,f=x.f,a=x.ajuste||{},R=SH.R;
   }else if(!f){
     const dd=dig(o.documento),sug=R.F.filter(g=>!R.usado.has(fkey(g))&&dias(g.fecha,o.fecha)>=-1&&dias(g.fecha,o.fecha)<=25&&((dd&&(g._doc===dd||g._doc===dd.slice(0,-1)))||Math.abs(num(g.total)-num(o.total))<=Math.max(100,0.02*num(o.total)))).slice(0,6);
     h+=`<p><b>No se encontró la factura de este pedido.</b> ${sug.length?'Facturas posibles:':''}</p>`+
-      (sug.length?`<div class="fil">${sug.map(g=>`<button type="button" data-ac="vinc" data-k="${k}" data-f="${esc(fkey(g))}">${esc(g.serie+' '+g.numero)} · ${fCorta(g.fecha)} · ${esc(g.cliente||'')} · ${money(g.total)}</button>`).join('')}</div>`:'')+
+      (sug.length?`<div class="fil">${sug.map(g=>`<button type="button" data-ac="vinc" data-k="${k}" data-f="${esc(fkey(g))}">${esc(g.serie+' '+g.numero)} · ${fCorta(g.fecha)} · ${esc(tc(g.cliente))} · ${money(g.total)}</button>`).join('')}</div>`:'')+
       `<div class="fil"><input placeholder="Nº de factura, ej. 11114" data-in="fac" style="width:180px"><button type="button" data-ac="vincNum" data-k="${k}">Vincular a esta factura</button></div>
       <div class="fil"><input placeholder="Nota (opcional)" data-in="nota" style="min-width:260px"><button type="button" data-ac="sinfac" data-k="${k}">No tiene factura</button><button type="button" data-ac="revP" data-k="${k}">Dar por revisado</button></div>`;
   }else{
@@ -691,7 +693,7 @@ $('shArchivo').addEventListener('change',async ev=>{const file=ev.target.files[0
     if(!rows.length)throw new Error('El archivo no tiene pedidos.');
     const cols=Object.keys(rows[0]),col=(...ns)=>cols.find(c=>ns.some(n=>nrm(c)===nrm(n)));
     const C={n:col('Name','Nombre','Pedido'),c:col('Created at','Creado el','Fecha de creación'),x:col('Cancelled at','Cancelado el'),fs:col('Financial Status','Estado financiero'),t:col('Total'),s:col('Shipping','Envío'),
-      p:col('Payment Method','Método de pago'),bc:col('Billing Company','Empresa de facturación'),bn:col('Billing Name','Nombre de facturación'),sn:col('Shipping Name'),ci:col('Shipping City','Ciudad de envío'),
+      p:col('Payment Method','Método de pago'),em:col('Email','Correo electrónico','Correo'),bc:col('Billing Company','Empresa de facturación'),bn:col('Billing Name','Nombre de facturación'),sn:col('Shipping Name'),ci:col('Shipping City','Ciudad de envío'),
       q:col('Lineitem quantity','Cantidad del artículo'),k:col('Lineitem sku','SKU del artículo'),so:col('Source','Origen'),tg:col('Tags','Etiquetas')};
     if(!C.n||!C.c||!C.t)throw new Error('No parece la exportación de pedidos de Shopify: faltan las columnas Name, Created at o Total.');
     const fecha=v=>{const m=String(v).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*([+-]\d{2}):?(\d{2})?/);if(m)return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]||'00'}${m[7]}:${m[8]||'00'}`;const d=new Date(v);return isNaN(d)?null:d.toISOString();};
@@ -700,7 +702,7 @@ $('shArchivo').addEventListener('change',async ev=>{const file=ev.target.files[0
       if(!p){const pago=String(r[C.p]||'').trim(),src=String(r[C.so]||'').trim();
         p=P[n]={numero:n.startsWith('#')?n:'#'+n,creado_en:fecha(r[C.c]),cancelado:!!String(r[C.x]||'').trim(),prueba:/test|prueba/i.test(String(r[C.tg]||'')),
           origen:/treli/i.test(pago)||src==='49515200513'?'treli':src==='shopify_draft_order'?'draft':'web',pago:pago.replace(/\s*,\s*/g,' + '),estado_pago:String(r[C.fs]||'').toUpperCase()||null,
-          cliente:String(r[C.bn]||r[C.sn]||'').trim()||null,documento:String(r[C.bc]||'').trim()||null,ciudad:String(r[C.ci]||'').trim()||null,total:valor(r[C.t]),envio:valor(r[C.s]),skus:[]};}
+          cliente:String(r[C.bn]||r[C.sn]||'').trim()||null,documento:String(r[C.bc]||'').trim()||null,email:String(r[C.em]||'').trim()||null,ciudad:String(r[C.ci]||'').trim()||null,total:valor(r[C.t]),envio:valor(r[C.s]),skus:[]};}
       const k=String(r[C.k]||'').trim();if(k)p.skus.push((parseInt(r[C.q])||1)+'x'+k);});
     const L=Object.values(P).filter(p=>p.creado_en);if(!L.length)throw new Error('No se encontraron pedidos con fecha.');
     let g=0;for(let i=0;i<L.length;i+=400){$('shMsg').textContent=`Guardando ${Math.min(i+400,L.length)} de ${L.length}…`;const r=await sb.rpc('com_shop_importar',{p_filas:L.slice(i,i+400)});if(r.error)throw r.error;g+=r.data.guardados;}
