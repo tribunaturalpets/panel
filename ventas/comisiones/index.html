@@ -52,7 +52,8 @@ button:hover{border-color:var(--azul2)}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}button.primary:hover{background:var(--azul2)}
 [hidden]{display:none!important}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}.wrap.ancho{max-width:none}
+#vaLista .tbl td{font-size:13px;vertical-align:top;padding:5px}#vaLista .tbl th{padding:6px 5px}#vaLista small.sub{display:block;color:var(--muted);font-size:12px;white-space:nowrap}#vaLista .niv{font-size:11px;padding:2px 7px}#vaLista .tbl td.mot{min-width:150px;max-width:280px}#vaLista td.vacc{min-width:110px}#vaLista td.vacc button{display:block;width:100%;margin:0 0 4px;white-space:nowrap}#vaLista td.vacc .lnk{display:inline;width:auto}#vaLista td.sel{user-select:all}#vaLista .tscroll{max-height:none}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Barra lateral de secciones */
@@ -342,6 +343,7 @@ $('porSave').onclick=async()=>{$('m-por').textContent='Guardando…';
   $('m-por').textContent=r.error?'No se pudo guardar. Revise la conexión.':'Guardado.';if(!r.error)cargarVentas();};
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
   ['cal','val','shop','cond','sim','por'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);if(b.dataset.tab==='cond')pintarCond();if(b.dataset.tab==='val')pintarVal();
+  document.querySelector('.wrap').classList.toggle('ancho',b.dataset.tab==='val'||b.dataset.tab==='shop');
   if(b.dataset.tab==='shop')cargarShop();if(b.dataset.tab==='cal'&&SH.sucio){SH.sucio=false;cargarVentas();}});
 async function iniciar(){
   const r=await sb.from('cot_docs').select('data').eq('clave','com_tasas').maybeSingle();
@@ -493,7 +495,7 @@ function reglas(){const v=T.valid||{};if(!Array.isArray(v.reglas))T.valid={regla
 const textoRegla=r=>[num(r.mayor)>0?`valor mayor a ${money(r.mayor)}`:'',(r.pagos||[]).length?`pago ${r.modo==='no'?'distinto a':'por'} ${(r.pagos||[]).join(', ')}`:'',r.plat==='sin'?'sin Shopify ni Treli':r.plat==='con'?'con Shopify o Treli':''].filter(Boolean).join(' · ');
 function sospechas(){
   const fac={};
-  V.filas.filter(x=>x.serie!=='NC').forEach(x=>{const k=x.serie+'|'+x.numero;if(fac[k]&&!fac[k].asesor.split(' y ').includes(x.asesor))fac[k].asesor+=' y '+x.asesor;const f=fac[k]=fac[k]||{k,serie:x.serie,numero:x.numero,fecha:x.fecha,cliente:x.cliente||x.cliente_cod,asesor:x.asesor,pago:x.forma_pago||'',plat:x.plat,valor:0,com:0,comBase:0,validacion:x.validacion||''};
+  V.filas.filter(x=>x.serie!=='NC').forEach(x=>{const k=x.serie+'|'+x.numero;if(fac[k]&&!fac[k].asesor.split(' y ').includes(x.asesor))fac[k].asesor+=' y '+x.asesor;const f=fac[k]=fac[k]||{k,serie:x.serie,numero:x.numero,fecha:x.fecha,cliente:x.cliente||x.cliente_cod,doc:String(x.cliente_cod||'').split('-')[0].trim(),pedido:x.albaran||'',asesor:x.asesor,pago:x.forma_pago||'',plat:x.plat,valor:0,com:0,comBase:0,validacion:x.validacion||''};
     f.valor+=num(x.importe);f.com+=num(x.com);f.comBase+=num(x.comBase);});
   const R=reglas().filter(r=>r.a);
   return Object.values(fac).map(f=>{const enPlat=f.plat&&f.plat!=='Directa';
@@ -528,11 +530,10 @@ function pintarVal(){
   const L=S.filter(f=>VA.f==='pend'?!f.validacion:VA.f?f.validacion===VA.f:true);
   document.querySelectorAll('#vaFiltro [data-f]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===VA.f)));
   if(!L.length){$('vaLista').innerHTML=`<div class="pend">${VA.f==='pend'?'No hay facturas sospechosas por revisar en este período.':'No hay facturas en este estado.'}</div>`;return;}
-  $('vaLista').innerHTML=`<div class="tscroll"><table class="tbl"><thead><tr><th>Nivel</th><th>Factura</th><th>Fecha</th><th>Cliente</th><th>Asesor</th><th class="num">Valor</th><th>Pago</th><th>Plataforma</th><th>Por qué</th><th class="num">Comisión</th><th></th></tr></thead><tbody>`+
-    L.map(f=>`<tr><td><span class="niv ${f.nivel.toLowerCase()}">${f.nivel==='Alta'?'Varias reglas':'Sospechosa'}</span></td><td>${esc(f.serie+' '+f.numero)}</td><td>${fCorta(f.fecha)}</td><td>${esc(f.cliente||'')}</td><td>${esc(f.asesor)}</td>
-      <td class="num">${money(f.valor)}</td><td>${esc(f.pago)}</td><td>${esc(f.plat)}</td><td class="mot">${f.motivos.map(esc).join('<br>')}</td>
-      <td class="num">${f.validacion==='anulada'?`<s>${money(f.comBase)}</s> $ 0`:money(f.comBase)}</td>
-      <td class="nw">${f.validacion?`<span class="est ${f.validacion}">${f.validacion==='aprobada'?'Aprobada':'Anulada'}</span> <button type="button" class="lnk" data-va="deshacer" data-k="${esc(f.k)}">Deshacer</button>`
+  $('vaLista').innerHTML=`<div class="tscroll"><table class="tbl"><thead><tr><th>Factura</th><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Documento</th><th>Asesor</th><th class="num">Valor</th><th>Pago</th><th>Por qué</th><th></th></tr></thead><tbody>`+
+    L.map(f=>`<tr><td class="nw">${esc((/^sin$/i.test(f.serie)?'':f.serie+' ')+f.numero)}</td><td class="nw">${esc(f.pedido||'—')}</td><td class="nw">${fCorta(f.fecha)}</td><td>${esc(tc(f.cliente||''))}</td><td class="nw sel">${esc(f.doc||'—')}</td><td>${esc(f.asesor)}</td>
+      <td class="num">${money(f.valor)}<small class="sub">Comisión ${f.validacion==='anulada'?`<s>${money(f.comBase)}</s> $ 0`:money(f.comBase)}</small></td><td>${esc(f.pago)}<small class="sub">${esc(f.plat)}</small></td><td class="mot"><span class="niv ${f.nivel.toLowerCase()}">${f.nivel==='Alta'?'Varias reglas':'Sospechosa'}</span><br>${f.motivos.map(esc).join('<br>')}</td>
+      <td class="vacc">${f.validacion?`<span class="est ${f.validacion}">${f.validacion==='aprobada'?'Aprobada':'Anulada'}</span> <button type="button" class="lnk" data-va="deshacer" data-k="${esc(f.k)}">Deshacer</button>`
         :`<button type="button" data-va="aprobada" data-k="${esc(f.k)}">Aprobar</button> <button type="button" class="peligro" data-va="anulada" data-k="${esc(f.k)}">Anular comisión</button>`}</td></tr>`).join('')+'</tbody></table></div>';
 }
 $('vaFiltro').onclick=ev=>{const b=ev.target.closest('[data-f]');if(!b)return;VA.f=b.dataset.f;pintarVal();};
