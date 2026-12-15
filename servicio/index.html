@@ -1451,7 +1451,7 @@ function fichaTicket(t){
     else if(c.tipo==='sel'){x=el('select',null,(c.k==='estado'&&pre?['Preliminar']:[]).concat(c.opts).map(o=>el('option',{value:o,text:o||(c.k==='resultado'?'Sin indicar':'')})));x.value=t[c.k]||'';if(c.k==='resultado')x.className=RES_CLS[x.value]||'';
       if(c.k==='estado'){x.className=CHIP[x.value]||'';if(bloq)[...x.options].forEach(o=>{o.disabled=o.value!==t.estado&&o.value!=='En revisión';});}
       x.addEventListener('change',async()=>{
-        if(c.k!=='estado'){await guardar({[c.k]:x.value||null},x,()=>{x.value=t[c.k]||'';});if(c.k==='resultado'){x.className=RES_CLS[x.value]||'';if(R.enc)R.enc.pinta();}return;}
+        if(c.k!=='estado'){await guardar({[c.k]:x.value||null},x,()=>{x.value=t[c.k]||'';});if(c.k==='resultado'){x.className=RES_CLS[x.value]||'';ajustaNota();if(R.enc)R.enc.pinta();}return;}
         if(x.value!=='En revisión'&&!t.impacto_id){toast('Para cerrar la novedad primero indique el impacto.','err');x.value=t.estado;R.imp.focus();return;}
         if(x.value==='Resuelta'||x.value==='Descartada'){const fa=[];
           if(!t.tipo_id)fa.push(['el problema (tipo)',(R.lis||{}).tipo_id]);
@@ -1547,17 +1547,19 @@ function fichaTicket(t){
   }
   FICHA.forEach(bloque=>{const sec=el('section',{className:'bl'},bloque.map(col=>{const rs=el('div',{className:'rs'});
     col.campos.forEach(c=>{const [x,extra]=control(c);x.setAttribute('aria-label',col.t+': '+c.l+' (ticket '+t.numero+')');
-      const fr=el(c.tipo==='imp'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);});
+      const fr=el(c.tipo==='imp'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);if(c.k==='resultado_nota')R.frNota=fr;});
     if(col.t==='Deducciones')rs.appendChild(notaDed);
     return el('div',{className:'col'},[el('h4',{text:col.t}),rs]);}));
     if(bloque.some(col=>col.productos))sec.appendChild(cajaP); // los productos van al pie del mismo bloque, a todo el ancho
     art.appendChild(sec);});
   /* Con «Sin motivo identificado» no se elige categoría de motivo; con «No existe solución» no se eligen soluciones (y viceversa) */
+  // «Por qué no se solucionó» solo aparece con el resultado «No se pudo solucionar»
+  function ajustaNota(){if(R.frNota)R.frNota.style.display=t.resultado==='No se pudo solucionar'?'':'none';}
   function ajustaSinMS(){if(!ed)return;const L=R.lis||{},C=R.chk||{};
     if(L.motivo_id){L.motivo_id.disabled=!!t.sin_motivo;if(t.sin_motivo)L.motivo_id.title='Desmarque «Sin motivo identificado» para elegir el motivo';else L.motivo_id.removeAttribute('title');}
     ['solucion1_id','solucion2_id','solucion3_id','solucion4_id'].forEach(k=>{if(L[k])L[k].disabled=!!t.sin_solucion;});
     if(C.sin_motivo)C.sin_motivo.disabled=!!t.motivo_id;if(C.sin_solucion)C.sin_solucion.disabled=[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean);}
-  pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();ajustaSinMS();vacios();
+  pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();ajustaSinMS();ajustaNota();vacios();
   const crm=cajaCRM(t);art.appendChild(crm);R.crm=crm;
   const enc=cajaEncuesta(t);art.appendChild(enc);R.enc=enc;
   const hist=cajaHistorial(t);art.appendChild(hist);R.hist=hist;
