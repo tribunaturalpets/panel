@@ -131,11 +131,11 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .lst .lh2 button,.lst .lh2 input{width:100%}
 .lst .lh2{gap:10px}
 .lst .lh2 .knew{display:flex;gap:6px;align-items:stretch}.lst .lh2 .knew #kNuevo{flex:1 1 auto}
-.lst .lh2 .kmenu{position:relative;flex:none}.lst .lh2 .kmenu>#kMas{width:42px;height:100%;min-height:40px;padding:0;display:grid;place-items:center;background:#fff}
-.lst .lh2 .kmenu-l{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:240px;display:flex;flex-direction:column;gap:2px;padding:6px;background:#fff;border:1px solid var(--borde);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.14)}
-.lst .lh2 .kmenu-l[hidden]{display:none}
-.lst .lh2 .kmenu-l button{width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:9px 10px;font-size:13.5px;font-weight:500;color:var(--texto)}
-.lst .lh2 .kmenu-l button:hover{background:var(--azulf)}
+.kmenu{position:relative;flex:none}
+.kmenu-l{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:240px;display:flex;flex-direction:column;gap:2px;padding:6px;background:#fff;border:1px solid var(--borde);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.14)}
+.kmenu-l[hidden]{display:none}
+.kmenu-l button{width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:9px 10px;font-size:13.5px;font-weight:500;color:var(--texto)}
+.kmenu-l button:hover{background:var(--azulf)}
 .lst .lh2 .kbus{position:relative;display:block}.lst .lh2 .kbus .ico{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--gris);pointer-events:none}
 .lst .lh2 .kbus input{padding-left:34px}
 .lst .lh2 .ord{justify-content:flex-end}.lst .lh2 .ord label{margin-right:auto}
@@ -258,7 +258,10 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .fh .fp{order:8;flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;background:#F3F1EA;color:#4A4848;border-radius:8px;padding:7px 10px;font-size:13.5px}
 .fh .fp.pre{background:#E4ECFB;color:#1D3F8A;font-weight:600}.fh .fp button{flex:none;padding:7px 16px;font-size:14px}
 .chip.cpost{background:#F3EEF9;color:#5B3A8C}
-.fpost{display:flex;align-items:center;gap:8px}.spost{font-size:13px;padding:4px 8px;width:auto}
+.fpost{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.bpost{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:99px;border:1px solid #D7C8EE;background:#F3EEF9;color:#5B3A8C;font-size:13px;font-weight:600;cursor:pointer}.bpost:hover,.bpost[aria-expanded=true]{background:#E7DDF5}
+.bpost svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.opost{display:inline-flex;gap:4px}.opost[hidden]{display:none}.opost button{height:32px;padding:0 10px;border-radius:99px;border:1px solid var(--borde);background:#fff;font-size:13px;cursor:pointer}.opost button:hover{background:#F3EEF9;border-color:#D7C8EE}
 .lst .lh2 .kpre{display:flex;align-items:center;justify-content:center;gap:8px;background:#E4ECFB;color:#1D3F8A;border:1px solid #B9CBF2;font-size:13.5px;font-weight:600;padding:7px 10px}
 .lst .lh2 .kpost{background:#F3EEF9;color:#5B3A8C;border-color:#D7C8EE}
 .lst .lh2 .kpre::before{content:"";width:8px;height:8px;border-radius:50%;background:#1D3F8A}
@@ -473,9 +476,7 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
       <aside class="lst" aria-label="Lista de tickets">
         <div class="lh2">
           <div class="knew"><button type="button" class="primary" id="kNuevo" hidden>+ Nuevo ticket</button>
-            <div class="kmenu" id="kImp" hidden><button type="button" id="kMas" aria-haspopup="menu" aria-expanded="false" title="Importar desde Excel y descargar formatos" aria-label="Importar y formatos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg></button>
-              <div class="kmenu-l" id="kMenu" role="menu" hidden><button type="button" role="menuitem" id="kImpT">Importar tickets</button><button type="button" role="menuitem" id="kImpP">Importar evidencia de productos</button><button type="button" role="menuitem" id="kFmt">Descargar formatos de Excel</button></div>
-              <input type="file" id="kArchT" accept=".xlsx,.xls,.csv" hidden><input type="file" id="kArchP" accept=".xlsx,.xls,.csv" hidden></div></div>
+            </div>
           <label class="kbus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input type="search" id="kBuscar" placeholder="Buscar ticket, cliente, pedido, NC, cupón, lote…" aria-label="Buscar tickets"></label>
           <button type="button" class="kavb" id="kAvB" aria-expanded="false" aria-controls="kAv"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Búsqueda avanzada<span class="kavn" id="kAvN" hidden></span></button>
@@ -535,8 +536,9 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
   </section>
   <section id="vParametros" hidden>
     <div class="barra"><h2 class="tit">Parámetros</h2><span class="sp"></span>
-      <button type="button" class="icb" id="pFormato" title="Descargar el formato de Excel para cargar los parámetros">Descargar formato</button>
-      <button type="button" class="icb" id="pImportar" hidden>Importar Excel</button>
+<div class="kmenu" id="kImp" hidden><button type="button" class="icb" id="kMas" aria-haspopup="menu" aria-expanded="false" title="Importar tickets y evidencia de productos desde Excel">Importar tickets ▾</button><div class="kmenu-l" id="kMenu" role="menu" hidden><button type="button" role="menuitem" id="kImpT">Importar tickets</button><button type="button" role="menuitem" id="kImpP">Importar evidencia de productos</button><button type="button" role="menuitem" id="kFmt">Descargar formatos de Excel</button></div><input type="file" id="kArchT" accept=".xlsx,.xls,.csv" hidden><input type="file" id="kArchP" accept=".xlsx,.xls,.csv" hidden></div>
+      <button type="button" class="icb" id="pFormato" title="Descargar el formato de Excel para cargar los parámetros">Formato de parámetros</button>
+      <button type="button" class="icb" id="pImportar" hidden title="Importar los parámetros desde Excel">Importar parámetros</button>
       <input type="file" id="pArchivo" accept=".xlsx,.xls" hidden>
     </div>
     <div class="listas" id="pListas"></div>
@@ -747,6 +749,7 @@ function pintarParametros(){
     const ul=el('ul',null,items.map(it=>{const b=el('button',{type:'button'},[it.nombre]);
       if(tabla==='sac_responsables'){const u=D.perfiles.find(p=>p.id===it.usuario_id);b.appendChild(el('small',{className:it.cargo?'':'falta',text:(it.cargo||'Sin cargo definido')+(it.usuario_id?' · usuario: '+(u?u.nombre:'asociado'):'')}));}
       if(tabla==='sac_soluciones'){const rg=reglasSol(),cs=rg?(rg[String(it.id)]||[]):[];if(cs.length)b.appendChild(el('small',{text:'Habilita: '+CAMPOS_SOL.filter(([k])=>cs.includes(k)).map(([,l])=>l).join(', ')+(D.cond.campos_por_solucion&&!D.cond.campos_por_solucion.activo?' (condición inactiva)':'')}));}
+      if(tabla==='sac_problemas'||tabla==='sac_categorias'){const v=((D.cond.evidencia_productos||{}).valor||{})[tabla==='sac_problemas'?'problemas':'categorias']||[];if(v.includes(it.id))b.appendChild(el('small',{text:'Pide evidencia de productos'}));}
       if(tabla==='sac_retenciones'){const cs=(reglasRet()||{})[String(it.id)]||[];if(cs.length)b.appendChild(el('small',{text:'Muestra: '+CAMPOS_SOL.filter(([k])=>cs.includes(k)).map(([,l])=>l).join(', ')}));}
       if(tabla==='sac_impactos')b.appendChild(el('small',{className:it.puntos==null?'falta':'',text:it.puntos==null?'Sin puntos definidos':Number(it.puntos).toLocaleString('es-CO')+(Number(it.puntos)===1?' punto':' puntos')}));
       if(USER.admin){b.title='Editar o eliminar';b.onclick=()=>editarValor(tabla,titulo,it);}else b.disabled=true;return el('li',null,[b]);}));
@@ -815,6 +818,8 @@ function pintarMatrices(){
 function editarValor(tabla,titulo,it){
   const campos=[{k:'nombre',l:'Valor',req:1}];
   if(tabla==='sac_soluciones')campos.push({k:'habilita',l:'Al elegir esta solución en un ticket, se habilitan estos campos (y deben quedar llenos para marcarlo como resuelto):',tipo:'checks',opts:CAMPOS_SOL});
+  const EVP={sac_problemas:'problemas',sac_categorias:'categorias'}[tabla];
+  if(EVP)campos.push({k:'pideprod',l:'En el ticket:',tipo:'checks',opts:[['si','Pide evidencia de productos (muestra la sección de productos)']]});
   if(tabla==='sac_retenciones')campos.push({k:'habilita',l:'Al elegir esta retención en un ticket, se muestran estos campos (no son obligatorios):',tipo:'checks',opts:CAMPOS_SOL.filter(([k])=>SOL_OCULTABLES.includes(k))});
   if(tabla==='sac_impactos')campos.push({k:'puntos',l:'Puntos (para totalizar el impacto de cada mes)',modo:'decimal'});
   if(tabla==='sac_responsables'){
@@ -823,7 +828,8 @@ function editarValor(tabla,titulo,it){
       alCambiar:i=>{const u=D.perfiles.find(p=>p.id===i.leer()),c=$('d_cargo');if(u&&c&&!c.leer()&&CARGO_ROL[u.rol])c.poner(CARGO_ROL[u.rol]);}}); // al asociar el usuario, propone su cargo
   }
   const vC=(D.cond.campos_por_solucion||{}).valor||{};
-  const vals=tabla==='sac_soluciones'?Object.assign({},it,{habilita:(vC.reglas||{})[String(it.id)]||[]}):tabla==='sac_retenciones'?Object.assign({},it,{habilita:(vC.reglas_ret||{})[String(it.id)]||[]}):it;
+  const vEP=(D.cond.evidencia_productos||{}).valor||{};
+  const vals=EVP?Object.assign({},it,{pideprod:(vEP[EVP]||[]).includes(it.id)?['si']:[]}):tabla==='sac_soluciones'?Object.assign({},it,{habilita:(vC.reglas||{})[String(it.id)]||[]}):tabla==='sac_retenciones'?Object.assign({},it,{habilita:(vC.reglas_ret||{})[String(it.id)]||[]}):it;
   abrirDlg(titulo,campos,vals,async v=>{if(!v.nombre)throw new Error('Escriba el valor.');
     const fila={nombre:v.nombre};
     if(tabla==='sac_impactos'){const n=v.puntos===''?null:Number(v.puntos.replace(',','.'));if(n!==null&&!(n>=0))throw new Error('Los puntos deben ser un número, por ejemplo 1, 3 o 5.');fila.puntos=n;}
@@ -833,6 +839,9 @@ function editarValor(tabla,titulo,it){
     if(tabla==='sac_soluciones'){const d=D.cond.campos_por_solucion;if(!d)throw new Error('Falta la condición «Campos según la solución». Avise al equipo de sistemas.');
       const reglas=Object.assign({},(d.valor||{}).reglas||{});if(v.habilita.length)reglas[String(it.id)]=v.habilita;else delete reglas[String(it.id)];
       D.cond.campos_por_solucion=ok(await sb.from('sac_condiciones').update({valor:Object.assign({},d.valor||{},{reglas})}).eq('clave','campos_por_solucion').select().single());}
+    if(EVP){const d=D.cond.evidencia_productos;if(!d)throw new Error('Falta la condición «Evidencia de productos según el problema». Avise al equipo de sistemas.');
+      const ids=new Set((d.valor||{})[EVP]||[]);if((v.pideprod||[]).includes('si'))ids.add(it.id);else ids.delete(it.id);
+      D.cond.evidencia_productos=ok(await sb.from('sac_condiciones').update({valor:Object.assign({},d.valor||{},{[EVP]:[...ids]})}).eq('clave','evidencia_productos').select().single());}
     if(tabla==='sac_retenciones'){const d=D.cond.campos_por_solucion;if(!d)throw new Error('Falta la condición «Campos según la solución». Avise al equipo de sistemas.');
       const rr=Object.assign({},(d.valor||{}).reglas_ret||{});if(v.habilita.length)rr[String(it.id)]=v.habilita;else delete rr[String(it.id)];
       D.cond.campos_por_solucion=ok(await sb.from('sac_condiciones').update({valor:Object.assign({},d.valor||{},{reglas_ret:rr})}).eq('clave','campos_por_solucion').select().single());}D.listas[tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));pintarParametros();toast('Valor actualizado','ok');},
@@ -1074,6 +1083,12 @@ const fHoraAhora=()=>new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',
 /* El lote de los productos solo se exige cuando el área responsable del ticket es Producción */
 const areaProduccion=()=>((D.listas.sac_areas||[]).find(a=>norm(a.nombre)==='produccion')||{}).id;
 const esDeProduccion=t=>!!t.area_id&&t.area_id===areaProduccion();
+/* La sección «Evidencia del problema: productos» aparece cuando el problema o la categoría la piden (Parámetros), el área es Producción,
+   el motivo exige productos o el ticket ya tiene productos. Con la condición apagada aparece siempre */
+const pideProductos=t=>{const c=cond('evidencia_productos');if(!c)return true;
+  if(D.productos.some(p=>p.novedad_id===t.id)||esDeProduccion(t))return true;
+  if(t.tipo_id!=null&&(c.problemas||[]).includes(t.tipo_id))return true;if(t.categoria_id!=null&&(c.categorias||[]).includes(t.categoria_id))return true;
+  const rm=reglasMot();return !!(rm&&t.motivo_id!=null&&(rm[String(t.motivo_id)]||[]).includes('productos'));};
 const SOL_OCULTABLES=['notas_credito','saldo_favor','cupon','cupon_url'];
 const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['cupon_url','Enlace del cupón en Shopify'],['pedido2','Segundo pedido'],['guias','Guías asociadas']];
 const reglasSol=()=>{const c=cond('campos_por_solucion');return c?(c.reglas||{}):null;};
@@ -1132,7 +1147,7 @@ const puedeEditar=t=>areaDe(t)==='b2b'?USER.editaB2b:USER.editaSac;
 const areaNueva=()=>gArea!=='todas'?gArea:(USER.editaSac?'sac':'b2b'); // un ticket nuevo nace en el área que se está viendo; viendo ambas, en la que la persona gestiona
 const puedeCrear=()=>areaNueva()==='b2b'?USER.editaB2b:USER.editaSac;
 function pintaArea(){$('gArea').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.a===gArea)));
-  $('kNuevo').hidden=!puedeCrear();$('kImp').hidden=!USER.admin;$('kNuevo').textContent=areaNueva()==='b2b'?'+ Nuevo ticket B2B':'+ Nuevo ticket';}
+  $('kNuevo').hidden=!puedeCrear();$('kNuevo').textContent=areaNueva()==='b2b'?'+ Nuevo ticket B2B':'+ Nuevo ticket';}
 function verArea(a){gArea=a;kLimite=100;pintaArea();contarEnRevision();if(!$('vInicio').hidden)pintarInicio();if(!$('vTickets').hidden){pintarTickets();$('kLista').scrollTop=0;}}
 $('gArea').addEventListener('click',e=>{const b=e.target.closest('button');if(b)verArea(b.dataset.a);});
 
@@ -1359,8 +1374,11 @@ function fichaTicket(t){
   R.post=()=>{postEl.replaceChildren();if(t.estado!=='En revisión')return;
     if(postergado(t)){postEl.append(el('span',{className:'chip cpost',text:'Postergado hasta el '+fDiaC(t.postergado_hasta),title:'Revisión postergada hasta el '+fDia(t.postergado_hasta)+'. Ese día vuelve a Abiertos.'}));
       if(ed){const q=el('button',{type:'button',className:'masp',text:'Quitar'});q.onclick=()=>ponPost(null);postEl.append(q);}}
-    else if(ed){const sp=el('select',{className:'spost'},[el('option',{value:'',text:'Postergar revisión…'}),...[1,2,4,7].map(n=>el('option',{value:String(n),text:n===1?'1 día':n+' días'}))]);
-      sp.setAttribute('aria-label','Postergar la revisión del ticket '+t.numero);sp.onchange=()=>{if(sp.value)ponPost(diaMas(Number(sp.value)));};postEl.append(sp);}};
+    else if(ed){const bt=el('button',{type:'button',className:'bpost',title:'Postergar la revisión: el ticket sale de Abiertos y del contador hasta el día elegido'});
+      bt.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Postergar';bt.setAttribute('aria-expanded','false');
+      const ops=el('span',{className:'opost',hidden:true},[...[1,2,4,7].map(n=>{const b=el('button',{type:'button',text:n===1?'1 día':n+' días',title:'Hasta el '+fDia(diaMas(n))});b.onclick=()=>ponPost(diaMas(n));return b;})]);
+      ops.setAttribute('role','group');ops.setAttribute('aria-label','Postergar la revisión por');
+      bt.onclick=()=>{const ab=ops.hidden;ops.hidden=!ab;bt.setAttribute('aria-expanded',String(ab));if(ab)ops.querySelector('button').focus();};postEl.append(bt,ops);}};
   R.post();
   // Encabezado: 1) número, estado y postergación | estado del guardado. 2) área que gestiona y alterno | eliminar. 3) quién lo creó y lo editó
   const fila2der=el('div',{className:'fhd'});
@@ -1522,7 +1540,7 @@ function fichaTicket(t){
       const crear=CREABLES.includes(c.tabla)&&(CREA_ADMIN.includes(c.tabla)?USER.admin:(USER.edita||USER.admin))?async nombre=>{try{const r=ok(await sb.from(c.tabla).insert({nombre}).select().single());(D.listas[c.tabla]=D.listas[c.tabla]||[]).push(r);D.listas[c.tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));toast('Se agregó «'+r.nombre+'» a '+tit+'.'+(c.tabla==='sac_responsables'?' Defina su cargo en Parámetros si le aplican deducciones.':''),'ok');return String(r.id);}catch(e){toast(errMsg(e),'err');return null;}}:null;
       x=campoLista(()=>{let l=D.listas[c.tabla]||[];const r=relDe(c.k),okL=r?relLista(r[0],t[r[1]]):null;if(okL)l=l.filter(i=>okL.includes(i.id)||i.id===t[c.k]);return l.map(i=>[String(i.id),i.nombre]);},t[c.k]?String(t[c.k]):'',async v=>{
         if(c.k==='impacto_id'&&!v&&t.estado!=='En revisión'){toast('Una novedad cerrada debe conservar su impacto.','err');x.poner(String(t.impacto_id));return;}
-        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();if(/^solucion\d_id$/.test(c.k)||c.k==='motivo_id'||c.k==='retencion_id')ajustaCampos();ajustaSinMS();
+        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();if(['tipo_id','categoria_id','motivo_id','area_id'].includes(c.k))ajustaProd();if(/^solucion\d_id$/.test(c.k)||c.k==='motivo_id'||c.k==='retencion_id')ajustaCampos();ajustaSinMS();
         if((c.k==='motivo_id'||c.k==='tipo_id')&&v){const mal=(c.k==='tipo_id'?['categoria_id']:['area_id','responsable_id','solucion1_id','solucion2_id','solucion3_id','solucion4_id']).filter(k=>!relOk(t,k));
           if(mal.length)toast('Revise '+mal.map(k=>({categoria_id:'la categoría',area_id:'el área',responsable_id:'el responsable'})[k]||'la '+k.replace('solucion','solución ').replace('_id','')).join(', ')+': no corresponde a '+(c.k==='tipo_id'?'este problema':'este motivo')+' según las matrices.','err');}},crear);
       (R.lis=R.lis||{})[c.k]=x;}
@@ -1621,12 +1639,13 @@ function fichaTicket(t){
     if(mas){mas.onclick=()=>fila('',true);caja.appendChild(mas);}
     (t.pedidos_rel||[]).forEach(v=>fila(v));return caja;}
   // «Por qué no se solucionó» solo aparece con el resultado «No se pudo solucionar»
+  function ajustaProd(){cajaP.style.display=pideProductos(t)?'':'none';}
   function ajustaNota(){if(R.frNota)R.frNota.style.display=t.resultado==='No se pudo solucionar'?'':'none';}
   function ajustaSinMS(){if(!ed)return;const L=R.lis||{},C=R.chk||{};
     if(L.motivo_id){L.motivo_id.disabled=!!t.sin_motivo;if(t.sin_motivo)L.motivo_id.title='Desmarque «Sin motivo identificado» para elegir el motivo';else L.motivo_id.removeAttribute('title');}
     ['solucion1_id','solucion2_id','solucion3_id','solucion4_id'].forEach(k=>{if(L[k])L[k].disabled=!!t.sin_solucion;});
     if(C.sin_motivo)C.sin_motivo.disabled=!!t.motivo_id;if(C.sin_solucion)C.sin_solucion.disabled=[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean);}
-  pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();ajustaSinMS();ajustaNota();vacios();
+  pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();ajustaSinMS();ajustaNota();ajustaProd();vacios();
   const crm=cajaCRM(t);art.appendChild(crm);R.crm=crm;
   const enc=cajaEncuesta(t);art.appendChild(enc);R.enc=enc;
   const hist=cajaHistorial(t);art.appendChild(hist);R.hist=hist;
@@ -1699,6 +1718,7 @@ const CONDS=[
   {k:'campos_por_solucion',t:'Campos según la solución',d:'Notas crédito, saldo a favor, cupón, segundo pedido y guías solo se habilitan cuando una de las soluciones del ticket los habilita, y esos campos deben quedar llenos para marcar el ticket como resuelto. Los campos que ninguna solución habilita quedan siempre disponibles.',nota:'Qué campos habilita cada solución se define en Parámetros, en la lista Soluciones (toque la solución para editarla).'},
   {k:'relaciones',t:'Relaciones entre listas',d:'En cada ticket, la categoría se limita a las del problema elegido, y el área, el responsable y las soluciones se limitan a los del motivo elegido. Si algo no corresponde, el ticket no se puede marcar como resuelto. Un problema o motivo sin nada marcado admite cualquiera.',nota:'Las relaciones se definen en Parámetros → Matrices.'},
   {k:'campos_por_motivo',t:'Campos que exige el motivo',d:'Cada motivo puede exigir evidencia, guías, pedido, factura, notas crédito, cupón, etc. para marcar el ticket como resuelto; esos campos quedan habilitados.',nota:'Qué exige cada motivo se define en Parámetros → Matrices → Motivo → Exige.'},
+  {k:'evidencia_productos',t:'Evidencia de productos según el problema',d:'La sección «Evidencia del problema: productos» del ticket solo aparece cuando el problema o la categoría la piden, el área responsable es Producción, el motivo exige productos o el ticket ya tiene productos. Apagada, la sección aparece siempre.',nota:'Qué problemas y categorías la piden se marca en Parámetros, al editar cada valor.'},
   {k:'saldo_requiere_nc',t:'Saldo a favor solo con nota crédito',d:'El saldo a favor por nota crédito (valor sin IVA) solo se puede registrar cuando el ticket tiene al menos una nota crédito asociada. Si se quitan las notas crédito, el saldo se borra.'},
   {k:'cerrada_no_editable',t:'Una novedad cerrada no se edita',d:'Cuando la novedad queda en uno de estos estados no se puede editar, a menos que se reabra regresándola al estado En revisión:',op:'estados',ops:['Resuelta','Descartada']}];
 async function guardarCond(k,cambios){
@@ -1873,7 +1893,7 @@ async function iniciar(){
       const c=await todos('sac_clientes','nombre');D.clientes=c;}catch(e){toast('No se pudieron cargar los datos. '+errMsg(e),'err');}
     irA('informes');return;}
   if(!USER.ver){irA('consulta');return;}
-  $('cNuevo').hidden=$('cImportar').hidden=!USER.edita;$('pImportar').hidden=!USER.admin;
+  $('cNuevo').hidden=$('cImportar').hidden=!USER.edita;$('pImportar').hidden=!USER.admin;$('kImp').hidden=!USER.admin;
   gArea=USER.editaB2b&&!USER.editaSac?'b2b':'sac';pintaArea();
   try{const [c,cn,pr,rf]=await Promise.all([todos('sac_clientes','nombre'),sb.from('sac_condiciones').select('*'),todos('sac_novedad_productos','id'),sb.rpc('sac_referencias'),cargarListas(),cargarTickets()]);D.clientes=c;D.productos=pr;(ok(cn)||[]).forEach(x=>{D.cond[x.clave]=x;});
     if(rf.error)toast('No se pudo cargar el catálogo de productos. '+errMsg(rf.error),'err');else D.refs=rf.data||[];}
