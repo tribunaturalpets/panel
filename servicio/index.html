@@ -197,6 +197,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .col .rs{display:grid;grid-auto-rows:34px;gap:6px;padding:10px}
 .fr{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;align-items:center;min-width:0;margin:0 -4px;padding:0 4px;border-radius:8px;font-weight:400}
 .fr>span{font-size:13px;color:#4A4848;line-height:1.15}
+.pedrel{display:grid;gap:inherit}.pedrx{display:flex;gap:6px;min-width:0}.pedrx input{flex:1;min-width:0}.pedq{border:0;background:none;color:var(--gris);font-size:18px;line-height:1;padding:0 6px;cursor:pointer}.pedq:hover{color:var(--mal)}
 .masp{justify-self:start;align-self:start;background:none;border:0;color:var(--azul);font-weight:600;font-size:13px;margin:-2px 0 2px;padding:2px 0;cursor:pointer}.masp:hover{text-decoration:underline}
 /* La ficha va en 4 columnas alineadas entre bloques: la etiqueta va encima del campo para que el campo tenga todo el ancho */
 .bl.angosto .fr{grid-template-columns:minmax(0,1fr);gap:4px;padding-top:4px;padding-bottom:4px}.bl.angosto .fr:has(input[type=checkbox]){grid-template-columns:minmax(0,1fr) auto}
@@ -1112,7 +1113,7 @@ const FICHA=[
    {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'sin_motivo',l:'Sin motivo identificado',tipo:'chk'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
    {t:'Solución',campos:[{k:'sin_solucion',l:'No existe solución',tipo:'chk'},SOL(1),SOL(2),SOL(3),Object.assign(SOL(4),{soloSiValor:1}),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
    {t:'Retención',campos:[{k:'retencion_id',l:'Retención',tipo:'lista',tabla:'sac_retenciones'},{k:'retencion_nota',l:'Detalle',tipo:'area',alto:2}]}],
-  [{t:'Guías, pedidos y factura',campos:[{k:'guias',l:'Guías asociadas',tipo:'varios'},{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'pedidos_rel',l:'Otros pedidos relacionados',tipo:'varios',plegable:'Relacionar otro pedido'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'}]},
+  [{t:'Guías, pedidos y factura',campos:[{k:'guias',l:'Guías asociadas',tipo:'varios'},{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'pedidos_rel',l:'Pedido relacionado',tipo:'pedrel'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'}]},
    {t:'Nota crédito y cupón',span:2,campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
    {t:'Deducciones',ocultar:sinDeducciones,campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
 /* ----- Áreas que gestionan tickets -----
@@ -1291,7 +1292,7 @@ function cajaEncuesta(t){
 /* ----- Historial del ticket: cada cambio (quién, cuándo, antes → después), registrado por la base de datos ----- */
 const LOG_TABLA={tipo_id:'sac_problemas',categoria_id:'sac_categorias',motivo_id:'sac_motivos',area_id:'sac_areas',responsable_id:'sac_responsables',impacto_id:'sac_impactos',
   solucion1_id:'sac_soluciones',solucion2_id:'sac_soluciones',solucion3_id:'sac_soluciones',solucion4_id:'sac_soluciones',retencion_id:'sac_retenciones'};
-const LOG_NOM={cliente_id:'Cliente',gestiona:'Gestiona',codigo:'Código alterno',origen:'Origen',reporte_punto:'Punto de venta',deduccion_concepto:'Deducción: concepto',deduccion_valor:'Deducción: valor',deduccion_estado:'Deducción: estado',productos:'Productos',pedidos_rel:'Otros pedidos relacionados',retencion_id:'Retención',retencion_nota:'Retención: detalle'};
+const LOG_NOM={cliente_id:'Cliente',gestiona:'Gestiona',codigo:'Código alterno',origen:'Origen',reporte_punto:'Punto de venta',deduccion_concepto:'Deducción: concepto',deduccion_valor:'Deducción: valor',deduccion_estado:'Deducción: estado',productos:'Productos',pedidos_rel:'Pedidos relacionados',retencion_id:'Retención',retencion_nota:'Retención: detalle'};
 function logCampo(k){if(LOG_NOM[k])return LOG_NOM[k];for(const fila of FICHA)for(const b of fila)for(const c of b.campos||[])if(c.k===k)return (b.t&&c.l&&b.t!==c.l?b.t+': ':'')+c.l;return k;}
 function logValor(k,v){if(v==null||v==='')return '—';
   if(v==='true')return 'Sí';if(v==='false')return 'No';
@@ -1570,15 +1571,27 @@ function fichaTicket(t){
     if(falta>0&&bloque.length){const ult=bloque.length-1;bloque[ult]=Object.assign({},bloque[ult],{span:(bloque[ult].span||1)+falta});} // si se oculta una columna, la última ocupa su espacio
     const sec=el('section',{className:'bl angosto'},bloque.map(col=>{const rs=el('div',{className:'rs'});
     col.campos.forEach(c=>{if(c.soloSiValor&&t[c.k]==null)return; // la solución 4 ya no se usa: solo se ve en los tickets que la tienen
+      if(c.tipo==='pedrel'){rs.appendChild(pedidosRel(c,col));return;}
       const [x,extra]=control(c);x.setAttribute('aria-label',col.t+': '+c.l+' (ticket '+t.numero+')');
-      const fr=el(c.tipo==='imp'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);
-      // Campo plegable: si está vacío solo se ve un botón «+ …» que lo abre
-      if(c.plegable&&!(Array.isArray(t[c.k])?t[c.k].length:t[c.k])){fr.style.display='none';if(ed){const bt=el('button',{type:'button',className:'masp',text:'+ '+c.plegable});bt.onclick=()=>{bt.remove();fr.style.display='';x.focus();};rs.appendChild(bt);}}if(c.k==='resultado_nota')R.frNota=fr;});
+      const fr=el(c.tipo==='imp'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);if(c.k==='resultado_nota')R.frNota=fr;});
     if(col.t==='Deducciones')rs.appendChild(notaDed);
     return el('div',{className:'col'+(col.span?' s'+col.span:'')},[el('h4',{text:col.t}),rs]);}));
     if(bloque.some(col=>col.productos))sec.appendChild(cajaP); // los productos van al pie del mismo bloque, a todo el ancho
     art.appendChild(sec);});
   /* Con «Sin motivo identificado» no se elige categoría de motivo; con «No existe solución» no se eligen soluciones (y viceversa) */
+  /* Otros pedidos relacionados: un campo por pedido; «+ Relacionar otro pedido» agrega uno más. Se guardan todos juntos en pedidos_rel */
+  function pedidosRel(c,col){const caja=el('div',{className:'pedrel'});let filas=[];
+    const guardarRel=async inp=>{const v=filas.map(f=>limpio(f.inp.value)).filter(Boolean);if(JSON.stringify(v)===JSON.stringify(t.pedidos_rel||[]))return;await guardar({pedidos_rel:v},inp);};
+    const fila=(val,foco)=>{const inp=el('input',{type:'text',autocomplete:'off',value:val||'',placeholder:'N.º de pedido'});inp.disabled=!ed;
+      const n=filas.length+1;inp.setAttribute('aria-label',col.t+': pedido relacionado '+n+' (ticket '+t.numero+')');
+      const f={inp,fr:el('label',{className:'fr'},[el('span',{text:'Pedido relacionado'})])};
+      const fx=el('div',{className:'pedrx'},[inp]);
+      if(ed){const qx=el('button',{type:'button',className:'pedq',text:'×',title:'Quitar este pedido'});qx.setAttribute('aria-label','Quitar el pedido relacionado '+n);
+        qx.onclick=async ev=>{ev.preventDefault();filas=filas.filter(z=>z!==f);f.fr.remove();await guardarRel(inp);};fx.appendChild(qx);}
+      f.fr.appendChild(fx);inp.addEventListener('change',()=>guardarRel(inp));filas.push(f);caja.insertBefore(f.fr,mas||null);if(foco)inp.focus();};
+    const mas=ed?el('button',{type:'button',className:'masp',text:'+ Relacionar otro pedido'}):null;
+    if(mas){mas.onclick=()=>fila('',true);caja.appendChild(mas);}
+    (t.pedidos_rel||[]).forEach(v=>fila(v));return caja;}
   // «Por qué no se solucionó» solo aparece con el resultado «No se pudo solucionar»
   function ajustaNota(){if(R.frNota)R.frNota.style.display=t.resultado==='No se pudo solucionar'?'':'none';}
   function ajustaSinMS(){if(!ed)return;const L=R.lis||{},C=R.chk||{};
