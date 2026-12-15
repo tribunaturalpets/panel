@@ -366,6 +366,7 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 @media (max-width:560px){.lh .usr{flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:100%}.lh nav.apps{display:none}}
 .cupu{display:contents}.cupu a.cupa{grid-column:1 / -1;justify-self:end;font-size:12.5px;font-weight:600;color:var(--azul,#5b4a00);margin-top:-2px}
 .cupest{display:block;font-size:12px;margin-top:3px;color:var(--gris,#666)}.cupest.desactivado{color:#B42318;font-weight:600}.cupest.activo{color:#1B7F3B}
+.enc .encok{font-size:13px;font-weight:600;color:#1E6B2C;background:#DDF3E1;border-radius:999px;padding:3px 10px}.enc .encpend{font-size:13px;color:var(--gris)}.encg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}.encr{border:1px solid var(--borde);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.encr span{font-size:12px;color:var(--gris)}.encr.bien{background:#F0FAF2;border-color:#B9E2C2}.encr.mal{background:#FFF1F2;border-color:#F5C2C7}.encr.mal b{color:var(--mal)}.encc{margin-top:10px;border-left:3px solid var(--verde);padding:4px 10px}.encc span{font-size:12px;color:var(--gris)}.encc p{margin:2px 0 0;white-space:pre-wrap}.encm{background:#FBFAF6;border:1px solid var(--borde);border-radius:8px;padding:10px;font-size:14px;margin:8px 0;word-break:break-word}.enca{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.encwa{display:inline-flex;align-items:center;padding:8px 14px;border-radius:8px;background:#1E6B2C;color:#fff;font-weight:600;text-decoration:none}
 .crm{margin:14px 0 0;border:1px solid var(--line,#e6e2d6);border-radius:12px;padding:14px 16px;background:#fff}.crmh{display:flex;align-items:center;justify-content:space-between;gap:10px}.crmh h4{margin:0}.crmn{margin:4px 0 8px;font-size:13px;color:var(--gris,#666)}
 .crm textarea{width:100%;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line,#e6e2d6);border-radius:8px;padding:10px;resize:vertical;background:#FBFAF6}.crmf{margin:8px 0 0;font-size:13px;color:#B42318;font-weight:600}.crmok{margin:8px 0 0;font-size:13px;color:#1B7F3B}
 .ctw{display:grid;grid-template-columns:auto 1fr;gap:6px;min-width:0}.ctw select.ctsel{width:auto;max-width:118px;padding-right:22px;font-size:13px}.ctw input{min-width:0}
@@ -1092,6 +1093,46 @@ function cajaCRM(t){
       .catch(()=>{});};
   pinta();caja.pinta=pinta;return caja;
 }
+/* ----- Encuesta de satisfacción: se crea sola al pasar el ticket a «Resuelta» (si tiene cliente). El cliente la responde en una página pública ----- */
+const encUrl=tok=>new URL('../encuesta/?t='+tok,location.href).href;
+const waNum=w=>{const d=String(w||'').replace(/\D/g,'');return !d?'':d.length===10&&d[0]==='3'?'57'+d:d;};
+function cajaEncuesta(t){
+  const caja=el('section',{className:'crm enc'});caja.hidden=true;
+  const fila=(l,v,c)=>el('div',{className:'encr'+(c?' '+c:'')},[el('span',{text:l}),el('b',{text:v==null||v===''?'—':String(v)})]);
+  const tono=(v,buenos,malos)=>buenos.includes(v)?'bien':malos.includes(v)?'mal':'';
+  const pinta=async()=>{
+    if(t.estado!=='Resuelta'){caja.hidden=true;caja.replaceChildren();return;}
+    if(!t.cliente_id){caja.hidden=false;caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Encuesta de satisfacción'})]),el('p',{className:'crmn',text:'Este ticket no tiene cliente: no se genera encuesta.'}));return;}
+    let e=null;try{const r=await sb.rpc('sac_encuesta_de',{p_novedad:t.id});if(r.error)throw r.error;e=r.data;}catch(err){caja.hidden=false;caja.replaceChildren(el('p',{className:'crmf',text:'No se pudo cargar la encuesta: '+errMsg(err)}));return;}
+    caja.hidden=false;
+    if(!e){caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Encuesta de satisfacción'})]),el('p',{className:'crmn',text:'Se está generando la encuesta…'}));setTimeout(pinta,1500);return;}
+    if(e.respondida_en){
+      caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Encuesta de satisfacción'}),el('span',{className:'encok',text:'Respondida el '+fMomento(e.respondida_en)})]),
+        el('div',{className:'encg'},[fila('Nombre',e.nombre),fila('¿Se resolvió el inconveniente?',e.resuelto,tono(e.resuelto,['Sí'],['No'])),
+          fila('La solución fue',e.solucion,tono(e.solucion,['Muy adecuada','Adecuada'],['Poco adecuada','Nada adecuada'])),
+          fila('El tiempo de resolución fue',e.tiempo,tono(e.tiempo,['Muy rápido','Rápido'],['Lento','Muy lento'])),
+          fila('La comunicación fue',e.comunicacion,tono(e.comunicacion,['Muy clara','Clara'],['Poco clara','Nada clara'])),
+          fila('Probabilidad de seguir comprando',e.seguir_comprando+' de 5',e.seguir_comprando>=4?'bien':e.seguir_comprando<=2?'mal':''),
+          fila('Probabilidad de recomendar Tribu',e.recomendar+' de 5',e.recomendar>=4?'bien':e.recomendar<=2?'mal':'')]),
+        e.comentario?el('div',{className:'encc'},[el('span',{text:'Qué podemos mejorar'}),el('p',{text:e.comentario})]):el('p',{className:'crmn',text:'No dejó comentarios.'}));
+      return;}
+    const url=encUrl(e.token),cli=(D.clientes||[]).find(c=>c.id===t.cliente_id)||{},nom=(String(cli.nombre||'').trim().split(/\s+/)[0]||'');
+    const nomP=nom?nom.charAt(0).toUpperCase()+nom.slice(1).toLowerCase():'';
+    const msg=`Hola${nomP?' '+nomP:''}, en Tribu queremos saber cómo manejamos la novedad que nos reportaste (ticket ${t.numero}). ¿Nos ayudas respondiendo esta encuesta? Toma menos de un minuto: ${url}`;
+    const marca=()=>sb.rpc('sac_encuesta_enviada',{p_novedad:t.id}).then(()=>{e.enviada_en=new Date().toISOString();est.textContent='Enviada hace un momento · sin responder';}).catch(()=>{});
+    const copia=async(txt,b,l)=>{try{await navigator.clipboard.writeText(txt);b.textContent='¡Copiado!';marca();}catch(err){toast('No se pudo copiar. Selecciónelo y cópielo a mano.','err');}setTimeout(()=>{b.textContent=l;},1600);};
+    const est=el('span',{className:'encpend',text:e.enviada_en?'Enviada el '+fMomento(e.enviada_en)+(e.enviada_por?' por '+e.enviada_por:'')+' · sin responder':'Sin enviar'});
+    const bMsg=el('button',{type:'button',className:'primary',text:'Copiar mensaje'}),bUrl=el('button',{type:'button',text:'Copiar enlace'});
+    bMsg.onclick=()=>copia(msg,bMsg,'Copiar mensaje');bUrl.onclick=()=>copia(url,bUrl,'Copiar enlace');
+    const acc=[bMsg,bUrl],w=waNum(cli.whatsapp);
+    if(w){const a=el('a',{className:'encwa',href:'https://wa.me/'+w+'?text='+encodeURIComponent(msg),target:'_blank',rel:'noopener',text:'Abrir en WhatsApp'});a.onclick=marca;acc.push(a);}
+    const lnk=el('a',{href:url,target:'_blank',rel:'noopener',text:'Ver la encuesta'});
+    caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Encuesta de satisfacción'}),est]),
+      el('p',{className:'crmn',text:'Envíale al cliente este mensaje con el enlace. Lo que responda aparecerá aquí.'}),
+      el('div',{className:'encm',text:msg}),el('div',{className:'enca'},acc),el('p',{className:'crmn'},[lnk]));
+  };
+  pinta();caja.pinta=pinta;return caja;
+}
 /* ----- Ficha del ticket elegido: cada campo guarda solo al cambiar; si falla, vuelve al valor anterior y avisa ----- */
 function fichaTicket(t){
   // Condiciones del panel que aplican a la ficha
@@ -1243,7 +1284,7 @@ function fichaTicket(t){
           if(fa.length){x.value=t.estado;toast('Para cerrar la novedad falta: '+fa.map(z=>z[0]).join('; ')+'.','err');const c=fa[0][1];if(c&&!c.disabled)c.focus();return;}}
         if(x.value==='Resuelta'){const f=faltanPorSol(t);if(f.length){x.value=t.estado;
           toast('Para marcarla como resuelta falta: '+f.map(z=>z.campo+' (lo exige «'+z.sol+'»)').join(', ')+'.','err');const c=(R.campos||{})[f[0].k];if(c&&!c.disabled)c.focus();return;}}
-        const antes=t.estado;const bien=await guardar({estado:x.value},x,()=>{x.value=t.estado;});x.className=CHIP[x.value]||'';pintaEst();if(R.crm)R.crm.pinta();
+        const antes=t.estado;const bien=await guardar({estado:x.value},x,()=>{x.value=t.estado;});x.className=CHIP[x.value]||'';pintaEst();if(R.crm)R.crm.pinta();if(R.enc)R.enc.pinta();
         if(bien&&esBloq(antes)!==esBloq(t.estado)){ // al cerrar o reabrir cambia qué se puede editar: se vuelve a pintar la ficha
           pintarFicha();const s=fichaCont().querySelector('[aria-label^="Reporte: Estado"]');if(s)s.focus();
           toast(esBloq(t.estado)?'Ticket '+t.numero+' en estado '+t.estado+': quedó cerrado para edición.':'Ticket '+t.numero+' reabierto: ya se puede editar.','ok');}});}
@@ -1337,6 +1378,7 @@ function fichaTicket(t){
     if(C.sin_motivo)C.sin_motivo.disabled=!!t.motivo_id;if(C.sin_solucion)C.sin_solucion.disabled=[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean);}
   pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();ajustaSinMS();vacios();
   const crm=cajaCRM(t);art.appendChild(crm);R.crm=crm;
+  const enc=cajaEncuesta(t);art.appendChild(enc);R.enc=enc;
   if(USER.admin){const b=el('button',{type:'button',className:'x',text:'Eliminar ticket'});
     b.onclick=async()=>{if(!b.dataset.seguro){b.dataset.seguro='1';b.textContent='¿Seguro? Eliminar';setTimeout(()=>{b.dataset.seguro='';b.textContent='Eliminar ticket';},4000);return;}
       try{const r=ok(await sb.from('sac_novedades').delete().eq('id',t.id).select());if(!r.length)throw new Error('No se pudo eliminar.');

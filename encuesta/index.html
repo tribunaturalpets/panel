@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Encuesta de satisfacción · Tribu</title>
+<link rel="icon" href="../comun/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="../comun/icon-192.png">
+<link rel="apple-touch-icon" href="../comun/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--cafe:#7A5200;--cafe2:#5E3F00;--crema:#FDF3CC;--fondo:#FBF8EE;--borde:#EBE4CF;--texto:#313030;--gris:#676565;--amarillo:#F2C200;--mal:#B00C19;--malf:#FCCFD3;--ok:#1E6B2C;--okf:#DDF3E1}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#fff;border-bottom:4px solid var(--amarillo);padding:14px 20px;display:flex;justify-content:center}
+header img{height:40px}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:24px;line-height:1.25;margin:6px 0 6px;color:var(--cafe)}
+.intro{color:var(--gris);margin:0 0 18px}
+.card{background:#fff;border:1px solid var(--borde);border-radius:16px;padding:18px 18px 20px;margin:0 0 14px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend,.lbl{display:block;font-weight:600;font-size:16px;margin:0 0 12px;padding:0}
+.req{color:var(--mal);margin-left:2px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;border:1.5px solid var(--borde);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:48px;transition:border-color .15s,background .15s}
+.opt input{width:20px;height:20px;margin:0;accent-color:var(--cafe);flex:0 0 auto}
+.opt:has(input:checked){border-color:var(--cafe);background:var(--crema)}
+.opt:has(input:focus-visible){outline:3px solid var(--amarillo);outline-offset:2px}
+.escala{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.escala .opt{flex-direction:column;justify-content:center;gap:4px;padding:10px 4px;text-align:center;font-weight:700;font-size:18px}
+.escala .opt input{position:absolute;opacity:0;width:1px;height:1px}
+.extremos{display:flex;justify-content:space-between;font-size:13px;color:var(--gris);margin-top:8px}
+input[type=text],textarea{width:100%;font:inherit;border:1.5px solid var(--borde);border-radius:12px;padding:12px 14px;background:#fff;color:var(--texto)}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--cafe);box-shadow:0 0 0 3px var(--crema)}
+textarea{min-height:110px;resize:vertical}
+.sec{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--cafe);margin:22px 4px 10px}
+button{font:inherit;font-weight:700;font-size:17px;width:100%;border:0;border-radius:14px;padding:15px 18px;background:var(--cafe);color:#fff;cursor:pointer;min-height:52px}
+button:hover{background:var(--cafe2)}
+button:disabled{opacity:.6;cursor:default}
+.err{background:var(--malf);color:var(--mal);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-weight:600}
+.falta{border-color:var(--mal)!important}
+.falta legend,.falta .lbl{color:var(--mal)}
+.fin{text-align:center;padding:36px 20px}
+.fin .ico{width:64px;height:64px;border-radius:50%;background:var(--okf);color:var(--ok);display:grid;place-items:center;margin:0 auto 14px}
+.fin h1{margin-bottom:8px}
+.fin p{color:var(--gris);margin:0}
+.nota{font-size:13px;color:var(--gris);text-align:center;margin-top:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="../servicio/logo.png" alt="Tribu"></header>
+<main>
+  <div id="cargando" class="card fin"><p>Cargando la encuesta…</p></div>
+
+  <div id="invalida" class="card fin" hidden>
+    <h1>Este enlace no es válido</h1>
+    <p>Revisa que hayas abierto el enlace completo que te enviamos. Si el problema sigue, escríbenos por WhatsApp.</p>
+  </div>
+
+  <div id="gracias" class="card fin" hidden>
+    <div class="ico"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
+    <h1 id="gTit">¡Gracias por tu respuesta!</h1>
+    <p id="gTxt">Tu opinión nos ayuda a mejorar la atención de Tribu.</p>
+  </div>
+
+  <form id="form" hidden novalidate>
+    <h1>Encuesta de satisfacción</h1>
+    <p class="intro" id="intro">Queremos saber cómo manejamos la novedad que nos reportaste, para seguir mejorando. Te toma menos de un minuto.</p>
+    <div id="errores" class="err" role="alert" hidden></div>
+
+    <div class="card" data-q="nombre">
+      <label class="lbl" for="nombre">Nombre<span class="req" aria-hidden="true">*</span></label>
+      <input type="text" id="nombre" name="nombre" autocomplete="name" maxlength="120" required>
+    </div>
+
+    <div class="card" data-q="resuelto"><fieldset><legend>¿El inconveniente que presentaste fue resuelto?<span class="req" aria-hidden="true">*</span></legend>
+      <div class="opts" data-opc="Sí|Parcialmente|No"></div></fieldset></div>
+
+    <div class="card" data-q="solucion"><fieldset><legend>La solución ofrecida fue…<span class="req" aria-hidden="true">*</span></legend>
+      <div class="opts" data-opc="Muy adecuada|Adecuada|Neutral|Poco adecuada|Nada adecuada"></div></fieldset></div>
+
+    <div class="card" data-q="tiempo"><fieldset><legend>El tiempo que tomó la resolución fue…<span class="req" aria-hidden="true">*</span></legend>
+      <div class="opts" data-opc="Muy rápido|Rápido|Aceptable|Lento|Muy lento"></div></fieldset></div>
+
+    <div class="card" data-q="comunicacion"><fieldset><legend>La comunicación durante el proceso fue…<span class="req" aria-hidden="true">*</span></legend>
+      <div class="opts" data-opc="Muy clara|Clara|Neutral|Poco clara|Nada clara"></div></fieldset></div>
+
+    <div class="card" data-q="seguir"><fieldset><legend>Después de esta experiencia, ¿qué tan probable es que sigas comprando en Tribu?<span class="req" aria-hidden="true">*</span></legend>
+      <div class="opts escala" data-escala="1"></div><div class="extremos" aria-hidden="true"><span>Nada probable</span><span>Muy probable</span></div></fieldset></div>
+
+    <div class="card" data-q="recomendar"><fieldset><legend>¿Qué tan probable es que recomiendes Tribu a otras personas?<span class="req" aria-hidden="true">*</span></legend>
+      <div class="opts escala" data-escala="1"></div><div class="extremos" aria-hidden="true"><span>Nada probable</span><span>Muy probable</span></div></fieldset></div>
+
+    <div class="sec">Tu opinión</div>
+    <div class="card" data-q="comentario">
+      <label class="lbl" for="comentario">Si hay algo que podamos mejorar en el manejo de novedades, cuéntanoslo</label>
+      <textarea id="comentario" name="comentario" maxlength="2000"></textarea>
+    </div>
+
+    <button type="submit" id="enviar">Enviar respuesta</button>
+    <p class="nota">Los campos con <span class="req">*</span> son obligatorios.</p>
+  </form>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Página pública de la encuesta de satisfacción de un ticket de Servicio al cliente.
+// Solo usa la clave pública y dos funciones: ver la encuesta por su enlace y guardar la respuesta (una sola vez).
+const sb = supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co', 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v', { auth:{ persistSession:false, autoRefreshToken:false } });
+const $ = id => document.getElementById(id);
+const token = (new URLSearchParams(location.search).get('t') || '').trim().toLowerCase();
+const ver = id => ['cargando', 'invalida', 'gracias', 'form'].forEach(k => { $(k).hidden = k !== id; });
+
+// Opciones de cada pregunta
+document.querySelectorAll('.card[data-q]').forEach(card => {
+  const q = card.dataset.q, box = card.querySelector('.opts'); if (!box) return;
+  const vals = box.dataset.escala ? ['1', '2', '3', '4', '5'] : box.dataset.opc.split('|');
+  vals.forEach(v => { const l = document.createElement('label'); l.className = 'opt';
+    const i = document.createElement('input'); i.type = 'radio'; i.name = q; i.value = v; i.required = true;
+    if (box.dataset.escala) i.setAttribute('aria-label', v + (v === '1' ? ' (nada probable)' : v === '5' ? ' (muy probable)' : ''));
+    l.append(i, document.createTextNode(v)); box.appendChild(l); });
+  card.addEventListener('change', () => card.classList.remove('falta'));
+});
+$('nombre').addEventListener('input', () => $('nombre').closest('.card').classList.remove('falta'));
+
+async function iniciar() {
+  if (!/^[0-9a-f]{64}$/.test(token)) return ver('invalida');
+  const { data, error } = await sb.rpc('sac_encuesta_ver', { p_token: token });
+  if (error) { ver('invalida'); $('invalida').querySelector('h1').textContent = 'No pudimos cargar la encuesta'; $('invalida').querySelector('p').textContent = 'Revisa tu conexión a internet e inténtalo de nuevo.'; return; }
+  if (!data) return ver('invalida');
+  if (data.respondida) { $('gTit').textContent = 'Esta encuesta ya fue respondida'; $('gTxt').textContent = '¡Gracias! Ya recibimos tu opinión.'; return ver('gracias'); }
+  if (data.cliente) { $('nombre').value = data.cliente; $('intro').textContent = `Hola, ${data.cliente}. Queremos saber cómo manejamos la novedad que nos reportaste, para seguir mejorando. Te toma menos de un minuto.`; }
+  ver('form');
+}
+
+$('form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = $('form'), val = n => (f.querySelector(`input[name="${n}"]:checked`) || {}).value || null;
+  const r = { nombre: $('nombre').value.trim(), resuelto: val('resuelto'), solucion: val('solucion'), tiempo: val('tiempo'), comunicacion: val('comunicacion'), seguir: val('seguir'), recomendar: val('recomendar') };
+  const faltan = Object.keys(r).filter(k => !r[k]);
+  document.querySelectorAll('.card[data-q]').forEach(c => c.classList.toggle('falta', faltan.includes(c.dataset.q)));
+  if (faltan.length) { $('errores').textContent = faltan.length === 1 ? 'Falta responder 1 pregunta obligatoria.' : `Faltan ${faltan.length} preguntas obligatorias por responder.`; $('errores').hidden = false;
+    const c = document.querySelector('.card.falta'); c.scrollIntoView({ behavior:'smooth', block:'center' }); (c.querySelector('input') || {}).focus?.({ preventScroll:true }); return; }
+  $('errores').hidden = true; $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
+  const { error } = await sb.rpc('sac_encuesta_responder', { p_token: token, p_nombre: r.nombre, p_resuelto: r.resuelto, p_solucion: r.solucion, p_tiempo: r.tiempo,
+    p_comunicacion: r.comunicacion, p_seguir: Number(r.seguir), p_recomendar: Number(r.recomendar), p_comentario: $('comentario').value.trim() || null });
+  if (error) {
+    if (/ya fue respondida/i.test(error.message)) { $('gTit').textContent = 'Esta encuesta ya fue respondida'; $('gTxt').textContent = '¡Gracias! Ya recibimos tu opinión.'; ver('gracias'); return; }
+    $('errores').textContent = 'No pudimos enviar tu respuesta. Revisa tu conexión e inténtalo de nuevo.'; $('errores').hidden = false; $('enviar').disabled = false; $('enviar').textContent = 'Enviar respuesta'; return;
+  }
+  ver('gracias'); window.scrollTo({ top:0 });
+});
+
+iniciar();
+</script>
+</body>
+</html>
