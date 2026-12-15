@@ -367,6 +367,7 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 .cupu{display:contents}.cupu a.cupa{grid-column:1 / -1;justify-self:end;font-size:12.5px;font-weight:600;color:var(--azul,#5b4a00);margin-top:-2px}
 .cupest{display:block;font-size:12px;margin-top:3px;color:var(--gris,#666)}.cupest.desactivado{color:#B42318;font-weight:600}.cupest.activo{color:#1B7F3B}
 .enc .encok{font-size:13px;font-weight:600;color:#1E6B2C;background:#DDF3E1;border-radius:999px;padding:3px 10px}.enc .encpend{font-size:13px;color:var(--gris)}.encg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}.encr{border:1px solid var(--borde);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.encr span{font-size:12px;color:var(--gris)}.encr.bien{background:#F0FAF2;border-color:#B9E2C2}.encr.mal{background:#FFF1F2;border-color:#F5C2C7}.encr.mal b{color:var(--mal)}.encc{margin-top:10px;border-left:3px solid var(--verde);padding:4px 10px}.encc span{font-size:12px;color:var(--gris)}.encc p{margin:2px 0 0;white-space:pre-wrap}.encm{background:#FBFAF6;border:1px solid var(--borde);border-radius:8px;padding:10px;font-size:14px;margin:8px 0;word-break:break-word}.enca{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.encwa{display:inline-flex;align-items:center;padding:8px 14px;border-radius:8px;background:#1E6B2C;color:#fff;font-weight:600;text-decoration:none}
+.pbreq{margin:2px 0 8px;font-size:13px;color:var(--gris)}.pbreq.falta{color:var(--mal);font-weight:600}.pbreq.opc{font-style:italic}
 .crm{margin:14px 0 0;border:1px solid var(--line,#e6e2d6);border-radius:12px;padding:14px 16px;background:#fff}.crmh{display:flex;align-items:center;justify-content:space-between;gap:10px}.crmh h4{margin:0}.crmn{margin:4px 0 8px;font-size:13px;color:var(--gris,#666)}
 .crm textarea{width:100%;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line,#e6e2d6);border-radius:8px;padding:10px;resize:vertical;background:#FBFAF6}.crmf{margin:8px 0 0;font-size:13px;color:#B42318;font-weight:600}.crmok{margin:8px 0 0;font-size:13px;color:#1B7F3B}
 .ctw{display:grid;grid-template-columns:auto 1fr;gap:6px;min-width:0}.ctw select.ctsel{width:auto;max-width:118px;padding-right:22px;font-size:13px}.ctw input{min-width:0}
@@ -937,6 +938,9 @@ const fHoraAhora=()=>new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',
 // La ficha: tres bloques y, en cada uno, tres columnas. tipo: nit, cliNom, cliWa (datos del cliente) · date · sel (opciones fijas) ·
 // lista (tabla de Parámetros) · area (texto largo; alto = filas que ocupa) · txt · varios · links · money
 // Campos que se habilitan según la solución del ticket (condición «campos_por_solucion»; qué habilita cada solución se configura en Parámetros → Soluciones)
+/* El lote de los productos solo se exige cuando el área responsable del ticket es Producción */
+const areaProduccion=()=>((D.listas.sac_areas||[]).find(a=>norm(a.nombre)==='produccion')||{}).id;
+const esDeProduccion=t=>!!t.area_id&&t.area_id===areaProduccion();
 const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['cupon_url','Enlace del cupón en Shopify'],['pedido2','Segundo pedido'],['guias','Guías asociadas']];
 const reglasSol=()=>{const c=cond('campos_por_solucion');return c?(c.reglas||{}):null;};
 // Cupón de saldo a favor: SAFA-<notas crédito separadas por NC>-<cantidad y código del producto a redimir>-<valor de las NC sin IVA>
@@ -1183,7 +1187,7 @@ function fichaTicket(t){
     estado('','Guardando…');
     try{const r=ok(await sb.from('sac_novedades').update(cambios).eq('id',t.id).select().single());Object.assign(t,r);
       const enLista=D.tickets.find(x=>x.id===t.id);if(enLista&&enLista!==t)Object.assign(enLista,r); // si el resumen de Inicio recargó los tickets mientras se guardaba
-      if(ctl)marcarOk(ctl);estado('ok','Guardado a las '+fHoraAhora());pintaMeta();actualizaItem(t);vacios();return true;}
+      if(ctl)marcarOk(ctl);estado('ok','Guardado a las '+fHoraAhora());pintaMeta();actualizaItem(t);if('area_id' in cambios)pintaProductos();vacios();return true;}
     catch(e){estado('mal','No se guardó el último cambio');toast('Ticket '+t.numero+': '+errMsg(e),'err');if(alFallar)alFallar();vacios();return false;}
   }
   // Evidencia en productos: franja de ancho completo dentro del bloque de problema, motivo y solución. Cada producto es una fila
@@ -1196,7 +1200,7 @@ function fichaTicket(t){
     const celda=(titulo,ctl,ancha)=>el('label',{className:'pc'+(ancha?' ancha':'')},[el('span',{className:'cap',text:titulo}),ctl]);
     const filas=ps.map((p,n)=>{const etq=campo=>'Producto '+(n+1)+': '+campo+' (ticket '+t.numero+')';
       const gp=async(cambios,ctl,alFallar)=>{estado('','Guardando…');
-        try{const r=ok(await sb.from('sac_novedad_productos').update(cambios).eq('id',p.id).select().single());Object.assign(p,r);marcarOk(ctl);estado('ok','Guardado a las '+fHoraAhora());vacios();return true;}
+        try{const r=ok(await sb.from('sac_novedad_productos').update(cambios).eq('id',p.id).select().single());Object.assign(p,r);marcarOk(ctl);estado('ok','Guardado a las '+fHoraAhora());if(R.avisoL)R.avisoL.pinta();vacios();return true;}
         catch(e){estado('mal','No se guardó el último cambio');toast('Ticket '+t.numero+': '+errMsg(e),'err');alFallar();vacios();return false;}};
       const fCant=v=>v==null?'':String(v).replace('.',',');
       const lote=el('input',{type:'text',autocomplete:'off',value:p.lote||'',placeholder:'Ej.: L6330'});lote.dataset.prod=p.id;
@@ -1227,7 +1231,8 @@ function fichaTicket(t){
       const sinC=el('input',{type:'checkbox'});sinC.checked=!!p.sin_lote;sinC.setAttribute('aria-label',etq('sin lote'));
       const sinL=el('label',{className:'sinl',title:'Marque si no hay lote: el cliente ya botó el producto o el empaque'},[sinC,el('span',{text:'Sin lote'})]);
       const pintaSin=()=>{const si=!!p.sin_lote;sinC.checked=si;lote.disabled=fecha.disabled=!ed||si;lote.placeholder=si?'Sin lote':'Ej.: L6330';
-        if(si){lote.value='';fecha.value='';}lote.dataset.novac=fecha.dataset.novac=si?'1':'';};
+        if(si){lote.value='';fecha.value='';}lote.dataset.novac=si||!esDeProduccion(t)?'1':'';fecha.dataset.novac='1';};
+      [ref,cant,enl].forEach(k=>{k.dataset.novac='1';});
       sinC.addEventListener('change',async()=>{const si=sinC.checked;
         if(si&&(p.lote||p.fecha_lote)&&!confirm('Se borrarán el lote y la fecha del lote de este producto. ¿Continuar?')){sinC.checked=false;return;}
         await gp(si?{sin_lote:true,lote:null,fecha_lote:null}:{sin_lote:false},sinC,()=>{});pintaSin();vacios();if(!si)lote.focus();});
@@ -1238,7 +1243,11 @@ function fichaTicket(t){
       return [fila,el('div',{className:'prx'},[...(p.foto_producto?[foto(p.foto_producto,'Foto del producto')]:[]),...(p.foto_lote?[foto(p.foto_lote,'Foto del lote')]:[]),
         ...(p.motivo?[el('span',{className:'prm'},[el('b',{text:'Motivo de la novedad: '}),p.motivo])]:[])])];}).flat();
     const fl=el('span',{text:'Fecha de lote'});fl.appendChild(el('small',{text:'automática'}));
-    cajaP.replaceChildren(el('h4',{text:'Evidencia del problema: productos'+(ps.length?' ('+ps.length+')':'')}),
+    const avisoL=el('p');avisoL.pinta=()=>{const L=D.productos.filter(p=>p.novedad_id===t.id),prodR=esDeProduccion(t),faltaL=prodR&&(!L.length||L.some(p=>!p.sin_lote&&!String(p.lote||'').trim()));
+      avisoL.className='pbreq'+(prodR?(faltaL?' falta':''):' opc');
+      avisoL.textContent=prodR?(faltaL?'Obligatorio porque el área responsable es Producción: registre el producto con su lote, o marque «Sin lote».':'El área responsable es Producción: el lote es obligatorio (o «Sin lote»).'):'Opcional: el lote solo se exige cuando el área responsable es Producción.';};
+    avisoL.pinta();R.avisoL=avisoL;
+    cajaP.replaceChildren(el('h4',{text:'Evidencia del problema: productos'+(ps.length?' ('+ps.length+')':'')}),avisoL,
       el('div',{className:'pbc'},[...(ps.length?[el('div',{className:'prt prc'},[el('span',{text:'Lote'}),fl,el('span',{text:'Referencia'}),el('span',{text:'Cantidad'}),el('span',{text:'Enlace del producto'}),el('span')]),...filas]:[]),
         el('div',{className:'pbm'},[mas,el('span',{text:ps.length?'':(ed?'Sin productos. Añada uno para registrar el lote, la referencia, la cantidad y su enlace.':'Sin productos registrados.')})])]));
     vacios();firmarFotos(cajaP);if(enfocar){const i=cajaP.querySelector('input[data-prod="'+enfocar+'"]');if(i)i.focus();}
