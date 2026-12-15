@@ -190,14 +190,14 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .fh .fa{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:400;color:var(--gris);white-space:nowrap}.fh .fa select{height:30px;padding:0 6px;font-size:13px;color:var(--ink);background:#fff}.fh .fa select:disabled{background:var(--neuf);color:var(--gris)}
 .fh .fg{font-size:13px;color:var(--gris);white-space:nowrap}.fh .fg.ok{color:#3F6212;font-weight:600}.fh .fg.mal{color:var(--bad);font-weight:600}
 .fh button.x{border:0;background:none;color:var(--bad);padding:5px 8px;font-weight:400;font-size:13px}.fh button.x:hover{background:var(--malf)}
-.bl{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));background:#fff;border:1px solid var(--borde);border-radius:12px;box-shadow:var(--sombra);overflow:hidden;margin-bottom:10px}
-.col{min-width:0;border-right:1px solid var(--borde)}.col:last-of-type{border-right:0}
+.bl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid var(--borde);border-radius:12px;box-shadow:var(--sombra);overflow:hidden;margin-bottom:10px}
+.col{min-width:0;border-right:1px solid var(--borde)}.col.s2{grid-column:span 2}.col:last-of-type{border-right:0}
 .col h4,.pb h4{margin:0;padding:7px 14px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--azul);background:var(--azulf);border-bottom:1px solid var(--borde);transition:background .15s}
 .col:focus-within h4,.pb:focus-within h4{background:var(--verde);color:#3A2A00}
 .col .rs{display:grid;grid-auto-rows:34px;gap:6px;padding:10px}
 .fr{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;align-items:center;min-width:0;margin:0 -4px;padding:0 4px;border-radius:8px;font-weight:400}
 .fr>span{font-size:13px;color:#4A4848;line-height:1.15}
-/* Bloque de 4 columnas (Problema, Motivo, Solución, Retención): la etiqueta va encima del campo para que el campo tenga todo el ancho */
+/* La ficha va en 4 columnas alineadas entre bloques: la etiqueta va encima del campo para que el campo tenga todo el ancho */
 .bl.angosto .fr{grid-template-columns:minmax(0,1fr);gap:4px;padding-top:4px;padding-bottom:4px}.bl.angosto .fr:has(input[type=checkbox]){grid-template-columns:minmax(0,1fr) auto}
 .fr:focus-within{background:var(--azulf);box-shadow:0 0 0 3px var(--azulf)}
 .fr:focus-within>span{color:var(--azul);font-weight:700}
@@ -215,7 +215,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .ev a{flex:none;background:var(--azulf);color:var(--azul);border:1px solid var(--verde3);border-radius:8px;padding:5px 8px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}.ev a:hover{background:var(--verde3)}
 @media (min-width:1100px){#kPan{height:calc(100vh - var(--arriba,150px));min-height:440px;align-items:stretch}.lst{max-height:none;height:100%}#kFicha{height:100%;overflow:auto}}
 @media (max-width:1099px){#kPan{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:999px){.bl{grid-template-columns:minmax(0,1fr)}.col{border-right:0;border-bottom:1px solid var(--borde)}.col:last-of-type{border-bottom:0}}
+@media (max-width:999px){.bl{grid-template-columns:minmax(0,1fr)}.col.s2{grid-column:auto}.col{border-right:0;border-bottom:1px solid var(--borde)}.col:last-of-type{border-bottom:0}}
 /* ---- Campo de búsqueda para listas de más de 5 opciones ---- */
 .cbo{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23676565' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:14px!important;padding-right:30px!important;text-overflow:ellipsis}
 .cbo:disabled{background-image:none!important}
@@ -1103,14 +1103,14 @@ const SOL=n=>({k:'solucion'+n+'_id',l:'Solución '+n,tipo:'lista',tabla:'sac_sol
 const FICHA=[
   [{t:'Cliente',campos:[{l:'NIT / cédula',tipo:'nit'},{l:'Nombre',tipo:'cliNom'},{l:'Contacto',tipo:'cliWa',apila:1}]},
    {t:'Reporte',campos:[{k:'fecha_reporte',l:'Fecha de reporte',tipo:'date'},{k:'estado',l:'Estado',tipo:'sel',opts:['En revisión','Resuelta','Descartada']},{k:'impacto_id',l:'Impacto',tipo:'imp',tabla:'sac_impactos',apila:1}]},
-   {t:'Observaciones',campos:[{k:'observaciones',l:'Observaciones',tipo:'area',alto:3,solo:1}]}],
+   {t:'Observaciones',span:2,campos:[{k:'observaciones',l:'Observaciones',tipo:'area',alto:3,solo:1}]}],
   // Problema, motivo, solución y retención van juntos, en un solo bloque, porque se llenan a la vez
   [{t:'Problema',campos:[{k:'tipo_id',l:'Tipo',tipo:'lista',tabla:'sac_problemas'},{k:'categoria_id',l:'Categoría',tipo:'lista',tabla:'sac_categorias'},{k:'descripcion',l:'Descripción',tipo:'area',alto:2},{k:'evidencias',l:'Evidencia: enlaces',tipo:'links',alto:2}],productos:1},
    {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'sin_motivo',l:'Sin motivo identificado',tipo:'chk'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
-   {t:'Solución',campos:[{k:'sin_solucion',l:'No existe solución',tipo:'chk'},SOL(1),SOL(2),SOL(3),SOL(4),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
+   {t:'Solución',campos:[{k:'sin_solucion',l:'No existe solución',tipo:'chk'},SOL(1),SOL(2),SOL(3),Object.assign(SOL(4),{soloSiValor:1}),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
    {t:'Retención',campos:[{k:'retencion_id',l:'Retención',tipo:'lista',tabla:'sac_retenciones'},{k:'retencion_nota',l:'Detalle',tipo:'area',alto:2}]}],
   [{t:'Guías, pedidos y factura',campos:[{k:'guias',l:'Guías asociadas',tipo:'varios'},{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'}]},
-   {t:'Nota crédito y cupón',campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
+   {t:'Nota crédito y cupón',span:2,campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
    {t:'Deducciones',campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
 /* ----- Áreas que gestionan tickets -----
    Cada ticket lo gestiona Servicio al cliente (sac) o B2B. Todos los que entran ven los de ambas áreas; cada quien crea y edita los de la suya.
@@ -1562,11 +1562,12 @@ function fichaTicket(t){
     if(!ed)x.disabled=true;if(c.k==='estado')x.disabled=!mia||pre; // el estado sigue disponible para poder reabrir; de preliminar se sale con «Recibir ticket»
     if(c.k&&c.k.startsWith('deduccion_'))R.ded.push(x);if(c.k&&CAMPOS_SOL.some(([k])=>k===c.k))(R.campos=R.campos||{})[c.k]=x;return [x,extra];
   }
-  FICHA.forEach(bloque=>{const sec=el('section',{className:'bl'+(bloque.length>3?' angosto':''),style:'--n:'+bloque.length},bloque.map(col=>{const rs=el('div',{className:'rs'});
-    col.campos.forEach(c=>{const [x,extra]=control(c);x.setAttribute('aria-label',col.t+': '+c.l+' (ticket '+t.numero+')');
+  FICHA.forEach(bloque=>{const sec=el('section',{className:'bl angosto'},bloque.map(col=>{const rs=el('div',{className:'rs'});
+    col.campos.forEach(c=>{if(c.soloSiValor&&t[c.k]==null)return; // la solución 4 ya no se usa: solo se ve en los tickets que la tienen
+      const [x,extra]=control(c);x.setAttribute('aria-label',col.t+': '+c.l+' (ticket '+t.numero+')');
       const fr=el(c.tipo==='imp'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);if(c.k==='resultado_nota')R.frNota=fr;});
     if(col.t==='Deducciones')rs.appendChild(notaDed);
-    return el('div',{className:'col'},[el('h4',{text:col.t}),rs]);}));
+    return el('div',{className:'col'+(col.span?' s'+col.span:'')},[el('h4',{text:col.t}),rs]);}));
     if(bloque.some(col=>col.productos))sec.appendChild(cajaP); // los productos van al pie del mismo bloque, a todo el ancho
     art.appendChild(sec);});
   /* Con «Sin motivo identificado» no se elige categoría de motivo; con «No existe solución» no se eligen soluciones (y viceversa) */
