@@ -389,6 +389,10 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 .cupest{display:block;font-size:12px;margin-top:3px;color:var(--gris,#666)}.cupest.desactivado{color:#B42318;font-weight:600}.cupest.activo{color:#1B7F3B}
 .enc .encok{font-size:13px;font-weight:600;color:#1E6B2C;background:#DDF3E1;border-radius:999px;padding:3px 10px}.enc .encpend{font-size:13px;color:var(--gris)}.encg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}.encr{border:1px solid var(--borde);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.encr span{font-size:12px;color:var(--gris)}.encr.bien{background:#F0FAF2;border-color:#B9E2C2}.encr.mal{background:#FFF1F2;border-color:#F5C2C7}.encr.mal b{color:var(--mal)}.encc{margin-top:10px;border-left:3px solid var(--verde);padding:4px 10px}.encc span{font-size:12px;color:var(--gris)}.encc p{margin:2px 0 0;white-space:pre-wrap}.encm{background:#FBFAF6;border:1px solid var(--borde);border-radius:8px;padding:10px;font-size:14px;margin:8px 0;word-break:break-word}.enca{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.encwa{display:inline-flex;align-items:center;padding:8px 14px;border-radius:8px;background:#1E6B2C;color:#fff;font-weight:600;text-decoration:none}
 .pbreq{margin:2px 0 8px;font-size:13px;color:var(--gris)}.pbreq.falta{color:var(--mal);font-weight:600}.pbreq.opc{font-style:italic}
+.hist summary{cursor:pointer;list-style:none}.hist summary::-webkit-details-marker{display:none}.hist summary h4{display:inline}.hist summary::after{content:' ▾';color:var(--gris)}.hist[open] summary::after{content:' ▴'}
+.histb{margin-top:8px;max-height:420px;overflow:auto}.histd{margin-bottom:10px}.histf{font-size:12px;font-weight:700;color:var(--gris);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 4px}
+.histb ul{list-style:none;margin:0;padding:0}.histb li{padding:5px 0;border-bottom:1px solid var(--borde);font-size:14px;line-height:1.4}.histh{display:inline-block;min-width:68px;color:var(--gris);font-variant-numeric:tabular-nums}
+.histb s{color:var(--gris)}.histn{font-weight:600}.histb i{font-style:normal;color:var(--azul)}
 .crm{margin:14px 0 0;border:1px solid var(--line,#e6e2d6);border-radius:12px;padding:14px 16px;background:#fff}.crmh{display:flex;align-items:center;justify-content:space-between;gap:10px}.crmh h4{margin:0}.crmn{margin:4px 0 8px;font-size:13px;color:var(--gris,#666)}
 .crm textarea{width:100%;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line,#e6e2d6);border-radius:8px;padding:10px;resize:vertical;background:#FBFAF6}.crmf{margin:8px 0 0;font-size:13px;color:#B42318;font-weight:600}.crmok{margin:8px 0 0;font-size:13px;color:#1B7F3B}
 .ctw{display:grid;grid-template-columns:auto 1fr;gap:6px;min-width:0}.ctw select.ctsel{width:auto;max-width:118px;padding-right:22px;font-size:13px}.ctw input{min-width:0}
@@ -1217,6 +1221,36 @@ function cajaEncuesta(t){
   };
   pinta();caja.pinta=pinta;return caja;
 }
+/* ----- Historial del ticket: cada cambio (quién, cuándo, antes → después), registrado por la base de datos ----- */
+const LOG_TABLA={tipo_id:'sac_problemas',categoria_id:'sac_categorias',motivo_id:'sac_motivos',area_id:'sac_areas',responsable_id:'sac_responsables',impacto_id:'sac_impactos',
+  solucion1_id:'sac_soluciones',solucion2_id:'sac_soluciones',solucion3_id:'sac_soluciones',solucion4_id:'sac_soluciones'};
+const LOG_NOM={cliente_id:'Cliente',gestiona:'Gestiona',codigo:'Código alterno',origen:'Origen',reporte_punto:'Punto de venta',deduccion_concepto:'Deducción: concepto',deduccion_valor:'Deducción: valor',deduccion_estado:'Deducción: estado',productos:'Productos'};
+function logCampo(k){if(LOG_NOM[k])return LOG_NOM[k];for(const fila of FICHA)for(const b of fila)for(const c of b.campos||[])if(c.k===k)return (b.t&&c.l&&b.t!==c.l?b.t+': ':'')+c.l;return k;}
+function logValor(k,v){if(v==null||v==='')return '—';
+  if(v==='true')return 'Sí';if(v==='false')return 'No';
+  if(LOG_TABLA[k]){const i=(D.listas[LOG_TABLA[k]]||[]).find(x=>String(x.id)===String(v));return i?i.nombre:'#'+v;}
+  if(k==='cliente_id'){const c=(D.clientes||[]).find(x=>String(x.id)===String(v));return c?(c.nombre||c.identificacion):'#'+v;}
+  if(/valor|saldo_favor/.test(k)&&!isNaN(Number(v)))return '$'+Math.round(Number(v)).toLocaleString('es-CO');
+  if(k==='fecha_reporte')return fFecha?fFecha(v):v;
+  return String(v);}
+function cajaHistorial(t){
+  const det=el('details',{className:'crm hist'}),cuerpo=el('div',{className:'histb'});
+  det.append(el('summary',null,[el('h4',{text:'Historial de cambios'})]),cuerpo);
+  let cargado=false;
+  const cargar=async()=>{cuerpo.replaceChildren(el('p',{className:'crmn',text:'Cargando…'}));
+    try{const r=ok(await sb.from('sac_novedades_log').select('*').eq('novedad_id',t.id).order('en',{ascending:false}).order('id',{ascending:false}).limit(500));
+      if(!r.length){cuerpo.replaceChildren(el('p',{className:'crmn',text:'Aún no hay cambios registrados. El historial empezó a guardarse el 15 de diciembre de 2026.'}));return;}
+      const dias={};r.forEach(x=>{const d=String(x.en).slice(0,10);(dias[d]=dias[d]||[]).push(x);});
+      cuerpo.replaceChildren(...Object.entries(dias).map(([d,xs])=>el('div',{className:'histd'},[el('div',{className:'histf',text:fFecha?fFecha(d):d}),
+        el('ul',null,xs.map(x=>{const h=new Date(x.en).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
+          const que=x.accion==='creado'?'Creó el ticket':x.accion==='importado'?'Importó el ticket':x.accion==='producto_agregado'?'Agregó un producto: '+(x.despues||''):
+            x.accion==='producto_quitado'?'Quitó un producto: '+(x.antes||''):x.accion==='producto_cambiado'?'Cambió el producto '+(x.antes||'')+' ('+(x.despues||'')+')':null;
+          return el('li',null,[el('span',{className:'histh',text:h}),el('b',{text:x.por_nombre||'—'}),' ',
+            que?el('span',{text:que}):el('span',null,['cambió ',el('i',{text:logCampo(x.campo)}),': ',el('s',{text:logValor(x.campo,x.antes)}),' → ',el('span',{className:'histn',text:logValor(x.campo,x.despues)})])]);}))])));}
+    catch(e){cuerpo.replaceChildren(el('p',{className:'crmf',text:'No se pudo cargar el historial: '+errMsg(e)}));}};
+  det.addEventListener('toggle',()=>{if(det.open)cargar();});
+  det.pinta=()=>{if(det.open)cargar();};return det;
+}
 /* ----- Ficha del ticket elegido: cada campo guarda solo al cambiar; si falla, vuelve al valor anterior y avisa ----- */
 function fichaTicket(t){
   // Condiciones del panel que aplican a la ficha
@@ -1268,7 +1302,7 @@ function fichaTicket(t){
     estado('','Guardando…');
     try{const r=ok(await sb.from('sac_novedades').update(cambios).eq('id',t.id).select().single());Object.assign(t,r);
       const enLista=D.tickets.find(x=>x.id===t.id);if(enLista&&enLista!==t)Object.assign(enLista,r); // si el resumen de Inicio recargó los tickets mientras se guardaba
-      if(ctl)marcarOk(ctl);estado('ok','Guardado a las '+fHoraAhora());pintaMeta();actualizaItem(t);if('area_id' in cambios)pintaProductos();vacios();return true;}
+      if(ctl)marcarOk(ctl);estado('ok','Guardado a las '+fHoraAhora());pintaMeta();actualizaItem(t);if('area_id' in cambios)pintaProductos();if(R.hist)R.hist.pinta();vacios();return true;}
     catch(e){estado('mal','No se guardó el último cambio');toast('Ticket '+t.numero+': '+errMsg(e),'err');if(alFallar)alFallar();vacios();return false;}
   }
   // Evidencia en productos: franja de ancho completo dentro del bloque de problema, motivo y solución. Cada producto es una fila
@@ -1471,6 +1505,7 @@ function fichaTicket(t){
   pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();ajustaSinMS();vacios();
   const crm=cajaCRM(t);art.appendChild(crm);R.crm=crm;
   const enc=cajaEncuesta(t);art.appendChild(enc);R.enc=enc;
+  const hist=cajaHistorial(t);art.appendChild(hist);R.hist=hist;
   if(USER.admin){const b=el('button',{type:'button',className:'x',text:'Eliminar ticket'});
     b.onclick=async()=>{if(!b.dataset.seguro){b.dataset.seguro='1';b.textContent='¿Seguro? Eliminar';setTimeout(()=>{b.dataset.seguro='';b.textContent='Eliminar ticket';},4000);return;}
       try{const r=ok(await sb.from('sac_novedades').delete().eq('id',t.id).select());if(!r.length)throw new Error('No se pudo eliminar.');
