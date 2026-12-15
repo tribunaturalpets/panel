@@ -1306,7 +1306,9 @@ function cajaEncuesta(t){
     const est=el('span',{className:'encpend',text:e.enviada_en?'Enviada el '+fMomento(e.enviada_en)+(e.enviada_por?' por '+e.enviada_por:'')+' · sin responder':'Sin enviar'});
     const bMsg=el('button',{type:'button',className:'primary',text:'Copiar mensaje'}),bUrl=el('button',{type:'button',text:'Copiar enlace'});
     bMsg.onclick=()=>copia(msg,bMsg,'Copiar mensaje');bUrl.onclick=()=>copia(url,bUrl,'Copiar enlace');
-    const acc=[bMsg,bUrl],w=waNum(cli.whatsapp);
+    // Código de la encuesta: es la variable de la plantilla de WhatsApp (https://app.tribunaturalpets.com/encuesta/?t={{1}})
+    const bCod=el('button',{type:'button',text:'Copiar código (plantilla)',title:'Copia solo el código de esta encuesta, para la variable del enlace en la plantilla de WhatsApp'});bCod.onclick=()=>copia(e.token,bCod,'Copiar código (plantilla)');
+    const acc=[bMsg,bUrl,bCod],w=waNum(cli.whatsapp);
     if(w){const a=el('a',{className:'encwa',href:'https://wa.me/'+w+'?text='+encodeURIComponent(msg),target:'_blank',rel:'noopener',text:'Abrir en WhatsApp'});a.onclick=marca;acc.push(a);}
     const lnk=el('a',{href:url,target:'_blank',rel:'noopener',text:'Ver la encuesta'});
     caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Encuesta de satisfacción'}),est]),
