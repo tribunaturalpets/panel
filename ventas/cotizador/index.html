@@ -66,7 +66,7 @@ table{border-collapse:collapse;width:100%}
 .safa-box{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);font-size:13.5px}.safa-box b{display:block}.safa-box code{font-size:12px;word-break:break-all}
 .safa-box .acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.safa-box .acc button{padding:5px 10px;font-size:13px}.safa-box .acc .mal{color:var(--bad)}
 .safa-msg{margin:6px 0 0;font-size:13px;color:var(--muted);min-height:0}.safa-msg.err{color:var(--bad)}
-.tot .r.safa>span:first-child{color:var(--ink)}.tot .r .num{white-space:nowrap}
+.tot .r.safa>span:first-child{color:var(--ink)}.tot .r.real{color:#1F5FD1;font-weight:600;font-size:14px}.tot .r.real[hidden]{display:none}.tot .r .num{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -230,6 +230,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
     <div class="r"><span id="cupLbl">Cupón</span><span class="num" id="tCup">− $ 0</span></div>
     <div class="r safa" id="rSafaP" hidden><span id="safaPL">Producto con saldo a favor</span><span class="num" id="safaPV">$ 0</span></div>
     <div class="r safa" id="rSafaD" hidden><span id="safaDL">Saldo a favor</span><span class="num" id="safaDV">− $ 0</span></div>
+    <div class="r real" id="rReal" hidden title="Descuento total frente al precio público sin descuento, sin contar el envío. No sale en la imagen ni en el texto para el cliente."><span>Descuento real aplicado</span><span class="num" id="tReal">0 %</span></div>
     <div class="r"><span id="envLbl">Envío</span><span class="num" id="tEnv">$ 0</span></div>
     <div class="r total"><span>Total</span><span class="num" id="tTot">$ 0</span></div>
   </div>
@@ -698,6 +699,8 @@ function update(){
   const te=$('tEnv');te.textContent='';
   if(c.free)te.appendChild(el('span',{className:'free',text:'Gratis'}));else te.textContent=c.env===null?'Por confirmar':money(c.env);
   $('tTot').textContent=money(c.total);
+  // Descuento real: precio público sin descuento frente a lo que paga el cliente por los productos (subtotal menos cupón), sin el envío
+  {const pag=c.sub-c.cup,real=c.bruto>0?(c.bruto-pag)/c.bruto*100:0;$('rReal').hidden=!(c.bruto>0&&real>0.05);$('tReal').textContent=(Math.round(real*10)/10).toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';}
   $('ahorro').hidden=!(c.ahorro>=AHORRO_MIN);$('ahorroV').textContent=money(c.ahorro);
   $('envLbl').textContent=c.peso>0?'Envío ('+kgTxt(c.peso)+')':'Envío';
   $('pesoQ').textContent=kgTxt(c.peso);
@@ -859,7 +862,7 @@ async function snapshot(){
   b.forEach((x,k)=>{const src=a[k];
     if(src.classList.contains('dsc')){x.replaceWith(num(src.value)>0?el('span',{className:'pill',text:src.value}):el('span'));}
     else x.replaceWith(el('span',{text:src.value}));});
-  cl.querySelectorAll('tr.blank,.xcol,.invb').forEach(e=>e.remove());
+  cl.querySelectorAll('tr.blank,.xcol,.invb,.r.real').forEach(e=>e.remove());
   cl.removeAttribute('id');
   cl.style.border='0';cl.style.borderRadius='0';cl.style.width='900px';
   const host=el('div',{className:'cap'});host.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';
