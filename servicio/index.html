@@ -1056,6 +1056,7 @@ const fHoraAhora=()=>new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',
 /* El lote de los productos solo se exige cuando el área responsable del ticket es Producción */
 const areaProduccion=()=>((D.listas.sac_areas||[]).find(a=>norm(a.nombre)==='produccion')||{}).id;
 const esDeProduccion=t=>!!t.area_id&&t.area_id===areaProduccion();
+const SOL_OCULTABLES=['notas_credito','saldo_favor','cupon','cupon_url'];
 const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['cupon_url','Enlace del cupón en Shopify'],['pedido2','Segundo pedido'],['guias','Guías asociadas']];
 const reglasSol=()=>{const c=cond('campos_por_solucion');return c?(c.reglas||{}):null;};
 // Resultado final del ticket y su equivalente en la encuesta del cliente («¿El inconveniente fue resuelto?»)
@@ -1343,6 +1344,9 @@ function fichaTicket(t){
     const rm=reglasMot();if(rm&&t.motivo_id!=null)(rm[String(t.motivo_id)]||[]).forEach(k=>hab.add(k)); // lo que exige el motivo queda habilitado
     Object.entries(R.campos||{}).forEach(([k,x])=>{const porSol=gob.has(k)&&!hab.has(k),porNc=k==='saldo_favor'&&!!sn&&!(t.notas_credito||[]).length;
       x.disabled=!ed||porSol||porNc;const fr=x.closest('.fr');if(fr)fr.classList.toggle('bloq',ed&&porSol);
+      // Nota crédito, saldo a favor, cupón y su enlace solo se muestran si la solución elegida los usa (si ya tienen datos, se siguen viendo)
+      if(fr&&SOL_OCULTABLES.includes(k)){const sinNc=gob.has('notas_credito')&&!hab.has('notas_credito'),v=t[k],vacio=v==null||v===''||(Array.isArray(v)&&!v.length);
+        fr.style.display=(porSol||(k==='saldo_favor'&&sinNc))&&vacio?'none':'';}
       x.title=porSol?'Se habilita cuando la solución es: '+(nomSol[k]||[]).join(' o '):k==='saldo_favor'?'Valor de la nota crédito sin IVA'+(porNc?'. Se habilita al registrar una nota crédito':''):k==='cupon'?'Cantidad y código del producto que el cliente va a redimir, por ejemplo 1NC300':'';});};
   const elegible=()=>{if(!dc)return true;const r=(D.listas.sac_responsables||[]).find(k=>k.id===t.responsable_id);return !!(r&&r.cargo&&(dc.cargos||[]).includes(r.cargo));};
   const notaDed=el('div',{className:'nota'});
