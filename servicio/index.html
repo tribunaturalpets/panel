@@ -117,6 +117,7 @@ dialog h3{margin:0 0 2px;font-size:18px;color:var(--azul);font-weight:600}
 dialog label{display:block;font-size:13px;color:var(--gris);font-weight:600}
 dialog label input{display:block;width:100%;margin-top:4px;font-weight:400;color:var(--ink)}
 dialog .acc{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}dialog .acc .sp{flex:1}
+#dEnc{padding:22px}#dEnc p{margin:8px 0}#dEnc textarea{display:block;width:100%;margin-top:6px;font-weight:400;color:var(--ink)}#dEnc .acc{margin-top:14px}
 button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border-color:var(--bad)}
 .derr{color:var(--bad);font-size:13px;min-height:16px}
 #toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:99}
@@ -407,6 +408,7 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 .histb ul{list-style:none;margin:0;padding:0}.histb li{padding:5px 0;border-bottom:1px solid var(--borde);font-size:14px;line-height:1.4}.histh{display:inline-block;min-width:68px;color:var(--gris);font-variant-numeric:tabular-nums}
 .histb s{color:var(--gris)}.histn{font-weight:600}.histb i{font-style:normal;color:var(--azul)}
 select.rs-ok{background:#E6F4EA;border-color:#9BD1AA}select.rs-par{background:#FFF4DB;border-color:#E9C46A}select.rs-no{background:#FDE8EA;border-color:#F1A7AF}
+.encenv{margin:6px 0}.encman{margin-top:8px}.encman summary{cursor:pointer;font-size:13px;color:var(--gris)}
 .encdif{background:#FDE8EA;color:var(--mal);border-radius:8px;padding:8px 10px;font-weight:600;margin:8px 0}
 .rres{margin-top:24px}.rres .rkpis div.ok b{color:#1E6B2C}.rres .rkpis div.no b{color:var(--mal)}.rres .rkpis span{display:block;font-size:12px;color:var(--gris)}.rdif{margin-top:12px}.rdif li{margin:4px 0}
 .crm{margin:14px 0 0;border:1px solid var(--line,#e6e2d6);border-radius:12px;padding:14px 16px;background:#fff}.crmh{display:flex;align-items:center;justify-content:space-between;gap:10px}.crmh h4{margin:0}.crmn{margin:4px 0 8px;font-size:13px;color:var(--gris,#666)}
@@ -567,6 +569,7 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
 </div>
 <dialog id="dlg"><form method="dialog" id="dForm"><h3 id="dTit"></h3><div id="dCampos"></div><div class="derr" id="dErr" role="alert"></div>
   <div class="acc"><button type="button" class="peligro" id="dBorrar" hidden>Eliminar</button><span class="sp"></span><button type="button" id="dCancelar">Cancelar</button><button type="submit" class="primary" id="dGuardar">Guardar</button></div></form></dialog>
+<dialog id="dEnc" aria-labelledby="dEncT"><h3 id="dEncT">Encuesta de satisfacción</h3><div id="dEncC"></div></dialog>
 <dialog id="dImp"><h3 id="dImpT">Resultado de la importación</h3><div id="dImpC"></div><div class="acc"><span class="sp"></span><button type="button" class="primary" id="dImpX">Cerrar</button></div></dialog>
 <div id="toasts" aria-live="polite"></div>
 </div>
@@ -1276,6 +1279,30 @@ function cajaCRM(t){
 /* ----- Encuesta de satisfacción: se crea sola al pasar el ticket a «Resuelta» (si tiene cliente). El cliente la responde en una página pública ----- */
 const encUrl=tok=>new URL('../encuesta/?t='+tok,location.href).href;
 const waNum=w=>{const d=String(w||'').replace(/\D/g,'');return !d?'':d.length===10&&d[0]==='3'?'57'+d:d;};
+/* ----- Al resolver una novedad con cliente se pregunta si se le envía la encuesta por WhatsApp (respond.io, plantilla encuesta_novedad); si no, por qué ----- */
+async function enviarEncuesta(t){toast('Enviando la encuesta por WhatsApp…');
+  try{const {data,error}=await sb.functions.invoke('encuesta-enviar',{body:{novedad:t.id}});if(error)throw error;
+    if(data&&data.ok)toast('Ticket '+t.numero+': encuesta enviada por WhatsApp.','ok');else throw new Error((data&&data.error)||'No se pudo enviar la encuesta.');}
+  catch(e){toast('Ticket '+t.numero+': '+errMsg(e),'err');}
+  if(t.id===kSel&&R_ACTUAL&&R_ACTUAL.enc)R_ACTUAL.enc.pinta();}
+async function noEnviarEncuesta(t,motivo){const r=await sb.rpc('sac_encuesta_no_enviar',{p_novedad:t.id,p_motivo:motivo});if(r.error)throw r.error;
+  toast('Ticket '+t.numero+': no se enviará la encuesta.','ok');if(t.id===kSel&&R_ACTUAL&&R_ACTUAL.enc)R_ACTUAL.enc.pinta();}
+function preguntarEncuesta(t){
+  const d=$('dEncC'),cli=(D.clientes||[]).find(c=>c.id===t.cliente_id)||{};
+  const paso1=()=>{const si=el('button',{type:'button',className:'primary',text:'Sí, enviar por WhatsApp'}),no=el('button',{type:'button',text:'No enviar'});
+    d.replaceChildren(el('p',{text:'El ticket '+t.numero+' quedó resuelto. ¿Le enviamos al cliente'+(cli.nombre?' ('+cli.nombre+')':'')+' la encuesta de satisfacción por WhatsApp?'}),
+      el('p',{className:'crmn',text:cli.whatsapp?'Se envía al '+cli.whatsapp+' con la plantilla «encuesta_novedad».':'El cliente no tiene WhatsApp registrado: no se le puede enviar.'}),
+      el('div',{className:'acc'},[el('span',{className:'sp'}),no,si]));si.disabled=!cli.whatsapp;
+    si.onclick=()=>{$('dEnc').close();enviarEncuesta(t);};no.onclick=paso2;(cli.whatsapp?si:no).focus();};
+  const paso2=()=>{const ta=el('textarea',{rows:3,placeholder:'Ej.: el cliente pidió no recibir más mensajes, el caso fue interno…'});ta.setAttribute('aria-label','Por qué no se envía la encuesta');
+    const err=el('div',{className:'derr',role:'alert'}),ok=el('button',{type:'button',className:'primary',text:'Guardar'}),vol=el('button',{type:'button',text:'Volver'});
+    d.replaceChildren(el('label',null,['¿Por qué no se envía la encuesta?',ta]),err,el('div',{className:'acc'},[el('span',{className:'sp'}),vol,ok]));
+    vol.onclick=paso1;ok.onclick=async()=>{const m=limpio(ta.value);if(!m){err.textContent='Escriba el motivo.';ta.focus();return;}
+      ok.disabled=true;try{await noEnviarEncuesta(t,m);$('dEnc').close();}catch(e){err.textContent=errMsg(e);}finally{ok.disabled=false;}};ta.focus();};
+  paso1();$('dEnc').showModal();}
+// Esc no cierra la pregunta: hay que enviar la encuesta o decir por qué no
+$('dEnc').addEventListener('cancel',ev=>ev.preventDefault());
+let R_ACTUAL=null;
 function cajaEncuesta(t){
   const caja=el('section',{className:'crm enc'});caja.hidden=true;
   const fila=(l,v,c)=>el('div',{className:'encr'+(c?' '+c:'')},[el('span',{text:l}),el('b',{text:v==null||v===''?'—':String(v)})]);
@@ -1294,8 +1321,8 @@ function cajaEncuesta(t){
           fila('La solución fue',e.solucion,tono(e.solucion,['Muy adecuada','Adecuada'],['Poco adecuada','Nada adecuada'])),
           fila('El tiempo de resolución fue',e.tiempo,tono(e.tiempo,['Muy rápido','Rápido'],['Lento','Muy lento'])),
           fila('La comunicación fue',e.comunicacion,tono(e.comunicacion,['Muy clara','Clara'],['Poco clara','Nada clara'])),
-          fila('Probabilidad de seguir comprando',e.seguir_comprando+' de 5',e.seguir_comprando>=4?'bien':e.seguir_comprando<=2?'mal':''),
-          fila('Probabilidad de recomendar Tribu',e.recomendar+' de 5',e.recomendar>=4?'bien':e.recomendar<=2?'mal':'')]),
+          fila('Probabilidad de seguir comprando',e.seguir_comprando==null?'':e.seguir_comprando+' de 5',e.seguir_comprando>=4?'bien':e.seguir_comprando<=2?'mal':''),
+          fila('Probabilidad de recomendar Tribu',e.recomendar==null?'':e.recomendar+' de 5',e.recomendar>=4?'bien':e.recomendar<=2?'mal':'')]),
         e.comentario?el('div',{className:'encc'},[el('span',{text:'Qué podemos mejorar'}),el('p',{text:e.comentario})]):el('p',{className:'crmn',text:'No dejó comentarios.'}));
       return;}
     const url=encUrl(e.token),cli=(D.clientes||[]).find(c=>c.id===t.cliente_id)||{},nom=(String(cli.nombre||'').trim().split(/\s+/)[0]||'');
@@ -1303,7 +1330,15 @@ function cajaEncuesta(t){
     const msg=`Hola${nomP?' '+nomP:''}, en Tribu queremos saber cómo manejamos la novedad que nos reportaste (ticket ${t.numero}). ¿Nos ayudas respondiendo esta encuesta? Toma menos de un minuto: ${url}`;
     const marca=()=>sb.rpc('sac_encuesta_enviada',{p_novedad:t.id}).then(()=>{e.enviada_en=new Date().toISOString();est.textContent='Enviada hace un momento · sin responder';}).catch(()=>{});
     const copia=async(txt,b,l)=>{try{await navigator.clipboard.writeText(txt);b.textContent='¡Copiado!';marca();}catch(err){toast('No se pudo copiar. Selecciónelo y cópielo a mano.','err');}setTimeout(()=>{b.textContent=l;},1600);};
-    const est=el('span',{className:'encpend',text:e.enviada_en?'Enviada el '+fMomento(e.enviada_en)+(e.enviada_por?' por '+e.enviada_por:'')+' · sin responder':'Sin enviar'});
+    const est=el('span',{className:'encpend',text:e.enviada_en?'Enviada el '+fMomento(e.enviada_en)+(e.enviada_por?' por '+e.enviada_por:'')+' · sin responder':e.envio==='no_enviar'?'No se envía':e.envio==='error'?'No se pudo enviar':'Sin enviar'});
+    // Envío por WhatsApp (respond.io): estado y acciones
+    const puedeE=puedeEditar(t)&&(USER.edita||USER.admin),bEnv=el('button',{type:'button',className:'primary',text:e.envio==='error'?'Reintentar envío por WhatsApp':e.enviada_en?'Reenviar por WhatsApp':'Enviar por WhatsApp'});
+    bEnv.onclick=async()=>{bEnv.disabled=true;await enviarEncuesta(t);bEnv.disabled=false;};
+    const bNo=el('button',{type:'button',text:'No enviar…'});bNo.onclick=()=>preguntarEncuesta(t);
+    const envBox=el('div',{className:'encenv'},[
+      e.envio==='no_enviar'?el('p',{className:'crmn',text:'No se envía: «'+(e.no_envio_motivo||'')+'»'+(e.no_envio_por?' · '+e.no_envio_por:'')+(e.no_envio_en?', '+fMomento(e.no_envio_en):'')}):'',
+      e.envio==='error'?el('p',{className:'crmf',text:'No se pudo enviar por WhatsApp: '+(e.envio_detalle||'error desconocido')}):'',
+      puedeE?el('div',{className:'enca'},[bEnv,...(e.enviada_en||e.envio==='no_enviar'?[]:[bNo])]):'']);
     const bMsg=el('button',{type:'button',className:'primary',text:'Copiar mensaje'}),bUrl=el('button',{type:'button',text:'Copiar enlace'});
     bMsg.onclick=()=>copia(msg,bMsg,'Copiar mensaje');bUrl.onclick=()=>copia(url,bUrl,'Copiar enlace');
     // Código de la encuesta: es la variable de la plantilla de WhatsApp (https://app.tribunaturalpets.com/encuesta/?t={{1}})
@@ -1311,9 +1346,10 @@ function cajaEncuesta(t){
     const acc=[bMsg,bUrl,bCod],w=waNum(cli.whatsapp);
     if(w){const a=el('a',{className:'encwa',href:'https://wa.me/'+w+'?text='+encodeURIComponent(msg),target:'_blank',rel:'noopener',text:'Abrir en WhatsApp'});a.onclick=marca;acc.push(a);}
     const lnk=el('a',{href:url,target:'_blank',rel:'noopener',text:'Ver la encuesta'});
-    caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Encuesta de satisfacción'}),est]),
-      el('p',{className:'crmn',text:'Envíale al cliente este mensaje con el enlace. Lo que responda aparecerá aquí.'}),
-      el('div',{className:'encm',text:msg}),el('div',{className:'enca'},acc),el('p',{className:'crmn'},[lnk]));
+    caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Encuesta de satisfacción'}),est]),envBox,
+      el('details',{className:'encman'},[el('summary',{text:'Enviar a mano (copiar mensaje o enlace)'}),
+        el('p',{className:'crmn',text:'Envíale al cliente este mensaje con el enlace. Lo que responda aparecerá aquí.'}),
+        el('div',{className:'encm',text:msg}),el('div',{className:'enca'},acc),el('p',{className:'crmn'},[lnk])]));
   };
   pinta();caja.pinta=pinta;return caja;
 }
@@ -1534,6 +1570,7 @@ function fichaTicket(t){
         if(x.value==='Resuelta'){const f=faltanPorSol(t);if(f.length){x.value=t.estado;
           toast('Para marcarla como resuelta falta: '+f.map(z=>z.campo+' (lo exige «'+z.sol+'»)').join(', ')+'.','err');const c=(R.campos||{})[f[0].k];if(c&&!c.disabled)c.focus();return;}}
         const antes=t.estado;const bien=await guardar({estado:x.value},x,()=>{x.value=t.estado;});x.className=CHIP[x.value]||'';pintaEst();if(R.crm)R.crm.pinta();if(R.enc)R.enc.pinta();
+        if(bien&&t.estado==='Resuelta'&&antes!=='Resuelta'&&t.cliente_id)preguntarEncuesta(t);
         if(bien&&esBloq(antes)!==esBloq(t.estado)){ // al cerrar o reabrir cambia qué se puede editar: se vuelve a pintar la ficha
           pintarFicha();const s=fichaCont().querySelector('[aria-label^="Reporte: Estado"]');if(s)s.focus();
           toast(esBloq(t.estado)?'Ticket '+t.numero+' en estado '+t.estado+': quedó cerrado para edición.':'Ticket '+t.numero+' reabierto: ya se puede editar.','ok');}});}
@@ -1649,7 +1686,7 @@ function fichaTicket(t){
     if(C.sin_motivo)C.sin_motivo.disabled=!!t.motivo_id;if(C.sin_solucion)C.sin_solucion.disabled=[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean);}
   pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();ajustaSinMS();ajustaNota();ajustaProd();vacios();
   const crm=cajaCRM(t);art.appendChild(crm);R.crm=crm;
-  const enc=cajaEncuesta(t);art.appendChild(enc);R.enc=enc;
+  const enc=cajaEncuesta(t);art.appendChild(enc);R.enc=enc;R_ACTUAL=R;
   const hist=cajaHistorial(t);art.appendChild(hist);R.hist=hist;
   if(USER.admin){const b=el('button',{type:'button',className:'x',text:'Eliminar ticket'});
     b.onclick=async()=>{if(!b.dataset.seguro){b.dataset.seguro='1';b.textContent='¿Seguro? Eliminar';setTimeout(()=>{b.dataset.seguro='';b.textContent='Eliminar ticket';},4000);return;}
