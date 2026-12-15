@@ -1287,7 +1287,9 @@ $('#vista').addEventListener('keydown', ev => {
   if (ev.target.id === 'iCan') { ev.preventDefault(); $('#iSue').focus(); }
   if (ev.target.id === 'iSue') { ev.preventDefault(); contarInventario(); }
   if (ev.target.id === 'iRef') { ev.preventDefault(); elegirRefInv(); if (I.prod) ($('#iPeso') || $('#iCan')).focus(); }
-  if (ev.target.id === 'rRef') { ev.preventDefault(); elegirRef(); if (R.prod) $('#rPeso').focus(); }
+  if (ev.target.id === 'rRef') { ev.preventDefault(); elegirRef(); if (R.prod) $(R.modo === 'cant' ? '#rCan' : '#rPeso').focus(); }
+  if (ev.target.id === 'rCan') { ev.preventDefault(); $('#rSue').focus(); }
+  if (ev.target.id === 'rSue') { ev.preventDefault(); registrarConteoRec(); }
 });
 $('#vista').addEventListener('input', ev => {
   if (ev.target.id === 'fBuscar') { S.buscar = ev.target.value; filtrar(); }
@@ -2982,7 +2984,7 @@ async function fichaDomiciliario(id) {
 
 // ====================== MÓDULO: RECEPCIÓN DE PRODUCTO ======================
 // Planta envía a bodega: se pesa canasta por canasta y la base calcula las unidades de cada una.
-const R = { malos:[], docs:[], doc:null, canastas:[], productos:[], prod:null, ultimo:null, tara:2000, trs:[], tr:null };
+const R = { malos:[], docs:[], doc:null, canastas:[], productos:[], prod:null, ultimo:null, tara:2000, trs:[], tr:null, modo:'peso' };   // modo: 'peso' (canasta por canasta) o 'cant' (canastas completas y unidades sueltas)
 // Traslados que genera Producción: se reciben aquí y se cruzan con lo recibido por referencia.
 const trsPend = () => (R.trs || []).filter(t => t.estado === 'enviado' && !t.recepcion);
 const undTr = t => (t.items || []).reduce((a, i) => a + Number(i.unidades || 0), 0);
@@ -3007,6 +3009,7 @@ const estadoTr = t => { if (!t.recepcion || t.recepcion.estado === 'abierto') re
   return Object.values(m).some(v => v) ? ['fuera', 'Con diferencias'] : ['dentro', 'Coincide']; };
 const numRec = n => 'REC-' + String(n).padStart(4, '0');
 const estadoCanasta = c => { const dif = c.unidades - c.unidades_estandar;
+  if (c.metodo === 'conteo') return ['dentro', dif < 0 ? 'Sueltas (contadas)' : 'Contada'];
   return c.dentro ? ['dentro', 'Completa'] : dif < 0 ? ['fuera', `Faltan ${-dif}`] : dif > 0 ? ['fuera', `Sobran ${dif}`] : ['fuera', 'Peso fuera de tolerancia']; };
 
 async function verRecepciones() {
@@ -3067,12 +3070,17 @@ function pintarRecepcion() {
   // ---- Columna principal: registrar y las canastas registradas ----
   if (reg) h += `<div class="panel rpanel noprint"><div class="fila" style="margin-top:0"><input id="rRef" list="rRefs" placeholder="Referencia, ej. NC300" value="${esc(R.prod ? R.prod.codigo : '')}" autocomplete="off" autocapitalize="characters" aria-label="Referencia">
         <datalist id="rRefs">${R.productos.map(p => `<option value="${esc(p.codigo)}">${esc(p.nombre || '')}</option>`).join('')}</datalist><span id="rInfo">${infoRef()}</span></div>
-      <div class="fila"><input class="pesoIn" type="number" id="rPeso" step="any" min="0" inputmode="decimal" placeholder="Peso de la canasta (g)" aria-label="Peso de la canasta con producto, en gramos">
-        <button class="pri" data-a="r-pesar">${ico('balanza')} Registrar canasta</button></div></div>`;
+      <div class="fila"><span class="seg" role="group" aria-label="Cómo reportar la entrada">${[['peso', 'Por peso'], ['cant', 'Por canastas y unidades']].map(([k, l]) => `<button class="${R.modo === k ? 'act' : ''}" data-a="r-modo" data-e="${k}" aria-pressed="${R.modo === k}">${l}</button>`).join('')}</span></div>
+      ${R.modo === 'cant' ? `<div class="fila"><label class="icant">Canastas completas<input class="pesoIn" type="number" id="rCan" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        <label class="icant">Unidades sueltas<input class="pesoIn" type="number" id="rSue" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        <button class="pri" data-a="r-cantidad">${ico('mas')} Registrar</button>
+        <span class="nota" style="margin:0">Cada canasta completa suma las unidades por canasta del producto; las sueltas son las de una canasta incompleta.</span></div>`
+      : `<div class="fila"><input class="pesoIn" type="number" id="rPeso" step="any" min="0" inputmode="decimal" placeholder="Peso de la canasta (g)" aria-label="Peso de la canasta con producto, en gramos">
+        <button class="pri" data-a="r-pesar">${ico('balanza')} Registrar canasta</button></div>`}</div>`;
   h += `<div class="panel rcan"><div class="ptit">${ico('caja')} Canastas registradas <span class="cont">${R.canastas.length}</span></div>`;
   if (!R.canastas.length) h += `<div class="vacio">${ico('caja')}<span>Aún no hay canastas registradas</span></div>`;
   else h += `<ul class="rcl">${R.canastas.map((c, i) => { const [cls, txt] = estadoCanasta(c), nueva = u && i === 0 && c.numero === u.numero;
-      return `<li class="${c.dentro ? '' : 'mal'} ${nueva ? 'nueva' : ''}"><span class="rnum">#${c.numero}</span>${cuadroProd(c)}<span class="rcn"><b>${esc(nomProd(c.nombre || c.codigo))}</b><small>${esc(c.codigo)} · ${g(c.peso_g)} · ${esc(hora(c.registrado_en))}</small></span>
+      return `<li class="${c.dentro ? '' : 'mal'} ${nueva ? 'nueva' : ''}"><span class="rnum">#${c.numero}</span>${cuadroProd(c)}<span class="rcn"><b>${esc(nomProd(c.nombre || c.codigo))}</b><small>${esc(c.codigo)} · ${c.metodo === 'conteo' ? 'por conteo, sin pesar' : g(c.peso_g)} · ${esc(hora(c.registrado_en))}</small></span>
         <span class="rcu"><b>${c.unidades}</b><small>de ${c.unidades_estandar}</small></span><span class="chip ${cls}">${txt}</span>
         ${reg ? `<button class="icb pel" data-a="r-borrar" data-id="${c.id}" data-n="${c.numero}" title="Eliminar canasta" aria-label="Eliminar canasta ${c.numero}">${ico('basura')}</button>` : ''}</li>`; }).join('')}</ul>`;
   h += `</div></div>`;
@@ -3098,7 +3106,7 @@ function pintarRecepcion() {
   }
   h += `<p class="nota">${esc(fechaLarga(d.fecha))} · ${numRec(d.numero)}${d.observacion ? ' · ' + esc(d.observacion) : ''} · Canasta vacía: ${g(R.tara)}, se descuenta sola.</p>`;
   $('#vista').innerHTML = h + `</aside></div>`;
-  const foco = $('#rRef') && (R.prod ? $('#rPeso') : $('#rRef')); if (foco) foco.focus();
+  const foco = $('#rRef') && (R.prod ? $(R.modo === 'cant' ? '#rCan' : '#rPeso') : $('#rRef')); if (foco) foco.focus();
 }
 function elegirRef() {
   const v = $('#rRef').value.trim().toUpperCase();
@@ -3118,12 +3126,29 @@ async function pesarCanasta() {
     await abrirRecepcion(R.doc.id);
   });
 }
+// Entrada por conteo: canastas completas (cada una con las unidades por canasta del producto) y unidades sueltas
+async function registrarConteoRec() {
+  elegirRef();
+  if (!R.prod) return aviso('Elige una referencia del catálogo.', 'mal');
+  if (!R.prod.unidades_canasta) return aviso(`${R.prod.codigo} no tiene unidades por canasta configuradas.`, 'mal', 6000);
+  const c = $('#rCan').value.trim() === '' ? 0 : Number($('#rCan').value), s = $('#rSue').value.trim() === '' ? 0 : Number($('#rSue').value);
+  if (!Number.isInteger(c) || !Number.isInteger(s) || c < 0 || s < 0) return aviso('Escribe números enteros de canastas y unidades.', 'mal');
+  if (!c && !s) return aviso('Escribe cuántas canastas completas o cuántas unidades sueltas llegaron.', 'mal');
+  await intentar(async () => {
+    const r = await rpc('rec_registrar_conteo', { p_documento:R.doc.id, p_producto:R.prod.id, p_canastas:c, p_sueltas:s });
+    R.ultimo = { numero:r.hasta };
+    aviso(`${r.codigo}: ${c} canasta${c === 1 ? '' : 's'} completa${c === 1 ? '' : 's'}${s ? ` + ${s} suelta${s === 1 ? '' : 's'}` : ''} = ${und(r.unidades)} unidades.`, 'ok', 3500);
+    await abrirRecepcion(R.doc.id);
+  });
+}
 async function accionRecepcion(a, b) {
   const id = b.dataset.id;
   if (a === 'r-abrir') { R.ultimo = null; R.prod = null; abrirRecepcion(id); }
   else if (a === 'r-volver') verRecepciones();
   else if (a === 'r-recargar') abrirRecepcion(R.doc.id);
   else if (a === 'r-pesar') pesarCanasta();
+  else if (a === 'r-cantidad') registrarConteoRec();
+  else if (a === 'r-modo') { const v = $('#rRef') && $('#rRef').value; R.modo = b.dataset.e; pintarRecepcion(); if (v != null && $('#rRef')) { $('#rRef').value = v; elegirRef(); } }
   else if (a === 'r-imprimir') window.print();
   else if (a === 'r-nueva') {
     const r = await pedir('Nueva recepción', [{ id:'documento', label:'Número de documento', required:true }, { id:'observacion', label:'Observación (opcional)' }], 'Iniciar');
