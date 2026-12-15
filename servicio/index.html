@@ -81,6 +81,21 @@ table.t tbody tr.clic{cursor:pointer}table.t tbody tr.clic:hover{background:var(
 table.t tbody tr.clic:focus-visible{outline:2px solid var(--azul2);outline-offset:-2px}
 .vacio{padding:30px;text-align:center;color:var(--gris)}
 .pie{color:var(--gris);font-size:13px;margin-top:8px;text-align:right}
+.matr{margin-top:22px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:16px}
+.matr h3{margin:0 0 10px;color:var(--azul)}
+.mxtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.mxtabs button{border:1px solid var(--borde);background:#fff;border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer}
+.mxtabs button[aria-selected=true]{background:var(--azul);color:#fff;border-color:var(--azul)}
+.mxd{color:var(--gris);font-size:14px;margin:0 0 10px}.mxmsg{display:block;font-size:13px;color:var(--gris);margin-top:6px;min-height:18px}
+.mxscr{overflow:auto;max-height:70vh;border:1px solid var(--borde);border-radius:10px}
+table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
+table.mx th,table.mx td{border-bottom:1px solid var(--borde);padding:4px 6px;background:#fff}
+table.mx thead th{position:sticky;top:0;z-index:2;background:#FBFAF6;vertical-align:bottom}
+table.mx th.mxf{position:sticky;left:0;z-index:1;text-align:left;min-width:180px;max-width:240px;font-weight:600;background:#fff}
+table.mx thead th.mxf{z-index:3;background:#FBFAF6}
+table.mx th.mxc span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;display:inline-block;max-height:170px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+table.mx td.mxc{text-align:center}table.mx td.mxc input{width:18px;height:18px;accent-color:var(--azul);cursor:pointer}
+table.mx tbody tr:hover th,table.mx tbody tr:hover td{background:#FDF8E6}
+table.mx td.mxr{white-space:nowrap;font-size:12px;color:var(--texto);padding-left:10px}table.mx td.mxr.cual{color:var(--gris);font-style:italic}
 .listas{display:flex;flex-direction:column;gap:14px}.prow{display:grid;gap:14px;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr))}.prow.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.prow.c1{grid-template-columns:minmax(0,1fr)}
 @media (max-width:900px){.prow,.prow.c2{grid-template-columns:minmax(0,1fr)}}
 .lista{background:#fff;border:1px solid var(--borde);border-radius:14px;box-shadow:var(--sombra);padding:14px}
@@ -504,6 +519,7 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
       <input type="file" id="pArchivo" accept=".xlsx,.xls" hidden>
     </div>
     <div class="listas" id="pListas"></div>
+    <section class="matr" id="pMatrices" aria-labelledby="pMatT"></section>
   </section>
   <section id="vInformes" hidden>
     <div class="barra"><h2 class="tit">Unidades no conformes por fecha del lote</h2><span class="sp"></span>
@@ -720,6 +736,41 @@ function pintarParametros(){
     const card=el('div',{className:'lista'},kids);card.dataset.lista=tabla;return card;};
   const usadas=FILAS_PARAM.flat(),filas=[...FILAS_PARAM,LISTAS.map(l=>l[0]).filter(t=>!usadas.includes(t))].filter(f=>f.length);
   $('pListas').replaceChildren(...filas.map(f=>el('div',{className:'prow c'+f.length},f.map(t=>tarjeta(LISTAS.find(l=>l[0]===t))))));
+  pintarMatrices();
+}
+
+/* ----- Parámetros → Matrices: relaciones entre listas y campos que exige cada motivo ----- */
+const MATRICES=[
+  {id:'pc',t:'Problema → Categorías',filas:'sac_problemas',cols:'sac_categorias',cond:'relaciones',d:'Marque las categorías que corresponden a cada problema. Un problema sin nada marcado admite cualquier categoría.'},
+  {id:'ma',t:'Motivo → Áreas',filas:'sac_motivos',cols:'sac_areas',cond:'relaciones',d:'Marque las áreas responsables posibles para cada motivo. Un motivo sin nada marcado admite cualquier área.'},
+  {id:'mr',t:'Motivo → Responsables',filas:'sac_motivos',cols:'sac_responsables',cond:'relaciones',d:'Marque los responsables posibles para cada motivo. Un motivo sin nada marcado admite cualquier responsable.'},
+  {id:'ms',t:'Motivo → Soluciones',filas:'sac_motivos',cols:'sac_soluciones',cond:'relaciones',d:'Marque las soluciones que aplican a cada motivo. Un motivo sin nada marcado admite cualquier solución.'},
+  {id:'mc',t:'Motivo → Exige',filas:'sac_motivos',colsFijas:'mot',cond:'campos_por_motivo',d:'Marque lo que cada motivo exige para marcar el ticket como resuelto (evidencia, guías, pedido, nota crédito, cupón…). Un motivo sin nada marcado no exige nada adicional.'}];
+let MX='pc',mxTimer=null;
+function pintarMatrices(){
+  const box=$('pMatrices');if(!box)return;const m=MATRICES.find(x=>x.id===MX)||MATRICES[0],ed=!!USER.admin;
+  const dc=D.cond[m.cond];
+  const datos=()=>{const v=(D.cond[m.cond]||{}).valor||{};return m.id==='mc'?(v.reglas||{}):(v[m.id]||{});};
+  const filas=(D.listas[m.filas]||[]).filter(i=>i.activo!==false),cols=m.colsFijas?CAMPOS_MOT.map(([k,l])=>({id:k,nombre:l})):(D.listas[m.cols]||[]).filter(i=>i.activo!==false);
+  const tabs=el('div',{className:'mxtabs',role:'tablist'},MATRICES.map(x=>{const b=el('button',{type:'button',role:'tab',text:x.t});b.setAttribute('aria-selected',String(x.id===m.id));b.onclick=()=>{MX=x.id;pintarMatrices();};return b;}));
+  const msg=el('span',{className:'mxmsg'});
+  const guardarMx=()=>{clearTimeout(mxTimer);msg.textContent='Guardando…';mxTimer=setTimeout(async()=>{
+    try{const r=ok(await sb.from('sac_condiciones').update({valor:D.cond[m.cond].valor}).eq('clave',m.cond).select().single());D.cond[m.cond]=r;msg.textContent='Guardado a las '+fHoraAhora();}
+    catch(e){msg.textContent='No se guardó';toast(errMsg(e),'err');}},500);};
+  const head=el('tr',null,[el('th',{className:'mxf',text:m.id.startsWith('m')?'Motivo':'Problema'}),...cols.map(c=>el('th',{className:'mxc'},[el('span',{text:c.nombre})])),el('th',{className:'mxr',text:''})]);
+  const cuerpo=filas.map(f=>{const sel=()=>datos()[String(f.id)]||[];const info=el('td',{className:'mxr'});
+    const pintaInfo=()=>{const n=sel().length;info.textContent=n?n+(m.id==='mc'?' exigido'+(n===1?'':'s'):' marcad'+(n===1?'o':'os')):(m.id==='mc'?'Nada adicional':'Cualquiera');info.className='mxr'+(n?'':' cual');};pintaInfo();
+    return el('tr',null,[el('th',{className:'mxf',scope:'row',text:f.nombre}),...cols.map(c=>{const ch=el('input',{type:'checkbox'});ch.checked=sel().includes(c.id);ch.disabled=!ed||!dc;
+      ch.setAttribute('aria-label',f.nombre+' → '+c.nombre);
+      ch.onchange=()=>{const d=D.cond[m.cond];d.valor=d.valor||{};const raiz=m.id==='mc'?(d.valor.reglas=d.valor.reglas||{}):(d.valor[m.id]=d.valor[m.id]||{});
+        const a=new Set(raiz[String(f.id)]||[]);ch.checked?a.add(c.id):a.delete(c.id);
+        const orden=cols.map(x=>x.id).filter(x=>a.has(x));if(orden.length)raiz[String(f.id)]=orden;else delete raiz[String(f.id)];pintaInfo();guardarMx();};
+      return el('td',{className:'mxc'},[ch]);}),info]);});
+  box.replaceChildren(el('h3',{id:'pMatT',text:'Matrices'}),tabs,
+    el('p',{className:'mxd',text:m.d+(dc&&!dc.activo?' (Esta regla está apagada en Condiciones.)':'')+(ed?'':' Solo un administrador puede cambiarla.')}),
+    !dc?el('div',{className:'nada',text:'Falta la condición en la base de datos. Avise al equipo de sistemas.'}):
+    !filas.length||!cols.length?el('div',{className:'nada',text:'Primero agregue valores a las listas.'}):
+    el('div',{className:'mxscr'},[el('table',{className:'mx'},[el('thead',null,[head]),el('tbody',null,cuerpo)])]),msg);
 }
 function editarValor(tabla,titulo,it){
   const campos=[{k:'nombre',l:'Valor',req:1}];
@@ -949,6 +1000,15 @@ const areaProduccion=()=>((D.listas.sac_areas||[]).find(a=>norm(a.nombre)==='pro
 const esDeProduccion=t=>!!t.area_id&&t.area_id===areaProduccion();
 const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['cupon_url','Enlace del cupón en Shopify'],['pedido2','Segundo pedido'],['guias','Guías asociadas']];
 const reglasSol=()=>{const c=cond('campos_por_solucion');return c?(c.reglas||{}):null;};
+/* ----- Matrices (Parámetros → Matrices) -----
+   relaciones: pc = problema → categorías; ma = motivo → áreas; mr = motivo → responsables; ms = motivo → soluciones.
+   Un problema o motivo sin nada marcado admite cualquiera. campos_por_motivo: campos que exige cada motivo para resolver el ticket. */
+const CAMPOS_MOT=[['productos','Productos (evidencia)'],['evidencias','Enlaces de evidencia'],['descripcion','Descripción'],['explicacion','Explicación del motivo'],['guias','Guías'],['pedido','Pedido'],['factura','Factura'],['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['cupon_url','Enlace del cupón'],['pedido2','Segundo pedido']];
+const reglasMot=()=>{const c=cond('campos_por_motivo');return c?(c.reglas||{}):null;};
+const relLista=(rel,padre)=>{const c=cond('relaciones');const a=c&&padre!=null?(c[rel]||{})[String(padre)]:null;return Array.isArray(a)&&a.length?a:null;};
+const relDe=k=>({categoria_id:['pc','tipo_id'],area_id:['ma','motivo_id'],responsable_id:['mr','motivo_id']})[k]||(/^solucion\d_id$/.test(k)?['ms','motivo_id']:null);
+const relOk=(t,k)=>{const r=relDe(k);if(!r||t[k]==null)return true;const a=relLista(r[0],t[r[1]]);return !a||a.includes(t[k]);};
+const tieneCampo=(t,k)=>k==='productos'?D.productos.some(p=>p.novedad_id===t.id):!vacioCampo(t[k]);
 // Cupón de saldo a favor: SAFA-<notas crédito separadas por NC>-<cantidad y código del producto a redimir>-<valor de las NC sin IVA>
 const ncCupon=t=>(t.notas_credito||[]).map(n=>String(n).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^NC/,'')).filter(Boolean).join('NC');
 const redCupon=txt=>String(txt||'').toUpperCase().replace(/[\s\-]+/g,'');
@@ -961,6 +1021,10 @@ const vacioCampo=v=>v==null||v===''||(Array.isArray(v)&&!v.length);
 function faltanPorSol(t){const rg=reglasSol();if(!rg)return [];const out=[],ya=new Set();
   [1,2,3,4].forEach(n=>{const id=t['solucion'+n+'_id'];if(id==null)return;const sol=((D.listas.sac_soluciones||[]).find(x=>x.id===id)||{}).nombre||'la solución '+n;
     (rg[String(id)]||[]).forEach(k=>{if(ya.has(k)||!vacioCampo(t[k]))return;ya.add(k);out.push({k,campo:(CAMPOS_SOL.find(c=>c[0]===k)||[,k])[1].toLowerCase(),sol});});});
+  const rm=reglasMot(),mot=t.motivo_id!=null?((D.listas.sac_motivos||[]).find(x=>x.id===t.motivo_id)||{}).nombre:null;
+  if(rm&&mot)(rm[String(t.motivo_id)]||[]).forEach(k=>{if(ya.has(k)||tieneCampo(t,k))return;ya.add(k);out.push({k,campo:(CAMPOS_MOT.find(c=>c[0]===k)||[,k])[1].toLowerCase(),sol:'el motivo '+mot});});
+  [['categoria_id','la categoría','al problema'],['area_id','el área','al motivo'],['responsable_id','el responsable','al motivo'],['solucion1_id','la solución 1','al motivo'],['solucion2_id','la solución 2','al motivo'],['solucion3_id','la solución 3','al motivo'],['solucion4_id','la solución 4','al motivo']]
+    .forEach(([k,l,p])=>{if(!relOk(t,k))out.push({k,campo:l+' (no corresponde '+p+')',sol:'Parámetros → Matrices'});});
   return out;}
 const SOL=n=>({k:'solucion'+n+'_id',l:'Solución '+n,tipo:'lista',tabla:'sac_soluciones'});
 const FICHA=[
@@ -1182,6 +1246,7 @@ function fichaTicket(t){
   const ajustaCampos=()=>{const rg=reglasSol(),gob=new Set(),hab=new Set(),nomSol={};
     if(rg){Object.entries(rg).forEach(([id,cs])=>(cs||[]).forEach(k=>{gob.add(k);const s=(D.listas.sac_soluciones||[]).find(x=>String(x.id)===id);if(s)(nomSol[k]=nomSol[k]||[]).push(s.nombre);}));
       [1,2,3,4].forEach(n=>{const v=t['solucion'+n+'_id'];if(v!=null)(rg[String(v)]||[]).forEach(k=>hab.add(k));});}
+    const rm=reglasMot();if(rm&&t.motivo_id!=null)(rm[String(t.motivo_id)]||[]).forEach(k=>hab.add(k)); // lo que exige el motivo queda habilitado
     Object.entries(R.campos||{}).forEach(([k,x])=>{const porSol=gob.has(k)&&!hab.has(k),porNc=k==='saldo_favor'&&!!sn&&!(t.notas_credito||[]).length;
       x.disabled=!ed||porSol||porNc;const fr=x.closest('.fr');if(fr)fr.classList.toggle('bloq',ed&&porSol);
       x.title=porSol?'Se habilita cuando la solución es: '+(nomSol[k]||[]).join(' o '):k==='saldo_favor'?'Valor de la nota crédito sin IVA'+(porNc?'. Se habilita al registrar una nota crédito':''):k==='cupon'?'Cantidad y código del producto que el cliente va a redimir, por ejemplo 1NC300':'';});};
@@ -1308,9 +1373,11 @@ function fichaTicket(t){
     else if(c.tipo==='lista'){
       const tit=(LISTAS.find(l=>l[0]===c.tabla)||[,c.l])[1];
       const crear=CREABLES.includes(c.tabla)&&(CREA_ADMIN.includes(c.tabla)?USER.admin:(USER.edita||USER.admin))?async nombre=>{try{const r=ok(await sb.from(c.tabla).insert({nombre}).select().single());(D.listas[c.tabla]=D.listas[c.tabla]||[]).push(r);D.listas[c.tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));toast('Se agregó «'+r.nombre+'» a '+tit+'.'+(c.tabla==='sac_responsables'?' Defina su cargo en Parámetros si le aplican deducciones.':''),'ok');return String(r.id);}catch(e){toast(errMsg(e),'err');return null;}}:null;
-      x=campoLista(()=>(D.listas[c.tabla]||[]).map(i=>[String(i.id),i.nombre]),t[c.k]?String(t[c.k]):'',async v=>{
+      x=campoLista(()=>{let l=D.listas[c.tabla]||[];const r=relDe(c.k),okL=r?relLista(r[0],t[r[1]]):null;if(okL)l=l.filter(i=>okL.includes(i.id)||i.id===t[c.k]);return l.map(i=>[String(i.id),i.nombre]);},t[c.k]?String(t[c.k]):'',async v=>{
         if(c.k==='impacto_id'&&!v&&t.estado!=='En revisión'){toast('Una novedad cerrada debe conservar su impacto.','err');x.poner(String(t.impacto_id));return;}
-        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();if(/^solucion\d_id$/.test(c.k))ajustaCampos();ajustaSinMS();},crear);
+        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();if(/^solucion\d_id$/.test(c.k)||c.k==='motivo_id')ajustaCampos();ajustaSinMS();
+        if((c.k==='motivo_id'||c.k==='tipo_id')&&v){const mal=(c.k==='tipo_id'?['categoria_id']:['area_id','responsable_id','solucion1_id','solucion2_id','solucion3_id','solucion4_id']).filter(k=>!relOk(t,k));
+          if(mal.length)toast('Revise '+mal.map(k=>({categoria_id:'la categoría',area_id:'el área',responsable_id:'el responsable'})[k]||'la '+k.replace('solucion','solución ').replace('_id','')).join(', ')+': no corresponde a '+(c.k==='tipo_id'?'este problema':'este motivo')+' según las matrices.','err');}},crear);
       (R.lis=R.lis||{})[c.k]=x;}
     else if(c.tipo==='imp'){   // impacto en botones de color: bajo (verde), medio (ámbar), alto (rojo)
       const ops=()=>(D.listas.sac_impactos||[]).filter(i=>i.activo!==false||i.id===t.impacto_id).slice().sort((a,b)=>(a.puntos||0)-(b.puntos||0));
@@ -1462,6 +1529,8 @@ async function cargarTickets(){D.tickets=await traerTickets();contarEnRevision()
 const CONDS=[
   {k:'deducciones_por_cargo',t:'Deducciones según el cargo del responsable',d:'Los campos de deducciones (concepto, valor y estado) solo se habilitan cuando el responsable del ticket tiene uno de estos cargos:',op:'cargos',ops:CARGOS,nota:'El cargo de cada responsable se define en Parámetros, en la lista Responsable.'},
   {k:'campos_por_solucion',t:'Campos según la solución',d:'Notas crédito, saldo a favor, cupón, segundo pedido y guías solo se habilitan cuando una de las soluciones del ticket los habilita, y esos campos deben quedar llenos para marcar el ticket como resuelto. Los campos que ninguna solución habilita quedan siempre disponibles.',nota:'Qué campos habilita cada solución se define en Parámetros, en la lista Soluciones (toque la solución para editarla).'},
+  {k:'relaciones',t:'Relaciones entre listas',d:'En cada ticket, la categoría se limita a las del problema elegido, y el área, el responsable y las soluciones se limitan a los del motivo elegido. Si algo no corresponde, el ticket no se puede marcar como resuelto. Un problema o motivo sin nada marcado admite cualquiera.',nota:'Las relaciones se definen en Parámetros → Matrices.'},
+  {k:'campos_por_motivo',t:'Campos que exige el motivo',d:'Cada motivo puede exigir evidencia, guías, pedido, factura, notas crédito, cupón, etc. para marcar el ticket como resuelto; esos campos quedan habilitados.',nota:'Qué exige cada motivo se define en Parámetros → Matrices → Motivo → Exige.'},
   {k:'saldo_requiere_nc',t:'Saldo a favor solo con nota crédito',d:'El saldo a favor por nota crédito (valor sin IVA) solo se puede registrar cuando el ticket tiene al menos una nota crédito asociada. Si se quitan las notas crédito, el saldo se borra.'},
   {k:'cerrada_no_editable',t:'Una novedad cerrada no se edita',d:'Cuando la novedad queda en uno de estos estados no se puede editar, a menos que se reabra regresándola al estado En revisión:',op:'estados',ops:['Resuelta','Descartada']}];
 async function guardarCond(k,cambios){
