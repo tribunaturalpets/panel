@@ -112,6 +112,7 @@ button:disabled{opacity:.6;cursor:default}
 const sb = supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co', 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v', { auth:{ persistSession:false, autoRefreshToken:false } });
 const $ = id => document.getElementById(id);
 const token = (new URLSearchParams(location.search).get('t') || '').trim().toLowerCase();
+const PRUEBA = token === 'prueba';   // ?t=prueba: muestra la encuesta sin guardar nada
 const ver = id => ['cargando', 'invalida', 'gracias', 'form'].forEach(k => { $(k).hidden = k !== id; });
 
 // Opciones de cada pregunta
@@ -127,6 +128,7 @@ document.querySelectorAll('.card[data-q]').forEach(card => {
 $('nombre').addEventListener('input', () => $('nombre').closest('.card').classList.remove('falta'));
 
 async function iniciar() {
+  if (PRUEBA) { $('intro').textContent = 'Modo de prueba: puedes responder, pero la respuesta no se guarda en ningún ticket.'; return ver('form'); }
   if (!/^[0-9a-f]{64}$/.test(token)) return ver('invalida');
   const { data, error } = await sb.rpc('sac_encuesta_ver', { p_token: token });
   if (error) { ver('invalida'); $('invalida').querySelector('h1').textContent = 'No pudimos cargar la encuesta'; $('invalida').querySelector('p').textContent = 'Revisa tu conexión a internet e inténtalo de nuevo.'; return; }
@@ -144,7 +146,9 @@ $('form').addEventListener('submit', async ev => {
   document.querySelectorAll('.card[data-q]').forEach(c => c.classList.toggle('falta', faltan.includes(c.dataset.q)));
   if (faltan.length) { $('errores').textContent = faltan.length === 1 ? 'Falta responder 1 pregunta obligatoria.' : `Faltan ${faltan.length} preguntas obligatorias por responder.`; $('errores').hidden = false;
     const c = document.querySelector('.card.falta'); c.scrollIntoView({ behavior:'smooth', block:'center' }); (c.querySelector('input') || {}).focus?.({ preventScroll:true }); return; }
-  $('errores').hidden = true; $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
+  $('errores').hidden = true;
+  if (PRUEBA) { $('gTxt').textContent = 'Modo de prueba: la respuesta no se guardó.'; ver('gracias'); window.scrollTo({ top:0 }); return; }
+  $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
   const { error } = await sb.rpc('sac_encuesta_responder', { p_token: token, p_nombre: r.nombre, p_resuelto: r.resuelto, p_solucion: r.solucion, p_tiempo: r.tiempo,
     p_comunicacion: r.comunicacion, p_seguir: Number(r.seguir), p_recomendar: Number(r.recomendar), p_comentario: $('comentario').value.trim() || null });
   if (error) {
