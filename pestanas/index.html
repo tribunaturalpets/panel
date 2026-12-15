@@ -97,7 +97,11 @@ body{display:flex;flex-direction:column}
   var prev = null; try { prev = JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) {}
   var ini = new URLSearchParams(location.search).get('abrir');
   if (prev && Array.isArray(prev.p) && prev.p.length) { prev.p.forEach(function (u) { nueva(u, false); }); mostrar(P[Math.min(Math.max(prev.a, 0), P.length - 1)]); }
-  if (ini) nueva(ini); else if (!P.length) nueva(INICIO);
+  if (ini) {   // la página que se abrió: si ya está en una pestaña se muestra esa; si no, se abre otra
+    var ui = mismaRaiz(ini), igual = ui && P.filter(function (t) { return t.url === ui; })[0];
+    if (igual) mostrar(igual); else nueva(ini);
+    try { history.replaceState(null, '', '/pestanas/'); } catch (e) {}
+  } else if (!P.length) nueva(INICIO);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
 })();
 </script>

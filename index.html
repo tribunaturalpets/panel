@@ -159,7 +159,7 @@ $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(
 /* Acceso a las pestañas (se oculta si esta página ya está dentro de una pestaña) e instalación como app de Chrome */
 (function () {
   var bp = document.getElementById('bPest'), bi = document.getElementById('bInstalar'), ev = null;
-  if (window.top !== window && bp) bp.hidden = true;
+  if (bp) bp.hidden = true;   // ahora todo se abre siempre en pestañas: el acceso ya no hace falta
   var instalada = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; if (bi && !instalada && window.top === window) bi.hidden = false; });
   window.addEventListener('appinstalled', function () { if (bi) bi.hidden = true; ev = null; });

@@ -20,6 +20,9 @@
     if ('serviceWorker' in navigator && window.top === window) navigator.serviceWorker.register(new URL('sw.js', base).href, { scope: base.pathname }).catch(function () {});
   } catch (e) {}
   // Dentro de las pestañas de la app: Ctrl+clic, clic con la rueda y los enlaces que se abren aparte crean otra pestaña (no otra ventana)
+  // Pestañas siempre (también en las páginas que no cargan avisos.js): fuera de las pestañas, la página se abre dentro de ellas
+  try { if (window.top === window && /^https?:$/.test(location.protocol) && !/^\/pestanas\//.test(location.pathname) && !(window.matchMedia && matchMedia('(max-width: 700px)').matches))
+    location.replace('/pestanas/?abrir=' + encodeURIComponent(location.pathname + location.search + location.hash)); } catch (e) {}
   var enPestanas = false; try { enPestanas = window.parent !== window && window.parent.__tribuPestanas === true; } catch (e) {}
   if (enPestanas) {
     var pedir = function (url, fondo) { window.parent.postMessage({ tribu: 'pestana', url: url, fondo: !!fondo }, location.origin); };

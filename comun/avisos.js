@@ -4,6 +4,14 @@
    Se carga en el <head> antes de las dem\u00e1s librer\u00edas, para poder notar las fallas de red de cualquier petici\u00f3n. */
 /* 3. Transici\u00f3n leve al pasar de una app o m\u00f3dulo a otro: View Transitions entre p\u00e1ginas (navegadores recientes)
       y, donde no existe, un fundido corto. No se usa si la persona pidi\u00f3 reducir el movimiento. */
+/* Pestañas siempre: toda página de las apps se abre dentro de /pestanas/ (cada pestaña es una página). En celulares no, por el espacio. */
+(function () {
+  try {
+    if (window.top !== window || !/^https?:$/.test(location.protocol) || /^\/pestanas\//.test(location.pathname)) return;
+    if (window.matchMedia && matchMedia('(max-width: 700px)').matches) return;
+    location.replace('/pestanas/?abrir=' + encodeURIComponent(location.pathname + location.search + location.hash));
+  } catch (e) {}
+})();
 /* 0. Bot\u00f3n para volver (\u2190 Apps / \u2190 Inicio), igual en todas las apps: clase tb-volver con un c\u00edrculo y la flecha */
 (function () {
   try {
