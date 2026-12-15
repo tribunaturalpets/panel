@@ -3911,6 +3911,22 @@ async function actualizarPedidoERP(numero) {
     if (S.tab === 'v-emp') await cargarEmpaque(); else await cargarValidacion();
   });
 }
+/* El archivo de pedidos de Onyx a veces trae, además de la fila del pedido, una fila por cada línea de producto, corrida una columna:
+   «Tipo de pedido» trae la bodega (DP), «Alm.» trae el valor de la línea e «Importe total» llega vacío.
+   Si el pedido tiene su fila normal, las líneas se ignoran; si solo vienen líneas, se arma el pedido con la bodega y la suma de las líneas. */
+function unirLineasOnyx(filas) {
+  const esLinea = o => /^[A-Z]{1,4}$/.test(String(o.tipo_pedido || '').trim()) && o.importe == null && Number.isFinite(num(String(o.almacen || '').replace(/[$\s]/g, '')));
+  const grupos = new Map();
+  filas.forEach(o => { const k = String(o.pedido).trim(); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(o); });
+  const out = [];
+  grupos.forEach(l => {
+    const buena = l.find(o => !esLinea(o));
+    if (buena) { out.push(buena); return; }
+    const total = l.reduce((a, o) => a + (num(String(o.almacen).replace(/[$\s]/g, '')) || 0), 0);
+    out.push({ ...l[0], tipo_pedido:'', almacen:String(l[0].tipo_pedido).trim(), importe:Math.round(total * 100) / 100, armado_por_lineas:l.length });
+  });
+  return out;
+}
 // Reconoce cuál de los tres archivos es por sus títulos de columna y lo convierte en filas
 function extraerValidacion(m) {
   for (let r = 0; r < Math.min(m.length, 15); r++) {
@@ -3937,6 +3953,7 @@ function extraerValidacion(m) {
     }
     if (!tipo) continue;
     for (let k = r + 1; k < m.length; k++) { const o = f(m[k] || []); if (o.pedido) filas.push(o); }
+    if (tipo === 'onyx') return { tipo, filas:unirLineasOnyx(filas), faltan:Object.entries(req).filter(([k]) => !(ix0[k] >= 0)).map(([, l]) => l) };
     return { tipo, filas, faltan:Object.entries(req).filter(([k]) => !(ix0[k] >= 0)).map(([, l]) => l) };
   }
   return null;
