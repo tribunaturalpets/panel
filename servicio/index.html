@@ -393,6 +393,9 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 .histb{margin-top:8px;max-height:420px;overflow:auto}.histd{margin-bottom:10px}.histf{font-size:12px;font-weight:700;color:var(--gris);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 4px}
 .histb ul{list-style:none;margin:0;padding:0}.histb li{padding:5px 0;border-bottom:1px solid var(--borde);font-size:14px;line-height:1.4}.histh{display:inline-block;min-width:68px;color:var(--gris);font-variant-numeric:tabular-nums}
 .histb s{color:var(--gris)}.histn{font-weight:600}.histb i{font-style:normal;color:var(--azul)}
+select.rs-ok{background:#E6F4EA;border-color:#9BD1AA}select.rs-par{background:#FFF4DB;border-color:#E9C46A}select.rs-no{background:#FDE8EA;border-color:#F1A7AF}
+.encdif{background:#FDE8EA;color:var(--mal);border-radius:8px;padding:8px 10px;font-weight:600;margin:8px 0}
+.rres{margin-top:24px}.rres .rkpis div.ok b{color:#1E6B2C}.rres .rkpis div.no b{color:var(--mal)}.rres .rkpis span{display:block;font-size:12px;color:var(--gris)}.rdif{margin-top:12px}.rdif li{margin:4px 0}
 .crm{margin:14px 0 0;border:1px solid var(--line,#e6e2d6);border-radius:12px;padding:14px 16px;background:#fff}.crmh{display:flex;align-items:center;justify-content:space-between;gap:10px}.crmh h4{margin:0}.crmn{margin:4px 0 8px;font-size:13px;color:var(--gris,#666)}
 .crm textarea{width:100%;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line,#e6e2d6);border-radius:8px;padding:10px;resize:vertical;background:#FBFAF6}.crmf{margin:8px 0 0;font-size:13px;color:#B42318;font-weight:600}.crmok{margin:8px 0 0;font-size:13px;color:#1B7F3B}
 .ctw{display:grid;grid-template-columns:auto 1fr;gap:6px;min-width:0}.ctw select.ctsel{width:auto;max-width:118px;padding-right:22px;font-size:13px}.ctw input{min-width:0}
@@ -536,6 +539,7 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
       <div class="rnav"><button type="button" id="rAnt" aria-label="Mes anterior">◀</button><b id="rMes"></b><button type="button" id="rSig" aria-label="Mes siguiente">▶</button><button type="button" id="rHoy">Últimos dos meses</button></div></div>
     <p class="nota2">Cada día del calendario es una fecha de producción (fecha del lote) y muestra las unidades reportadas como no conformes en los tickets de ese lote. No se cuentan los tickets descartados. Toque un día para ver el detalle.</p>
     <div id="rKpis"></div><div id="rCal"></div><div id="rDet"></div><div id="rRefs"></div>
+    <section class="rres" id="rRes" aria-labelledby="rResT"></section>
   </section>
   <section id="vRevision" hidden>
     <div class="barra"><h2 class="tit">Revisión del coordinador</h2><span class="sp"></span><div class="fl" id="rvF" role="group" aria-label="Qué revisar"><button type="button" data-f="" aria-pressed="true">Todos</button><button type="button" data-f="cierre" aria-pressed="false">Resueltos</button><button type="button" data-f="creacion" aria-pressed="false">Creados en la app</button></div><button type="button" id="rvRef">Actualizar</button></div>
@@ -932,8 +936,39 @@ function calMes(mes,porDia,max,sl){const [y,m]=mes.split('-').map(Number),ult=ne
   const ls=(sl||[]).filter(x=>x.mes===mes),us=ls.reduce((a,x)=>a+x.cant,0),k='sl:'+mes;
   const pie=ls.length?`<tr><td colspan="7" class="rsl${RI.dia===k?' sel':''}" data-d="${k}" tabindex="0" role="button" aria-label="Sin lote en ${MESES[m-1]}: ${us} unidades"><b>${us.toLocaleString('es-CO')}</b> ${us===1?'unidad':'unidades'} sin lote en ${MESES[m-1].toLowerCase()} <small>· ${ls.length} ${ls.length===1?'registro':'registros'} · no corresponde${ls.length===1?'':'n'} a ningún día: se cuenta${ls.length===1?'':'n'} en el mes del reporte</small></td></tr>`:'';
   return h+'</tr>'+pie+'</tbody></table></div>';}
+/* ----- Informe: resultado final de los tickets cerrados como «Resuelta» en el mes, y lo que dijeron los clientes en la encuesta ----- */
+let RR={por:'motivo_id',enc:null,encMes:null};
+async function pintarResultado(){
+  const box=$('rRes');if(!box)return;const mes=RI.mes,[y,m]=mes.split('-').map(Number),desde=mes+'-01',hasta=mes+'-'+String(new Date(Date.UTC(y,m,0)).getUTCDate()).padStart(2,'0');
+  const cierre=t=>t.estado_desde?new Date(new Date(t.estado_desde).getTime()-5*3600e3).toISOString().slice(0,10):'';
+  const L=D.tickets.filter(t=>enArea(t)&&t.estado==='Resuelta'&&cierre(t)>=desde&&cierre(t)<=hasta);
+  if(RR.encMes!==mes){RR.encMes=mes;RR.enc=null;try{const r=await sb.rpc('sac_encuestas_resumen',{p_desde:desde,p_hasta:hasta});RR.enc=r.error?[]:(r.data||[]);}catch(_){RR.enc=[];}if(RI.mes!==mes)return;}
+  const enc=new Map((RR.enc||[]).map(e=>[e.novedad_id,e.resuelto]));
+  const cnt=xs=>{const c={Solucionado:0,'Solucionado parcialmente':0,'No se pudo solucionar':0,'':0};xs.forEach(t=>{c[t.resultado||'']++;});return c;};
+  const pct=(a,b)=>b?Math.round(a/b*100)+' %':'—',c=cnt(L),conR=L.length-c[''];
+  const cli=L.filter(t=>enc.has(t.id)),cliSi=cli.filter(t=>enc.get(t.id)==='Sí').length,dif=cli.filter(t=>t.resultado&&RES_ENC[t.resultado]!==enc.get(t.id));
+  const POR={motivo_id:['Motivo','sac_motivos'],area_id:['Área','sac_areas'],responsable_id:['Responsable','sac_responsables'],tipo_id:['Problema','sac_problemas']};
+  const [lab,tab]=POR[RR.por],grupos=new Map();L.forEach(t=>{const k=t[RR.por]??'';(grupos.get(k)||grupos.set(k,[]).get(k)).push(t);});
+  const nom=k=>k===''?'Sin '+lab.toLowerCase():(((D.listas[tab]||[]).find(i=>i.id===k)||{}).nombre||'#'+k);
+  const filas=[...grupos.entries()].map(([k,xs])=>{const g=cnt(xs),r=xs.length-g[''],ce=xs.filter(t=>enc.has(t.id));return {k,n:nom(k),tot:xs.length,g,r,ce:ce.length,si:ce.filter(t=>enc.get(t.id)==='Sí').length};}).sort((a,b)=>b.tot-a.tot);
+  const sel=el('select',{'aria-label':'Agrupar por'},Object.entries(POR).map(([k,[l]])=>el('option',{value:k,text:'Por '+l.toLowerCase()})));sel.value=RR.por;sel.onchange=()=>{RR.por=sel.value;pintarResultado();};
+  const kp=(l,v,sub,cls)=>el('div',{className:cls||''},[el('small',{text:l}),el('b',{text:v}),sub?el('span',{text:sub}):'']);
+  box.replaceChildren(el('div',{className:'barra'},[el('h3',{id:'rResT',className:'tit',text:'Resultado final de los tickets resueltos en '+MESES[m-1]+' '+y}),el('span',{className:'sp'}),sel]),
+    el('div',{className:'rkpis'},[kp('Tickets resueltos',String(L.length)),kp('Solucionados',pct(c.Solucionado,conR),c.Solucionado+' de '+conR+' con resultado','ok'),
+      kp('Parcialmente',pct(c['Solucionado parcialmente'],conR),String(c['Solucionado parcialmente'])),kp('No se pudo',pct(c['No se pudo solucionar'],conR),String(c['No se pudo solucionar']),'no'),
+      kp('Según el cliente: sí se resolvió',pct(cliSi,cli.length),cli.length+' encuesta'+(cli.length===1?'':'s')+' respondida'+(cli.length===1?'':'s')),
+      kp('No coinciden',String(dif.length),'ticket vs. encuesta',dif.length?'no':'')]),
+    c['']?el('p',{className:'nota2',text:c['']+' ticket'+(c['']===1?'':'s')+' resuelto'+(c['']===1?'':'s')+' sin resultado final (cerrados antes de existir el campo).'}):'',
+    !L.length?el('div',{className:'nada',text:'No hay tickets resueltos en este mes.'}):
+    el('div',{className:'tw'},[el('table',{className:'t'},[el('thead',null,[el('tr',null,['',...['Resueltos','Solucionado','Parcial','No se pudo','% solucionado','Encuestas','% cliente dice sí']].map((h,i)=>el('th',{className:i?'num':'',text:i?h:lab})))]),
+      el('tbody',null,filas.map(f=>el('tr',null,[el('td',{text:f.n}),el('td',{className:'num',text:String(f.tot)}),el('td',{className:'num',text:String(f.g.Solucionado)}),el('td',{className:'num',text:String(f.g['Solucionado parcialmente'])}),
+        el('td',{className:'num',text:String(f.g['No se pudo solucionar'])}),el('td',{className:'num',text:pct(f.g.Solucionado,f.r)}),el('td',{className:'num',text:String(f.ce)}),el('td',{className:'num',text:pct(f.si,f.ce)})])))])]),
+    dif.length?el('div',{className:'rdif'},[el('h4',{text:'Tickets donde el cliente no coincide con el resultado registrado'}),el('ul',null,dif.map(t=>{const b=el('button',{type:'button',className:'lnk',text:'Ticket '+t.numero});b.onclick=()=>abrirTicket?abrirTicket(t.id):null;
+      return el('li',null,[b,' · registrado «'+t.resultado+'», el cliente dijo «'+enc.get(t.id)+'»']);}))]):'');
+}
 function pintarInforme(){
   if(!RI.mes)RI.mes=hoyCol().slice(0,7);
+  pintarResultado();
   const todas=filasInforme(),[y,m]=RI.mes.split('-').map(Number),prev=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7),[py,pm]=prev.split('-').map(Number);
   const desde=prev+'-01',hasta=RI.mes+'-'+String(new Date(Date.UTC(y,m,0)).getUTCDate()).padStart(2,'0');
   const conLote=D.productos.filter(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);return t&&t.estado!=='Descartada';});
@@ -1023,6 +1058,9 @@ const areaProduccion=()=>((D.listas.sac_areas||[]).find(a=>norm(a.nombre)==='pro
 const esDeProduccion=t=>!!t.area_id&&t.area_id===areaProduccion();
 const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['cupon_url','Enlace del cupón en Shopify'],['pedido2','Segundo pedido'],['guias','Guías asociadas']];
 const reglasSol=()=>{const c=cond('campos_por_solucion');return c?(c.reglas||{}):null;};
+// Resultado final del ticket y su equivalente en la encuesta del cliente («¿El inconveniente fue resuelto?»)
+const RES_CLS={'Solucionado':'rs-ok','Solucionado parcialmente':'rs-par','No se pudo solucionar':'rs-no'};
+const RES_ENC={'Solucionado':'Sí','Solucionado parcialmente':'Parcialmente','No se pudo solucionar':'No'};
 /* ----- Matrices (Parámetros → Matrices) -----
    relaciones: pc = problema → categorías; ma = motivo → áreas; mr = motivo → responsables; ms = motivo → soluciones.
    Un problema o motivo sin nada marcado admite cualquiera. campos_por_motivo: campos que exige cada motivo para resolver el ticket. */
@@ -1057,7 +1095,7 @@ const FICHA=[
   // Problema, motivo y solución van juntos, en un solo bloque, porque se llenan a la vez
   [{t:'Problema',campos:[{k:'tipo_id',l:'Tipo',tipo:'lista',tabla:'sac_problemas'},{k:'categoria_id',l:'Categoría',tipo:'lista',tabla:'sac_categorias'},{k:'descripcion',l:'Descripción',tipo:'area',alto:2},{k:'evidencias',l:'Evidencia: enlaces',tipo:'links',alto:2}],productos:1},
    {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'sin_motivo',l:'Sin motivo identificado',tipo:'chk'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
-   {t:'Solución',campos:[{k:'sin_solucion',l:'No existe solución',tipo:'chk'},SOL(1),SOL(2),SOL(3),SOL(4),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2}]}],
+   {t:'Solución',campos:[{k:'sin_solucion',l:'No existe solución',tipo:'chk'},SOL(1),SOL(2),SOL(3),SOL(4),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','Solucionado parcialmente','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]}],
   [{t:'Guías, pedidos y factura',campos:[{k:'guias',l:'Guías asociadas',tipo:'varios'},{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'}]},
    {t:'Nota crédito y cupón',campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
    {t:'Deducciones',campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
@@ -1206,7 +1244,9 @@ function cajaEncuesta(t){
     caja.hidden=false;
     if(!e){caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Encuesta de satisfacción'})]),el('p',{className:'crmn',text:'Se está generando la encuesta…'}));setTimeout(pinta,1500);return;}
     if(e.respondida_en){
+      const difR=t.resultado&&e.resuelto&&RES_ENC[t.resultado]!==e.resuelto;
       caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Encuesta de satisfacción'}),el('span',{className:'encok',text:'Respondida el '+fMomento(e.respondida_en)})]),
+        difR?el('p',{className:'encdif',text:'⚠ No coincide con el resultado registrado: el ticket dice «'+t.resultado+'» y el cliente respondió «'+e.resuelto+'» a si se resolvió el inconveniente.'}):'',
         el('div',{className:'encg'},[fila('Nombre',e.nombre),fila('¿Se resolvió el inconveniente?',e.resuelto,tono(e.resuelto,['Sí'],['No'])),
           fila('La solución fue',e.solucion,tono(e.solucion,['Muy adecuada','Adecuada'],['Poco adecuada','Nada adecuada'])),
           fila('El tiempo de resolución fue',e.tiempo,tono(e.tiempo,['Muy rápido','Rápido'],['Lento','Muy lento'])),
@@ -1407,16 +1447,19 @@ function fichaTicket(t){
       extra=el('div',{className:'ctw'},[sel,x]);}
     else if(c.tipo==='date'){x=el('input',{type:'date',value:t[c.k]||'',max:hoyCol()});
       x.addEventListener('change',()=>{if(!x.value){x.value=t[c.k]||'';return;}if(x.value>hoyCol()){toast('La fecha no puede ser posterior a hoy.','err');x.value=t[c.k]||'';return;}guardar({[c.k]:x.value},x,()=>{x.value=t[c.k]||'';});});}
-    else if(c.tipo==='sel'){x=el('select',null,(c.k==='estado'&&pre?['Preliminar']:[]).concat(c.opts).map(o=>el('option',{value:o,text:o})));x.value=t[c.k]||'';
+    else if(c.tipo==='sel'){x=el('select',null,(c.k==='estado'&&pre?['Preliminar']:[]).concat(c.opts).map(o=>el('option',{value:o,text:o||(c.k==='resultado'?'Sin indicar':'')})));x.value=t[c.k]||'';if(c.k==='resultado')x.className=RES_CLS[x.value]||'';
       if(c.k==='estado'){x.className=CHIP[x.value]||'';if(bloq)[...x.options].forEach(o=>{o.disabled=o.value!==t.estado&&o.value!=='En revisión';});}
       x.addEventListener('change',async()=>{
-        if(c.k!=='estado'){await guardar({[c.k]:x.value||null},x,()=>{x.value=t[c.k]||'';});return;}
+        if(c.k!=='estado'){await guardar({[c.k]:x.value||null},x,()=>{x.value=t[c.k]||'';});if(c.k==='resultado'){x.className=RES_CLS[x.value]||'';if(R.enc)R.enc.pinta();}return;}
         if(x.value!=='En revisión'&&!t.impacto_id){toast('Para cerrar la novedad primero indique el impacto.','err');x.value=t.estado;R.imp.focus();return;}
         if(x.value==='Resuelta'||x.value==='Descartada'){const fa=[];
           if(!t.tipo_id)fa.push(['el problema (tipo)',(R.lis||{}).tipo_id]);
           if(!t.motivo_id&&!t.sin_motivo)fa.push(['el motivo, o marcar «Sin motivo identificado»',(R.lis||{}).motivo_id]);
           if(![t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean)&&!t.sin_solucion)fa.push(['la solución, o marcar «No existe solución»',(R.lis||{}).solucion1_id]);
           if(fa.length){x.value=t.estado;toast('Para cerrar la novedad falta: '+fa.map(z=>z[0]).join('; ')+'.','err');const c=fa[0][1];if(c&&!c.disabled)c.focus();return;}}
+        if(x.value==='Resuelta'){const fr=art.querySelector('[aria-label="Solución: Resultado final"]'),fn=art.querySelector('[aria-label="Solución: Por qué no se solucionó"]');
+          if(!t.resultado){x.value=t.estado;toast('Para marcarla como resuelta indique el resultado final: si el problema se solucionó, se solucionó parcialmente o no se pudo solucionar.','err');if(fr)fr.focus();return;}
+          if(t.resultado==='No se pudo solucionar'&&!String(t.resultado_nota||'').trim()){x.value=t.estado;toast('Explique por qué no se pudo solucionar el problema.','err');if(fn)fn.focus();return;}}
         if(x.value==='Resuelta'){const f=faltanPorSol(t);if(f.length){x.value=t.estado;
           toast('Para marcarla como resuelta falta: '+f.map(z=>z.campo+' (lo exige «'+z.sol+'»)').join(', ')+'.','err');const c=(R.campos||{})[f[0].k];if(c&&!c.disabled)c.focus();return;}}
         const antes=t.estado;const bien=await guardar({estado:x.value},x,()=>{x.value=t.estado;});x.className=CHIP[x.value]||'';pintaEst();if(R.crm)R.crm.pinta();if(R.enc)R.enc.pinta();

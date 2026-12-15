@@ -23,7 +23,6 @@ h1{font-size:24px;line-height:1.25;margin:6px 0 6px;color:var(--cafe)}
 .card{background:#fff;border:1px solid var(--borde);border-radius:16px;padding:18px 18px 20px;margin:0 0 14px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend,.lbl{display:block;font-weight:600;font-size:16px;margin:0 0 12px;padding:0}
-.req{color:var(--mal);margin-left:2px}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opt{display:flex;align-items:center;gap:12px;border:1.5px solid var(--borde);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:48px;transition:border-color .15s,background .15s}
 .opt input{width:20px;height:20px;margin:0;accent-color:var(--cafe);flex:0 0 auto}
@@ -41,8 +40,6 @@ button{font:inherit;font-weight:700;font-size:17px;width:100%;border:0;border-ra
 button:hover{background:var(--cafe2)}
 button:disabled{opacity:.6;cursor:default}
 .err{background:var(--malf);color:var(--mal);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-weight:600}
-.falta{border-color:var(--mal)!important}
-.falta legend,.falta .lbl{color:var(--mal)}
 .fin{text-align:center;padding:36px 20px}
 .fin .ico{width:64px;height:64px;border-radius:50%;background:var(--okf);color:var(--ok);display:grid;place-items:center;margin:0 auto 14px}
 .fin h1{margin-bottom:8px}
@@ -73,36 +70,35 @@ button:disabled{opacity:.6;cursor:default}
     <div id="errores" class="err" role="alert" hidden></div>
 
     <div class="card" data-q="nombre">
-      <label class="lbl" for="nombre">Nombre<span class="req" aria-hidden="true">*</span></label>
-      <input type="text" id="nombre" name="nombre" autocomplete="name" maxlength="120" required>
+      <label class="lbl" for="nombre">Nombre</label>
+      <input type="text" id="nombre" name="nombre" autocomplete="name">
     </div>
 
-    <div class="card" data-q="resuelto"><fieldset><legend>¿El inconveniente que presentaste fue resuelto?<span class="req" aria-hidden="true">*</span></legend>
+    <div class="card" data-q="resuelto"><fieldset><legend>¿El inconveniente que presentaste fue resuelto?</legend>
       <div class="opts" data-opc="Sí|Parcialmente|No"></div></fieldset></div>
 
-    <div class="card" data-q="solucion"><fieldset><legend>La solución ofrecida fue…<span class="req" aria-hidden="true">*</span></legend>
+    <div class="card" data-q="solucion"><fieldset><legend>La solución ofrecida fue…</legend>
       <div class="opts" data-opc="Muy adecuada|Adecuada|Neutral|Poco adecuada|Nada adecuada"></div></fieldset></div>
 
-    <div class="card" data-q="tiempo"><fieldset><legend>El tiempo que tomó la resolución fue…<span class="req" aria-hidden="true">*</span></legend>
+    <div class="card" data-q="tiempo"><fieldset><legend>El tiempo que tomó la resolución fue…</legend>
       <div class="opts" data-opc="Muy rápido|Rápido|Aceptable|Lento|Muy lento"></div></fieldset></div>
 
-    <div class="card" data-q="comunicacion"><fieldset><legend>La comunicación durante el proceso fue…<span class="req" aria-hidden="true">*</span></legend>
+    <div class="card" data-q="comunicacion"><fieldset><legend>La comunicación durante el proceso fue…</legend>
       <div class="opts" data-opc="Muy clara|Clara|Neutral|Poco clara|Nada clara"></div></fieldset></div>
 
-    <div class="card" data-q="seguir"><fieldset><legend>Después de esta experiencia, ¿qué tan probable es que sigas comprando en Tribu?<span class="req" aria-hidden="true">*</span></legend>
+    <div class="card" data-q="seguir"><fieldset><legend>Después de esta experiencia, ¿qué tan probable es que sigas comprando en Tribu?</legend>
       <div class="opts escala" data-escala="1"></div><div class="extremos" aria-hidden="true"><span>Nada probable</span><span>Muy probable</span></div></fieldset></div>
 
-    <div class="card" data-q="recomendar"><fieldset><legend>¿Qué tan probable es que recomiendes Tribu a otras personas?<span class="req" aria-hidden="true">*</span></legend>
+    <div class="card" data-q="recomendar"><fieldset><legend>¿Qué tan probable es que recomiendes Tribu a otras personas?</legend>
       <div class="opts escala" data-escala="1"></div><div class="extremos" aria-hidden="true"><span>Nada probable</span><span>Muy probable</span></div></fieldset></div>
 
     <div class="sec">Tu opinión</div>
     <div class="card" data-q="comentario">
       <label class="lbl" for="comentario">Si hay algo que podamos mejorar en el manejo de novedades, cuéntanoslo</label>
-      <textarea id="comentario" name="comentario" maxlength="2000"></textarea>
+      <textarea id="comentario" name="comentario"></textarea>
     </div>
 
     <button type="submit" id="enviar">Enviar respuesta</button>
-    <p class="nota">Los campos con <span class="req">*</span> son obligatorios.</p>
   </form>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -120,12 +116,10 @@ document.querySelectorAll('.card[data-q]').forEach(card => {
   const q = card.dataset.q, box = card.querySelector('.opts'); if (!box) return;
   const vals = box.dataset.escala ? ['1', '2', '3', '4', '5'] : box.dataset.opc.split('|');
   vals.forEach(v => { const l = document.createElement('label'); l.className = 'opt';
-    const i = document.createElement('input'); i.type = 'radio'; i.name = q; i.value = v; i.required = true;
+    const i = document.createElement('input'); i.type = 'radio'; i.name = q; i.value = v;
     if (box.dataset.escala) i.setAttribute('aria-label', v + (v === '1' ? ' (nada probable)' : v === '5' ? ' (muy probable)' : ''));
     l.append(i, document.createTextNode(v)); box.appendChild(l); });
-  card.addEventListener('change', () => card.classList.remove('falta'));
 });
-$('nombre').addEventListener('input', () => $('nombre').closest('.card').classList.remove('falta'));
 
 async function iniciar() {
   if (PRUEBA) { $('intro').textContent = 'Modo de prueba: puedes responder, pero la respuesta no se guarda en ningún ticket.'; return ver('form'); }
@@ -142,15 +136,11 @@ $('form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const f = $('form'), val = n => (f.querySelector(`input[name="${n}"]:checked`) || {}).value || null;
   const r = { nombre: $('nombre').value.trim(), resuelto: val('resuelto'), solucion: val('solucion'), tiempo: val('tiempo'), comunicacion: val('comunicacion'), seguir: val('seguir'), recomendar: val('recomendar') };
-  const faltan = Object.keys(r).filter(k => !r[k]);
-  document.querySelectorAll('.card[data-q]').forEach(c => c.classList.toggle('falta', faltan.includes(c.dataset.q)));
-  if (faltan.length) { $('errores').textContent = faltan.length === 1 ? 'Falta responder 1 pregunta obligatoria.' : `Faltan ${faltan.length} preguntas obligatorias por responder.`; $('errores').hidden = false;
-    const c = document.querySelector('.card.falta'); c.scrollIntoView({ behavior:'smooth', block:'center' }); (c.querySelector('input') || {}).focus?.({ preventScroll:true }); return; }
   $('errores').hidden = true;
   if (PRUEBA) { $('gTxt').textContent = 'Modo de prueba: la respuesta no se guardó.'; ver('gracias'); window.scrollTo({ top:0 }); return; }
   $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
   const { error } = await sb.rpc('sac_encuesta_responder', { p_token: token, p_nombre: r.nombre, p_resuelto: r.resuelto, p_solucion: r.solucion, p_tiempo: r.tiempo,
-    p_comunicacion: r.comunicacion, p_seguir: Number(r.seguir), p_recomendar: Number(r.recomendar), p_comentario: $('comentario').value.trim() || null });
+    p_comunicacion: r.comunicacion, p_seguir: r.seguir ? Number(r.seguir) : null, p_recomendar: r.recomendar ? Number(r.recomendar) : null, p_comentario: $('comentario').value.trim() || null });
   if (error) {
     if (/ya fue respondida/i.test(error.message)) { $('gTit').textContent = 'Esta encuesta ya fue respondida'; $('gTxt').textContent = '¡Gracias! Ya recibimos tu opinión.'; ver('gracias'); return; }
     $('errores').textContent = 'No pudimos enviar tu respuesta. Revisa tu conexión e inténtalo de nuevo.'; $('errores').hidden = false; $('enviar').disabled = false; $('enviar').textContent = 'Enviar respuesta'; return;
