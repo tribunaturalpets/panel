@@ -809,15 +809,17 @@ function bindQuote(){
     L.push('');L.push('Alimentos Saludables Para Mascotas SAS · NIT 901583954');
     try{navigator.clipboard.writeText(L.join('\n')).then(()=>say('Texto copiado. Péguelo en WhatsApp o en un correo.'),()=>say('El navegador no permitió copiar.'));}catch(e){say('El navegador no permitió copiar.');}
   };
+  // Mientras se arma y copia la imagen el botón queda bloqueado: un segundo clic cancelaba la primera copia
   $('copyImg').onclick=()=>{
+    const bt=$('copyImg');if(bt.disabled)return;bt.disabled=true;bt.setAttribute('aria-busy','true');const libera=()=>{bt.disabled=false;bt.removeAttribute('aria-busy');};
     say('Preparando imagen…');
     const blob=snapshot();
     try{
       if(!window.ClipboardItem||!navigator.clipboard||!navigator.clipboard.write)throw new Error('sin portapapeles');
       navigator.clipboard.write([new ClipboardItem({'image/png':blob})])
         .then(()=>say('Imagen copiada. Péguela en WhatsApp o en un correo con Ctrl+V.'),
-              ()=>say(dl?'El navegador no permitió copiar la imagen. Use Descargar imagen.':'El navegador no permitió copiar la imagen.'));
-    }catch(e){blob.catch(()=>{});say(dl?'Este navegador no copia imágenes. Use Descargar imagen.':'Este navegador no copia imágenes.');}
+              ()=>say(dl?'El navegador no permitió copiar la imagen. Use Descargar imagen.':'El navegador no permitió copiar la imagen.')).finally(libera);
+    }catch(e){blob.catch(()=>{});libera();say(dl?'Este navegador no copia imágenes. Use Descargar imagen.':'Este navegador no copia imágenes.');}
   };
   $('dlImg').onclick=async()=>{
     if(!dl)return;
