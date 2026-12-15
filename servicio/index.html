@@ -191,7 +191,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .fh .fg{font-size:13px;color:var(--gris);white-space:nowrap}.fh .fg.ok{color:#3F6212;font-weight:600}.fh .fg.mal{color:var(--bad);font-weight:600}
 .fh button.x{border:0;background:none;color:var(--bad);padding:5px 8px;font-weight:400;font-size:13px}.fh button.x:hover{background:var(--malf)}
 .bl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid var(--borde);border-radius:12px;box-shadow:var(--sombra);overflow:hidden;margin-bottom:10px}
-.col{min-width:0;border-right:1px solid var(--borde)}.col.s2{grid-column:span 2}.col:last-of-type{border-right:0}
+.col{min-width:0;border-right:1px solid var(--borde)}.col.s2{grid-column:span 2}.col.s3{grid-column:span 3}.col.s4{grid-column:span 4}.col:last-of-type{border-right:0}
 .col h4,.pb h4{margin:0;padding:7px 14px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--azul);background:var(--azulf);border-bottom:1px solid var(--borde);transition:background .15s}
 .col:focus-within h4,.pb:focus-within h4{background:var(--verde);color:#3A2A00}
 .col .rs{display:grid;grid-auto-rows:34px;gap:6px;padding:10px}
@@ -215,7 +215,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .ev a{flex:none;background:var(--azulf);color:var(--azul);border:1px solid var(--verde3);border-radius:8px;padding:5px 8px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}.ev a:hover{background:var(--verde3)}
 @media (min-width:1100px){#kPan{height:calc(100vh - var(--arriba,150px));min-height:440px;align-items:stretch}.lst{max-height:none;height:100%}#kFicha{height:100%;overflow:auto}}
 @media (max-width:1099px){#kPan{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:999px){.bl{grid-template-columns:minmax(0,1fr)}.col.s2{grid-column:auto}.col{border-right:0;border-bottom:1px solid var(--borde)}.col:last-of-type{border-bottom:0}}
+@media (max-width:999px){.bl{grid-template-columns:minmax(0,1fr)}.col.s2,.col.s3,.col.s4{grid-column:auto}.col{border-right:0;border-bottom:1px solid var(--borde)}.col:last-of-type{border-bottom:0}}
 /* ---- Campo de búsqueda para listas de más de 5 opciones ---- */
 .cbo{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23676565' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:14px!important;padding-right:30px!important;text-overflow:ellipsis}
 .cbo:disabled{background-image:none!important}
@@ -568,6 +568,8 @@ const el=(t,p,kids)=>{const e=document.createElement(t);if(p)for(const k in p){i
 const sb=supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co','sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
 const show=id=>['login','app'].forEach(x=>$(x).hidden=x!==id);
 let USER=null;
+// El rol Servicio al cliente no ve las deducciones (concepto, valor y estado) en los tickets
+const sinDeducciones=()=>!!USER&&USER.rol==='servicio';
 async function entrar(ses){
   $('lErr').textContent='';
   const a=await sb.rpc('sac_acceso');
@@ -1111,7 +1113,7 @@ const FICHA=[
    {t:'Retención',campos:[{k:'retencion_id',l:'Retención',tipo:'lista',tabla:'sac_retenciones'},{k:'retencion_nota',l:'Detalle',tipo:'area',alto:2}]}],
   [{t:'Guías, pedidos y factura',campos:[{k:'guias',l:'Guías asociadas',tipo:'varios'},{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'}]},
    {t:'Nota crédito y cupón',span:2,campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
-   {t:'Deducciones',campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
+   {t:'Deducciones',ocultar:sinDeducciones,campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
 /* ----- Áreas que gestionan tickets -----
    Cada ticket lo gestiona Servicio al cliente (sac) o B2B. Todos los que entran ven los de ambas áreas; cada quien crea y edita los de la suya.
    gArea es el área que se está viendo: 'sac', 'b2b' o 'todas'. Por defecto Servicio al cliente; quien solo gestiona B2B entra viendo B2B. */
@@ -1219,7 +1221,7 @@ function resumenCRM(t){
   ln('Pedidos y factura',j(t.pedido?'Pedido '+t.pedido:'',t.factura?'Factura '+t.factura:'',(t.guias||[]).length?'Guías '+t.guias.join(', '):'',t.pedido2?'Segundo pedido '+t.pedido2:''));
   ln('Notas crédito',j((t.notas_credito||[]).join(', '),t.saldo_favor!=null?'Saldo a favor '+fPesos(t.saldo_favor)+' sin IVA':''));
   ln('Cupón',j(t.cupon,t.cupon_url));
-  ln('Deducción',j(t.deduccion_concepto,t.deduccion_valor!=null?fPesos(t.deduccion_valor):'',t.deduccion_estado));
+  if(!sinDeducciones())ln('Deducción',j(t.deduccion_concepto,t.deduccion_valor!=null?fPesos(t.deduccion_valor):'',t.deduccion_estado));
   ln('Observaciones',t.observaciones);
   ln('Cerrado',j(t.actualizado_por_nombre,fMomento(t.estado_desde||t.actualizado_en)));
   return L.join('\n');
@@ -1302,7 +1304,8 @@ function cajaHistorial(t){
   det.append(el('summary',null,[el('h4',{text:'Historial de cambios'})]),cuerpo);
   let cargado=false;
   const cargar=async()=>{cuerpo.replaceChildren(el('p',{className:'crmn',text:'Cargando…'}));
-    try{const r=ok(await sb.from('sac_novedades_log').select('*').eq('novedad_id',t.id).order('en',{ascending:false}).order('id',{ascending:false}).limit(500));
+    try{let r=ok(await sb.from('sac_novedades_log').select('*').eq('novedad_id',t.id).order('en',{ascending:false}).order('id',{ascending:false}).limit(500));
+      if(sinDeducciones())r=r.filter(x=>!/^deduccion_/.test(x.campo||''));
       if(!r.length){cuerpo.replaceChildren(el('p',{className:'crmn',text:'Aún no hay cambios registrados. El historial empezó a guardarse el 15 de diciembre de 2026.'}));return;}
       const dias={};r.forEach(x=>{const d=String(x.en).slice(0,10);(dias[d]=dias[d]||[]).push(x);});
       cuerpo.replaceChildren(...Object.entries(dias).map(([d,xs])=>el('div',{className:'histd'},[el('div',{className:'histf',text:fFecha?fFecha(d):d}),
@@ -1562,7 +1565,9 @@ function fichaTicket(t){
     if(!ed)x.disabled=true;if(c.k==='estado')x.disabled=!mia||pre; // el estado sigue disponible para poder reabrir; de preliminar se sale con «Recibir ticket»
     if(c.k&&c.k.startsWith('deduccion_'))R.ded.push(x);if(c.k&&CAMPOS_SOL.some(([k])=>k===c.k))(R.campos=R.campos||{})[c.k]=x;return [x,extra];
   }
-  FICHA.forEach(bloque=>{const sec=el('section',{className:'bl angosto'},bloque.map(col=>{const rs=el('div',{className:'rs'});
+  FICHA.forEach(bloque0=>{const bloque=bloque0.filter(col=>!(col.ocultar&&col.ocultar())),falta=4-bloque.reduce((n,col)=>n+(col.span||1),0);
+    if(falta>0&&bloque.length){const ult=bloque.length-1;bloque[ult]=Object.assign({},bloque[ult],{span:(bloque[ult].span||1)+falta});} // si se oculta una columna, la última ocupa su espacio
+    const sec=el('section',{className:'bl angosto'},bloque.map(col=>{const rs=el('div',{className:'rs'});
     col.campos.forEach(c=>{if(c.soloSiValor&&t[c.k]==null)return; // la solución 4 ya no se usa: solo se ve en los tickets que la tienen
       const [x,extra]=control(c);x.setAttribute('aria-label',col.t+': '+c.l+' (ticket '+t.numero+')');
       const fr=el(c.tipo==='imp'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);if(c.k==='resultado_nota')R.frNota=fr;});
