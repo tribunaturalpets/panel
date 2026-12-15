@@ -2808,7 +2808,9 @@ async function accionMias(a, b) {
     const r = await pedir(`Iniciar ${rn}`, [{ id:'ok', label:`Vas a salir con ${pend} pedido${pend === 1 ? '' : 's'}. No podrás iniciar otra ruta hasta terminar esta.`, type:'checkbox', value:true, required:true }], `Iniciar ${rn}`);
     if (!r) return;
     return intentar(async () => { await rpc('ent_iniciar_ruta', { p_ruta:b.dataset.r }); MIRUTA = rn; try { localStorage.setItem('miRuta', MIRUTA); } catch (_) {}
-      aviso(`${rn} iniciada. ¡Buen recorrido!`, 'ok', 5000); await cargarMias(); window.scrollTo({ top:0 }); });
+      aviso(`${rn} iniciada. ¡Buen recorrido!`, 'ok', 5000); await cargarMias(); window.scrollTo({ top:0 });
+      // Aviso por WhatsApp a los clientes de la ruta (respond.io). Si falla no detiene al domiciliario
+      invocarFn('aviso-reparto', { ruta:b.dataset.r, fecha:MI.hoy }).then(r => { if (r && r.enviados) aviso(`Se avisó a ${r.enviados} cliente${r.enviados === 1 ? '' : 's'} que su pedido salió a reparto.`, 'ok', 6000); }).catch(() => {}); });
   }
   if (a === 'm-ruta-sel') { MIRUTA = b.dataset.r || ''; try { localStorage.setItem('miRuta', MIRUTA); } catch (_) {} pintarMias(); window.scrollTo({ top:0 }); return; }
   else if (a === 'm-entregar' || a === 'm-no') dialogoEntrega(p, a === 'm-entregar', cargarMias);
