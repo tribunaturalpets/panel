@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribu</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#3F6212">
+<link rel="icon" href="/comun/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="/comun/icon-192.png">
+<link rel="apple-touch-icon" href="/comun/apple-touch-icon.png">
+<style>
+/* Pestañas de Tribu: cada pestaña es una página de las apps, dentro de la misma ventana (pensado para la app instalada en Chrome) */
+:root{color-scheme:light;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--verde:#94D32C;--azul:#3F6212;--fondo:#EEF1E8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--texto);background:var(--fondo)}
+body{display:flex;flex-direction:column}
+.barra{display:flex;align-items:flex-end;gap:2px;padding:6px 8px 0;background:var(--fondo);border-bottom:1px solid var(--borde);min-height:42px;user-select:none}
+.tabs{display:flex;align-items:flex-end;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tab{display:flex;align-items:center;gap:6px;flex:0 1 220px;min-width:90px;max-width:240px;height:34px;padding:0 6px 0 12px;border-radius:10px 10px 0 0;background:transparent;color:var(--gris);font-size:13px;cursor:pointer;border:1px solid transparent;border-bottom:0;position:relative}
+.tab:hover{background:#E4E8DC}
+.tab[aria-selected="true"]{background:#fff;color:var(--texto);border-color:var(--borde);font-weight:600;margin-bottom:-1px;height:35px}
+.tab .pt{width:8px;height:8px;border-radius:50%;background:var(--verde);flex:none}
+.tab .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab .x{flex:none;width:22px;height:22px;border:0;border-radius:6px;background:none;color:var(--gris);font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.tab .x:hover{background:#DDE2D3;color:var(--texto)}
+.mas{flex:none;width:32px;height:32px;margin:0 0 2px 4px;border:0;border-radius:8px;background:none;color:var(--azul);font-size:22px;line-height:1;cursor:pointer}
+.mas:hover{background:#E4E8DC}
+.marcos{flex:1;position:relative;background:#fff}
+.marcos iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.marcos iframe[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="barra">
+  <div class="tabs" id="tabs" role="tablist" aria-label="Pestañas abiertas"></div>
+  <button type="button" class="mas" id="mas" title="Nueva pestaña (Alt+T)" aria-label="Nueva pestaña">+</button>
+</div>
+<main class="marcos" id="marcos"></main>
+<script>
+(function () {
+  'use strict';
+  if (window.top !== window) { location.replace('/'); return; }   // nunca dentro de otra pestaña
+  var CLAVE = 'tribu-pestanas', INICIO = '/', $ = function (id) { return document.getElementById(id); };
+  var P = [], activa = null, n = 0;
+  var mismaRaiz = function (u) { try { var x = new URL(u, location.href); return x.origin === location.origin && !/^\/pestanas\//.test(x.pathname) ? x.pathname + x.search + x.hash : null; } catch (e) { return null; } };
+  function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify({ p: P.map(function (t) { return t.url; }), a: P.indexOf(activa) })); } catch (e) {} }
+  function leerDe(t) {   // título y dirección actual de la página de la pestaña
+    try { var w = t.fr.contentWindow, d = w.document; var u = mismaRaiz(w.location.href); if (u) t.url = u;
+      var tit = (d.title || '').trim().replace(/^Tribu\s*[·|\-–]\s*/, '') || 'Tribu'; if (tit !== t.tit) { t.tit = tit; t.el.querySelector('.t').textContent = tit; t.el.title = tit; } } catch (e) {}
+  }
+  function nueva(url, activar) {
+    var t = { id: ++n, url: mismaRaiz(url || INICIO) || INICIO, tit: 'Cargando…' };
+    t.fr = document.createElement('iframe');
+    t.fr.setAttribute('allow', 'camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen');
+    t.fr.title = 'Contenido de la pestaña';
+    t.fr.hidden = true; t.fr.src = t.url;
+    t.fr.addEventListener('load', function () { leerDe(t); guardar(); if (t === activa) document.title = t.tit; });
+    t.el = document.createElement('div'); t.el.className = 'tab'; t.el.setAttribute('role', 'tab'); t.el.tabIndex = -1;
+    t.el.innerHTML = '<span class="pt" aria-hidden="true"></span><span class="t">Cargando…</span><button type="button" class="x" aria-label="Cerrar pestaña" title="Cerrar">×</button>';
+    t.el.addEventListener('click', function (e) { if (e.target.closest('.x')) { cerrar(t); return; } mostrar(t); });
+    t.el.addEventListener('auxclick', function (e) { if (e.button === 1) { e.preventDefault(); cerrar(t); } });   // clic con la rueda: cerrar
+    $('tabs').appendChild(t.el); $('marcos').appendChild(t.fr); P.push(t);
+    if (activar !== false || !activa) mostrar(t); else guardar();
+    return t;
+  }
+  function mostrar(t) {
+    activa = t;
+    P.forEach(function (x) { var si = x === t; x.fr.hidden = !si; x.el.setAttribute('aria-selected', String(si)); x.el.tabIndex = si ? 0 : -1; });
+    t.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); document.title = t.tit === 'Cargando…' ? 'Tribu' : t.tit;
+    try { t.fr.contentWindow.focus(); } catch (e) {}
+    guardar();
+  }
+  function cerrar(t) {
+    var i = P.indexOf(t); if (i < 0) return;
+    t.el.remove(); t.fr.remove(); P.splice(i, 1);
+    if (!P.length) { nueva(INICIO); return; }
+    if (activa === t) mostrar(P[Math.min(i, P.length - 1)]); else guardar();
+  }
+  // Las páginas de las apps piden abrir una pestaña (Ctrl+clic, clic con la rueda o enlaces que se abren aparte)
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.tribu === 'tecla') { tecla({ altKey:true, ctrlKey:false, key:String(e.data.key), preventDefault:function () {} }); return; }
+    if (e.data.tribu !== 'pestana') return;
+    var u = mismaRaiz(e.data.url); if (u) nueva(u, !e.data.fondo);
+  });
+  window.__tribuPestanas = true;
+  $('mas').onclick = function () { nueva(INICIO); };
+  function tecla(e) {
+    if (e.altKey && !e.ctrlKey && (e.key === 't' || e.key === 'T')) { e.preventDefault(); nueva(INICIO); }
+    else if (e.altKey && !e.ctrlKey && (e.key === 'w' || e.key === 'W') && activa) { e.preventDefault(); cerrar(activa); }
+    else if (e.altKey && /^[1-9]$/.test(e.key)) { var t = P[Number(e.key) - 1]; if (t) { e.preventDefault(); mostrar(t); } }
+  }
+  document.addEventListener('keydown', tecla);
+  setInterval(function () { P.forEach(leerDe); if (activa) document.title = activa.tit; guardar(); }, 1500);
+  // Se abren las pestañas que quedaron la última vez
+  var prev = null; try { prev = JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) {}
+  var ini = new URLSearchParams(location.search).get('abrir');
+  if (prev && Array.isArray(prev.p) && prev.p.length) { prev.p.forEach(function (u) { nueva(u, false); }); mostrar(P[Math.min(Math.max(prev.a, 0), P.length - 1)]); }
+  if (ini) nueva(ini); else if (!P.length) nueva(INICIO);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+})();
+</script>
+</body>
+</html>

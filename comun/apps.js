@@ -12,6 +12,26 @@
   if (!yo) return;
   var base = new URL('../', yo.src);   // ra\u00edz del sitio (la carpeta que contiene comun/)
 
+  /* Tribu se puede instalar como app en Chrome: manifiesto y service worker (sin caché) en la raíz del sitio.
+     La app instalada abre /pestanas/, donde cada pestaña es una página de las apps. */
+  try {
+    if (!document.querySelector('link[rel="manifest"]')) { var mf = document.createElement('link'); mf.rel = 'manifest'; mf.href = new URL('manifest.webmanifest', base).href; document.head.appendChild(mf); }
+    if (!document.querySelector('meta[name="theme-color"]')) { var tc = document.createElement('meta'); tc.name = 'theme-color'; tc.content = '#3F6212'; document.head.appendChild(tc); }
+    if ('serviceWorker' in navigator && window.top === window) navigator.serviceWorker.register(new URL('sw.js', base).href, { scope: base.pathname }).catch(function () {});
+  } catch (e) {}
+  // Dentro de las pestañas de la app: Ctrl+clic, clic con la rueda y los enlaces que se abren aparte crean otra pestaña (no otra ventana)
+  var enPestanas = false; try { enPestanas = window.parent !== window && window.parent.__tribuPestanas === true; } catch (e) {}
+  if (enPestanas) {
+    var pedir = function (url, fondo) { window.parent.postMessage({ tribu: 'pestana', url: url, fondo: !!fondo }, location.origin); };
+    var enlace = function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.hasAttribute('download')) return null;
+      var u; try { u = new URL(a.href, location.href); } catch (x) { return null; } return u.origin === location.origin && !/^(javascript|mailto|tel):/i.test(a.getAttribute('href') || '') ? { a: a, u: u } : null; };
+    document.addEventListener('click', function (e) { var l = enlace(e); if (!l) return;
+      if (e.ctrlKey || e.metaKey || e.shiftKey || l.a.target === '_blank') { e.preventDefault(); e.stopPropagation(); pedir(l.u.href, (e.ctrlKey || e.metaKey) && !e.shiftKey); } }, true);
+    document.addEventListener('auxclick', function (e) { if (e.button !== 1) return; var l = enlace(e); if (!l) return; e.preventDefault(); e.stopPropagation(); pedir(l.u.href, true); }, true);
+    document.addEventListener('keydown', function (e) {   // atajos de las pestañas también cuando el foco está dentro de la página
+      if (e.altKey && !e.ctrlKey && /^([tTwW]|[1-9])$/.test(e.key)) { e.preventDefault(); window.parent.postMessage({ tribu: 'tecla', key: e.key }, location.origin); } });
+  }
+
   var ICO = {
     apps: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     ventas: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
