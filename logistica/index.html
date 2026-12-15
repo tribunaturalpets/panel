@@ -2623,7 +2623,7 @@ function pintarMias() {
     if (p.estado === 'entregado' && p.cobro_medio) h += `<div class="mlin">${ico('dinero')} <span>Cobrado: <b>${nomMedio(p.cobro_medio)} ${cop(Number(p.cobro_valor || 0))}</b>${p.cobro_ok ? ' · verificado' : ''}</span></div>`;
     const bot = [], rOk = !!(rinfo[rn0(p)] || {}).ini;
     if (MI.editable && rOk && p.estado !== 'entregado') bot.push(`<button class="pri" data-a="m-entregar" data-id="${p.id}">${ico('camara')} ${p.estado === 'no_entregado' ? 'Entregar ahora' : 'Entregar'}</button>`);
-    if (MI.editable && rOk && p.estado === 'asignado') bot.push(`<button data-a="m-no" data-id="${p.id}">No entregado</button>`);
+    if (MI.editable && p.estado === 'asignado') bot.push(`<button data-a="m-no" data-id="${p.id}">No entregado</button>`);
     if (MI.editable && p.estado === 'entregado' && porCobrar(p) > 0 && !p.cobro_ok) bot.push(`<button class="${p.cobro_medio ? '' : 'pri'}" data-a="m-cobro" data-id="${p.id}">${ico('dinero')} ${p.cobro_medio ? 'Cambiar cobro' : 'Registrar cobro'}</button>`);
     if (p.foto_path) bot.push(`<button data-a="e-foto" data-p="${esc(p.foto_path)}">${ico('camara')} Ver foto</button>`);
     if (p.reprog_fecha) h += `<div class="mlin">${ico('refrescar')} <span>Reprogramado en <b>${esc(p.reprog_ruta || '')}</b> para ${fechaCorta(p.reprog_fecha)}</span></div>`;
