@@ -694,17 +694,21 @@ function cerrarCam() { if (C.ocupado) return; apagar(); vistaTomar(); $('cam').h
 $('camX').onclick = cerrarCam;
 document.addEventListener('visibilitychange', () => { if ($('cam').hidden || C.blob) return; if (document.hidden) apagar(); else encender(); });
 
-// Toma el cuadro actual del video, lo reduce a 1600 px y le estampa punto, tipo de foto, fecha y hora, y nombre
+// Toma el cuadro actual del video, lo reduce a 1600 px y le estampa punto, tipo de foto, fecha y hora, y nombre.
+// Las fotos de novedades (producto y lote) quedan intactas: sin marca y en la resolución de la cámara, para que el lote se lea bien
 $('camD').onclick = async () => {
   const v = $('camV'); if (!v.videoWidth) return;
-  const esc2 = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * esc2), h = Math.round(v.videoHeight * esc2);
+  const intacta = !!C.o.intacta;
+  const esc2 = intacta ? 1 : Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * esc2), h = Math.round(v.videoHeight * esc2);
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(v, 0, 0, w, h);
+  if (!intacta) {
   const f = Math.max(15, Math.round(Math.min(w, h) * .034)), pad = Math.round(f * .7), alto = f * 2 + pad * 2.6;
   x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, h - alto, w, alto); x.fillStyle = '#fff'; x.textBaseline = 'top';
   const cab = t => { let s = t; while (x.measureText(s).width > w - pad * 2 && s.length > 4) s = s.slice(0, -2); return s === t ? t : s.trimEnd() + '…'; };
   x.font = `700 ${f}px Inter,Arial,sans-serif`; x.fillText(cab(C.o.sello), pad, h - alto + pad);
   x.font = `500 ${Math.round(f * .86)}px Inter,Arial,sans-serif`; x.fillText(cab(fSello(new Date()) + ' · ' + S.yo.nombre), pad, h - alto + pad + f * 1.35);
-  C.blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+  }
+  C.blob = await new Promise(r => c.toBlob(r, 'image/jpeg', intacta ? .92 : .82));
   if (!C.blob) { aviso('No se pudo tomar la foto. Intenta de nuevo.', 'mal'); return; }
   C.url = URL.createObjectURL(C.blob); $('camP').src = C.url; $('camP').hidden = false; $('camV').hidden = true; apagar();
   $('pieTomar').hidden = true; $('pieUsar').hidden = false;
@@ -971,7 +975,7 @@ function nvBorrarFotos(rutas) { const l = rutas.filter(Boolean); if (!l.length) 
 // Foto del producto o del lote: se toma con la cámara y queda guardada de una vez; al volver se ve la miniatura en el formulario
 function fotoNovedad(i, k) {
   const p = NV.prods[i]; if (!p) return; const del = k === 'fp' ? 'producto' : 'lote', nom = p.ref ? p.ref.nombre : 'Producto ' + (i + 1);
-  camara({ titulo:'Foto del ' + del, sub:nom, sello:'NOVEDAD · ' + del.toUpperCase() + ' · ' + nom, pref:'nov-' + del, bucket:'novedades', aqui:true, ok:'',
+  camara({ titulo:'Foto del ' + del, sub:nom, sello:'', intacta:true, pref:'nov-' + del, bucket:'novedades', aqui:true, ok:'',
     guardar:async ruta => { const vieja = p[k]; p[k] = ruta; if (vieja && vieja !== ruta) nvBorrarFotos([vieja]); return {}; }, listo:() => { pintarNovedad(); const c = $('nvP' + NV.prods.indexOf(p)); if (c) c.scrollIntoView({ block:'nearest' }); } });
 }
 async function enviarNovedad() {
