@@ -81,7 +81,8 @@ table.t tbody tr.clic{cursor:pointer}table.t tbody tr.clic:hover{background:var(
 table.t tbody tr.clic:focus-visible{outline:2px solid var(--azul2);outline-offset:-2px}
 .vacio{padding:30px;text-align:center;color:var(--gris)}
 .pie{color:var(--gris);font-size:13px;margin-top:8px;text-align:right}
-.listas{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;align-items:start}
+.listas{display:flex;flex-direction:column;gap:14px}.prow{display:grid;gap:14px;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr))}.prow.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.prow.c1{grid-template-columns:minmax(0,1fr)}
+@media (max-width:900px){.prow,.prow.c2{grid-template-columns:minmax(0,1fr)}}
 .lista{background:#fff;border:1px solid var(--borde);border-radius:14px;box-shadow:var(--sombra);padding:14px}
 .lista h3{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--azul);display:flex;justify-content:space-between;align-items:center;gap:8px}
 .lista h3 .n{background:var(--azulf);color:var(--azul);border-radius:99px;padding:1px 9px;font-size:12px}
@@ -698,8 +699,10 @@ $('cImportar').onclick=()=>$('cArchivo').click();
 $('cArchivo').addEventListener('change',async()=>{const f=$('cArchivo').files[0];$('cArchivo').value='';if(!f)return;$('cImportar').disabled=true;try{await importarClientes(f);}catch(e){toast(errMsg(e),'err');}finally{$('cImportar').disabled=false;}});
 
 /* ----- Parámetros: una lista por tabla ----- */
+/* Orden en pantalla de los parámetros, por filas: Problema - Categoría / Motivo - Área - Responsable / Solución / Impacto */
+const FILAS_PARAM=[['sac_problemas','sac_categorias'],['sac_motivos','sac_areas','sac_responsables'],['sac_soluciones'],['sac_impactos']];
 function pintarParametros(){
-  $('pListas').replaceChildren(...LISTAS.map(([tabla,titulo])=>{
+  const tarjeta=([tabla,titulo])=>{
     const items=D.listas[tabla]||[];
     const ul=el('ul',null,items.map(it=>{const b=el('button',{type:'button'},[it.nombre]);
       if(tabla==='sac_responsables'){const u=D.perfiles.find(p=>p.id===it.usuario_id);b.appendChild(el('small',{className:it.cargo?'':'falta',text:(it.cargo||'Sin cargo definido')+(it.usuario_id?' · usuario: '+(u?u.nombre:'asociado'):'')}));}
@@ -714,7 +717,9 @@ function pintarParametros(){
         try{const r=ok(await sb.from(tabla).insert({nombre:v}).select().single());D.listas[tabla].push(r);D.listas[tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));pintarParametros();const n=document.querySelector('[data-lista="'+tabla+'"] input');if(n)n.focus();}catch(e){toast(errMsg(e),'err');}});
       kids.push(f);}
     kids.push(items.length?ul:el('div',{className:'nada',text:'Sin valores todavía.'}));
-    const card=el('div',{className:'lista'},kids);card.dataset.lista=tabla;return card;}));
+    const card=el('div',{className:'lista'},kids);card.dataset.lista=tabla;return card;};
+  const usadas=FILAS_PARAM.flat(),filas=[...FILAS_PARAM,LISTAS.map(l=>l[0]).filter(t=>!usadas.includes(t))].filter(f=>f.length);
+  $('pListas').replaceChildren(...filas.map(f=>el('div',{className:'prow c'+f.length},f.map(t=>tarjeta(LISTAS.find(l=>l[0]===t))))));
 }
 function editarValor(tabla,titulo,it){
   const campos=[{k:'nombre',l:'Valor',req:1}];
