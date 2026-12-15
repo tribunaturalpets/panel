@@ -598,7 +598,7 @@ $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').di
   if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
 $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
 /* ===================== Clientes y Parámetros ===================== */
-const CREABLES=['sac_problemas','sac_categorias','sac_motivos','sac_areas','sac_soluciones','sac_responsables'];
+const CREABLES=['sac_problemas','sac_categorias','sac_motivos','sac_areas','sac_soluciones','sac_responsables','sac_retenciones'];
 const CREA_ADMIN=['sac_responsables']; // estas listas solo las amplía quien administra Servicio al cliente // listas a las que se agregan valores desde el mismo campo del ticket
 const LISTAS=[['sac_problemas','Problemas'],['sac_motivos','Motivos'],['sac_soluciones','Soluciones'],['sac_categorias','Categoría'],['sac_areas','Área'],['sac_responsables','Responsable'],['sac_impactos','Impacto'],['sac_retenciones','Retenciones']];
 const D={clientes:[],listas:{},tickets:[],productos:[],refs:[],cond:{},perfiles:[]}; // refs = catálogo de productos (referencias) de Logística
@@ -757,7 +757,8 @@ function pintarParametros(){
       if(tabla==='sac_impactos')b.appendChild(el('small',{className:it.puntos==null?'falta':'',text:it.puntos==null?'Sin puntos definidos':Number(it.puntos).toLocaleString('es-CO')+(Number(it.puntos)===1?' punto':' puntos')}));
       if(USER.admin){b.title='Editar o eliminar';b.onclick=()=>editarValor(tabla,titulo,it);}else b.disabled=true;return el('li',null,[b]);}));
     const kids=[el('h3',null,[titulo,el('span',{className:'n',text:String(items.length)})])];
-    if(USER.admin){const inp=el('input',{type:'text',placeholder:'Nuevo valor',autocomplete:'off'});inp.setAttribute('aria-label','Nuevo valor en '+titulo);
+    // Retenciones: también las agrega quien gestiona tickets (asesores de servicio al cliente); editarlas o borrarlas sigue siendo del administrador
+    if(USER.admin||(tabla==='sac_retenciones'&&(USER.edita||USER.editaSac||USER.editaB2b))){const inp=el('input',{type:'text',placeholder:'Nuevo valor',autocomplete:'off'});inp.setAttribute('aria-label','Nuevo valor en '+titulo);
       const f=el('form',null,[inp,el('button',{type:'submit',className:'primary',text:'Agregar'})]);
       f.addEventListener('submit',async ev=>{ev.preventDefault();const v=limpio(inp.value);if(!v)return;
         if(items.some(x=>norm(x.nombre)===norm(v))){toast('Ese valor ya está en '+titulo+'.','err');return;}
