@@ -87,10 +87,13 @@ table.t tbody tr.clic:focus-visible{outline:2px solid var(--azul2);outline-offse
 .mxtabs button[aria-selected=true]{background:var(--azul);color:#fff;border-color:var(--azul)}
 .mxd{color:var(--gris);font-size:14px;margin:0 0 10px}.mxmsg{display:block;font-size:13px;color:var(--gris);margin-top:6px;min-height:18px}
 .mxscr{overflow:auto;max-height:70vh;border:1px solid var(--borde);border-radius:10px}
-table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
+table.mx{border-collapse:separate;border-spacing:0;font-size:13px;width:100%;table-layout:fixed}
+table.mx th.mxf{width:230px}table.mx th.mxc,table.mx td.mxc,table.mx td.mxr{width:auto;min-width:34px}
+table.mx.hz th.mxc span{writing-mode:horizontal-tb;transform:none;white-space:normal;max-height:none;line-height:1.25;display:block;text-align:center}
+table.mx:not(.hz){min-width:calc(230px + var(--ncol,20) * 38px)}
 table.mx th,table.mx td{border-bottom:1px solid var(--borde);padding:4px 6px;background:#fff}
 table.mx thead th{position:sticky;top:0;z-index:2;background:#FBFAF6;vertical-align:bottom}
-table.mx th.mxf{position:sticky;left:0;z-index:1;text-align:left;min-width:180px;max-width:240px;font-weight:600;background:#fff}
+table.mx th.mxf{position:sticky;left:0;z-index:1;text-align:left;font-weight:600;background:#fff;white-space:normal;line-height:1.25}
 table.mx thead th.mxf{z-index:3;background:#FBFAF6}
 table.mx th.mxc span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;display:inline-block;max-height:170px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 table.mx td.mxc{text-align:center}table.mx td.mxc input{width:18px;height:18px;accent-color:var(--azul);cursor:pointer}
@@ -761,21 +764,21 @@ function pintarMatrices(){
   // Filas = lo que se elige (categorías, áreas, soluciones, campos); columnas = problema o motivo
   const nomCol=m.id.startsWith('m')?'motivo':'problema',titFila={pc:'Categoría',ma:'Área',mr:'Responsable',ms:'Solución',mc:'Exige'}[m.id];
   const sel=f=>datos()[String(f.id)]||[];
-  const pie=filas.map(f=>{const td=el('td',{className:'mxr'});td.pinta=()=>{const n=sel(f).length;td.textContent=n?String(n):(m.id==='mc'?'—':'Todas');td.className='mxr'+(n?'':' cual');
+  const pie=filas.map(f=>{const td=el('td',{className:'mxr'});td.pinta=()=>{const n=sel(f).length;td.textContent=n?String(n):(m.id==='mc'||filas.length>8?'—':'Todas');td.className='mxr'+(n?'':' cual');
       td.title=n?n+(m.id==='mc'?' exigido'+(n===1?'':'s'):' marcad'+(n===1?'o':'os')):(m.id==='mc'?'No exige nada adicional':'Sin marcar: admite cualquiera');};td.pinta();return td;});
-  const head=el('tr',null,[el('th',{className:'mxf',text:titFila+' \\ '+nomCol}),...filas.map(f=>el('th',{className:'mxc'},[el('span',{text:f.nombre})]))]);
+  const head=el('tr',null,[el('th',{className:'mxf',text:titFila+' / '+nomCol}),...filas.map(f=>el('th',{className:'mxc'},[el('span',{text:f.nombre})]))]);
   const cuerpo=cols.map(c=>el('tr',null,[el('th',{className:'mxf',scope:'row',text:c.nombre}),...filas.map((f,ix)=>{const ch=el('input',{type:'checkbox'});ch.checked=sel(f).includes(c.id);ch.disabled=!ed||!dc;
       ch.setAttribute('aria-label',f.nombre+' → '+c.nombre);
       ch.onchange=()=>{const d=D.cond[m.cond];d.valor=d.valor||{};const raiz=m.id==='mc'?(d.valor.reglas=d.valor.reglas||{}):(d.valor[m.id]=d.valor[m.id]||{});
         const a=new Set(raiz[String(f.id)]||[]);ch.checked?a.add(c.id):a.delete(c.id);
         const orden=cols.map(x=>x.id).filter(x=>a.has(x));if(orden.length)raiz[String(f.id)]=orden;else delete raiz[String(f.id)];pie[ix].pinta();guardarMx();};
       return el('td',{className:'mxc'},[ch]);})]));
-  cuerpo.push(el('tr',{className:'mxpie'},[el('th',{className:'mxf',scope:'row',text:m.id==='mc'?'Campos exigidos':'Marcadas (vacío = todas)'}),...pie]));
+  cuerpo.push(el('tr',{className:'mxpie'},[el('th',{className:'mxf',scope:'row',text:m.id==='mc'?'Campos exigidos':'Marcadas (— = todas)'}),...pie]));
   box.replaceChildren(el('h3',{id:'pMatT',text:'Matrices'}),tabs,
     el('p',{className:'mxd',text:m.d+(dc&&!dc.activo?' (Esta regla está apagada en Condiciones.)':'')+(ed?'':' Solo un administrador puede cambiarla.')}),
     !dc?el('div',{className:'nada',text:'Falta la condición en la base de datos. Avise al equipo de sistemas.'}):
     !filas.length||!cols.length?el('div',{className:'nada',text:'Primero agregue valores a las listas.'}):
-    el('div',{className:'mxscr'},[el('table',{className:'mx'},[el('thead',null,[head]),el('tbody',null,cuerpo)])]),msg);
+    el('div',{className:'mxscr'},[el('table',{className:'mx'+(filas.length<=8?' hz':''),style:'--ncol:'+filas.length},[el('thead',null,[head]),el('tbody',null,cuerpo)])]),msg);
 }
 function editarValor(tabla,titulo,it){
   const campos=[{k:'nombre',l:'Valor',req:1}];
