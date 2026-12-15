@@ -25,6 +25,7 @@
 .lh nav.apps a{display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--azul);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--azulf);border:1px solid transparent}
 .lh nav.apps a:hover{border-color:var(--verde);background:#fff}
 .lh .usr .ico{width:1.2em;height:1.2em;vertical-align:-.22em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lh #bPest,.lh #bInstalar{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:6px 10px;color:var(--azul);font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap;background:var(--azulf);border:1px solid var(--verde3);cursor:pointer}.lh #bPest:hover,.lh #bInstalar:hover{background:#fff;border-color:var(--verde)}.lh #bInstalar[hidden],.lh #bPest[hidden]{display:none}
 .lh #bCuenta{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:6px 8px;color:var(--texto);font-weight:500;text-decoration:none;white-space:nowrap}.lh #bCuenta:hover{background:var(--azulf)}
 @media (max-width:700px){.lh nav.apps{border:0;padding:0}}
 .lh .rolp{display:inline-block;background:var(--azulf);color:var(--azul);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:bold}.lh .rolp::first-letter{text-transform:uppercase}
@@ -77,7 +78,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 </div>
 <div id="app" hidden>
 <header class="lh"><h1><a href="./" title="Todas las apps"><img src="ventas/logo.png" alt="Tribu"></a><span>Apps</span></h1>
-  <div class="usr"><nav class="apps" aria-label="Apps de Tribu"><a href="usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/></svg> Usuarios</a></nav><a id="bCuenta" href="usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
+  <div class="usr"><nav class="apps" aria-label="Apps de Tribu"><a href="usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/></svg> Usuarios</a></nav><a id="bPest" href="pestanas/" title="Trabajar con varias páginas abiertas en pestañas, en una sola ventana"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3z"/><path d="M3 7V4h7l2 3"/></svg> Pestañas</a><button id="bInstalar" type="button" hidden title="Instalar Tribu como app en este computador"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg> Instalar app</button><a id="bCuenta" href="usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
 <style>
 body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63,98,18,.09) 1.1px,transparent 1.4px),radial-gradient(rgba(63,98,18,.05) 1.1px,transparent 1.4px);background-size:22px 22px,22px 22px;background-position:0 0,11px 11px;background-attachment:fixed}
 .home{max-width:1120px;margin:4vh auto 0;text-align:center;padding:0 16px 40px}.home h2{font-size:24px;font-weight:500;color:var(--azul);margin:0}
@@ -153,6 +154,17 @@ $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lErr').te
   if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
 $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
+</script>
+<script>
+/* Acceso a las pestañas (se oculta si esta página ya está dentro de una pestaña) e instalación como app de Chrome */
+(function () {
+  var bp = document.getElementById('bPest'), bi = document.getElementById('bInstalar'), ev = null;
+  if (window.top !== window && bp) bp.hidden = true;
+  var instalada = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; if (bi && !instalada && window.top === window) bi.hidden = false; });
+  window.addEventListener('appinstalled', function () { if (bi) bi.hidden = true; ev = null; });
+  if (bi) bi.onclick = function () { if (!ev) return; ev.prompt(); ev.userChoice.finally(function () { ev = null; bi.hidden = true; }); };
+})();
 </script>
 </body>
 </html>
