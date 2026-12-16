@@ -215,11 +215,10 @@ async function novedades(){const el=$('novLista');
   try{const n=await sb.from('app_novedades').select('id,creado_en,modulos,titulo,detalle').order('creado_en',{ascending:false}).limit(150);
     if(n.error)throw n.error;const ok=PN.apps||{};const l=(n.data||[]).filter(x=>x.modulos.includes('todos')||x.modulos.some(m=>ok[m]));
     if(!l.length){el.innerHTML='<div class="vacio">Aún no hay novedades.</div>';return;}
-    let h='',dia='';l.slice(0,PN.ver).forEach(x=>{const d=cuandoDia(x.creado_en);if(d!==dia){dia=d;h+=`<div class="dia">${esc(d)}</div>`;}
-      const hora=new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',hour:'numeric',minute:'2-digit'}).format(new Date(x.creado_en));
-      h+=`<article><div class="meta">${x.modulos.filter(m=>m!=='todos').map(m=>`<span class="mchip" data-m="${esc(m)}">${esc(NOMB[m]||m)}</span>`).join('')||'<span class="mchip">Toda la app</span>'}<span>${esc(hora)}</span></div><h4>${esc(x.titulo)}</h4><p>${esc(x.detalle)}</p></article>`;});
-    if(l.length>PN.ver)h+=`<button type="button" class="mas" id="novMas">Ver más (${l.length-PN.ver})</button>`;
-    el.innerHTML=h;const m=$('novMas');if(m)m.onclick=()=>{PN.ver+=12;novedades();};
+    // Solo las 5 más recientes, sin fecha
+    let h='';l.slice(0,5).forEach(x=>{
+      h+=`<article><div class="meta">${x.modulos.filter(m=>m!=='todos').map(m=>`<span class="mchip" data-m="${esc(m)}">${esc(NOMB[m]||m)}</span>`).join('')||'<span class="mchip">Toda la app</span>'}</div><h4>${esc(x.titulo)}</h4><p>${esc(x.detalle)}</p></article>`;});
+    el.innerHTML=h;
   }catch(e){el.innerHTML='<div class="vacio">No se pudieron cargar las novedades. Revise la conexión.</div>';}}
 // ---- Festivos de Colombia (Ley 51 de 1983: varios se trasladan al lunes siguiente) ----
 function pascua(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;return new Date(Date.UTC(y,mes-1,dia));}
