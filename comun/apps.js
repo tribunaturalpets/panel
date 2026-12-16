@@ -21,12 +21,12 @@
   } catch (e) {}
   // Dentro de las pestañas de la app: Ctrl+clic, clic con la rueda y los enlaces que se abren aparte crean otra pestaña (no otra ventana)
   // Pestañas siempre (también en las páginas que no cargan avisos.js): fuera de las pestañas, la página se abre dentro de ellas
-  try { if (window.top === window && /^https?:$/.test(location.protocol) && !/^\/pestanas\//.test(location.pathname) && !(window.matchMedia && matchMedia('(max-width: 700px)').matches))
+  try { if (window.top === window && /^https?:$/.test(location.protocol) && !/^\/pestanas\//.test(location.pathname) && !((window.matchMedia && (matchMedia('(max-width: 700px)').matches || (matchMedia('(pointer: coarse)').matches && matchMedia('(max-height: 500px)').matches))) || /Mobi|iPhone|iPod|Android.*Mobile|Opera Mini/i.test(navigator.userAgent)))
     location.replace('/pestanas/?abrir=' + encodeURIComponent(location.pathname + location.search + location.hash)); } catch (e) {}
   /* Encabezado fijo (Salir, usuario, rol…) y menú lateral de secciones fijo: no se van al desplazar la página (en pantallas de más de 700 px).
      El menú lateral queda justo debajo del encabezado y, si es más alto que la ventana, se desplaza por dentro. */
   (function fijos() {
-    if (window.matchMedia && matchMedia('(max-width: 700px)').matches) return;
+    if ((window.matchMedia && (matchMedia('(max-width: 700px)').matches || (matchMedia('(pointer: coarse)').matches && matchMedia('(max-height: 500px)').matches))) || /Mobi|iPhone|iPod|Android.*Mobile|Opera Mini/i.test(navigator.userAgent)) return;
     var st = document.createElement('style');
     st.textContent = 'header.tribu-fijo{position:sticky!important;top:0!important;z-index:60!important}' +
       '.tribu-peg{top:calc(var(--tribu-enc,0px) + var(--tribu-lat-top,0px))!important}' +

@@ -8,7 +8,8 @@
 (function () {
   try {
     if (window.top !== window || !/^https?:$/.test(location.protocol) || /^\/pestanas\//.test(location.pathname)) return;
-    if (window.matchMedia && matchMedia('(max-width: 700px)').matches) return;
+    // Celular (también acostado o en «modo escritorio»): la página sola, sin el menú lateral ni la barra de pestañas
+    if ((window.matchMedia && (matchMedia('(max-width: 700px)').matches || (matchMedia('(pointer: coarse)').matches && matchMedia('(max-height: 500px)').matches))) || /Mobi|iPhone|iPod|Android.*Mobile|Opera Mini/i.test(navigator.userAgent)) return;
     location.replace('/pestanas/?abrir=' + encodeURIComponent(location.pathname + location.search + location.hash));
   } catch (e) {}
 })();
