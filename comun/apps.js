@@ -16,7 +16,7 @@
      La app instalada abre /pestanas/, donde cada pestaña es una página de las apps. */
   try {
     if (!document.querySelector('link[rel="manifest"]')) { var mf = document.createElement('link'); mf.rel = 'manifest'; mf.href = new URL('manifest.webmanifest', base).href; document.head.appendChild(mf); }
-    if (!document.querySelector('meta[name="theme-color"]')) { var tc = document.createElement('meta'); tc.name = 'theme-color'; tc.content = '#3F6212'; document.head.appendChild(tc); }
+    if (!document.querySelector('meta[name="theme-color"]')) { var tc = document.createElement('meta'); tc.name = 'theme-color'; tc.content = '#25332A'; document.head.appendChild(tc); }
     if ('serviceWorker' in navigator && window.top === window) navigator.serviceWorker.register(new URL('sw.js', base).href, { scope: base.pathname }).catch(function () {});
   } catch (e) {}
   // Dentro de las pestañas de la app: Ctrl+clic, clic con la rueda y los enlaces que se abren aparte crean otra pestaña (no otra ventana)
@@ -125,8 +125,8 @@
   est.textContent = 'nav.apps:not([data-apps]){visibility:hidden}nav.apps[data-apps="0"]{display:none!important}' +
     'nav.apps a[data-app]{color:var(--ac)!important;background:var(--af)!important;border-color:transparent!important}' +
     'nav.apps a[data-app]:hover{border-color:var(--ac)!important;background:#fff!important}nav.apps a[data-app] svg{stroke:currentColor}' +
-    'nav.apps a[data-app=apps],nav.apps a[data-app=usuarios]{--ac:#374151;--af:#EEF0F3}nav.apps a[data-app=produccion]{--ac:#8C1D2B;--af:#FBEBED}' +
-    'nav.apps a[data-app=ventas]{--ac:#3F6212;--af:#EAF6D5}nav.apps a[data-app=logistica]{--ac:#1D4E89;--af:#E4EEFA}nav.apps a[data-app=servicio]{--ac:#7A5200;--af:#FDF3CC}nav.apps a[data-app=contabilidad]{--ac:#26292D;--af:#E6E8EB}nav.apps a[data-app=gestion]{--ac:#4A2F7F;--af:#EFE9F8}nav.apps a[data-app=mercadeo]{--ac:#9C1C5B;--af:#FBE6EF}nav.apps a[data-app=compras]{--ac:#8A4310;--af:#FCEBDC}nav.apps a[data-app=calidad]{--ac:#0F6B6B;--af:#DDF1F0}' +
+    'nav.apps a[data-app=apps]{--ac:#25332A;--af:#DEF5C3}nav.apps a[data-app=usuarios]{--ac:#52525B;--af:#EAEAEC}nav.apps a[data-app=produccion]{--ac:#B34400;--af:#FFE0CF}' +
+    'nav.apps a[data-app=ventas]{--ac:#106E20;--af:#D6F3D5}nav.apps a[data-app=logistica]{--ac:#145EC1;--af:#D5EBFF}nav.apps a[data-app=servicio]{--ac:#985700;--af:#FFE5B5}nav.apps a[data-app=contabilidad]{--ac:#362E7E;--af:#E3E6FF}nav.apps a[data-app=gestion]{--ac:#7945AB;--af:#F1E2FF}nav.apps a[data-app=mercadeo]{--ac:#B0288F;--af:#FFDDF4}nav.apps a[data-app=compras]{--ac:#96173A;--af:#FFDDE1}nav.apps a[data-app=calidad]{--ac:#007472;--af:#C4F5F2}' +
     'nav.apps.apps-ico a{gap:0!important;padding:8px!important}nav.apps.apps-ico a span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
   document.head.appendChild(est);
 
