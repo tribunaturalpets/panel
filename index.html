@@ -77,7 +77,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
   <div class="error" id="lErr" role="alert"></div>
 </div>
 <div id="app" hidden>
-<header class="lh"><h1><a href="./" title="Todas las apps"><img src="ventas/logo.png" alt="Tribu"></a><span>Apps</span></h1>
+<header class="lh"><h1><a href="./" title="Todas las apps"><img src="ventas/logo.png" alt="Tribu"></a><span>Inicio</span></h1>
   <div class="usr"><nav class="apps" aria-label="Apps de Tribu"><a href="usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/></svg> Usuarios</a></nav><a id="bPest" href="pestanas/" title="Trabajar con varias páginas abiertas en pestañas, en una sola ventana"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3z"/><path d="M3 7V4h7l2 3"/></svg> Pestañas</a><button id="bInstalar" type="button" hidden title="Instalar Tribu como app en este computador"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg> Instalar app</button><a id="bCuenta" href="usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
 <style>
 body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63,98,18,.09) 1.1px,transparent 1.4px),radial-gradient(rgba(63,98,18,.05) 1.1px,transparent 1.4px);background-size:22px 22px,22px 22px;background-position:0 0,11px 11px;background-attachment:fixed}
@@ -97,8 +97,33 @@ a.mod[href="servicio/"]{--c:#7A5200;--c2:#F2C200;--cf:#FDF3CC}
 a.mod.fin{--c:#26292D;--c2:#5B6168;--cf:#ECEEF0;--ct:#26292D}a.mod.gh{--c:#4A2F7F;--c2:#9C7BD6;--cf:#EFE9F8}
 .mod.prox{cursor:default;opacity:.8;--ct:var(--gris);--c2:var(--line);--cf:#fff}.mod.prox .mico{background:var(--neuf);color:var(--gris)}
 .mod .tag{background:var(--neuf);color:var(--gris);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
+/* Panel de inicio (en la ventana de pestañas los módulos ya están en el menú de la izquierda) */
+.pnl{display:none;max-width:1180px;margin:0 auto;text-align:left;grid-template-columns:minmax(280px,360px) 1fr;gap:20px;align-items:start}
+body.en-pestanas .pnl{display:grid}body.en-pestanas .mods,body.en-pestanas .home>h2,body.en-pestanas .home>p.sub{display:none}
+body.en-pestanas .home{margin-top:24px}
+@media(max-width:900px){.pnl{grid-template-columns:1fr}}
+.pc{background:#fff;border-radius:18px;box-shadow:var(--sombra);padding:22px 24px}
+.bienv{background:linear-gradient(160deg,#EAF6D5 0,#fff 70%);border-top:6px solid #94D32C;position:sticky;top:calc(var(--tribu-enc,0px) + 16px)}
+.bienv h2{margin:0;font-size:24px;font-weight:600;color:var(--azul)}.bienv .fec{margin:6px 0 0;color:var(--gris);font-size:14.5px}.bienv .fec::first-letter{text-transform:uppercase}
+.reloj{font-size:52px;font-weight:700;letter-spacing:-1px;color:#26292D;margin:14px 0 2px;font-variant-numeric:tabular-nums;line-height:1}.reloj small{font-size:18px;font-weight:600;color:var(--gris);margin-left:6px;letter-spacing:0}
+.pend{margin-top:18px;display:flex;flex-direction:column;gap:8px}.pend button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid #E3E6DD;background:#fff;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;color:var(--texto);cursor:pointer}
+.pend button:hover{border-color:#94D32C}.pend b{min-width:28px;height:28px;border-radius:14px;display:grid;place-items:center;background:#D92D20;color:#fff;font-size:13px;padding:0 6px}.pend b.cero{background:#E4E8DC;color:var(--gris)}
+.nov h3{margin:0 0 4px;font-size:18px;color:var(--azul);display:flex;align-items:center;gap:8px}.nov .nota{margin:0 0 14px;color:var(--gris);font-size:13.5px}
+.nov .dia{margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--gris)}.nov .dia:first-of-type{margin-top:6px}
+.nov article{border:1px solid #EEF0EA;border-radius:14px;padding:12px 14px;margin-bottom:10px}.nov article h4{margin:0;font-size:15px;color:#26292D}
+.nov article p{margin:6px 0 0;font-size:14px;line-height:1.5;color:#3A3939}.nov .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:var(--gris)}
+.nov .mchip{border-radius:99px;padding:2px 9px;font-weight:600;font-size:11.5px;background:var(--af,#EEF0F3);color:var(--ac,#374151)}
+.mchip[data-m=produccion]{--ac:#8C1D2B;--af:#FBE3E6}.mchip[data-m=ventas]{--ac:#3F6212;--af:#E2F2C6}.mchip[data-m=logistica]{--ac:#1D4E89;--af:#DCE8F8}.mchip[data-m=servicio]{--ac:#7A5200;--af:#FBEDB8}
+.mchip[data-m=contabilidad]{--ac:#26292D;--af:#E1E4E8}.mchip[data-m=gestion]{--ac:#4A2F7F;--af:#EAE2F7}
+.nov .mas{border:1px solid #CFD6C4;background:#fff;border-radius:10px;padding:8px 14px;font:600 13.5px inherit;cursor:pointer;color:var(--azul)}.nov .vacio{color:var(--gris);text-align:center;padding:30px 10px}
 </style>
 <main class="home"><h2 id="hola">Hola</h2><p class="sub">¿A qué app quiere entrar?</p>
+<div class="pnl">
+  <section class="pc bienv" aria-label="Bienvenida"><h2 id="saludo">Hola</h2><p class="fec" id="fecha"></p><div class="reloj" id="reloj" aria-live="off"></div>
+    <div class="pend" id="pend" hidden></div></section>
+  <section class="pc nov" aria-labelledby="tNov"><h3 id="tNov"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.4 7.2 17.9l.9-5.4L4.2 8.7l5.4-.8z"/></svg> Novedades de la app</h3>
+    <p class="nota">Resumen de los cambios en los módulos que usas.</p><div id="novLista"><div class="vacio">Cargando…</div></div></section>
+</div>
 <div class="mods">
   <a class="mod" href="produccion/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg></span><b>Producción</b><small>Programación semanal, inventario, capacidad y recetas</small></a>
   <a class="mod" href="ventas/"><span class="mico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span><b>Ventas</b><small>Ecommerce y B2B: cotizador, comisiones, bitácora y mercaderistas</small></a>
@@ -131,7 +156,35 @@ async function entrar(ses){
     $('pRol').innerHTML='<optgroup label="Usuarios">'+L.map(x=>`<option value="u:${x.id}">${es(x.nombre||x.id)} · ${es(NR[x.rol]||x.rol)}</option>`).join('')+'</optgroup><optgroup label="Solo el rol (sin un usuario)">'+Object.entries(NR).map(([k,v])=>`<option value="r:${k}">${v}</option>`).join('')+'</optgroup>';})();
   if(rol==='domiciliario'){location.replace('logistica/');return;}
   {const h=$('hola');h.textContent='Hola, ';const sp=document.createElement('span');sp.className='nom';sp.textContent=String(n).split(/[\s@]/)[0];h.appendChild(sp);}show('app');
+  PN.nombre=String(n).split(/[\s@]/)[0];panel();
 }
+// ---- Panel de inicio: bienvenida, hora, pendientes de la campana y novedades de la app ----
+const PN={nombre:'',ver:12};
+try{if(window.parent!==window&&window.parent.__tribuPestanas)document.body.classList.add('en-pestanas');}catch(e){}
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NOMB={produccion:'Producción',ventas:'Ventas',logistica:'Logística',servicio:'Servicio al cliente',contabilidad:'Contabilidad',gestion:'Gestión Humana',usuarios:'Usuarios',todos:'Todos'};
+function tic(){const d=new Date(),tz={timeZone:'America/Bogota'},h=Number(new Intl.DateTimeFormat('en-US',{...tz,hour:'numeric',hour12:false}).format(d))%24;
+  $('saludo').textContent=(h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches')+(PN.nombre?', '+PN.nombre:'');
+  $('fecha').textContent=new Intl.DateTimeFormat('es-CO',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d);
+  const p=new Intl.DateTimeFormat('es-CO',{...tz,hour:'numeric',minute:'2-digit',hour12:true}).formatToParts(d),hh=p.find(x=>x.type==='hour').value,mm=p.find(x=>x.type==='minute').value,ap=(p.find(x=>x.type==='dayPeriod')||{value:''}).value;
+  $('reloj').innerHTML=`${hh}:${mm}<small>${esc(ap)}</small>`;}
+async function pendientes(){try{const r=await sb.rpc('sol_mias');if(r.error)return;const l=(r.data||[]).filter(x=>x.estado==='pendiente'),na=l.filter(x=>x.es_aviso).length,ns=l.length-na,e=$('pend');e.hidden=false;
+  e.innerHTML=`<button type="button" data-sec="sol"><b class="${ns?'':'cero'}">${ns}</b>${ns===1?'Solicitud pendiente':'Solicitudes pendientes'}</button><button type="button" data-sec="not"><b class="${na?'':'cero'}">${na}</b>${na===1?'Notificación sin leer':'Notificaciones sin leer'}</button>`;
+  e.querySelectorAll('button').forEach(b=>b.onclick=()=>window.postMessage({tribu:'sol-abrir'},location.origin));}catch(e){}}
+function cuandoDia(f){const tz={timeZone:'America/Bogota'},k=d=>new Intl.DateTimeFormat('en-CA',tz).format(d),hoy=k(new Date()),ay=k(new Date(Date.now()-864e5)),x=k(new Date(f));
+  return x===hoy?'Hoy':x===ay?'Ayer':new Intl.DateTimeFormat('es-CO',{...tz,weekday:'long',day:'numeric',month:'long'}).format(new Date(f));}
+async function novedades(){const el=$('novLista');
+  try{const [n,a]=await Promise.all([sb.from('app_novedades').select('id,creado_en,modulos,titulo,detalle').order('creado_en',{ascending:false}).limit(150),sb.rpc('mis_apps')]);
+    if(n.error)throw n.error;const ok=a.data||{};const l=(n.data||[]).filter(x=>x.modulos.includes('todos')||x.modulos.some(m=>ok[m]));
+    if(!l.length){el.innerHTML='<div class="vacio">Aún no hay novedades.</div>';return;}
+    let h='',dia='';l.slice(0,PN.ver).forEach(x=>{const d=cuandoDia(x.creado_en);if(d!==dia){dia=d;h+=`<div class="dia">${esc(d)}</div>`;}
+      const hora=new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',hour:'numeric',minute:'2-digit'}).format(new Date(x.creado_en));
+      h+=`<article><div class="meta">${x.modulos.filter(m=>m!=='todos').map(m=>`<span class="mchip" data-m="${esc(m)}">${esc(NOMB[m]||m)}</span>`).join('')||'<span class="mchip">Toda la app</span>'}<span>${esc(hora)}</span></div><h4>${esc(x.titulo)}</h4><p>${esc(x.detalle)}</p></article>`;});
+    if(l.length>PN.ver)h+=`<button type="button" class="mas" id="novMas">Ver más (${l.length-PN.ver})</button>`;
+    el.innerHTML=h;const m=$('novMas');if(m)m.onclick=()=>{PN.ver+=12;novedades();};
+  }catch(e){el.innerHTML='<div class="vacio">No se pudieron cargar las novedades. Revise la conexión.</div>';}}
+function panel(){tic();pendientes();novedades();}
+setInterval(tic,15000);setInterval(()=>{if(!document.hidden&&!$('app').hidden){pendientes();novedades();}},120000);
 $('pVer').onclick=async()=>{const b=$('pVer'),v=$('pRol').value;if(!v)return;b.disabled=true;const r=v.startsWith('u:')?await sb.rpc('ver_como_usuario',{p_usuario:v.slice(2)}):await sb.rpc('ver_como',{p_rol:v.slice(2)});
   if(r.error){b.disabled=false;alert('No se pudo activar el modo prueba: '+r.error.message);return;}try{sessionStorage.removeItem('tribu-mis-apps');}catch(e){}location.reload();};
 // Si lo escrito no tiene @, es un usuario de domiciliario: entra sin contraseña
