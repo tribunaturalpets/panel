@@ -4569,7 +4569,7 @@ async function accionValidacion(a, b) {
     const agregar = !!V.agregar;   // agregar: solo suma o actualiza los pedidos del archivo, sin quitar los demás del grupo
     const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items'), p_agregar:agregar });
     V.arch = {}; V.subir = false; V.agregar = false; V.abierto = null;
-    aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido en Respond, no se validan)` : ''}.${r.restaurados ? ` ${r.restaurados === 1 ? '1 pedido que estaba eliminado volvió' : r.restaurados + ' pedidos que estaban eliminados volvieron'} con la información nueva.` : ''}`, r.inconsistentes ? '' : 'ok', 9000);
+    aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido en Respond, no se validan)` : ''}.${r.restaurados ? ` ${r.restaurados === 1 ? '1 pedido que estaba eliminado volvió' : r.restaurados + ' pedidos que estaban eliminados volvieron'} con la información nueva.` : ''}${r.protegidos ? ` ${r.protegidos === 1 ? '1 pedido ya enviado a Preparación no se modificó' : r.protegidos + ' pedidos ya enviados a Preparación no se modificaron'}: para cambiarlos use «Actualizar pedido».` : ''}`, r.inconsistentes ? '' : 'ok', r.protegidos ? 14000 : 9000);
     await cargarValidacion();
   });
   else if (a === 'v-revalidar') intentar(async () => { await rpc('val_revalidar'); aviso('Validación actualizada.', 'ok'); await cargarValidacion(); });
