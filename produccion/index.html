@@ -1101,13 +1101,12 @@ function vEntregas(){if(!vEntregas.t||Date.now()-vEntregas.t>15000){vEntregas.t=
 
 /* ---------- 7. Proyección ---------- */
 function vProy(){const i=inv(),o=ords(),ps=prods().filter(p=>!fchV()||inCh(p,fchV())),pend=pendByPid(),td=today();
-  /* Entregas que el inventario aún no incluye: las de fechas posteriores al corte y las registradas después de cargar el inventario (aunque sean del mismo día) */
-  const post={};if(i)for(const id in D.deliveries){const x=D.deliveries[id];if(x.date>i.date||(x.date===i.date&&i.at&&x.at&&x.at>i.at))post[x.pid]=(post[x.pid]||0)+(+x.units||0)}
+  /* Las existencias salen solo del archivo de inventario importado: lo ya entregado a bodega no se vuelve a sumar; «+ Producción» es solo lo pendiente por entregar */
   let h=`<div class="cabv"><h2>Disponibilidad</h2><span class="nota" style="flex-basis:100%;order:3;margin-top:-4px">Lo que quedará en bodega: inventario actual + producción por entregar − pedidos pendientes.</span></div>${impPanel('orders')}`;
   const acts=sbox('Datos',`<span class="sinfo">${o?`Pedidos pendientes al <b>${fdl(o.date)}</b>`:'Sin pedidos pendientes cargados'}</span>${i?`<span class="sinfo">Inventario del <b>${fdl(i.date)}</b></span>`:''}${impBtn('orders','Importar pedidos')}${fmtBtn('orders')}`);
   if(!o)return h+`<div class="lay"><div class="caja vacio">Sube los pedidos pendientes de entregar para ver la disponibilidad.<br><br><label class="btn pri" for="file-orders">Importar pedidos</label></div><aside class="side">${acts}</aside></div>`;
   if(!ps.length)return h+`<div class="lay"><div class="caja vacio">Aún no hay productos.</div><aside class="side">${fchSide()}${acts}</aside></div>`;
-  const all=ps.map(p=>{const a=invQty(p.id)||0,c=(post[p.id]||0)+(pend[p.id]||0),d=(o&&o.qty&&o.qty[p.id])||0,pr=a+c-d,cv=pr<0?null:cover(p.id,pr,td);
+  const all=ps.map(p=>{const a=invQty(p.id)||0,c=pend[p.id]||0,d=(o&&o.qty&&o.qty[p.id])||0,pr=a+c-d,cv=pr<0?null:cover(p.id,pr,td);
     return{p,a,c,d,pr,cv,e:pr<0?['urg','Faltante']:estado(cv),out:pr<0?td:cv==null||cv===Infinity?null:addD(td,Math.floor(cv))}});
   const f=ui.df,so=ui.ds,fst=msSel('df','st'),fln=msSel('df','line'),q=fold(f.q),mn=num(f.min),mx=num(f.max);
   const cvk=x=>x.pr<0?-1e9+x.pr:x.cv==null?1e12:x.cv===Infinity?1e11:x.cv;
