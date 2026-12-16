@@ -1309,7 +1309,7 @@ function cajaEncuesta(t){
   const fila=(l,v,c)=>el('div',{className:'encr'+(c?' '+c:'')},[el('span',{text:l}),el('b',{text:v==null||v===''?'—':String(v)})]);
   const tono=(v,buenos,malos)=>buenos.includes(v)?'bien':malos.includes(v)?'mal':'';
   const pinta=async()=>{
-    if(t.estado!=='Resuelta'){caja.hidden=true;caja.replaceChildren();return;}
+    if(t.estado!=='Resuelta'||areaDe(t)==='b2b'){caja.hidden=true;caja.replaceChildren();return;}   // las novedades B2B no generan encuesta
     if(!t.cliente_id){caja.hidden=false;caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Encuesta de satisfacción'})]),el('p',{className:'crmn',text:'Este ticket no tiene cliente: no se genera encuesta.'}));return;}
     let e=null;try{const r=await sb.rpc('sac_encuesta_de',{p_novedad:t.id});if(r.error)throw r.error;e=r.data;}catch(err){caja.hidden=false;caja.replaceChildren(el('p',{className:'crmf',text:'No se pudo cargar la encuesta: '+errMsg(err)}));return;}
     caja.hidden=false;
@@ -1571,7 +1571,7 @@ function fichaTicket(t){
         if(x.value==='Resuelta'){const f=faltanPorSol(t);if(f.length){x.value=t.estado;
           toast('Para marcarla como resuelta falta: '+f.map(z=>z.campo+' (lo exige «'+z.sol+'»)').join(', ')+'.','err');const c=(R.campos||{})[f[0].k];if(c&&!c.disabled)c.focus();return;}}
         const antes=t.estado;const bien=await guardar({estado:x.value},x,()=>{x.value=t.estado;});x.className=CHIP[x.value]||'';pintaEst();if(R.crm)R.crm.pinta();if(R.enc)R.enc.pinta();
-        if(bien&&t.estado==='Resuelta'&&antes!=='Resuelta'&&t.cliente_id)preguntarEncuesta(t);
+        if(bien&&t.estado==='Resuelta'&&antes!=='Resuelta'&&t.cliente_id&&areaDe(t)!=='b2b')preguntarEncuesta(t);   // B2B: sin encuesta
         if(bien&&esBloq(antes)!==esBloq(t.estado)){ // al cerrar o reabrir cambia qué se puede editar: se vuelve a pintar la ficha
           pintarFicha();const s=fichaCont().querySelector('[aria-label^="Reporte: Estado"]');if(s)s.focus();
           toast(esBloq(t.estado)?'Ticket '+t.numero+' en estado '+t.estado+': quedó cerrado para edición.':'Ticket '+t.numero+' reabierto: ya se puede editar.','ok');}});}
