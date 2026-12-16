@@ -1414,7 +1414,7 @@ $('#vista').addEventListener('click', async ev => {
   if (a === 'e-editar-dom') return fichaDomiciliario(id);
   if (a.startsWith('di-')) return accionDist(a, b);
   if (a.startsWith('e-dist-') || a.startsWith('e-terc-')) return accionDistDesp(a, b);
-  if (a.startsWith('e-nac-') || a.startsWith('e-mat-') || a.startsWith('e-serv-') || a.startsWith('gu-')) return accionNacionales(a, b);
+  if (a.startsWith('e-nac-') || a.startsWith('e-mat-') || a.startsWith('e-serv-') || a.startsWith('gu-') || a.startsWith('ev-')) return accionNacionales(a, b);
   if (a.startsWith('rc-')) return accionRecaudo(a, b);
   if (a.startsWith('e-')) return accionEntregas(a, b);
   if (a === 'prep-alerta') { b.disabled = true; return intentar(async () => { await rpc('prep_alerta_atendida', { p_id:+b.dataset.id }); aviso('Listo, aviso atendido.', 'ok');
@@ -3392,7 +3392,7 @@ function pintarGuias(l, arriba) {
   conTr.forEach(p => { const k = p.transportadora + (p.servicio ? ' ' + p.servicio : ''); const x = porTr.get(k) || { n:0, contra:0, sinEmp:0, kg:0 };
     x.n++; if (esContra(p)) x.contra++; if (p.empacado === false) x.sinEmp++; x.kg += Number(kgGuia(p)) || 0; porTr.set(k, x); });
   let h = arriba;
-  if (!l.length) h += `<div class="caja"><div class="vacio">${ico('descargar')}<span>No hay pedidos nacionales para esta fecha</span></div></div>`;
+  if (!l.length) h += (puede('entregas.gestionar') ? panelGuias([]) : '') + `<div class="caja"><div class="vacio">${ico('descargar')}<span>No hay pedidos nacionales para esta fecha</span></div></div>`;
   else {
     if (sinTr) h += `<div class="panel faltnd">${ico('alerta')} <b>${sinTr === 1 ? '1 pedido no tiene' : sinTr + ' pedidos no tienen'} transportadora:</b> no entra${sinTr === 1 ? '' : 'n'} en las guías. <button class="mini" data-tab="e-nac">Ir a Asignar transportadora</button></div>`;
     h += panelGuias(l) || `<div class="caja"><div class="vacio">${ico('descargar')}<span>No hay pedidos para exportar guías</span><small>Las guías salen de los pedidos asignados a Coordinadora (convenio directo, pagados) o a Envia.com</small></div></div>`;
@@ -3403,22 +3403,30 @@ function pintarGuias(l, arriba) {
 }
 function panelGuias(l) {
   const vivos = l.filter(p => p.estado !== 'entregado'), coo = vivos.filter(p => esCooDirecto(p) && !esContra(p)), env = vivos.filter(esEnvia);
-  if (!coo.length && !env.length) return '';
+  if (!coo.length && !env.length && !puede('entregas.gestionar')) return '';
   const btn = (k, t, n) => `<button class="${n ? 'pri' : ''}" data-a="e-nac-guias" data-e="${k}" ${n ? '' : 'disabled'}>${esc(t)} (${n})</button>`;
   return `<div class="caja guias noprint"><div class="gtt">${ico('descargar')} <b>Archivos para las guías</b></div>
     <div class="ggrp"><small>Coordinadora (convenio directo) · solo pagados</small><div class="gbtn">${TRAMOS_COO.map(([k, t, , f]) => btn('coo-' + k, t, coo.filter(p => f(kgGuia(p) || 0)).length)).join('')}</div></div>
-    <div class="ggrp"><small>Envia.com · incluye contraentrega</small><div class="gbtn">${btn('envia', 'Envia.com', env.length)}${puede('entregas.gestionar') ? `<button data-a="ev-cotizar" ${env.length && !EV.cargando ? '' : 'disabled'} title="Consulta el precio de cada guía en envia.com (no cobra)">${ico('buscar')} Cotizar en envia.com</button>` : ''}</div></div></div>` + panelEnvia(env);
+    <div class="ggrp"><small>Envia.com · incluye contraentrega</small><div class="gbtn">${btn('envia', 'Envia.com', env.length)}${puede('entregas.gestionar') ? `<button data-a="ev-cotizar" ${env.length && !EV.cargando ? '' : 'disabled'} title="Consulta el precio de cada guía en envia.com (no cobra)">${ico('buscar')} Cotizar en envia.com</button><button data-a="ev-manual" title="Crear una guía que no viene de un pedido: muestras, B2B, reenvíos">${ico('mas')} Guía manual</button>` : ''}</div></div></div>` + panelEnvia(env);
 }
 /* ---------- envia.com por API: cotizar (no cobra) y generar guías (cobra del saldo de envia.com) ---------- */
-const EV = { res:null, sel:new Set(), cargando:false, gen:[] };
+const EV = { res:null, sel:new Set(), cargando:false, gen:[], man:null, manDatos:null };
 const pesosEV = n => n == null ? '—' : '$ ' + Math.round(Number(n)).toLocaleString('es-CO');
-async function cargarEnviaGen() { const { data } = await sb.from('ent_envia_log').select('pedido_id,numero,guia,etiqueta,track_url,precio,carrier,service,creado_nombre,creado_en').eq('fecha', E.fecha).eq('accion', 'generar').eq('estado', 'ok').order('creado_en');
+async function cargarEnviaGen() { const { data } = await sb.from('ent_envia_log').select('pedido_id,numero,guia,etiqueta,track_url,precio,carrier,service,creado_nombre,creado_en,destino').eq('fecha', E.fecha).eq('accion', 'generar').eq('estado', 'ok').order('creado_en');
   EV.gen = data || []; }
 function panelEnvia(env) {
   let h = '';
   if (EV.gen.length) h += `<div class="caja noprint"><div class="gtt">${ico('check')} <b>Guías generadas en envia.com</b> · ${EV.gen.length} · ${pesosEV(EV.gen.reduce((a, g) => a + (Number(g.precio) || 0), 0))}</div>
-    <div class="scroll"><table class="vtab"><tr><th>Pedido</th><th>Guía</th><th>Transportadora</th><th class="n">Costo</th><th></th></tr>${EV.gen.map(g => `<tr><td><b>${esc(g.numero)}</b></td><td>${esc(g.guia)}</td><td>${esc(g.carrier)} · ${esc(g.service || '')}</td><td class="n">${pesosEV(g.precio)}</td>
+    <div class="scroll"><table class="vtab"><tr><th>Pedido</th><th>Guía</th><th>Transportadora</th><th class="n">Costo</th><th></th></tr>${EV.gen.map(g => `<tr><td><b>${esc(g.numero)}</b>${g.pedido_id ? '' : `<small class="blq">Manual · ${esc(g.destino || '')}</small>`}</td><td>${esc(g.guia)}</td><td>${esc(g.carrier)} · ${esc(g.service || '')}</td><td class="n">${pesosEV(g.precio)}</td>
       <td class="nw">${g.etiqueta ? `<a class="mini" href="${esc(g.etiqueta)}" target="_blank" rel="noopener">${ico('descargar')} Guía PDF</a>` : ''} ${g.track_url ? `<a class="mini" href="${esc(g.track_url)}" target="_blank" rel="noopener">Rastreo</a>` : ''}</td></tr>`).join('')}</table></div></div>`;
+  if (EV.man) { const m = EV.man, d = EV.manDatos;
+    h += `<div class="caja noprint"><div class="gtt">${ico('mas')} <b>Guía manual · ${esc(d.referencia || 'sin referencia')}</b> · ${esc(d.nombre)} · ${esc(m.ciudad || d.ciudad)} · ${esc(d.kg)} kg${d.contra ? ' · contraentrega ' + pesosEV(d.valor) : ''}</div>
+      ${m.hecha ? `<div class="panel" style="margin:8px 0">${ico('check')} Guía <b>${esc(m.hecha.guia)}</b> generada (${pesosEV(m.hecha.precio)}). ${m.hecha.etiqueta ? `<a class="mini pri" href="${esc(m.hecha.etiqueta)}" target="_blank" rel="noopener" download>${ico('descargar')} Descargar guía PDF</a>` : ''} ${m.hecha.track_url ? `<a class="mini" href="${esc(m.hecha.track_url)}" target="_blank" rel="noopener">Rastreo</a>` : ''}</div>`
+        : m.opciones.length ? `<p class="nota">Elige con qué transportadora generarla. Generar cobra del saldo de envia.com.</p><div class="scroll"><table class="vtab"><tr><th>Transportadora y servicio</th><th class="n">Precio</th>${d.contra ? '<th class="n">Comisión contra.</th>' : ''}<th></th></tr>
+          ${m.opciones.map((o, i) => `<tr><td>${esc(o.nombre)}</td><td class="n"><b>${pesosEV(o.precio)}</b></td>${d.contra ? `<td class="n">${pesosEV(o.comision_contra)}</td>` : ''}<td class="n"><button class="mini ${i ? '' : 'pri'}" data-a="ev-man-gen" data-i="${i}">Generar</button></td></tr>`).join('')}</table></div>`
+        : '<div class="vacio">Ninguna transportadora tiene entrega a domicilio para ese destino.</div>'}
+      ${m.errores && m.errores.length ? `<p class="nota">Sin tarifa: ${esc(m.errores.join(' · '))}</p>` : ''}
+      <div class="acc2" style="margin-top:10px"><button data-a="ev-man-cerrar">Cerrar</button>${m.hecha ? '<button data-a="ev-manual">Otra guía manual</button>' : '<button data-a="ev-man-editar">Cambiar datos</button>'}</div></div>`; }
   if (EV.cargando) h += `<div class="caja noprint"><div class="vacio">${ico('buscar')}<span>${esc(EV.cargando)}</span></div></div>`;
   else if (EV.res) {
     const conGuia = new Set([...EV.gen.map(g => g.pedido_id), ...GU.lista.map(g => g.pedido_id)]);
@@ -3435,7 +3443,45 @@ function panelEnvia(env) {
   return h;
 }
 async function nombresOnyx() { try { return (await rpc('ent_clientes_onyx', { p_fecha:E.fecha })) || {}; } catch (e) { return {}; } }
+async function guiaManual(editar) {
+  const v = editar && EV.manDatos ? EV.manDatos : { contenido:'Alimento para mascotas' };
+  const deps = [['', 'Departamento…'], ...[...new Map(Object.entries(DEPTOS).map(([k, n]) => [n, k])).entries()].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([n, k]) => [k, n])];
+  const r = await pedir('Guía manual en envia.com', [
+    { id:'referencia', label:'Referencia (aparece en la guía; ej. Muestra veterinaria, Reenvío 40852)', value:v.referencia || '' },
+    { id:'nombre', label:'Nombre de quien recibe', value:v.nombre || '', required:true }, { id:'telefono', label:'Celular', value:v.telefono || '', required:true, type:'tel' },
+    { id:'documento', label:'Cédula o NIT (opcional)', value:v.documento || '' }, { id:'direccion', label:'Dirección', value:v.direccion || '', required:true },
+    { id:'ref_dir', label:'Indicaciones de la dirección (apto, barrio…; opcional)', value:v.ref_dir || '' },
+    { id:'ciudad', label:'Ciudad', value:v.ciudad || '', required:true }, { id:'departamento', label:'Departamento', type:'select', options:deps, value:v.departamento || '' },
+    { id:'kg', label:'Peso (kg)', type:'number', value:v.kg || '', required:true, step:'1' }, { id:'valor', label:'Valor declarado (COP)', type:'number', value:v.valor || '', required:true, step:'1' },
+    { id:'contra', label:'Contraentrega: la transportadora cobra el valor declarado al entregar', type:'checkbox', value:!!v.contra }, { id:'contenido', label:'Contenido', value:v.contenido || 'Alimento para mascotas' }], 'Cotizar');
+  if (!r) return;
+  if (!r.departamento) return aviso('Elige el departamento.', 'mal');
+  EV.manDatos = r; EV.man = null; EV.cargando = 'Cotizando la guía manual en envia.com…'; pintarNacionales();
+  try {
+    const x = await invocarFn('envia', { accion:'cotizar_manual', destino:{ nombre:r.nombre, telefono:r.telefono, documento:r.documento, direccion:r.direccion, referencia:r.ref_dir, ciudad:r.ciudad, departamento:r.departamento },
+      paquete:{ kg:Number(r.kg), valor:Number(r.valor), contra:r.contra, contenido:r.contenido } });
+    if (!x.ok) { aviso(x.error || 'No se pudo cotizar.', 'mal', 8000); EV.cargando = false; pintarNacionales(); return guiaManual(true); }
+    EV.man = { ...x, ref:(crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)) };
+  } catch (e) { aviso('No se pudo cotizar en envia.com: ' + (e.message || e), 'mal', 8000); }
+  EV.cargando = false; pintarNacionales();
+}
 async function accionEnvia(a, b) {
+  if (a === 'ev-manual') return guiaManual(false);
+  if (a === 'ev-man-editar') return guiaManual(true);
+  if (a === 'ev-man-cerrar') { EV.man = null; return pintarNacionales(); }
+  if (a === 'ev-man-gen') {
+    const o = EV.man.opciones[Number(b.dataset.i)], d = EV.manDatos; if (!o) return;
+    const ok = await pedir('Generar guía manual en envia.com', [{ id:'conf', label:`${o.nombre} para ${d.nombre} (${EV.man.ciudad}). Se cobrarán cerca de ${pesosEV(o.precio)} del saldo de envia.com. Escribe GENERAR para confirmar.`, required:true }], 'Generar y cobrar');
+    if (!ok) return; if (String(ok.conf || '').trim().toUpperCase() !== 'GENERAR') return aviso('No se generó nada: escribe GENERAR para confirmar.', 'mal');
+    EV.cargando = 'Generando la guía en envia.com… no cierres esta página.'; pintarNacionales();
+    try {
+      const x = await invocarFn('envia', { accion:'generar_manual', ref:EV.man.ref, referencia:d.referencia, carrier:o.carrier, service:o.service,
+        destino:{ nombre:d.nombre, telefono:d.telefono, documento:d.documento, direccion:d.direccion, referencia:d.ref_dir, ciudad:d.ciudad, departamento:d.departamento },
+        paquete:{ kg:Number(d.kg), valor:Number(d.valor), contra:d.contra, contenido:d.contenido } });
+      if (x.ok) { EV.man.hecha = x; aviso(`Guía ${x.guia} generada. Ya puedes descargarla.`, 'ok', 8000); } else aviso(x.error || 'No se pudo generar la guía.', 'mal', 10000);
+    } catch (e) { aviso('No se pudo generar: ' + (e.message || e) + '. Revisa en envia.com antes de reintentar.', 'mal', 12000); }
+    EV.cargando = false; await cargarEnviaGen(); return pintarNacionales();
+  }
   if (a === 'ev-cerrar') { EV.res = null; EV.sel.clear(); return pintarNacionales(); }
   if (a === 'ev-sel') { b.checked ? EV.sel.add(b.dataset.id) : EV.sel.delete(b.dataset.id); return pintarNacionales(); }
   if (a === 'ev-todos') { const conGuia = new Set([...EV.gen.map(g => g.pedido_id), ...GU.lista.map(g => g.pedido_id)]); EV.sel = new Set(b.checked ? EV.res.filter(r => r.ok && !conGuia.has(r.pedido_id)).map(r => r.pedido_id) : []); return pintarNacionales(); }
