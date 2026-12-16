@@ -33,7 +33,7 @@ body{display:flex;flex-direction:row}
 .rail .camp{--ac:#2F3A1F;--af:#E4E8DC}.rail .camp b{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#D92D20;color:#fff;font:700 11px/20px system-ui,sans-serif;box-shadow:0 0 0 2px #F7F8F3}
 .rail a[data-m=apps],.rail a[data-m=usuarios]{--ac:#374151;--af:#E6E9EE}.rail a[data-m=produccion]{--ac:#8C1D2B;--af:#FBE3E6}
 .rail a[data-m=ventas]{--ac:#3F6212;--af:#E2F2C6}.rail a[data-m=logistica]{--ac:#1D4E89;--af:#DCE8F8}.rail a[data-m=servicio]{--ac:#7A5200;--af:#FBEDB8}
-.rail a[data-m=contabilidad]{--ac:#26292D;--af:#E1E4E8}.rail a[data-m=gestion]{--ac:#4A2F7F;--af:#EAE2F7}
+.rail a[data-m=contabilidad]{--ac:#26292D;--af:#E1E4E8}.rail a[data-m=gestion]{--ac:#4A2F7F;--af:#EAE2F7}.rail a[data-m=mercadeo]{--ac:#9C1C5B;--af:#FBE6EF}
 .barra{display:flex;align-items:flex-end;gap:2px;padding:6px 8px 0;background:var(--fondo);border-bottom:1px solid var(--borde);min-height:42px;user-select:none}
 .tabs{display:flex;align-items:flex-end;gap:3px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
 .tab{display:flex;align-items:center;gap:8px;flex:0 1 230px;min-width:110px;max-width:250px;height:36px;padding:0 6px 0 10px;border-radius:10px 10px 0 0;background:#E2E7D9;color:#3A3939;font-size:13.5px;font-weight:500;cursor:pointer;border:1px solid transparent;border-bottom:0;position:relative}
@@ -46,7 +46,7 @@ body{display:flex;flex-direction:row}
 .tab .x:hover{background:#C9D1BA;color:#111}
 .tab[data-m=apps]{--ac:#374151;--af:#E6E9EE}.tab[data-m=usuarios]{--ac:#374151;--af:#E6E9EE}.tab[data-m=produccion]{--ac:#8C1D2B;--af:#FBE3E6}
 .tab[data-m=ventas]{--ac:#3F6212;--af:#E2F2C6}.tab[data-m=logistica]{--ac:#1D4E89;--af:#DCE8F8}.tab[data-m=servicio]{--ac:#7A5200;--af:#FBEDB8}
-.tab[data-m=contabilidad]{--ac:#26292D;--af:#E1E4E8}.tab[data-m=gestion]{--ac:#4A2F7F;--af:#EAE2F7}
+.tab[data-m=contabilidad]{--ac:#26292D;--af:#E1E4E8}.tab[data-m=gestion]{--ac:#4A2F7F;--af:#EAE2F7}.tab[data-m=mercadeo]{--ac:#9C1C5B;--af:#FBE6EF}
 .mas{flex:none;width:32px;height:32px;margin:0 0 2px 4px;border:0;border-radius:8px;background:none;color:var(--azul);font-size:22px;line-height:1;cursor:pointer}
 .mas:hover{background:#E4E8DC}
 .marcos{flex:1;position:relative;background:#fff}
@@ -79,6 +79,7 @@ body{display:flex;flex-direction:row}
     servicio: '<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a3 3 0 01-3 3h-3"/>',
     contabilidad: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
     gestion: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 11l2 2 4-4"/>',
+    mercadeo: '<path d="M3 11v2a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1z"/><path d="M15 9a3 3 0 010 6M18 6a7 7 0 010 12"/>',
     usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6 6 0 013.5 5.5"/>'
   };
   function modulo(u) {
@@ -105,7 +106,7 @@ body{display:flex;flex-direction:row}
 
   // ---- Menú lateral: módulos a los que la persona tiene acceso ----
   var MODS = [['apps', '/', 'Inicio'], ['produccion', '/produccion/', 'Producción'], ['ventas', '/ventas/', 'Ventas'], ['logistica', '/logistica/', 'Logística'],
-    ['servicio', '/servicio/', 'Servicio al cliente'], ['contabilidad', '/logistica/?app=contabilidad', 'Contabilidad'], ['gestion', '/gestion/', 'Gestión Humana'], ['usuarios', '/usuarios/', 'Usuarios']];
+    ['servicio', '/servicio/', 'Servicio al cliente'], ['contabilidad', '/logistica/?app=contabilidad', 'Contabilidad'], ['mercadeo', '/mercadeo/', 'Mercadeo'], ['gestion', '/gestion/', 'Gestión Humana'], ['usuarios', '/usuarios/', 'Usuarios']];
   var CORTO = { servicio: 'Servicio', gestion: 'Gestión Humana' };
   var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY_SB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
   function sesion() { try { var x = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'); return x && x.access_token ? x : null; } catch (e) { return null; } }
