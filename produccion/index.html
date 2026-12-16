@@ -258,7 +258,12 @@ button.tzst{cursor:pointer}button.tzst:hover{background:#FAF4F4}.tzsteps i{width
 @media print{.tzdet .tzfoto{width:140px;height:105px}}.expf{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}.expf label{display:grid;gap:4px;font-size:13px;color:#6b6b6b}table.cap7 .tot{display:inline!important;white-space:nowrap}table.cap7 .tot b{font-size:16px}table.cap7 .tot small{font-size:12px;color:#8a7f80;margin-left:4px}table.cap7 td.over .tot b{color:var(--mal)}
 .entbar{display:flex;align-items:flex-end;gap:14px;padding:14px 18px;border-bottom:1px solid var(--borde);flex-wrap:wrap}.entbar .esp{flex:1}.entbar label{display:grid;gap:4px;font-size:13px;color:#6b6b6b}
 table.ent th.ck,table.ent td.ck{width:44px;text-align:center}table.ent input[type=checkbox]{width:18px;height:18px;accent-color:var(--azul);cursor:pointer}
-table.ent tr.on td{background:#FCF4F5}table.ent tr:not(.on) .entu{opacity:.55}.entu{width:96px}
+table.ent tr.on td{background:#FCF4F5}
+/* Tablas de Entregas: fechas cortas, números sin cortar y el producto ocupa el espacio que sobra */
+table.ent,table.entp{width:100%}table.ent th,table.entp th{white-space:nowrap}table.ent td,table.entp td{padding-top:8px;padding-bottom:8px}
+table.ent .fdc,table.entp .fdc{white-space:nowrap;font-variant-numeric:tabular-nums}table.ent td.n,table.entp td.n{white-space:nowrap}
+table.ent th,table.ent td,table.entp th,table.entp td{padding-left:10px;padding-right:10px}table.ent td .pc b,table.entp td .pc b{white-space:normal}
+table.entp td.nt{white-space:normal;max-width:220px}table.ent .entu{width:84px}table.ent tr:not(.on) .entu{opacity:.55}.entu{width:96px}
 .segs{display:inline-flex;gap:3px;align-items:center;flex-wrap:wrap}.segs i{display:block;width:12px;height:14px;border-radius:3px;background:#EEE1E2;position:relative;overflow:hidden}
 .segs i.full{background:var(--azul)}.segs i b{position:absolute;left:0;top:0;bottom:0;background:var(--azul)}.segs i.ex{background:#F6CDD0}.segs i.ex.full,.segs i.ex b{background:var(--mal)}
 .segs.lg{flex-wrap:nowrap;width:100%;gap:2px}.segs.lg i{flex:1;min-width:3px;width:auto;height:18px;border-radius:2px}.segs.vacia{font-size:12px;color:#9a8f90}
@@ -357,6 +362,7 @@ const DOW=['domingo','lunes','martes','miércoles','jueves','viernes','sábado']
 const MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],cap1=t=>t.charAt(0).toUpperCase()+t.slice(1);
 // Fechas siempre completas: "Martes, 8 de diciembre" (con el año solo si no es el actual)
 const fdx=s=>{const d=pd(s);return DOW[d.getDay()]+' '+d.getDate()+' de '+MESL[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' de '+d.getFullYear():'')};
+const fdc=s=>{if(!s)return '—';const d=pd(s);return `<span class="fdc" title="${fd(s)}">${cap1(DOW[d.getDay()]).slice(0,3)} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}</span>`};
 const fd=s=>{const d=pd(s);return cap1(DOW[d.getDay()])+', '+d.getDate()+' de '+MESL[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' de '+d.getFullYear():'')};
 const dias=n=>N1(n)+(Math.abs(n)===1?' día':' días');
 const fdl=s=>{const d=pd(s);return d.getDate()+' de '+MESL[d.getMonth()]+' de '+d.getFullYear()};
@@ -1027,10 +1033,10 @@ function vEntregas(){if(!vEntregas.t||Date.now()-vEntregas.t>15000){vEntregas.t=
     h+=`<div class="caja sin"><div class="entbar"><label>Fecha de entrega<input type="date" id="dl-date" data-f="dl" data-k="date" value="${esc(f.date)}"></label>
       <span class="esp"></span><span class="nota" id="ent-sum">${nSel?`${nSel} ${nSel===1?'producto':'productos'} · <b>${N(tot)}</b> unidades`:'Marca los productos que se entregan'}</span>
       ${nSel?'<button class="lnk" data-act="trclear" id="tr-clear">Desmarcar todo</button>':''}<button class="btn pri" data-act="trgen" id="tr-gen"${trsBusy||!nSel?' disabled':''}>${trsBusy?'Generando…':'Generar traslado'}</button></div>
-     <div class="scroll"><table class="ent"><thead><tr><th class="ck"><input type="checkbox" id="ent-all" data-f="entall" aria-label="Marcar todos"${all?' checked':''}></th><th>Fecha de entrega</th><th>Producto</th><th>Canal</th><th class="n">Entregado</th><th class="n">Falta</th><th class="n">A entregar</th><th>Diferencia</th><th>Plazo</th></tr></thead><tbody>`;
+     <div class="scroll"><table class="ent"><thead><tr><th class="ck"><input type="checkbox" id="ent-all" data-f="entall" aria-label="Marcar todos"${all?' checked':''}></th><th>Producción</th><th>Entrega</th><th class="prc">Producto</th><th>Canal</th><th class="n">Entregado</th><th class="n">Falta</th><th class="n">A entregar</th><th>Diferencia</th><th>Plazo</th></tr></thead><tbody>`;
     open.forEach(x=>{const r=x.r,p=D.products[r.pid],du=dueOf(r),n=du?dDiff(td,du):null,l=sel[r.id],u=l?+l.units||0:x.pe,noCat=l&&CATLOG.size&&p&&!CATLOG.has(norm(p.ref));
       h+=`<tr class="${l?'on':''}"><td class="ck"><input type="checkbox" id="ent-ck-${r.id}" data-f="entck" data-id="${r.id}" aria-label="Entregar ${esc(p?p.ref:'')}"${l?' checked':''}></td>
-       <td>${du?fd(du):'—'}</td>${refCell(p)}<td>${CHN[r.ch||CH[0][0]]}</td><td class="n">${N(dl[r.id]||0)} / ${N(planned(r))}</td><td class="n"><b>${N(x.pe)}</b></td>
+       <td>${fdc(r.date)}</td><td>${fdc(du)}</td>${refCell(p)}<td>${CHN[r.ch||CH[0][0]]}</td><td class="n">${N(dl[r.id]||0)} / ${N(planned(r))}</td><td class="n"><b>${N(x.pe)}</b></td>
        <td class="n"><input type="number" min="0" step="1" class="n entu" id="ent-u-${r.id}" data-f="entu" data-id="${r.id}" data-pe="${x.pe}" value="${u}" aria-label="Unidades a entregar"${l?'':' tabindex="-1"'}></td>
        <td id="ent-d-${r.id}">${l?difChip(u-x.pe):''}${noCat?' <span class="chip urg" title="Bodega no podrá recibirlo hasta que exista en Productos de Logística">No está en Logística</span>':''}</td>
        <td>${n==null?'—':n>0?`<span class="chip urg">${dias(n)} tarde</span>`:n===0?'<span class="chip crit">Hoy</span>':`<span class="chip">En ${dias(-n)}</span>`}</td></tr>`});
@@ -1046,8 +1052,8 @@ function vEntregas(){if(!vEntregas.t||Date.now()-vEntregas.t>15000){vEntregas.t=
     h+=`</tbody></table></div></div>`;if(TRS.length>15&&!ui.trAll)h+=`<button class="lnk" data-act="trall" id="tr-all" style="margin-top:8px">Ver los ${TRS.length} traslados</button>`}
   const ds=Object.keys(D.deliveries).map(id=>Object.assign({id},D.deliveries[id])).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at<b.at?1:-1)).slice(0,200);
   if(ds.length){const lts=ds.map(x=>{const r=D.schedule[x.sid];return r&&dueOf(r)?dDiff(x.date,dueOf(r)):(x.lt==null?null:x.lt)}),ok=lts.filter(n=>n!=null),avg=ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null;
-    h+=`<div class="cabv" style="margin-top:20px"><h2>Entregas por producto</h2>${avg==null?'':`<span class="chip ${avg>0?'urg':'ok'}">Tiempo promedio: ${avg===0?'a tiempo':dias(Math.abs(avg))+(avg>0?' tarde':' antes')}</span>`}</div><div class="caja sin"><div class="scroll"><table><thead><tr><th>Fecha</th><th>Producto</th><th class="n">Unidades</th><th>Diferencia</th><th>Traslado</th><th>Prevista</th><th>Tiempo de entrega</th><th>Nota</th><th></th></tr></thead><tbody>`;
-    ds.forEach((x,k)=>{const r=D.schedule[x.sid],due=r?dueOf(r):x.due;h+=`<tr><td>${fd(x.date)}</td>${refCell(D.products[x.pid])}<td class="n"><b>${N(x.units)}</b></td><td>${x.dif?difChip(x.dif):'<span class="nota">—</span>'}</td><td>${x.trn?esc(x.trn):'<span class="nota">—</span>'}</td><td>${due?fd(due):'—'}</td><td>${ltChip(lts[k])}</td><td style="white-space:normal">${esc(x.note)}</td><td>${x.tr?'':delBtn('d'+x.id,'deldel',x.id)}</td></tr>`});
+    h+=`<div class="cabv" style="margin-top:20px"><h2>Entregas por producto</h2>${avg==null?'':`<span class="chip ${avg>0?'urg':'ok'}">Tiempo promedio: ${avg===0?'a tiempo':dias(Math.abs(avg))+(avg>0?' tarde':' antes')}</span>`}</div><div class="caja sin"><div class="scroll"><table class="entp"><thead><tr><th>Producción</th><th>Entregado</th><th class="prc">Producto</th><th class="n">Unidades</th><th>Diferencia</th><th>Traslado</th><th>Prevista</th><th>Tiempo</th><th>Nota</th><th></th></tr></thead><tbody>`;
+    ds.forEach((x,k)=>{const r=D.schedule[x.sid],due=r?dueOf(r):x.due;h+=`<tr><td>${fdc(r&&r.date)}</td><td>${fdc(x.date)}</td>${refCell(D.products[x.pid])}<td class="n"><b>${N(x.units)}</b></td><td>${x.dif?difChip(x.dif):'<span class="nota">—</span>'}</td><td>${x.trn?esc(x.trn):'<span class="nota">—</span>'}</td><td>${fdc(due)}</td><td>${ltChip(lts[k])}</td><td class="nt">${esc(x.note)}</td><td>${x.tr?'':delBtn('d'+x.id,'deldel',x.id)}</td></tr>`});
     h+=`</tbody></table></div></div>`}
   return h}
 
