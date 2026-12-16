@@ -78,7 +78,8 @@ table.rt{border-collapse:separate;border-spacing:0;width:100%;min-width:1760px;t
 .rt input:hover:not(:disabled),.rt select:hover:not(:disabled){border-color:var(--borde);background:#fff}.rt input:focus,.rt select:focus{background:#fff;border-color:var(--azul2)}
 .rt input.n{text-align:right;font-variant-numeric:tabular-nums}.rt input:disabled,.rt select:disabled{color:var(--texto);opacity:1;-webkit-text-fill-color:var(--texto)}
 .rt input[type=date]{padding-right:22px!important;background-size:13px!important;background-position:right 5px center!important;min-width:0}
-.rt td.ok{text-align:center}.rt td.ok input{width:18px;height:18px;accent-color:var(--azul)}
+.rt td.malo{background:#FDECEC!important;box-shadow:inset 0 0 0 1.5px #E5484D}.rt td.malo input,.rt td.malo select{color:#9B1C1F;-webkit-text-fill-color:#9B1C1F}
+.rt th .sub{display:block;font-weight:500;font-size:11px;color:var(--gris)}.rmas .nota.mal{color:var(--mal);font-weight:600}
 .rt tr.dif td:first-child{box-shadow:inset 3px 0 0 #E8890C}.rt .difm{display:block;font-size:11px;color:#8A4B08;text-align:right;padding:0 6px 2px}
 .rt tfoot td{font-weight:700;background:#FAFBF8;padding:8px 10px;border-top:2px solid var(--borde);font-variant-numeric:tabular-nums}.rt tfoot td.n{text-align:right}
 .rt .x{border:0;background:none;color:var(--gris);font-size:17px;width:28px;height:28px;padding:0;border-radius:6px}.rt .x:hover{color:var(--mal);background:var(--malf)}
@@ -139,7 +140,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 </main>
 <div class="sin" id="sin" hidden><b>Sin acceso al recaudo</b><p>Su usuario no tiene permiso para el recaudo de punto de venta. Pídalo al coordinador.</p><a href="../ecommerce/">Volver a Ecommerce</a></div>
 <div id="imp"></div>
-<datalist id="medios"><option value="Efectivo"><option value="Bancolombia"><option value="Mercado Pago"><option value="Nequi"><option value="Daviplata"><option value="Wompi"><option value="Addi"><option value="Datáfono"></datalist>
+<datalist id="medios"><option value="Bancolombia"><option value="Mercado Pago"><option value="Nequi"><option value="Daviplata"><option value="Wompi"><option value="Addi"><option value="Datáfono"></datalist>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -189,25 +190,51 @@ const recibido=()=>!!(R.dia&&R.dia.recibido_en);
 const editable=()=>R.reg&&!recibido();
 const opPersonas=(sel,vacio)=>{const l=[...R.ases];if(sel&&!l.includes(sel))l.push(sel);return `<option value="">${vacio||'—'}</option>`+l.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('');};
 
-const COLS=[['fecha_entrega','date'],['hora','time'],['cliente','txt'],['pedido','txt'],['factura','txt'],['valor','money'],['ok','ok'],
-  ['pago1_medio','medio','p1'],['pago1_valor','money','p1'],['pago1_fecha','date','p1'],['pago2_medio','medio','p2'],['pago2_valor','money','p2'],['pago2_fecha','date','p2'],
+// Pago 1: transferencias y otros medios (con fecha del comprobante). Pago 2: solo efectivo.
+const COLS=[['fecha_entrega','date'],['hora','time'],['cliente','txt'],['pedido','txt'],['factura','txt'],['valor','money'],
+  ['pago1_medio','medio','p1'],['pago1_valor','money','p1'],['pago1_fecha','date','p1'],['pago2_valor','money','p2'],
   ['peso','dec'],['entregado_por','persona'],['recibo','txt']];
-const ETQ={fecha_entrega:'Fecha de entrega',hora:'Hora',cliente:'Nombre del cliente',pedido:'Pedido',factura:'Factura',valor:'Valor del pedido',ok:'OK',pago1_medio:'Pago 1: medio de pago',pago1_valor:'Pago 1: valor',pago1_fecha:'Pago 1: fecha de comprobante',
-  pago2_medio:'Pago 2: medio de pago',pago2_valor:'Pago 2: valor',pago2_fecha:'Pago 2: fecha de comprobante',peso:'Peso',entregado_por:'Entregado por',recibo:'Recibo de caja'};
+const MEDIOS=[...document.querySelectorAll('#medios option')].map(o=>o.value);
+const ETQ={fecha_entrega:'Fecha de entrega',hora:'Hora',cliente:'Nombre del cliente',pedido:'Pedido',factura:'Factura',valor:'Valor del pedido',pago1_medio:'Pago 1: medio de pago',pago1_valor:'Pago 1: valor',pago1_fecha:'Pago 1: fecha de comprobante',
+  pago2_valor:'Pago 2: efectivo',peso:'Peso',entregado_por:'Entregado por',recibo:'Recibo de caja'};
 const pagado=p=>(Number(p.pago1_valor)||0)+(Number(p.pago2_valor)||0);
 const dif=p=>p.valor==null?0:Math.round((Number(p.valor)||0)-pagado(p));
 
-function celda(p,[k,t,g]){const ed=editable(),dis=k==='ok'?!(R.rec&&!recibido()):!ed,v=p[k],lab=`aria-label="${esc(ETQ[k])} (fila ${R.peds.indexOf(p)+1})"`,a=`data-id="${p.id}" data-k="${k}" ${lab} ${dis?'disabled':''}`;
+function celda(p,[k,t,g]){const ed=editable(),dis=!ed,v=p[k],lab=`aria-label="${esc(ETQ[k])} (fila ${R.peds.indexOf(p)+1})"`,a=`data-id="${p.id}" data-k="${k}" ${lab} ${dis?'disabled':''}`;
   let h;
-  if(t==='ok')h=`<input type="checkbox" ${a} ${v?'checked':''} title="${R.rec?'Marque cuando verifique el pedido y su pago':'Lo marca quien recibe el recaudo'}">`;
-  else if(t==='date')h=`<input type="date" ${a} value="${esc(v||'')}">`;
+  if(t==='date')h=`<input type="date" ${a} value="${esc(v||'')}">`;
   else if(t==='time')h=`<input type="time" ${a} value="${esc((v||'').slice(0,5))}">`;
   else if(t==='money')h=`<input class="n" inputmode="numeric" autocomplete="off" ${a} value="${esc(pesos(v))}">`;
   else if(t==='dec')h=`<input class="n" inputmode="decimal" autocomplete="off" ${a} value="${v==null?'':esc(String(v).replace('.',','))}">`;
   else if(t==='medio')h=`<input list="medios" autocomplete="off" ${a} value="${esc(v||'')}">`;
   else if(t==='persona')h=`<select ${a}>${opPersonas(v)}</select>`;
   else h=`<input autocomplete="off" ${a} value="${esc(v||'')}">`;
-  return `<td class="${g||''}${t==='ok'?' ok':''}">${h}${k==='pago2_fecha'&&dif(p)?'':''}</td>`;}
+  return `<td class="${g||''}">${h}</td>`;}
+
+// Validación de cada fila: datos que faltan o no cuadran (la celda queda en rojo con la explicación)
+function problemas(p){const e={},pon=(k,m)=>{if(!e[k])e[k]=m;},hoy=hoyCO();
+  const usada=['pedido','factura','valor','pago1_medio','pago1_valor','pago2_valor'].some(k=>p[k]!=null&&p[k]!=='');
+  if(usada){if(!p.cliente)pon('cliente','Falta el nombre del cliente');if(!p.pedido)pon('pedido','Falta el número del pedido');if(!p.factura)pon('factura','Falta la factura');
+    if(p.valor==null)pon('valor','Falta el valor del pedido');if(p.pago1_valor==null&&p.pago2_valor==null)pon('pago1_valor','Falta registrar el pago (pago 1 o efectivo)');
+    if(!p.entregado_por)pon('entregado_por','Falta quién entregó');}
+  if(p.pago1_valor!=null&&!p.pago1_medio)pon('pago1_medio','Falta el medio de pago');
+  if(p.pago1_medio&&p.pago1_valor==null)pon('pago1_valor','Falta el valor del pago 1');
+  if(p.pago1_medio&&!MEDIOS.includes(p.pago1_medio))pon('pago1_medio','Medio de pago no reconocido: elija uno de la lista');
+  if(p.pago1_medio&&!p.pago1_fecha)pon('pago1_fecha','Falta la fecha del comprobante');
+  if(p.pago1_fecha&&p.pago1_fecha>hoy)pon('pago1_fecha','La fecha del comprobante no puede ser futura');
+  if(p.pago1_fecha&&p.pago1_fecha<addD(R.fecha,-60))pon('pago1_fecha','La fecha del comprobante es de hace más de 60 días');
+  if(p.fecha_entrega&&p.fecha_entrega>hoy)pon('fecha_entrega','La fecha de entrega no puede ser futura');
+  if(p.valor!=null&&pagado(p)>p.valor){const m='Los pagos suman '+pesos(pagado(p)-p.valor)+' más que el valor del pedido';if(p.pago1_valor!=null)pon('pago1_valor',m);if(p.pago2_valor!=null)pon('pago2_valor',m);}
+  const i=R.peds.indexOf(p);['pedido','factura'].forEach(k=>{if(!p[k])return;const j=R.peds.findIndex((q,n)=>n!==i&&q[k]&&String(q[k]).toUpperCase()===String(p[k]).toUpperCase());
+    if(j>=0)pon(k,(k==='pedido'?'Pedido repetido':'Factura repetida')+' en la fila '+(j+1));});
+  return e;}
+function marcarProblemas(){let n=0;const tb=$('tabla');
+  R.peds.forEach(p=>{const e=problemas(p),k0=Object.keys(e);if(k0.length)n++;
+    COLS.forEach(([k])=>{const x=tb.querySelector(`[data-id="${p.id}"][data-k="${k}"]`);if(!x)return;const td=x.closest('td'),m=e[k];
+      if(m&&x.dataset.malo!=='1'){td.classList.add('malo');x.title=m;}else if(!m&&x.dataset.malo!=='1'){td.classList.remove('malo');x.removeAttribute('title');}});});
+  const nt=$('nota');if(editable()&&n){nt.textContent=(n===1?'1 pedido tiene':n+' pedidos tienen')+' datos por revisar (celdas en rojo: pase el mouse para ver qué falta). Los cambios se guardan solos.';nt.className='nota mal';}
+  else if(editable()){nt.className='nota';nt.textContent='Los cambios se guardan solos.';}
+  return n;}
 
 function pintar(){
   const f=R.fecha,d=R.dia,ed=editable();
@@ -218,26 +245,26 @@ function pintar(){
   $('pRec').textContent=d&&d.recibido_en?`${d.recibido_por||'—'} · ${new Date(d.recibido_en).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'short',timeStyle:'short'})}`:'Pendiente';
   const e=$('dEst');if(!d&&!R.peds.length){e.className='est nada';e.textContent='Sin registrar';}else if(recibido()){e.className='est rec';e.textContent='Recibido';}else{e.className='est pen';e.textContent='Pendiente de recibir';}
   $('bRecibir').hidden=!(R.rec&&d&&!recibido());$('bDeshacer').hidden=!(R.rec&&recibido());$('bMas').hidden=!ed;
-  $('nota').textContent=recibido()?'El recaudo ya fue recibido: no se puede cambiar. Quien recibe puede deshacer la recepción.':!R.reg?'Solo consulta: usted recibe el recaudo y marca la columna OK.':'Los cambios se guardan solos.';
-  const W=[118,108,180,78,78,110,42,120,106,120,120,106,120,64,150,150,36];
-  const hdr=`<colgroup>${W.map(w=>`<col style="width:${w}px">`).join('')}</colgroup><thead><tr><th rowspan="2" style="width:118px">Fecha de entrega</th><th rowspan="2" style="width:92px">Hora</th><th rowspan="2" style="min-width:170px">Nombre del cliente</th><th colspan="4">Información del pedido</th><th colspan="3" class="p1">Pago 1</th><th colspan="3" class="p2">Pago 2</th><th rowspan="2" style="width:64px">Peso</th><th rowspan="2" style="min-width:130px">Entregado por</th><th rowspan="2" style="min-width:150px">Recibo de caja</th><th rowspan="2" style="width:34px"></th></tr>
-    <tr><th style="width:74px">Pedido</th><th style="width:74px">Factura</th><th style="width:110px">Valor</th><th style="width:38px">OK</th><th class="p1" style="width:116px">Medio de pago</th><th class="p1" style="width:108px">Valor</th><th class="p1" style="width:118px">Fecha de comprobante</th><th class="p2" style="width:116px">Medio de pago</th><th class="p2" style="width:108px">Valor</th><th class="p2" style="width:118px">Fecha de comprobante</th></tr></thead>`;
+  $('nota').textContent=recibido()?'El recaudo ya fue recibido: no se puede cambiar. Quien recibe puede deshacer la recepción.':!R.reg?'Solo consulta: usted recibe el recaudo.':'Los cambios se guardan solos.';
+  const W=[118,100,190,84,90,112,130,112,124,118,68,150,140,36];
+  const hdr=`<colgroup>${W.map(w=>`<col style="width:${w}px">`).join('')}</colgroup><thead><tr><th rowspan="2" style="width:118px">Fecha de entrega</th><th rowspan="2" style="width:92px">Hora</th><th rowspan="2" style="min-width:170px">Nombre del cliente</th><th colspan="3">Información del pedido</th><th colspan="3" class="p1">Pago 1<span class="sub">Transferencias y otros medios</span></th><th class="p2">Pago 2</th><th rowspan="2" style="width:64px">Peso</th><th rowspan="2" style="min-width:130px">Entregado por</th><th rowspan="2" style="min-width:150px">Recibo de caja</th><th rowspan="2" style="width:34px"></th></tr>
+    <tr><th style="width:74px">Pedido</th><th style="width:74px">Factura</th><th style="width:110px">Valor</th><th class="p1" style="width:116px">Medio de pago</th><th class="p1" style="width:108px">Valor</th><th class="p1" style="width:118px">Fecha de comprobante</th><th class="p2" style="width:108px">Efectivo</th></tr></thead>`;
   const filas=R.peds.map(p=>{const df=dif(p);return `<tr class="${df?'dif':''}" title="${df?'Los pagos no suman el valor del pedido: '+(df>0?'faltan ':'sobran ')+pesos(Math.abs(df)):''}">${COLS.map(c=>celda(p,c)).join('')}<td>${ed?`<button type="button" class="x" data-del="${p.id}" aria-label="Quitar el pedido de la fila ${R.peds.indexOf(p)+1}" title="Quitar pedido">×</button>`:''}</td></tr>`;}).join('');
-  $('tabla').innerHTML=hdr+`<tbody>${filas||`<tr><td colspan="17" class="vacio">${ed?'Sin pedidos. Use «+ Añadir pedido» para registrar el primero.':'Sin pedidos registrados este día.'}</td></tr>`}</tbody>`;
+  $('tabla').innerHTML=hdr+`<tbody>${filas||`<tr><td colspan="14" class="vacio">${ed?'Sin pedidos. Use «+ Añadir pedido» para registrar el primero.':'Sin pedidos registrados este día.'}</td></tr>`}</tbody>`;
   pie();
-  resumen();
+  resumen();marcarProblemas();
 }
 
 // Totales al pie de la tabla y resumen (se actualizan sin volver a dibujar la tabla, para no mover el cursor)
 function pie(){const tb=$('tabla'),v=tb.querySelector('tfoot');if(v)v.remove();if(!R.peds.length)return '';
   const tv=R.peds.reduce((a,p)=>a+(Number(p.valor)||0),0),t1=R.peds.reduce((a,p)=>a+(Number(p.pago1_valor)||0),0),t2=R.peds.reduce((a,p)=>a+(Number(p.pago2_valor)||0),0);
-  tb.insertAdjacentHTML('beforeend',`<tfoot><tr><td colspan="5" style="text-align:right">Totales</td><td class="n">${pesos(tv)}</td><td></td><td></td><td class="n">${pesos(t1)}</td><td></td><td></td><td class="n">${pesos(t2)}</td><td></td><td colspan="4"></td></tr></tfoot>`);return '';}
+  tb.insertAdjacentHTML('beforeend',`<tfoot><tr><td colspan="5" style="text-align:right">Totales</td><td class="n">${pesos(tv)}</td><td></td><td class="n">${pesos(t1)}</td><td></td><td class="n">${pesos(t2)}</td><td colspan="4"></td></tr></tfoot>`);return '';}
 function resumen(){const tv=R.peds.reduce((a,p)=>a+(Number(p.valor)||0),0);
   // Resumen: lo que se entrega en efectivo y lo que llegó por otros medios
-  let ef=0,otros=0;R.peds.forEach(p=>[1,2].forEach(n=>{const v=Number(p['pago'+n+'_valor'])||0;if(!v)return;if(/efectivo/i.test(p['pago'+n+'_medio']||''))ef+=v;else otros+=v;}));
-  const dt=R.peds.reduce((a,p)=>a+dif(p),0),nOk=R.peds.filter(p=>p.ok).length;
+  let ef=0,otros=0;R.peds.forEach(p=>{ef+=Number(p.pago2_valor)||0;otros+=Number(p.pago1_valor)||0;});   // Pago 2 es efectivo; Pago 1, los demás medios
+  const dt=R.peds.reduce((a,p)=>a+dif(p),0),nRev=R.peds.filter(p=>Object.keys(problemas(p)).length).length;
   $('kpis').innerHTML=`<div><small>Pedidos</small><b>${R.peds.length}</b></div><div><small>Valor de los pedidos</small><b>${pesos(tv)||'$ 0'}</b></div><div><small>Efectivo a entregar</small><b>${pesos(ef)||'$ 0'}</b></div>
-    <div><small>Transferencias y otros medios</small><b>${pesos(otros)||'$ 0'}</b></div><div><small>Diferencia (pedidos − pagos)</small><b class="${dt?'mal':''}">${dt?(dt<0?'− ':'')+pesos(Math.abs(dt)):'$ 0'}</b></div><div><small>Verificados (OK)</small><b>${nOk} de ${R.peds.length}</b></div>`;
+    <div><small>Transferencias y otros medios</small><b>${pesos(otros)||'$ 0'}</b></div><div><small>Diferencia (pedidos − pagos)</small><b class="${dt?'mal':''}">${dt?(dt<0?'− ':'')+pesos(Math.abs(dt)):'$ 0'}</b></div><div><small>Pedidos con datos por revisar</small><b class="${nRev?'mal':''}">${nRev}</b></div>`;
 }
 // Después de guardar: solo se actualizan los datos de esa fila (no la celda donde está escribiendo), los totales y el resumen
 function refrescarFila(p,antes){const tr=$('tabla').querySelector(`[data-id="${p.id}"]`);const fila=tr&&tr.closest('tr');if(!fila){pintar();return;}
@@ -248,7 +275,7 @@ function refrescarFila(p,antes){const tr=$('tabla').querySelector(`[data-id="${p
     if(x===document.activeElement){   // la celda donde está el cursor solo cambia si no ha escrito nada en ella (p. ej. el valor propuesto del pago)
       if(!antes||x.value!==val(antes,c)||x.value===nv)return;x.value=nv;try{x.setSelectionRange(nv.length,nv.length);}catch(e){}return;}
     x.value=nv;});
-  pie();resumen();}
+  pie();resumen();marcarProblemas();}
 // El día se crea al primer cambio: responsables, quien entrega o el primer pedido
 async function asegurarDia(){if(R.dia)return R.dia;
   const yo=R.ases.includes(USER.nombre)?USER.nombre:null;
@@ -267,19 +294,31 @@ async function guardarPed(p,c,ctl){const antes=Object.assign({},p);
   refrescarFila(p,antes);}
 $('tabla').addEventListener('change',ev=>{const x=ev.target,k=x.dataset.k;if(!k)return;const p=R.peds.find(q=>String(q.id)===x.dataset.id);if(!p)return;
   const col=COLS.find(c=>c[0]===k),t=col[1];let v;
-  if(t==='ok')v=x.checked;else if(t==='money')v=numDe(x.value);else if(t==='dec'){v=decDe(x.value);if(Number.isNaN(v)){msg('El peso debe ser un número, por ejemplo 7,5.',true);x.value=p.peso==null?'':String(p.peso).replace('.',',');return;}}
-  else v=x.value.trim()||null;
+  if(t==='money')v=numDe(x.value);else if(t==='dec')v=decDe(x.value);else v=x.value.trim()||null;
+  // Formato: si no es válido no se guarda; la celda queda en rojo con lo escrito para corregirlo
+  let mal='';
+  if(k==='pedido'&&v){v=v.replace(/^#/,'').trim();if(!/^\d{1,8}$/.test(v))mal='El pedido debe ser solo el número, por ejemplo 40766.';}
+  if(k==='factura'&&v){v=v.toUpperCase();if(!/^[A-Z0-9-]{1,20}$/.test(v))mal='La factura solo lleva letras, números o guion, sin espacios.';}
+  if(k==='cliente'&&v&&!/[a-záéíóúñü]{2}/i.test(v))mal='Escriba el nombre del cliente.';
+  if(t==='money'&&x.value.trim()&&(v==null||v<=0))mal=(ETQ[k])+': debe ser un valor mayor que cero.';
+  if(t==='dec'&&(Number.isNaN(v)||(v!=null&&(v<=0||v>200))))mal='El peso debe ser un número entre 0 y 200, por ejemplo 7,5.';
+  if(k==='pago1_medio'&&v){if(/efectivo/i.test(v))mal='El efectivo se registra en Pago 2 (columna Efectivo).';else{const m=MEDIOS.find(o=>o.toLowerCase()===v.toLowerCase());if(m)v=m;else mal='Medio de pago no reconocido: elija uno de la lista ('+MEDIOS.join(', ')+').';}}
+  if(t==='date'&&v&&v>hoyCO())mal=ETQ[k]+': no puede ser una fecha futura.';
+  const td=x.closest('td');
+  if(mal){x.dataset.malo='1';td.classList.add('malo');x.title=mal;msg(mal,true);return;}
+  delete x.dataset.malo;
   const c={[k]:v};
   // Al elegir el medio de un pago se propone su valor (lo que falta del pedido) y, si no es efectivo, la fecha del comprobante
-  const m=/^pago(\d)_medio$/.exec(k);if(m&&v){const n=m[1],o=n==='1'?'2':'1';
-    if(p['pago'+n+'_valor']==null&&p.valor!=null){const resta=(Number(p.valor)||0)-(Number(p['pago'+o+'_valor'])||0);if(resta>0)c['pago'+n+'_valor']=resta;}
-    if(!/efectivo/i.test(v)&&!p['pago'+n+'_fecha'])c['pago'+n+'_fecha']=R.fecha;}
+  if(k==='pago2_valor')c.pago2_medio=v==null?null:'Efectivo';
+  if(k==='pago1_medio'&&v){
+    if(p.pago1_valor==null&&p.valor!=null){const resta=(Number(p.valor)||0)-(Number(p.pago2_valor)||0);if(resta>0)c.pago1_valor=resta;}
+    if(!p.pago1_fecha)c.pago1_fecha=R.fecha;}
   guardarPed(p,c,x);});
 $('tabla').addEventListener('click',async ev=>{const b=ev.target.closest('[data-del]');if(!b)return;
   if(!b.dataset.seguro){b.dataset.seguro='1';b.textContent='¿?';b.title='Toque otra vez para quitar';setTimeout(()=>{if(b.isConnected){b.dataset.seguro='';b.textContent='×';}},3500);return;}
   const id=Number(b.dataset.del);try{ok(await sb.from('ven_pv_pedidos').delete().eq('id',id));R.peds=R.peds.filter(p=>p.id!==id);msg('Pedido quitado.');}catch(e){msg(errMsg(e),true);}pintar();});
-$('bRecibir').onclick=async()=>{const sinOk=R.peds.filter(p=>!p.ok).length,dt=R.peds.reduce((a,p)=>a+dif(p),0);
-  if(!confirm(`¿Recibir el recaudo del ${fLarga(R.fecha)}?${sinOk?`\n\n${sinOk} ${sinOk===1?'pedido no está marcado':'pedidos no están marcados'} como OK.`:''}${dt?`\n\nHay una diferencia de ${pesos(Math.abs(dt))} entre los pedidos y los pagos.`:''}\n\nDespués de recibirlo ya no se puede cambiar.`))return;
+$('bRecibir').onclick=async()=>{const nRev=R.peds.filter(p=>Object.keys(problemas(p)).length).length,dt=R.peds.reduce((a,p)=>a+dif(p),0);
+  if(!confirm(`¿Recibir el recaudo del ${fLarga(R.fecha)}?${nRev?`\n\n${nRev} ${nRev===1?'pedido tiene':'pedidos tienen'} datos por revisar (celdas en rojo).`:''}${dt?`\n\nHay una diferencia de ${pesos(Math.abs(dt))} entre los pedidos y los pagos.`:''}\n\nDespués de recibirlo ya no se puede cambiar.`))return;
   try{R.dia=ok(await sb.rpc('ven_pv_recibir',{p_fecha:R.fecha,p_recibir:true}));msg('Recaudo recibido.');}catch(e){msg(errMsg(e),true);}pintar();};
 $('bDeshacer').onclick=async()=>{if(!confirm('¿Deshacer la recepción? El recaudo vuelve a quedar editable.'))return;
   try{R.dia=ok(await sb.rpc('ven_pv_recibir',{p_fecha:R.fecha,p_recibir:false}));msg('Recepción deshecha.');}catch(e){msg(errMsg(e),true);}pintar();};
@@ -291,12 +330,12 @@ $('bImp').onclick=()=>window.print();
 window.addEventListener('beforeprint',()=>{const d=R.dia||{},rs=d.responsables||[],c=v=>esc(v==null?'':v),tv=R.peds.reduce((a,p)=>a+(Number(p.valor)||0),0),t1=R.peds.reduce((a,p)=>a+(Number(p.pago1_valor)||0),0),t2=R.peds.reduce((a,p)=>a+(Number(p.pago2_valor)||0),0);
   $('imp').innerHTML=`<div class="lg"><span></span><h1>Formato registro de ventas</h1><img src="../logo.png" alt="Tribu"></div>
   <table><tr><th>Periodo</th><td>${c(fLarga(R.fecha))}</td><th>Responsables</th><td>${c(rs[0]||'')}</td><td>${c(rs[1]||'')}</td></tr></table>
-  <table><thead><tr><th rowspan="2">Fecha de entrega</th><th rowspan="2">Hora</th><th rowspan="2">Nombre del cliente</th><th colspan="4">Información del pedido</th><th colspan="3" class="g1">Pago 1</th><th colspan="3" class="g2">Pago 2</th><th rowspan="2">Peso</th><th rowspan="2">Entregado por</th><th rowspan="2">Recibo de caja</th></tr>
-  <tr><th>Pedido</th><th>Factura</th><th>Valor</th><th>OK</th><th class="g1">Medio de pago</th><th class="g1">Valor</th><th class="g1">Fecha de comprobante</th><th class="g2">Medio de pago</th><th class="g2">Valor</th><th class="g2">Fecha de comprobante</th></tr></thead><tbody>
-  ${R.peds.map(p=>`<tr><td>${fCorta(p.fecha_entrega)}</td><td>${h12(p.hora)}</td><td>${c(p.cliente)}</td><td>${c(p.pedido)}</td><td>${c(p.factura)}</td><td class="n">${pesos(p.valor)}</td><td>${p.ok?'✓':''}</td>
-    <td class="g1">${c(p.pago1_medio)}</td><td class="g1 n">${pesos(p.pago1_valor)}</td><td class="g1">${p.pago1_fecha?p.pago1_fecha.split('-').reverse().join('/'):''}</td><td class="g2">${c(p.pago2_medio)}</td><td class="g2 n">${pesos(p.pago2_valor)}</td><td class="g2">${p.pago2_fecha?p.pago2_fecha.split('-').reverse().join('/'):''}</td>
+  <table><thead><tr><th rowspan="2">Fecha de entrega</th><th rowspan="2">Hora</th><th rowspan="2">Nombre del cliente</th><th colspan="3">Información del pedido</th><th colspan="3" class="g1">Pago 1 (transferencias y otros medios)</th><th class="g2">Pago 2</th><th rowspan="2">Peso</th><th rowspan="2">Entregado por</th><th rowspan="2">Recibo de caja</th></tr>
+  <tr><th>Pedido</th><th>Factura</th><th>Valor</th><th class="g1">Medio de pago</th><th class="g1">Valor</th><th class="g1">Fecha de comprobante</th><th class="g2">Efectivo</th></tr></thead><tbody>
+  ${R.peds.map(p=>`<tr><td>${fCorta(p.fecha_entrega)}</td><td>${h12(p.hora)}</td><td>${c(p.cliente)}</td><td>${c(p.pedido)}</td><td>${c(p.factura)}</td><td class="n">${pesos(p.valor)}</td>
+    <td class="g1">${c(p.pago1_medio)}</td><td class="g1 n">${pesos(p.pago1_valor)}</td><td class="g1">${p.pago1_fecha?p.pago1_fecha.split('-').reverse().join('/'):''}</td><td class="g2 n">${pesos(p.pago2_valor)}</td>
     <td class="n">${p.peso==null?'':String(p.peso).replace('.',',')}</td><td>${c(p.entregado_por)}</td><td>${c(p.recibo)}</td></tr>`).join('')}
-  <tr><td colspan="5"></td><td class="n"><b>${pesos(tv)}</b></td><td colspan="2"></td><td class="n"><b>${pesos(t1)}</b></td><td colspan="2"></td><td class="n"><b>${pesos(t2)}</b></td><td colspan="4"></td></tr></tbody></table>
+  <tr><td colspan="5"></td><td class="n"><b>${pesos(tv)}</b></td><td></td><td class="n"><b>${pesos(t1)}</b></td><td></td><td class="n"><b>${pesos(t2)}</b></td><td colspan="4"></td></tr></tbody></table>
   <table style="width:auto"><tr><th>Recaudo entregado por:</th><td style="min-width:200px">${c(d.entregado_por)}</td></tr><tr><th>Recaudo recibido por:</th><td>${c(d.recibido_por)}</td></tr></table>`;});
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
 </script>
