@@ -13,21 +13,24 @@
 /* Pestañas de Tribu: cada pestaña es una página de las apps, dentro de la misma ventana (pensado para la app instalada en Chrome) */
 :root{color-scheme:light;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--verde:#94D32C;--azul:#3F6212;--fondo:#EEF1E8}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--texto);background:var(--fondo)}
+html,body{margin:0;height:100%;overflow:hidden;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--texto);background:var(--fondo)}
 body{display:flex;flex-direction:row}
 .col{flex:1;min-width:0;display:flex;flex-direction:column}
 /* Menú lateral de módulos */
-.rail{flex:none;width:84px;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px 6px;background:#F7F8F3;border-right:1px solid var(--borde);overflow-y:auto;scrollbar-width:none;user-select:none}
-.rail::-webkit-scrollbar{display:none}
-.rail .logo{display:block;padding:4px 4px 10px;margin-bottom:4px;border-bottom:1px solid var(--borde)}.rail .logo img{display:block;width:100%;height:auto}
-.rail a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px 6px;border-radius:12px;text-decoration:none;color:#3A3939;font-size:11.5px;font-weight:600;line-height:1.15;text-align:center;position:relative}
-.rail a .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--af);color:var(--ac);transition:transform .12s}
-.rail a .ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-.rail a:hover{background:#ECEFE5}.rail a:hover .ic{transform:scale(1.06)}
+.rail{flex:none;width:80px;display:flex;flex-direction:column;background:#F7F8F3;border-right:1px solid var(--borde);user-select:none;min-height:0}
+.rail .logo{flex:none;height:43px;display:grid;place-items:center;border-bottom:1px solid var(--borde);background:var(--fondo)}.rail .logo img{height:30px;width:30px;border-radius:8px;display:block}
+.rail .mods{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:8px 6px;scrollbar-width:thin;scrollbar-color:transparent transparent}
+.rail .mods:hover{scrollbar-color:#C9D1BA transparent}
+.rail .pie{flex:none;display:flex;flex-direction:column;gap:2px;padding:6px;border-top:1px solid var(--borde)}
+.rail a,.rail button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 5px;border:0;background:none;border-radius:12px;text-decoration:none;color:#3A3939;font:600 11px/1.15 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:center;position:relative;cursor:pointer;width:100%}
+.rail .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--af);color:var(--ac);transition:transform .12s;position:relative}
+.rail .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.rail a:hover,.rail button:hover{background:#ECEFE5}.rail a:hover .ic,.rail button:hover .ic{transform:scale(1.06)}
 .rail a[aria-current="true"]{background:#fff;color:var(--ac);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.rail a[aria-current="true"]::before{content:"";position:absolute;left:-6px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--ac)}
+.rail a[aria-current="true"]::before{content:"";position:absolute;left:-6px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;background:var(--ac)}
 .rail a[aria-current="true"] .ic{background:var(--ac);color:#fff}
-.rail .esp{flex:1}
+@media (max-height:720px){.rail .mods{padding:6px 6px;gap:0}.rail a,.rail button{padding:4px 2px 3px;font-size:10.5px}.rail .ic{width:32px;height:32px;border-radius:10px}.rail .ic svg{width:18px;height:18px}}
+.rail .camp{--ac:#2F3A1F;--af:#E4E8DC}.rail .camp b{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#D92D20;color:#fff;font:700 11px/20px system-ui,sans-serif;box-shadow:0 0 0 2px #F7F8F3}
 .rail a[data-m=apps],.rail a[data-m=usuarios]{--ac:#374151;--af:#E6E9EE}.rail a[data-m=produccion]{--ac:#8C1D2B;--af:#FBE3E6}
 .rail a[data-m=ventas]{--ac:#3F6212;--af:#E2F2C6}.rail a[data-m=logistica]{--ac:#1D4E89;--af:#DCE8F8}.rail a[data-m=servicio]{--ac:#7A5200;--af:#FBEDB8}
 .rail a[data-m=contabilidad]{--ac:#26292D;--af:#E1E4E8}.rail a[data-m=gestion]{--ac:#4A2F7F;--af:#EAE2F7}
@@ -52,7 +55,8 @@ body{display:flex;flex-direction:row}
 </style>
 </head>
 <body>
-<nav class="rail" id="rail" aria-label="Módulos de Tribu"><a class="logo" href="/" id="rLogo" title="Inicio"><img src="/ventas/logo.png" alt="Tribu"></a></nav>
+<nav class="rail" id="rail" aria-label="Módulos de Tribu"><a class="logo" href="/" id="rLogo" title="Inicio"><img src="/comun/icon-192.png" alt="Tribu"></a><div class="mods" id="rMods"></div>
+  <div class="pie" id="rPie"><button type="button" class="camp" id="rCamp" hidden title="Solicitudes y notificaciones"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg><b hidden></b></span><span>Avisos</span></button></div></nav>
 <div class="col">
 <div class="barra">
   <div class="tabs" id="tabs" role="tablist" aria-label="Pestañas abiertas"></div>
@@ -95,7 +99,7 @@ body{display:flex;flex-direction:row}
   function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify({ p: P.map(function (t) { return t.url; }), a: P.indexOf(activa) })); } catch (e) {} }
   function leerDe(t) {   // título y dirección actual de la página de la pestaña
     try { var w = t.fr.contentWindow, d = w.document; var u = mismaRaiz(w.location.href); if (u) { t.url = u; pintarIco(t); }
-      var tit = (d.title || '').trim().replace(/^Tribu\s*[·|\-–]\s*/, '') || 'Tribu'; if (tit !== t.tit) { t.tit = tit; t.el.querySelector('.t').textContent = tit; t.el.title = tit; } } catch (e) {}
+      var tit = (d.title || '').trim().replace(/^\(\d+\+?\)\s*/, '').replace(/^Tribu\s*[·|\-–]\s*/, '') || 'Tribu'; if (modulo(t.url) === 'apps' && tit === 'Tribu') tit = 'Inicio'; if (tit !== t.tit) { t.tit = tit; t.el.querySelector('.t').textContent = tit; t.el.title = tit; } } catch (e) {}
   }
 
   // ---- Menú lateral: módulos a los que la persona tiene acceso ----
@@ -106,16 +110,15 @@ body{display:flex;flex-direction:row}
   function sesion() { try { var x = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'); return x && x.access_token ? x : null; } catch (e) { return null; } }
   var permisos = null, uidRail = null;
   function pintarRail() {
-    var r = $('rail'); r.querySelectorAll('a[data-m],.esp').forEach(function (x) { x.remove(); });
+    var r = $('rMods'); $('rail').querySelectorAll('a[data-m]').forEach(function (x) { x.remove(); });
     MODS.forEach(function (m) {
       if (m[0] !== 'apps' && !(permisos && permisos[m[0]])) return;
-      if (m[0] === 'usuarios') { var e = document.createElement('div'); e.className = 'esp'; r.appendChild(e); }
       var a = document.createElement('a'); a.href = m[1]; a.setAttribute('data-m', m[0]); a.title = m[2] + ' (Ctrl+clic: en otra pestaña)';
       a.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICO[m[0]] + '</svg></span><span></span>';
       a.lastChild.textContent = CORTO[m[0]] || m[2];
       a.addEventListener('click', function (ev) { ev.preventDefault(); irModulo(m, ev.ctrlKey || ev.metaKey || ev.shiftKey); });
       a.addEventListener('auxclick', function (ev) { if (ev.button === 1) { ev.preventDefault(); nueva(m[1], false); } });
-      r.appendChild(a);
+      if (m[0] === 'usuarios') $('rPie').appendChild(a); else r.appendChild(a);
     });
     marcarRail();
   }
@@ -144,6 +147,8 @@ body{display:flex;flex-direction:row}
       .catch(function () { if (++intentosRail < 60) setTimeout(cargarRail, 3000); });
   }
   setInterval(function () { var x = sesion(), u = x && x.user && x.user.id; if ((u || null) !== (uidRail || null)) { uidRail = u; permisos = null; intentosRail = 0; cargarRail(); } }, 5000);
+  $('rCamp').onclick = function () { if (activa) try { activa.fr.contentWindow.postMessage({ tribu: 'sol-abrir' }, location.origin); } catch (e) {} };
+  function campana(n, t) { var c = $('rCamp'), b = c.querySelector('b'); c.hidden = false; b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); c.title = t || 'Solicitudes y notificaciones'; c.setAttribute('aria-label', c.title); }
   $('rLogo').addEventListener('click', function (ev) { ev.preventDefault(); irModulo(MODS[0], ev.ctrlKey || ev.metaKey); });
   function nueva(url, activar) {
     var t = { id: ++n, url: mismaRaiz(url || INICIO) || INICIO, tit: 'Cargando…' };
@@ -178,11 +183,13 @@ body{display:flex;flex-direction:row}
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data) return;
     if (e.data.tribu === 'tecla') { tecla({ altKey:true, ctrlKey:false, key:String(e.data.key), preventDefault:function () {} }); return; }
+    if (e.data.tribu === 'sol') { campana(Number(e.data.n) || 0, e.data.t); return; }
     if (e.data.tribu !== 'pestana') return;
     var u = mismaRaiz(e.data.url); if (u) nueva(u, !e.data.fondo);
   });
   window.__tribuPestanas = true;
   $('mas').onclick = function () { nueva(INICIO); };
+  $('tabs').addEventListener('wheel', function (e) { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('tabs').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   function tecla(e) {
     if (e.altKey && !e.ctrlKey && (e.key === 't' || e.key === 'T')) { e.preventDefault(); nueva(INICIO); }
     else if (e.altKey && !e.ctrlKey && (e.key === 'w' || e.key === 'W') && activa) { e.preventDefault(); cerrar(activa); }

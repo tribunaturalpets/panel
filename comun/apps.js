@@ -25,7 +25,8 @@
     location.replace('/pestanas/?abrir=' + encodeURIComponent(location.pathname + location.search + location.hash)); } catch (e) {}
   var enPestanas = false; try { enPestanas = window.parent !== window && window.parent.__tribuPestanas === true; } catch (e) {}
   if (enPestanas) {
-    try { var ocu = document.createElement('style'); ocu.textContent = 'nav.apps{display:none!important}'; document.head.appendChild(ocu); } catch (e) {}   // en las pestañas los módulos están en el menú lateral
+    try { var ocu = document.createElement('style'); ocu.textContent = 'nav.apps{display:none!important}.solb{display:none!important}a.tb-volver[title="Volver a todas las apps"]{display:none!important}' +
+      'header h1 img,header h1>a:has(>img){display:none!important}header h1>span,header h1>#hTitulo{border-left:0!important;padding-left:0!important;margin-left:0!important}.solav{left:16px!important}'; document.head.appendChild(ocu); } catch (e) {}   // en las pestañas los módulos están en el menú lateral
     var pedir = function (url, fondo) { window.parent.postMessage({ tribu: 'pestana', url: url, fondo: !!fondo }, location.origin); };
     var enlace = function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.hasAttribute('download')) return null;
       var u; try { u = new URL(a.href, location.href); } catch (x) { return null; } return u.origin === location.origin && !/^(javascript|mailto|tel):/i.test(a.getAttribute('href') || '') ? { a: a, u: u } : null; };
@@ -250,13 +251,16 @@
   }
   function pintarBoton() { var ns = pendDe('sol').length, nn = pendDe('not').length, n = ns + nn, b = boton().querySelector('b'); b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
     var partes = []; if (ns) partes.push(ns === 1 ? '1 solicitud pendiente' : ns + ' solicitudes pendientes'); if (nn) partes.push(nn === 1 ? '1 notificación sin leer' : nn + ' notificaciones sin leer');
-    btn.title = n ? partes.join(' y ') : 'Solicitudes y notificaciones: no tienes pendientes'; btn.setAttribute('aria-label', btn.title); iconoConNumero(n); }
+    btn.title = n ? partes.join(' y ') : 'Solicitudes y notificaciones: no tienes pendientes'; btn.setAttribute('aria-label', btn.title); iconoConNumero(n);
+    try { if (window.parent !== window && window.parent.__tribuPestanas) window.parent.postMessage({ tribu: 'sol', n: n, t: btn.title }, location.origin); } catch (e) {} }   // la campana del menú lateral
   function avisar(nuevas) {
     if (!nuevas.length) return;
     sonar(); boton().classList.remove('nueva'); void btn.offsetWidth; btn.classList.add('nueva');
     if (ABIERTO) return;   // con el panel abierto basta el sonido: la solicitud ya se ve en la lista
     if (aviso) aviso.remove(); aviso = document.createElement('div'); aviso.className = 'solav'; aviso.setAttribute('role', 'alert');
-    var qn = nuevas.every(esAviso) ? (nuevas.length === 1 ? 'Nueva notificación' : nuevas.length + ' notificaciones nuevas') : (nuevas.length === 1 ? 'Nueva solicitud' : nuevas.length + ' solicitudes nuevas');
+    var nA = nuevas.filter(esAviso).length, nS = nuevas.length - nA;
+    var qn = nA && nS ? nS + (nS === 1 ? ' solicitud' : ' solicitudes') + ' y ' + nA + (nA === 1 ? ' notificación nueva' : ' notificaciones nuevas')
+      : nA ? (nA === 1 ? 'Nueva notificación' : nA + ' notificaciones nuevas') : (nS === 1 ? 'Nueva solicitud' : nS + ' solicitudes nuevas');
     aviso.innerHTML = '<b>' + qn + '</b>' + esc(nuevas[0].titulo) + '<br><u>Toca para atender</u>';
     aviso.onclick = function () { aviso.remove(); aviso = null; abrir(); }; document.body.appendChild(aviso);
     setTimeout(function () { if (aviso) { aviso.remove(); aviso = null; } }, 12000);
@@ -277,6 +281,7 @@
     panel.hidden = false; if (!SEC) SEC = pendDe('sol').length || !pendDe('not').length ? 'sol' : 'not'; VISTA = 'pend'; pintarPanel(); var c = panel.querySelector('header button'); if (c) c.focus(); }
   function cerrar() { ABIERTO = false; if (panel) panel.hidden = true; if (btn) btn.focus(); }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ABIERTO) cerrar(); });
+  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.tribu === 'sol-abrir') { if (sesion()) { if (!LISTA.length) cargar(); ABIERTO ? cerrar() : abrir(); } } });
   function pintarPanel() {
     if (!SEC) SEC = 'sol';
     var todas = deSec(SEC), aviso = SEC === 'not', p = todas.filter(function (x) { return x.estado === 'pendiente'; });
