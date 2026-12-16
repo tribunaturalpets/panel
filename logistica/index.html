@@ -963,7 +963,8 @@ function ir(tab) {
     if (S.modulo === 'validacion') alertasVal();
   } else $('#nav').innerHTML = (modulosDe().length > 1 ? `<button data-inicio>${ico('casa')} Inicio</button>` : '')
     + (partes.length > 1 ? `<span class="npartes" role="group" aria-label="Parte del módulo">${partes.map(([k, l, i, ts]) => `<button data-parte="${k}" data-t="${ts[0]}" class="${k === parte ? 'act' : ''}" aria-pressed="${k === parte}">${ico(i)} ${l}</button>`).join('')}</span>` : '')
-    + visibles.map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('');
+    + visibles.map(t => `<button data-tab="${t}" class="${t === tab ? 'act' : ''}">${ico(ICO_TAB[t])} ${NOMBRE_TAB[t]}</button>`).join('')
+    + (MODO_CONT && puede('ventas.recaudo_pv_recibir') ? `<button data-ir="../ventas/recaudo/?vista=contabilidad">${ico('dinero')} Recaudos punto de venta</button>` : '');     // el recaudo que envían los asesores
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'di-inc': verInconsistencias, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
@@ -971,6 +972,7 @@ function ir(tab) {
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
+  const ir2 = ev.target.closest('[data-ir]'); if (ir2) { location.href = ir2.dataset.ir; return; }
   const pt = ev.target.closest('[data-parte]'); if (pt) return ir(pt.dataset.t);
   const b = ev.target.closest('[data-tab]'); if (b) { if (b.dataset.vp) cambiarParteVal(b.dataset.vp); ir(b.dataset.tab); }
 });
