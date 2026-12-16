@@ -672,14 +672,18 @@ function impLoad(){const ws=imp.wb.Sheets[imp.sheet];imp.aoa=XLSX.utils.sheet_to
   let h=0;for(let i=0;i<Math.min(25,imp.aoa.length);i++){const r=imp.aoa[i].map(String);if(r.filter(c=>c.trim()).length>=2&&r.some(c=>RX.ref.test(c))){h=i;break}}
   imp.hdr=h;impGuess()}
 function impGuess(){const H=(imp.aoa[imp.hdr]||[]).map(c=>String(c).trim());let saved={};try{saved=JSON.parse(localStorage.getItem(LS+'-map-'+imp.kind)||'{}')}catch(e){}
-  const find=(k,rx,skip)=>{let i=saved[k]!=null?H.indexOf(saved[k]):-1;if(i<0)i=H.findIndex((c,j)=>c&&rx.test(c)&&!skip.includes(j));return i};
-  imp.ref=find('ref',RX.ref,[]);imp.name=find('name',RX.name,[imp.ref]);imp.assign={};
+  /* Columnas de otros datos (cliente, pedido, familia, valores) nunca son el código, el nombre ni la cantidad del producto */
+  const NO=/client|provee|represent|pedido por|n[ºo°]\.? ?pedido|familia|o\.f|proyecto|serie|precio|importe|coste|costo|dto|descuento|valor|d[ií]as|fecha|entregad/i;
+  const at=(rx,skip)=>H.findIndex((c,j)=>c&&rx.test(c)&&!NO.test(c)&&!skip.includes(j));
+  /* primero los títulos que no dejan duda, luego lo que se usó la vez pasada, y por último lo genérico */
+  const find=(k,rx,skip,fuerte)=>{let i=fuerte?at(fuerte,skip):-1;if(i<0&&saved[k]!=null){i=H.indexOf(saved[k]);if(i>=0&&(NO.test(H[i])||skip.includes(i)))i=-1}if(i<0)i=at(rx,skip);return i};
+  imp.ref=find('ref',RX.ref,[],/c[oó]d(igo|\.)? ?(de )?(art|prod)|^c[oó]digo$|^ref(erencia)?\.?$|^sku$/i);imp.name=find('name',RX.name,[imp.ref],/^art[ií]culo$|^producto$|^descripci[oó]n|^nombre( del)? (art|prod)/i);imp.assign={};
   if(imp.kind==='forecast'){imp.qty=-1;imp.ch=find('ch',RX.canal,[imp.ref,imp.name]);imp.mcol=find('mcol',/^mes$|^fecha|periodo|^per[ií]odo/i,[imp.ref,imp.name,imp.ch]);
     imp.qcol=find('qcol',/cant|unid|proy|venta/i,[imp.ref,imp.name,imp.ch,imp.mcol]);imp.fch0=imp.fch0||(ui.chan!=='t'&&CHN[ui.chan]?ui.chan:CH[0][0]);imp.fy=imp.fy||ui.year;
     imp.months=(imp.aoa[imp.hdr]||[]).map((c,i)=>({i,m:monthOf(c)})).filter(x=>x.m&&![imp.ref,imp.name,imp.ch].includes(x.i));imp.long=!imp.months.length;return}
   if(imp.kind==='materials'){imp.qty=-1;imp.unit=find('unit',/unid|medida|^u\.?m/i,[imp.ref,imp.name])}
   else if(imp.kind==='products'){imp.qty=-1;imp.line=find('line',RX.line,[imp.ref,imp.name]);imp.upb=find('upb',RX.upb,[imp.ref,imp.name,imp.line]);imp.net=find('net',RX.net,[imp.ref,imp.name,imp.line,imp.upb]);imp.ch=find('ch',RX.canal,[imp.ref,imp.name]);imp.gross=find('gross',/bruto/i,[imp.ref,imp.name,imp.line,imp.upb,imp.ch]);if(imp.gross>=0&&imp.net===imp.gross)imp.net=find('net',/neto|conten|gram/i,[imp.ref,imp.name,imp.line,imp.upb,imp.ch,imp.gross])}
-  else{imp.qty=find('qty',RX[imp.kind],[imp.ref,imp.name]);imp.tipo=H.findIndex(c=>RX.tipo.test(c));imp.alm=H.findIndex(c=>RX.alm.test(c));imp.almSel='';
+  else{imp.qty=find('qty',RX[imp.kind],[imp.ref,imp.name],imp.kind==='orders'?/cant.*pend|pend.*cant|^pendiente|saldo pend/i:null);imp.tipo=H.findIndex(c=>RX.tipo.test(c));imp.alm=H.findIndex(c=>RX.alm.test(c));imp.almSel='';
     imp.onlyPT=imp.tipo>=0&&imp.aoa.slice(imp.hdr+1).some(r=>/terminado/i.test(String(r[imp.tipo])))}}
 function impProds(){const m=new Map();if(imp.ref<0)return m;const g=(r,k)=>imp[k]>=0?r[imp[k]]:'';
   for(let i=imp.hdr+1;i<imp.aoa.length;i++){const r=imp.aoa[i],ref=codeStr(r[imp.ref]);if(!ref)continue;
