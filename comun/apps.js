@@ -25,6 +25,7 @@
     location.replace('/pestanas/?abrir=' + encodeURIComponent(location.pathname + location.search + location.hash)); } catch (e) {}
   var enPestanas = false; try { enPestanas = window.parent !== window && window.parent.__tribuPestanas === true; } catch (e) {}
   if (enPestanas) {
+    try { var ocu = document.createElement('style'); ocu.textContent = 'nav.apps{display:none!important}'; document.head.appendChild(ocu); } catch (e) {}   // en las pestañas los módulos están en el menú lateral
     var pedir = function (url, fondo) { window.parent.postMessage({ tribu: 'pestana', url: url, fondo: !!fondo }, location.origin); };
     var enlace = function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.hasAttribute('download')) return null;
       var u; try { u = new URL(a.href, location.href); } catch (x) { return null; } return u.origin === location.origin && !/^(javascript|mailto|tel):/i.test(a.getAttribute('href') || '') ? { a: a, u: u } : null; };
@@ -72,22 +73,10 @@
     'nav.apps a[data-app]:hover{border-color:var(--ac)!important;background:#fff!important}nav.apps a[data-app] svg{stroke:currentColor}' +
     'nav.apps a[data-app=apps],nav.apps a[data-app=usuarios]{--ac:#374151;--af:#EEF0F3}nav.apps a[data-app=produccion]{--ac:#8C1D2B;--af:#FBEBED}' +
     'nav.apps a[data-app=ventas]{--ac:#3F6212;--af:#EAF6D5}nav.apps a[data-app=logistica]{--ac:#1D4E89;--af:#E4EEFA}nav.apps a[data-app=servicio]{--ac:#7A5200;--af:#FDF3CC}nav.apps a[data-app=contabilidad]{--ac:#26292D;--af:#E6E8EB}nav.apps a[data-app=gestion]{--ac:#4A2F7F;--af:#EFE9F8}' +
-    'nav.apps.apps-ico a{gap:0!important;padding:8px!important}nav.apps.apps-ico a span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}' +
-    'header>nav.apps.apps-izq{margin:0 auto 0 0!important;padding:0 0 0 14px!important;border:0!important;border-left:1px solid #E3E6DD!important;flex-wrap:wrap;align-items:center}' +
-    '@media(max-width:700px){header>nav.apps.apps-izq{order:5;flex-basis:100%;border-left:0!important;padding:0!important}}';
+    'nav.apps.apps-ico a{gap:0!important;padding:8px!important}nav.apps.apps-ico a span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
   document.head.appendChild(est);
 
-  // Los accesos a las otras apps van a la izquierda, junto al nombre del módulo (no al lado del usuario)
-  function aLaIzquierda() {
-    if (actual === 'inicio') return;
-    document.querySelectorAll('nav.apps').forEach(function (nav) {
-      var h = nav.closest('header'), t = h && h.querySelector(':scope > h1');
-      if (!t || nav.parentNode === h) return;
-      t.insertAdjacentElement('afterend', nav); nav.classList.add('apps-izq');
-    });
-  }
   function pintar(ok) {
-    aLaIzquierda();
     var navs = document.querySelectorAll('nav.apps');
     var lista = APPS.filter(function (a) {
       var k = a[0];
@@ -107,7 +96,6 @@
     });
   }
   function mostrarFijos() {   // sin permisos (sin sesi\u00f3n o sin conexi\u00f3n): se dejan los accesos que trae la p\u00e1gina
-    aLaIzquierda();
     document.querySelectorAll('nav.apps:not([data-apps])').forEach(function (n) { n.setAttribute('data-apps', 'fijo'); });
   }
   function sesion() {
@@ -141,7 +129,6 @@
   }
   function iniciar() {
     if (!document.querySelector('nav.apps')) return;
-    aLaIzquierda();
     setTimeout(function () { if (!listo) mostrarFijos(); }, 8000);
     cargar();
     // Si cambia la persona (sale y entra otra), se vuelven a revisar los permisos
