@@ -69,11 +69,6 @@ button:disabled{opacity:.6;cursor:default}
     <p class="intro" id="intro">Queremos saber cómo manejamos la novedad que nos reportaste, para seguir mejorando. Te toma menos de un minuto.</p>
     <div id="errores" class="err" role="alert" hidden></div>
 
-    <div class="card" data-q="nombre">
-      <label class="lbl" for="nombre">Nombre</label>
-      <input type="text" id="nombre" name="nombre" autocomplete="name">
-    </div>
-
     <div class="card" data-q="resuelto"><fieldset><legend>¿El inconveniente que presentaste fue resuelto?</legend>
       <div class="opts" data-opc="Sí|Parcialmente|No"></div></fieldset></div>
 
@@ -128,18 +123,18 @@ async function iniciar() {
   if (error) { ver('invalida'); $('invalida').querySelector('h1').textContent = 'No pudimos cargar la encuesta'; $('invalida').querySelector('p').textContent = 'Revisa tu conexión a internet e inténtalo de nuevo.'; return; }
   if (!data) return ver('invalida');
   if (data.respondida) { $('gTit').textContent = 'Esta encuesta ya fue respondida'; $('gTxt').textContent = '¡Gracias! Ya recibimos tu opinión.'; return ver('gracias'); }
-  if (data.cliente) { $('nombre').value = data.cliente; $('intro').textContent = `Hola, ${data.cliente}. Queremos saber cómo manejamos la novedad que nos reportaste, para seguir mejorando. Te toma menos de un minuto.`; }
+  if (data.cliente) { $('intro').textContent = `Hola, ${data.cliente}. Queremos saber cómo manejamos la novedad que nos reportaste, para seguir mejorando. Te toma menos de un minuto.`; }
   ver('form');
 }
 
 $('form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const f = $('form'), val = n => (f.querySelector(`input[name="${n}"]:checked`) || {}).value || null;
-  const r = { nombre: $('nombre').value.trim(), resuelto: val('resuelto'), solucion: val('solucion'), tiempo: val('tiempo'), comunicacion: val('comunicacion'), seguir: val('seguir'), recomendar: val('recomendar') };
+  const r = { resuelto: val('resuelto'), solucion: val('solucion'), tiempo: val('tiempo'), comunicacion: val('comunicacion'), seguir: val('seguir'), recomendar: val('recomendar') };
   $('errores').hidden = true;
   if (PRUEBA) { $('gTxt').textContent = 'Modo de prueba: la respuesta no se guardó.'; ver('gracias'); window.scrollTo({ top:0 }); return; }
   $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
-  const { error } = await sb.rpc('sac_encuesta_responder', { p_token: token, p_nombre: r.nombre, p_resuelto: r.resuelto, p_solucion: r.solucion, p_tiempo: r.tiempo,
+  const { error } = await sb.rpc('sac_encuesta_responder', { p_token: token, p_nombre: null, p_resuelto: r.resuelto, p_solucion: r.solucion, p_tiempo: r.tiempo,
     p_comunicacion: r.comunicacion, p_seguir: r.seguir ? Number(r.seguir) : null, p_recomendar: r.recomendar ? Number(r.recomendar) : null, p_comentario: $('comentario').value.trim() || null });
   if (error) {
     if (/ya fue respondida/i.test(error.message)) { $('gTit').textContent = 'Esta encuesta ya fue respondida'; $('gTxt').textContent = '¡Gracias! Ya recibimos tu opinión.'; ver('gracias'); return; }
