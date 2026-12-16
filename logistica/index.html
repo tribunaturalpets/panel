@@ -3295,7 +3295,30 @@ async function cargarGuias() {
   GU.lista = error ? [] : (data || []); GU.error = error ? (error.message || 'No se pudieron leer las guías') : null;
 }
 const guiasDe = id => GU.lista.filter(g => g.pedido_id === id);
-const RX_GUIA = /gu[ií]a|tracking|remesa|n[uú]mero\s*de\s*env/i, RX_REF = /referen|pedido|order|orden|observ/i;
+const RX_GUIA = /rastreo|tracking|gu[ií]a|remesa|n[uú]mero\s*de\s*env|awb/i, RX_REF = /referen|pedido|order|orden|observ/i;
+const RX_NO_GUIA = /archivo|url|costo|valor|precio|total|tarifa|additional|has_|fecha|peso/i;
+const limpiaCelda = v => String(v ?? '').trim().replace(/^="?(.*?)"?$/, '$1').trim();   // envia.com exporta las guías como ="2303177287"
+// Columnas del archivo por su contenido: la del pedido es la que más coincide con los pedidos de la fecha;
+// la de la guía, la que trae códigos de guía (por título: rastreo, tracking, guía…; nunca costos, URL ni archivos)
+function columnasGuias(cab, datos, porNum) {
+  const muestra = datos.slice(0, 300), n = cab.length;
+  const exactos = i => muestra.filter(r => porNum.has(limpiaCelda(r[i]).replace(/^#/, '').replace(/\.0+$/, ''))).length;
+  let cR = -1, mejor = 0;
+  for (let i = 0; i < n; i++) { const c = exactos(i); if (c > mejor || (c === mejor && c > 0 && RX_REF.test(cab[i]) && !RX_REF.test(cab[cR] || ''))) { mejor = c; cR = i; } }
+  if (cR < 0) cR = cab.findIndex(c => RX_REF.test(c) && !RX_GUIA.test(c) && !RX_NO_GUIA.test(c));
+  const prio = c => /rastreo|tracking|n[uú]mero\s*de\s*gu[ií]a|awb/i.test(c) ? 3 : /gu[ií]a|remesa|n[uú]mero\s*de\s*env/i.test(c) ? 2 : 0;
+  let cG = -1, pts = -1;
+  for (let i = 0; i < n; i++) {
+    if (i === cR || !RX_GUIA.test(cab[i]) || RX_NO_GUIA.test(cab[i])) continue;
+    const vals = muestra.map(r => limpiaCelda(r[i]).replace(/\s+/g, '')).filter(Boolean);
+    const buenos = vals.filter(v => /^[A-Za-z0-9-]{6,30}$/.test(v) && /\d/.test(v) && !porNum.has(v)).length;
+    if (!buenos) continue;
+    const p = prio(cab[i]) * 1000 + Math.round(1000 * buenos / Math.max(1, vals.length)) / 1000 + new Set(vals).size / Math.max(1, vals.length);
+    if (p > pts) { pts = p; cG = i; }
+  }
+  if (cG < 0) cG = Math.max(0, cab.findIndex(c => RX_GUIA.test(c) && !RX_NO_GUIA.test(c)));
+  return { cG, cR };
+}
 // Busca el pedido en una celda: el número exacto o un número de 4 a 7 cifras dentro del texto
 function pedidoEnCelda(v, porNum) {
   const t = String(v ?? '').trim(); if (!t) return null;
@@ -3307,9 +3330,10 @@ function pedidoEnCelda(v, porNum) {
 function armarPreviaGuias() {
   const P = GU.prev, porNum = new Map(E.nac.map(p => [String(p.numero).trim(), p])), vistas = new Map();
   P.filas = P.datos.map((r, i) => {
-    const guia = String(r[P.cG] ?? '').trim().replace(/\.0+$/, '').replace(/\s+/g, '').toUpperCase();
-    let ped = P.cR >= 0 ? pedidoEnCelda(r[P.cR], porNum) : null;
-    if (!ped) for (let j = 0; j < r.length && !ped; j++) if (j !== P.cG) ped = pedidoEnCelda(r[j], porNum);
+    const guia = limpiaCelda(r[P.cG]).replace(/\.0+$/, '').replace(/\s+/g, '').toUpperCase();
+    let ped = P.cR >= 0 ? pedidoEnCelda(limpiaCelda(r[P.cR]).replace(/^#/, ''), porNum) : null;
+    // Sin columna de pedido: solo celdas que sean exactamente el número (no números dentro de costos o direcciones)
+    if (!ped && P.cR < 0) for (let j = 0; j < r.length && !ped; j++) { const t = limpiaCelda(r[j]).replace(/^#/, ''); if (j !== P.cG && porNum.has(t)) ped = porNum.get(t); }
     if (P.manual[i]) ped = E.nac.find(p => p.id === P.manual[i]) || ped;
     const ya = guia && GU.lista.find(g => g.guia.toUpperCase() === guia);
     const rep = guia && vistas.has(guia); if (guia) vistas.set(guia, i);
@@ -3318,13 +3342,19 @@ function armarPreviaGuias() {
 }
 async function leerArchivoGuias(f) {
   if (!window.XLSX) return aviso('No se pudo cargar el lector de Excel. Recarga la página.', 'mal');
-  const wb = XLSX.read(await f.arrayBuffer(), { type:'array' }), ws = wb.Sheets[wb.SheetNames[0]];
+  // CSV y TXT: se leen como texto UTF-8 (si no lo son, como Windows-1252), para que las tildes de los títulos queden bien
+  let wb; const buf = await f.arrayBuffer();
+  if (/\.(csv|txt)$/i.test(f.name)) { let t; try { t = new TextDecoder('utf-8', { fatal:true }).decode(buf); } catch (e) { t = new TextDecoder('windows-1252').decode(buf); }
+    wb = XLSX.read(t.replace(/^\uFEFF/, ''), { type:'string', raw:true }); }
+  else wb = XLSX.read(buf, { type:'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
   const aoa = XLSX.utils.sheet_to_json(ws, { header:1, raw:false, defval:'' }).filter(r => r.some(c => String(c).trim() !== ''));
   if (aoa.length < 2) return aviso('El archivo no tiene filas de guías.', 'mal');
   // Encabezado: la primera fila (entre las 10 primeras) que tenga una columna de guía
   let hi = aoa.slice(0, 10).findIndex(r => r.some(c => RX_GUIA.test(String(c)))); if (hi < 0) hi = 0;
   const cab = aoa[hi].map((c, i) => String(c).trim() || `Columna ${i + 1}`);
-  GU.prev = { archivo:f.name, cab, datos:aoa.slice(hi + 1), cG:Math.max(0, cab.findIndex(c => RX_GUIA.test(c))), cR:cab.findIndex(c => RX_REF.test(c) && !RX_GUIA.test(c)), manual:{} };
+  const datos = aoa.slice(hi + 1), col = columnasGuias(cab, datos, new Map(E.nac.map(p => [String(p.numero).trim(), p])));
+  GU.prev = { archivo:f.name, cab, datos, cG:col.cG, cR:col.cR, manual:{} };
   armarPreviaGuias(); pintarNacionales();
 }
 const EST_GU = { ok:['dentro', 'Nueva'], ya:['sin_pesar', 'Ya registrada'], mueve:['reprog', 'Cambia de pedido'], sin_pedido:['fuera', 'Sin pedido'], repetida:['sin_pesar', 'Repetida en el archivo'], sin_guia:['sin_pesar', 'Sin guía'] };
