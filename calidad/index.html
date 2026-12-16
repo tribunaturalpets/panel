@@ -96,6 +96,17 @@ button.peligro{color:var(--mal);border-color:#EBC1C5}
 .audh{display:flex;gap:8px;align-items:center}.audh .sp{flex:1}.pun{font-weight:800;font-size:18px}.pun.ok{color:var(--ok)}.pun.pen{color:var(--amar)}.pun.mal{color:var(--mal)}
 .hall{border:1px solid var(--borde);border-radius:10px;padding:8px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}.hall.cer{opacity:.6}.hall textarea{width:100%}
 .g4{display:grid;grid-template-columns:1fr 1.3fr 1fr 1fr auto;gap:6px;align-items:center}@media (max-width:560px){.g4{grid-template-columns:1fr 1fr}#dPr .g2{grid-template-columns:1fr}}
+.nota{color:var(--gris);font-size:13.5px}.neg{color:var(--mal);font-weight:700}.tbl td.n,.tbl th.n{text-align:right;font-variant-numeric:tabular-nums}
+#dPr .g3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px}#dPr h4.sec{margin:6px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--gris)}
+.wcon:empty{display:none}#dPr .sw input{width:auto;flex:0 0 auto}
+.agcal{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:14px;margin-bottom:14px}.agcal>.panel{margin:0}@media (max-width:760px){.agcal{grid-template-columns:minmax(0,1fr)}}.wres{border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:13.5px;line-height:1.45}.wres.ok{background:var(--okf);color:var(--ok)}.wres.mal{background:var(--malf);color:#7d0a13}.wres p{margin:6px 0 0}
+.calh,.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.calh span{font-size:11px;color:var(--gris);font-weight:600}
+.cal .dd{border-radius:8px;padding:7px 0;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}.dd.ok{background:var(--okf);color:var(--ok)}.dd.pen{background:var(--amarf);color:var(--amar)}.dd.mal{background:var(--malf);color:var(--mal)}.dd.nn{background:#F1EFEF;color:#8a8686}.dd.na{color:#bdb8b8}
+.ley{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px;color:var(--gris)}.ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.ley i.ok{background:var(--ok)}.ley i.pen{background:#E0A526}.ley i.mal{background:var(--mal)}.ley i.nn{background:#D6D2D2}
+.cro th.cm,.cro td.cm{text-align:center;padding:6px 3px;width:54px}.cro td.cm button{width:38px;height:32px;padding:0;border-radius:8px;border:1px dashed var(--borde);background:#fff;font-weight:700;font-size:14px;color:var(--gris)}
+.cro td.cm button:disabled{cursor:default;opacity:1}.cro td.cm.pl button{border:1.5px solid var(--azul);color:var(--azul);background:var(--azulf)}.cro td.cm.ok button{background:var(--okf);color:var(--ok);border-color:var(--ok)}.cro td.cm.mal button{background:var(--malf);color:var(--mal);border-color:var(--mal)}
+.cro td.cm .mpc{font-size:12px;font-weight:700}.cro td.cm.ok .mpc{color:var(--ok)}.cro td.cm.pen .mpc{color:var(--amar)}
+@media (max-width:560px){#dPr .g3{grid-template-columns:1fr 1fr}#dPr .g3>label:first-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -118,6 +129,7 @@ button.peligro{color:var(--mal);border-color:#EBC1C5}
   <button role="tab" data-tab="inicio" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Inicio</button>
   <button role="tab" data-tab="analisis" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 006.2 21h11.6a2 2 0 001.7-2.5L14 9V3"/><path d="M7 15h10"/></svg> Análisis de laboratorio</button>
   <button role="tab" data-tab="auditorias" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 13l2 2 4-4"/></svg> Auditorías <span class="rvn" id="tAuN" hidden></span></button>
+  <button role="tab" data-tab="agua" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.5 4.2 6 7.6 6 10.5A6 6 0 016 13.5C6 10.6 8.5 7.2 12 3z"/><path d="M9.5 14.5a2.6 2.6 0 002.5 2.5"/></svg> Agua potable</button>
 </nav></aside>
 <main class="wrap"><div id="vista"><p class="sub">Cargando…</p></div></main></div>
 </div>
@@ -145,22 +157,23 @@ function traducir(e){const m=String(e&&e.message||e||'');if(/row-level security|
 async function q(p){const r=await p;if(r.error){aviso(traducir(r.error),true);throw r.error;}return r.data;}
 
 /* ===================== Calidad: análisis de laboratorio y auditorías ===================== */
-const M={yo:null,gestiona:false,tab:'inicio',an:[],au:[],mes:mesDe(hoyCO()),todo:false,tipo:'',res:''};
+const M={yo:null,gestiona:false,ve:false,agua:false,tab:'inicio',an:[],au:[],mes:mesDe(hoyCO()),todo:false,tipo:'',res:''};
 const TIPOS_A=['Producto terminado','Materia prima','Agua','Superficies','Ambientes','Manipuladores','Otro'],TIPOS_AU=['Interna (BPM)','Externa','Visita sanitaria','A proveedor','Inspección'];
 const RES={Conforme:'ok','No conforme':'mal',Pendiente:'pen'},HT=['Mayor','Menor','Observación'];
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const abiertos=a=>(a.hallazgos||[]).filter(h=>h.estado!=='Cerrado');
-async function cargarTodo(){const [an,au]=await Promise.all([q(sb.from('cal_analisis').select('*').order('fecha',{ascending:false}).order('id',{ascending:false}).limit(1000)),q(sb.from('cal_auditorias').select('*').order('fecha',{ascending:false}).limit(300))]);M.an=an||[];M.au=au||[];}
+async function cargarTodo(){if(!M.ve){M.an=[];M.au=[];await cargarAgua();return;}const [,an,au]=await Promise.all([cargarAgua(),q(sb.from('cal_analisis').select('*').order('fecha',{ascending:false}).order('id',{ascending:false}).limit(1000)),q(sb.from('cal_auditorias').select('*').order('fecha',{ascending:false}).limit(300))]);M.an=an||[];M.au=au||[];}
 async function entrar(ses){
   $('lErr').textContent='';
   const [a,pm]=await Promise.all([sb.rpc('mis_apps'),sb.rpc('mis_permisos')]);
   if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revisa la conexión.';show('login');return;}
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle(),perms=new Set(pm.data||[]);
-  M.yo={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol};M.gestiona=perms.has('calidad.gestionar');
-  $('uNombre').textContent=M.yo.nombre;$('uRol').textContent=({coordinador:'Coordinador de procesos',calidad:'Calidad',lider_produccion:'Líder de producción',supervisor_produccion:'Supervisor de producción'})[M.yo.rol]||M.yo.rol||'';$('uRol').hidden=!M.yo.rol;
+  M.yo={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol};M.gestiona=perms.has('calidad.gestionar');M.ve=M.gestiona||perms.has('calidad.acceso');M.agua=M.gestiona||perms.has('calidad.agua');
+  $('uNombre').textContent=M.yo.nombre;$('uRol').textContent=({coordinador:'Coordinador de procesos',calidad:'Calidad',lider_produccion:'Líder de producción',supervisor_produccion:'Supervisor de producción',operario_produccion:'Operario de producción'})[M.yo.rol]||M.yo.rol||'';$('uRol').hidden=!M.yo.rol;
   show('app');
   if(!(a.data&&a.data.calidad)){document.querySelector('#app .lay').hidden=true;$('sinAcceso').hidden=false;return;}
-  const t=location.hash.slice(1);if(['inicio','analisis','auditorias'].includes(t))M.tab=t;
+  const t=location.hash.slice(1);if(['inicio','analisis','auditorias'].includes(t))M.tab=t;else if(t.startsWith('agua')){M.tab='agua';A.sub=t.split('/')[1]||'resumen';}
+  if(!M.ve){M.tab='agua';document.querySelectorAll('.tabs [data-tab]').forEach(b=>{if(b.dataset.tab!=='agua')b.hidden=true;});}
   try{await cargarTodo();}catch(e){$('vista').innerHTML='<div class="vacio">No se pudieron cargar los datos. Revisa la conexión y recarga.</div>';return;}
   marcarTab();pintar();
 }
@@ -169,9 +182,9 @@ $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').di
   if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
 $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
 const marcarTab=()=>document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===M.tab)));
-const irTab=t=>{M.tab=t;history.replaceState(null,'','#'+t);marcarTab();pintar();};
+const irTab=t=>{M.tab=t;history.replaceState(null,'','#'+(t==='agua'&&A.sub!=='resumen'?'agua/'+A.sub:t));marcarTab();pintar();};
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>irTab(b.dataset.tab));
-function pintar(){const n=M.au.reduce((a,x)=>a+abiertos(x).length,0),bd=$('tAuN');bd.hidden=!n;bd.textContent=n;({inicio:vInicio,analisis:vAnalisis,auditorias:vAuditorias})[M.tab]();}
+function pintar(){const n=M.au.reduce((a,x)=>a+abiertos(x).length,0),bd=$('tAuN');bd.hidden=!n;bd.textContent=n;({inicio:vInicio,analisis:vAnalisis,auditorias:vAuditorias,agua:vAgua})[M.tab]();}
 const navMes=()=>`<div class="mnav"><button type="button" data-a="m-ant" aria-label="Mes anterior" ${M.todo?'disabled':''}>◀</button><b>${M.todo?'Todo':esc(nomMes(M.mes))}</b><button type="button" data-a="m-sig" aria-label="Mes siguiente" ${M.todo?'disabled':''}>▶</button><button type="button" data-a="m-todo">${M.todo?'Por mes':'Todo'}</button></div>`;
 $('vista').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=+b.dataset.id;
   if(a==='m-ant'||a==='m-sig'){M.mes=moverMes(M.mes,a==='m-ant'?-1:1);pintar();}else if(a==='m-todo'){M.todo=!M.todo;pintar();}
@@ -206,9 +219,10 @@ function vAnalisis(){
   $('fT').onchange=()=>{M.tipo=$('fT').value;vAnalisis();};$('fR').onchange=()=>{M.res=$('fR').value;vAnalisis();};
 }
 function dlg(html,alListo){const d=$('dPr');d.innerHTML=html;d.showModal();d.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>d.close());if(alListo)alListo(d);return d;}
-function dlgAn(a){
-  const ro=!M.gestiona,x=a||{fecha:hoyCO(),tipo:'Producto terminado',muestra:'',lote:'',laboratorio:'',parametros:'',resultado:'Pendiente',informe_url:'',observaciones:''},dis=ro?'disabled':'';
+function dlgAn(a,pre){
+  const ro=!M.gestiona,x=a||Object.assign({fecha:hoyCO(),tipo:'Producto terminado',agua_tipo:null,muestra:'',lote:'',laboratorio:'',parametros:'',resultado:'Pendiente',informe_url:'',observaciones:''},pre||{},pre&&pre.agua_tipo?{muestra:'Agua potable de la red',parametros:pre.agua_tipo==='Microbiológico'?'Coliformes totales: · Escherichia coli: · Mesófilos aerobios: ':'Turbiedad: · Color: · pH: · Conductividad: · Alcalinidad total: · Dureza total: · Calcio: · Magnesio: · Hierro total: · Cloruros: · Sulfatos: '}:{}),dis=ro?'disabled':'';
   dlg(`<h3 id="dPrT">${a?'Análisis':'Registrar análisis'}</h3><div class="g2"><label>Fecha de muestreo<input type="date" id="aFec" value="${esc(x.fecha)}" max="${hoyCO()}" ${dis}></label><label>Tipo<select id="aTip" ${dis}>${TIPOS_A.map(t=>`<option ${x.tipo===t?'selected':''}>${t}</option>`).join('')}</select></label></div>
+    <label id="aAgL" ${x.tipo==='Agua'?'':'hidden'}>Análisis de agua<select id="aAg" ${dis}>${['Microbiológico','Fisicoquímico'].map(t=>`<option ${x.agua_tipo===t?'selected':''}>${t}</option>`).join('')}</select></label>
     <label>Muestra<input id="aMue" maxlength="200" value="${esc(x.muestra)}" placeholder="Referencia, materia prima o punto muestreado" ${dis}></label>
     <div class="g2"><label>Lote<input id="aLot" maxlength="60" value="${esc(x.lote||'')}" ${dis}></label><label>Laboratorio<input id="aLab" maxlength="120" value="${esc(x.laboratorio||'')}" ${dis}></label></div>
     <label>Parámetros y resultados<textarea id="aPar" rows="4" maxlength="4000" placeholder="Ej.: Salmonella: ausente · E. coli: <10 UFC/g · Humedad: 9,8 %" ${dis}>${esc(x.parametros||'')}</textarea></label>
@@ -216,8 +230,9 @@ function dlgAn(a){
     <label>Observaciones<textarea id="aObs" rows="2" maxlength="4000" ${dis}>${esc(x.observaciones||'')}</textarea></label>
     ${a?`<p class="n" style="margin:4px 0 0">Registrado por ${esc(a.creado_nombre||'—')}</p>`:''}
     <div class="acc">${a&&M.gestiona?'<button type="button" class="peligro" id="aDel">Eliminar</button>':''}<span style="flex:1"></span><button type="button" data-c>${ro?'Cerrar':'Cancelar'}</button>${ro?'':'<button type="button" class="primary" id="aOk">Guardar</button>'}</div>`,d=>{
+    $('aTip').addEventListener('change',()=>{$('aAgL').hidden=$('aTip').value!=='Agua';});
     const ok=$('aOk');if(ok)ok.onclick=async()=>{const url=$('aUrl').value.trim();if(!$('aMue').value.trim())return aviso('Escribe qué se analizó (la muestra).',true);if(url&&!/^https?:\/\//i.test(url))return aviso('El enlace del informe debe empezar por http:// o https://',true);
-      const f={fecha:$('aFec').value||hoyCO(),tipo:$('aTip').value,muestra:$('aMue').value.trim(),lote:$('aLot').value.trim()||null,laboratorio:$('aLab').value.trim()||null,parametros:$('aPar').value.trim()||null,resultado:$('aRes').value,informe_url:url||null,observaciones:$('aObs').value.trim()||null};
+      const f={fecha:$('aFec').value||hoyCO(),tipo:$('aTip').value,agua_tipo:$('aTip').value==='Agua'?$('aAg').value:null,muestra:$('aMue').value.trim(),lote:$('aLot').value.trim()||null,laboratorio:$('aLab').value.trim()||null,parametros:$('aPar').value.trim()||null,resultado:$('aRes').value,informe_url:url||null,observaciones:$('aObs').value.trim()||null};
       try{await q(a?sb.from('cal_analisis').update(f).eq('id',a.id):sb.from('cal_analisis').insert(f));await cargarTodo();d.close();aviso('Análisis guardado.');pintar();}catch(e){}};
     const del=$('aDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Eliminar? Toca otra vez';return;}try{await q(sb.from('cal_analisis').delete().eq('id',a.id));await cargarTodo();d.close();aviso('Análisis eliminado.');pintar();}catch(e){}};});
 }
@@ -255,8 +270,249 @@ function dlgAu(a){
     const del=$('uDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Eliminar? Toca otra vez';return;}try{await q(sb.from('cal_auditorias').delete().eq('id',a.id));await cargarTodo();d.close();aviso('Auditoría eliminada.');pintar();}catch(e){}};});};
   pinta();
 }
-(async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
 
+/* ===================== Programa de agua potable (PGC-01) ===================== */
+const A={pun:[],med:[],lav:[],con:[],plan:[],sub:'resumen',mes:mesDe(hoyCO()),anio:+hoyCO().slice(0,4),cargado:false};
+const SUBS=[['resumen','Resumen'],['diario','Control diario'],['tanque','Tanque'],['crono','Cronograma'],['conting','Contingencias'],['puntos','Puntos y criterios']];
+const dn=s=>{const t=String(s==null?'':s).trim().replace(',','.');if(!t)return null;const n=Number(t);return isFinite(n)?n:NaN;};
+const okCl=c=>c!=null&&c>=0.3&&c<=2.0,okPh=p=>p!=null&&p>=6.5&&p<=9.0;
+const concepto=(s,c,p)=>s==='C'&&okCl(c)&&okPh(p)?'C':'NC';
+const d2=n=>n==null||n===''?'—':Number(n).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cC=v=>v==null?'<span class="nota">—</span>':`<span class="chip ${v==='C'||v==='Conforme'?'ok':v==='Pendiente'?'pen':'mal'}">${esc(v)}</span>`;
+const addMeses=(f,n)=>{const [y,m,d]=f.split('-').map(Number),x=new Date(Date.UTC(y,m-1+n,d));return x.toISOString().slice(0,10);};
+const diasEntre=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const fLarga=f=>f?`${+f.slice(8,10)} de ${MESES[+f.slice(5,7)-1]} de ${f.slice(0,4)}`:'—';
+const MOTIVOS={diaria:'Control diario',repeticion:'Repetición para confirmar',carrotanque:'Agua de carrotanque',lavado:'Verificación posterior al lavado',otro:'Otro'};
+const CONT_T=['Suspensión del suministro','Agotamiento de la reserva','Cloro residual fuera de criterio','pH fuera de criterio','Resultado microbiológico no conforme','Alteración organoléptica del agua','Falla del equipo de medición','Agotamiento de reactivos','Mantenimiento programado','Falla no programada de la red o el tanque','Ingreso de agua lluvia, polvo o plagas al tanque','Carrotanque sin verificación de potabilidad','Lavado del tanque no ejecutado a tiempo','Análisis de laboratorio no ejecutado a tiempo','Otra'];
+const ACTS=[['lavado','Lavado y desinfección del tanque','Semestral · interno'],['micro','Análisis microbiológico','Semestral · laboratorio acreditado'],['fisico','Análisis fisicoquímico','Anual · laboratorio acreditado']];
+
+async function cargarAgua(){
+  const desde=moverMes(mesDe(hoyCO()),-13);
+  const [p,m,l,c,pl]=await Promise.all([q(sb.from('cal_agua_puntos').select('*').order('numero')),q(sb.from('cal_agua_mediciones').select('*').gte('fecha',desde).order('fecha',{ascending:false}).order('hora',{ascending:false}).limit(3000)),
+    q(sb.from('cal_agua_lavados').select('*').order('fecha',{ascending:false}).limit(200)),q(sb.from('cal_agua_contingencias').select('*').order('fecha',{ascending:false}).limit(500)),q(sb.from('cal_agua_plan').select('*'))]);
+  A.pun=p||[];A.med=m||[];A.lav=l||[];A.con=c||[];A.plan=pl||[];A.cargado=true;
+}
+const fijo=()=>A.pun.find(p=>p.activo&&p.tipo==='fijo');
+const rotan=()=>A.pun.filter(p=>p.activo&&p.tipo==='rotacion').sort((a,b)=>a.numero-b.numero);
+/* Qué punto toca: primero el fijo; luego el siguiente de la rotación, en orden ascendente del listado de llaves */
+function puntoQueToca(){const h=hoyCO(),dia=A.med.filter(m=>m.fecha===h&&m.motivo==='diaria'),f=fijo(),R=rotan();
+  if(f&&!dia.some(m=>m.punto_id===f.id))return f;
+  if(!R.length)return null;if(dia.some(m=>R.some(r=>r.id===m.punto_id)))return null;
+  const ult=A.med.filter(m=>m.motivo==='diaria'&&R.some(r=>r.id===m.punto_id))[0];
+  if(!ult)return R[0];const i=R.findIndex(r=>r.id===ult.punto_id);return R[(i+1)%R.length];}
+function completo(f){const d=A.med.filter(m=>m.fecha===f&&m.motivo==='diaria'),fj=fijo(),R=rotan();return d.length>0&&(!fj||d.some(m=>m.punto_id===fj.id))&&(!R.length||d.some(m=>R.some(r=>r.id===m.punto_id)));}
+function estadoDia(f){const ms=A.med.filter(m=>m.fecha===f);if(!ms.length)return '';if(ms.some(m=>m.concepto==='NC'))return 'mal';
+  return completo(f)?'ok':'pen';}
+const habiles=(mes,hasta)=>{const [y,m]=mes.split('-').map(Number),n=new Date(Date.UTC(y,m,0)).getUTCDate(),r=[];for(let d=1;d<=n;d++){const f=`${mes.slice(0,7)}-${String(d).padStart(2,'0')}`;if(hasta&&f>hasta)break;if(new Date(f+'T12:00:00Z').getUTCDay()!==0)r.push(f);}return r;};
+const anaAgua=t=>M.an.filter(a=>a.tipo==='Agua'&&a.agua_tipo===t);
+const puedeEditarMed=m=>M.gestiona||(m.realizado_por===M.yo.id&&m.fecha===hoyCO()&&!m.verificado_en);
+
+function vAgua(){if(!A.cargado){$('vista').innerHTML='<div class="vacio">Cargando…</div>';return;}
+  if(!SUBS.some(s=>s[0]===A.sub))A.sub='resumen';
+  const cab=`<div class="bar"><h2>Agua potable <span class="nota" style="font-size:14px;font-weight:500">PGC-01</span></h2><span class="sp"></span>${M.agua?'<button type="button" class="primary" data-w="med" data-id="0">+ Registrar medición</button>':''}</div>
+    <div class="pfil" role="tablist" aria-label="Secciones del programa de agua">${SUBS.map(s=>`<button type="button" class="pr" role="tab" data-w="sub" data-v="${s[0]}" aria-pressed="${A.sub===s[0]}" aria-selected="${A.sub===s[0]}">${s[1]}${s[0]==='conting'&&A.con.some(c=>c.estado==='Abierta')?` <span class="rvn" style="margin-left:4px">${A.con.filter(c=>c.estado==='Abierta').length}</span>`:''}</button>`).join('')}</div><div id="aguaV"></div>`;
+  $('vista').innerHTML=cab;({resumen:aResumen,diario:aDiario,tanque:aTanque,crono:aCrono,conting:aConting,puntos:aPuntos})[A.sub]();}
+$('vista').addEventListener('click',ev=>{const b=ev.target.closest('[data-w]');if(!b)return;const w=b.dataset.w,id=+b.dataset.id;
+  if(w==='sub'){A.sub=b.dataset.v;history.replaceState(null,'','#agua/'+A.sub);vAgua();}
+  else if(w==='med')dlgMed(id?A.med.find(x=>x.id===id):null);else if(w==='lav')dlgLav(id?A.lav.find(x=>x.id===id):null);
+  else if(w==='con')dlgCon(id?A.con.find(x=>x.id===id):null);else if(w==='pun')dlgPun(id?A.pun.find(x=>x.id===id):null);
+  else if(w==='am'){A.mes=moverMes(A.mes,+b.dataset.v);vAgua();}else if(w==='ay'){A.anio+=+b.dataset.v;vAgua();}
+  else if(w==='plan')togPlan(b.dataset.act,+b.dataset.mes);else if(w==='verif')verificarMes();else if(w==='xls1')xlsMed();else if(w==='xls2')xlsLav();
+  else if(w==='ana'&&M.gestiona)dlgAn(null,{tipo:'Agua',agua_tipo:b.dataset.v});});
+
+/* ---------- Resumen ---------- */
+function aResumen(){const h=hoyCO(),mes=mesDe(h),dm=A.med.filter(m=>m.fecha===h),fj=fijo(),R=rotan(),toca=puntoQueToca();
+  const mm=A.med.filter(m=>m.fecha.slice(0,7)===h.slice(0,7)),nc=mm.filter(m=>m.concepto==='NC').length,hb=habiles(mes,h),comp=hb.filter(completo).length;
+  const ul=A.lav[0],prox=ul?addMeses(ul.fecha,6):null,mi=anaAgua('Microbiológico')[0],fi=anaAgua('Fisicoquímico')[0],pm=mi?addMeses(mi.fecha,6):null,pf=fi?addMeses(fi.fecha,12):null,cab=A.con.filter(c=>c.estado==='Abierta');
+  const venc=f=>f&&f<h?`<span class="chip mal">Vencido desde el ${fCorta(f)}</span>`:f&&diasEntre(h,f)<=30?`<span class="chip pen">Vence el ${fCorta(f)}</span>`:f?`<span class="chip">Próximo: ${fCorta(f)}/${f.slice(2,4)}</span>`:'<span class="chip mal">Sin registro</span>';
+  const pt=(p,et)=>{const m=p&&dm.find(x=>x.punto_id===p.id&&x.motivo==='diaria');return `<li><span><b>${et}</b><br><small style="color:var(--gris)">${p?`N.° ${p.numero} · ${esc(p.lugar)}`:'Sin punto configurado'}</small></span><span class="sp"></span>${m?`<span class="nota">Cl ${d2(m.cloro)} · pH ${d2(m.ph)}</span> ${cC(m.concepto)}`:'<span class="chip pen">Pendiente</span>'}</li>`;};
+  const rotHoy=dm.find(m=>m.motivo==='diaria'&&R.some(r=>r.id===m.punto_id)),pRot=rotHoy?A.pun.find(p=>p.id===rotHoy.punto_id):(toca&&toca.tipo==='rotacion'?toca:R[0]);
+  $('aguaV').innerHTML=`<div class="kgr">
+    <div class="kc"><small>Control de hoy</small><b>${dm.filter(m=>m.motivo==='diaria').length} de ${(fj?1:0)+(R.length?1:0)||2}</b><span class="vs">${toca?`Falta: N.° ${toca.numero} · ${esc(toca.lugar)}`:'Puntos del día completos'}</span></div>
+    <div class="kc"><small>Mediciones conformes (${esc(nomMes(mes))})</small><b style="color:${nc?'var(--mal)':'var(--ok)'}">${mm.length?Math.round((mm.length-nc)/mm.length*100)+' %':'—'}</b><span class="vs">${nc} fuera de criterio de ${mm.length}</span></div>
+    <div class="kc"><small>Días con control completo</small><b>${comp} de ${hb.length}</b><span class="vs">Días de lunes a sábado del mes hasta hoy</span></div>
+    <div class="kc"><small>Contingencias abiertas</small><b style="color:${cab.length?'var(--mal)':'inherit'}">${cab.length}</b><span class="vs">${A.con.length} registradas en total</span></div></div>
+  <div class="ini" style="margin-top:14px">
+    <section class="panel"><div class="bar" style="margin:0 0 8px"><h2 style="font-size:18px">Hoy, ${fLarga(h).replace(/ de \d{4}$/,'')}</h2><span class="sp"></span><button type="button" class="lnk" data-w="sub" data-v="diario">Ver control diario</button></div>
+      <ul class="lt">${pt(fj,'Punto fijo')}${R.length?pt(pRot,'Punto de rotación'):`<li><span><b>Punto de rotación</b><br><small style="color:var(--gris)">Faltan las llaves de la red en Puntos y criterios</small></span></li>`}${dm.filter(m=>m.motivo!=='diaria').map(m=>`<li><span>${esc(MOTIVOS[m.motivo])}<br><small style="color:var(--gris)">${esc(m.lugar)} · ${String(m.hora).slice(0,5)}</small></span><span class="sp"></span><span class="nota">Cl ${d2(m.cloro)} · pH ${d2(m.ph)}</span> ${cC(m.concepto)}</li>`).join('')}</ul>
+      <p class="nota" style="margin:10px 0 0">Criterios: cloro residual libre 0,3–2,0 mg/L · pH 6,5–9,0 · prueba sensorial conforme.</p></section>
+    <section class="panel"><div class="bar" style="margin:0 0 8px"><h2 style="font-size:18px">Frecuencias del programa</h2><span class="sp"></span><button type="button" class="lnk" data-w="sub" data-v="crono">Ver cronograma</button></div>
+      <ul class="lt"><li><span><b>Lavado e inspección del tanque</b><br><small style="color:var(--gris)">${ul?`Último: ${fLarga(ul.fecha)}${ul.liberado_en?' · agua liberada':' · '+(ul.micro==='Pendiente'?'microbiológico pendiente':'sin liberar')}`:'Sin lavados registrados'}</small></span><span class="sp"></span>${venc(prox)}</li>
+        <li><span><b>Análisis microbiológico</b><br><small style="color:var(--gris)">${mi?`Último: ${fLarga(mi.fecha)} · ${esc(mi.resultado)}`:M.ve?'Sin análisis de agua registrados':'Consulta en Análisis de laboratorio'}</small></span><span class="sp"></span>${M.ve?venc(pm):''}</li>
+        <li><span><b>Análisis fisicoquímico</b><br><small style="color:var(--gris)">${fi?`Último: ${fLarga(fi.fecha)} · ${esc(fi.resultado)}`:M.ve?'Sin análisis de agua registrados':'Consulta en Análisis de laboratorio'}</small></span><span class="sp"></span>${M.ve?venc(pf):''}</li></ul>
+      ${M.gestiona?'<div class="acc" style="margin-top:8px"><button type="button" data-w="ana" data-v="Microbiológico">+ Análisis microbiológico</button><button type="button" data-w="ana" data-v="Fisicoquímico">+ Análisis fisicoquímico</button></div>':''}</section></div>
+  <section class="panel" style="margin-top:14px"><h2 style="font-size:18px;margin:0 0 6px">Ante un corte del suministro</h2>
+    <p style="margin:0;font-size:14px;line-height:1.5">El tanque de 500 L cubre unas <b>2 horas</b> de operación (consumo aproximado de 5.800 L por día) y el carrotanque tarda de <b>2 a 4 horas</b>. Por eso el carrotanque se pide en cuanto se confirme la suspensión, sin esperar a que se agote la reserva. Al recibirlo, mide cloro y pH antes de usar el agua y regístralo como «Agua de carrotanque».</p></section>`;
+}
+
+/* ---------- Control diario (FGC-01-01) ---------- */
+function aDiario(){const mes=A.mes,L=A.med.filter(m=>m.fecha.slice(0,7)===mes.slice(0,7)),h=hoyCO(),[y,mm]=mes.split('-').map(Number),n=new Date(Date.UTC(y,mm,0)).getUTCDate(),pri=(new Date(Date.UTC(y,mm-1,1)).getUTCDay()+6)%7;
+  const sinV=L.filter(m=>!m.verificado_en).length,nc=L.filter(m=>m.concepto==='NC').length;
+  let cal='';for(let i=0;i<pri;i++)cal+='<span></span>';
+  for(let d=1;d<=n;d++){const f=`${mes.slice(0,7)}-${String(d).padStart(2,'0')}`,dom=new Date(f+'T12:00:00Z').getUTCDay()===0,e=estadoDia(f),fut=f>h;
+    cal+=`<span class="dd ${e||(dom||fut?'na':'nn')}" title="${fLarga(f)}${e==='ok'?': control completo':e==='pen'?': control incompleto':e==='mal'?': fuera de criterio':dom||fut?'':': sin registro'}">${d}</span>`;}
+  $('aguaV').innerHTML=`<div class="bar"><div class="mnav"><button type="button" data-w="am" data-v="-1" aria-label="Mes anterior">◀</button><b>${esc(nomMes(mes))}</b><button type="button" data-w="am" data-v="1" aria-label="Mes siguiente" ${mes>=mesDe(h)?'disabled':''}>▶</button></div><span class="sp"></span>
+      ${M.gestiona&&sinV?`<button type="button" data-w="verif">Verificar el mes (${sinV})</button>`:''}<button type="button" data-w="xls1" ${L.length?'':'disabled'}>Descargar FGC-01-01</button></div>
+    <div class="agcal"><section class="panel"><div class="calh"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal">${cal}</div>
+      <div class="ley"><span><i class="ok"></i>Completo</span><span><i class="pen"></i>Incompleto</span><span><i class="mal"></i>Fuera de criterio</span><span><i class="nn"></i>Sin registro</span></div></section>
+      <div class="kgr" style="align-content:start"><div class="kc"><small>Mediciones</small><b>${L.length}</b><span class="vs">${L.filter(m=>m.motivo!=='diaria').length} adicionales (repeticiones, carrotanque, lavado)</span></div>
+        <div class="kc"><small>Fuera de criterio</small><b style="color:${nc?'var(--mal)':'var(--ok)'}">${nc}</b></div><div class="kc"><small>Sin verificar por Calidad</small><b>${sinV}</b></div></div></div>
+    <section class="panel" style="padding:6px 8px"><div class="scroll"><table class="tbl"><thead><tr><th>Fecha</th><th>Hora</th><th>N.°</th><th>Lugar de muestreo</th><th>Sensorial</th><th class="n">Cloro mg/L</th><th class="n">pH</th><th>Concepto</th><th>Observaciones y acciones</th><th>Realizado por</th><th>Verificado</th></tr></thead><tbody>
+    ${L.length?L.map(m=>`<tr class="clic" data-w="med" data-id="${m.id}"><td>${fCorta(m.fecha)}</td><td>${String(m.hora).slice(0,5)}</td><td>${m.punto_num||'—'}</td><td>${esc(m.lugar)}${m.motivo!=='diaria'?`<br><small style="color:var(--gris)">${esc(MOTIVOS[m.motivo])}</small>`:''}</td><td>${cC(m.sensorial)}</td>
+      <td class="n ${okCl(+m.cloro)?'':'neg'}">${d2(m.cloro)}</td><td class="n ${okPh(+m.ph)?'':'neg'}">${d2(m.ph)}</td><td>${cC(m.concepto)}</td><td style="white-space:normal;min-width:180px;max-width:320px">${esc(m.observaciones||'')}${m.metodo_alterno?' <span class="chip">Método alterno</span>':''}</td><td>${esc(m.realizado_nombre||'—')}</td><td>${m.verificado_en?`<span class="chip ok" title="${esc(m.verificado_nombre||'')}">✓</span>`:'<span class="nota">—</span>'}</td></tr>`).join(''):`<tr><td colspan="11"><div class="vacio" style="margin:8px 0">No hay mediciones en ${esc(nomMes(mes).toLowerCase())}.</div></td></tr>`}</tbody></table></div></section>`;
+}
+function dlgMed(m){const nuevo=!m,ed=nuevo?M.agua:puedeEditarMed(m),dis=ed?'':'disabled',toca=puntoQueToca(),P=A.pun.filter(p=>p.activo||(m&&p.id===m.punto_id));
+  const x=m?{...m}:{fecha:hoyCO(),hora:new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()),punto_id:toca?toca.id:(P[0]?P[0].id:null),lugar:'',motivo:'diaria',sensorial:'C',cloro:'',ph:'',metodo_alterno:false,observaciones:''};
+  dlg(`<h3 id="dPrT">${nuevo?'Registrar medición':'Medición'} <span class="nota" style="font-size:13px">FGC-01-01</span></h3>
+    <div class="g2"><label>Fecha<input type="date" id="wFec" value="${esc(x.fecha)}" max="${hoyCO()}" ${dis}></label><label>Hora<input type="time" id="wHor" value="${esc(String(x.hora).slice(0,5))}" ${dis}></label></div>
+    <label>Motivo<select id="wMot" ${dis}>${Object.entries(MOTIVOS).map(([k,v])=>`<option value="${k}" ${x.motivo===k?'selected':''}>${v}</option>`).join('')}</select></label>
+    <label>Punto de muestreo<select id="wPun" ${dis}>${P.map(p=>`<option value="${p.id}" ${x.punto_id===p.id?'selected':''}>N.° ${p.numero} · ${esc(p.lugar)}${p.tipo==='fijo'?' (fijo)':''}${toca&&nuevo&&p.id===toca.id?' — le toca hoy':''}</option>`).join('')}<option value="" ${x.punto_id?'':'selected'}>Otro lugar…</option></select></label>
+    <label id="wLugL" ${x.punto_id?'hidden':''}>Lugar<input id="wLug" maxlength="120" value="${esc(x.punto_id?'':x.lugar||'')}" placeholder="Ej.: carrotanque, entrada del tanque" ${dis}></label>
+    <div class="g3"><label>Prueba sensorial<select id="wSen" ${dis}><option value="C" ${x.sensorial==='C'?'selected':''}>C · sin olor, color ni sabor extraño</option><option value="NC" ${x.sensorial==='NC'?'selected':''}>NC · alterada</option></select></label>
+      <label>Cloro libre (mg/L)<input id="wClo" inputmode="decimal" value="${x.cloro===''?'':esc(String(x.cloro).replace('.',','))}" placeholder="0,3 – 2,0" ${dis}></label><label>pH<input id="wPh" inputmode="decimal" value="${x.ph===''?'':esc(String(x.ph).replace('.',','))}" placeholder="6,5 – 9,0" ${dis}></label></div>
+    <div id="wCon" class="wcon"></div>
+    <label class="sw"><input type="checkbox" id="wAlt" ${x.metodo_alterno?'checked':''} ${dis}> Se usó método alterno (comparador colorimétrico o tirillas)</label>
+    <label>Observaciones y acciones tomadas<textarea id="wObs" rows="3" maxlength="2000" ${dis}>${esc(x.observaciones||'')}</textarea></label>
+    ${m?`<p class="n" style="margin:2px 0 0">Registró ${esc(m.realizado_nombre||'—')}${m.verificado_en?` · verificó ${esc(m.verificado_nombre||'')}`:''}</p>`:''}
+    <div class="acc">${m&&M.gestiona?'<button type="button" class="peligro" id="wDel">Eliminar</button>':''}<span style="flex:1"></span><button type="button" data-c>${ed?'Cancelar':'Cerrar'}</button>${ed?'<button type="button" class="primary" id="wOk">Guardar</button>':''}</div>`,d=>{
+    const pinta=()=>{const c=dn($('wClo').value),p=dn($('wPh').value),s=$('wSen').value,el=$('wCon');if(c==null||p==null||Number.isNaN(c)||Number.isNaN(p)){el.innerHTML='';return;}
+      const k=concepto(s,c,p),g=[];if(c<0.3)g.push('<b>Cloro bajo (6.6.1).</b> Confirma midiendo en otro punto y en la entrada del tanque. Si el agua que llega cumple y la del tanque no, se drena y renueva el tanque; si tampoco cumple, se informa a Serviciudad. No uses el agua en contacto con el producto hasta tener un resultado conforme.');
+      if(c>2.0)g.push('<b>Cloro alto (6.6.2).</b> Informa a Mantenimiento y mide en el abastecimiento de producción. Si sigue alto, se detiene la producción y se drena hasta normalizar.');
+      if(p<6.5||p>9.0)g.push('<b>pH fuera de criterio (6.6.3).</b> Se detiene el proceso y se verifica el pH en el tanque. Si persiste, se lava el tanque y se comunica a Serviciudad.');
+      if(s==='NC')g.push('<b>Alteración sensorial.</b> Suspende el uso del agua en ese punto, verifica otros puntos y mide cloro y pH. Calidad evalúa un análisis de laboratorio.');
+      el.innerHTML=`<div class="wres ${k==='C'?'ok':'mal'}"><b>Concepto: ${k==='C'?'Conforme':'No conforme'}</b>${g.length?`<p>${g.join('</p><p>')}</p><p>Antes de esto, repite la medición en otro punto de la red para descartar una falla de la llave o del equipo, y anota en Observaciones la acción tomada. Calidad recibe un aviso.</p>`:''}</div>`;};
+    ['wClo','wPh','wSen'].forEach(i=>$(i).addEventListener('input',pinta));pinta();
+    $('wPun').onchange=()=>{$('wLugL').hidden=!!$('wPun').value;};
+    const ok=$('wOk');if(ok)ok.onclick=async()=>{const c=dn($('wClo').value),p=dn($('wPh').value),pid=$('wPun').value?+$('wPun').value:null,lug=$('wLug').value.trim(),obs=$('wObs').value.trim(),alt=$('wAlt').checked,s=$('wSen').value;
+      if(c==null||Number.isNaN(c)||c<0||c>20)return aviso('Escribe el cloro residual libre en mg/L (por ejemplo 0,8).',true);
+      if(p==null||Number.isNaN(p)||p<0||p>14)return aviso('Escribe el pH (por ejemplo 7,2).',true);
+      if(!pid&&!lug)return aviso('Elige el punto de muestreo o escribe el lugar.',true);
+      if(concepto(s,c,p)==='NC'&&!obs)return aviso('Está fuera de criterio: escribe en Observaciones la acción tomada.',true);
+      if(alt&&!obs)return aviso('Con método alterno, deja constancia en Observaciones.',true);
+      const f={fecha:$('wFec').value||hoyCO(),hora:$('wHor').value||null,motivo:$('wMot').value,punto_id:pid,lugar:pid?(A.pun.find(z=>z.id===pid)||{}).lugar:lug,sensorial:s,cloro:c,ph:p,metodo_alterno:alt,observaciones:obs||null};
+      if(!f.hora)delete f.hora;
+      try{await q(m?sb.from('cal_agua_mediciones').update(f).eq('id',m.id):sb.from('cal_agua_mediciones').insert(f));await cargarAgua();d.close();aviso(concepto(s,c,p)==='C'?'Medición guardada.':'Medición guardada como no conforme. Calidad recibió el aviso.');vAgua();}catch(e){}};
+    const del=$('wDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Eliminar? Toca otra vez';return;}try{await q(sb.from('cal_agua_mediciones').delete().eq('id',m.id));await cargarAgua();d.close();aviso('Medición eliminada.');vAgua();}catch(e){}};});
+}
+async function verificarMes(){const ids=A.med.filter(m=>m.fecha.slice(0,7)===A.mes.slice(0,7)&&!m.verificado_en).map(m=>m.id);if(!ids.length)return;
+  try{await q(sb.from('cal_agua_mediciones').update({verificado_nombre:M.yo.nombre,verificado_en:new Date().toISOString()}).in('id',ids));await cargarAgua();aviso(`${ids.length} mediciones verificadas.`);vAgua();}catch(e){}}
+
+/* ---------- Tanque (FGC-01-02) ---------- */
+function aTanque(){const h=hoyCO(),ul=A.lav[0],prox=ul?addMeses(ul.fecha,6):null;
+  const est=l=>l.liberado_en?'<span class="chip ok">Agua liberada</span>':l.micro==='No conforme'||l.estado_tanque==='NC'||l.lavado==='NC'||l.ver_sensorial==='NC'||(l.ver_cloro!=null&&!okCl(+l.ver_cloro))||(l.ver_ph!=null&&!okPh(+l.ver_ph))?'<span class="chip mal">No conforme</span>':!l.ver_fecha?'<span class="chip pen">Falta verificación</span>':l.micro==='Pendiente'?'<span class="chip pen">Microbiológico pendiente</span>':'<span class="chip pen">Por liberar</span>';
+  $('aguaV').innerHTML=`<div class="bar"><span class="nota">Lavado, desinfección e inspección semestral del tanque de 500 L. ${prox?(prox<h?`<b style="color:var(--mal)">El lavado venció el ${fLarga(prox)}.</b>`:`Próximo lavado: <b>${fLarga(prox)}</b>.`):''}</span><span class="sp"></span>
+      <button type="button" data-w="xls2" ${A.lav.length?'':'disabled'}>Descargar FGC-01-02</button>${M.gestiona?'<button type="button" class="primary" data-w="lav" data-id="0">+ Registrar lavado</button>':''}</div>
+    <section class="panel" style="padding:6px 8px"><div class="scroll"><table class="tbl"><thead><tr><th>Lavado</th><th>Responsable</th><th>Producto y concentración</th><th>Contacto</th><th>Tanque</th><th>Ejecución</th><th>Verificación</th><th class="n">Cloro</th><th class="n">pH</th><th>Sensorial</th><th>Microbiológico</th><th>Estado</th></tr></thead><tbody>
+    ${A.lav.length?A.lav.map(l=>`<tr class="clic" data-w="lav" data-id="${l.id}"><td>${fCorta(l.fecha)}/${l.fecha.slice(2,4)}</td><td>${esc(l.responsable)}</td><td style="white-space:normal;max-width:200px">${esc(l.producto||'—')}</td><td>${esc(l.tiempo_contacto||'—')}</td><td>${cC(l.estado_tanque)}</td><td>${cC(l.lavado)}</td><td>${l.ver_fecha?fCorta(l.ver_fecha):'—'}</td>
+      <td class="n ${l.ver_cloro==null||okCl(+l.ver_cloro)?'':'neg'}">${d2(l.ver_cloro)}</td><td class="n ${l.ver_ph==null||okPh(+l.ver_ph)?'':'neg'}">${d2(l.ver_ph)}</td><td>${cC(l.ver_sensorial)}</td><td>${cC(l.micro)}</td><td>${est(l)}${l.liberado_en?`<br><small style="color:var(--gris)">${esc(l.liberado_nombre||'')}</small>`:''}</td></tr>`).join(''):`<tr><td colspan="12"><div class="vacio" style="margin:8px 0">Aún no hay lavados registrados.</div></td></tr>`}</tbody></table></div></section>
+    <section class="panel"><h2 style="font-size:16px;margin:0 0 6px">Qué se revisa en la inspección del tanque</h2><p class="nota" style="margin:0;line-height:1.5">Paredes, piso, techo y tapa · hermeticidad de la tapa (sin polvo, insectos ni agua lluvia) · válvulas, flotador y tubería · ausencia de sedimentos, biopelícula, corrosión o material extraño. La verificación posterior se hace al día siguiente del lavado: muestra microbiológica, cloro, pH y prueba sensorial. El agua se libera solo con todo conforme.</p></section>`;
+}
+function dlgLav(l){const ro=!M.gestiona,dis=ro?'disabled':'',x=l?{...l}:{fecha:hoyCO(),responsable:'',producto:'',tiempo_contacto:'',estado_tanque:'C',lavado:'C',ver_fecha:'',ver_cloro:'',ver_ph:'',ver_sensorial:'',micro:'Pendiente',observaciones:''};
+  const cn=(id,v,op)=>`<select id="${id}" ${dis}>${op.map(o=>`<option value="${o[0]}" ${String(v||'')===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`,CN=[['C','C · Conforme'],['NC','NC · No conforme']];
+  const nf=v=>v==null||v===''?'':esc(String(v).replace('.',','));
+  dlg(`<h3 id="dPrT">${l?'Lavado del tanque':'Registrar lavado del tanque'} <span class="nota" style="font-size:13px">FGC-01-02</span></h3>
+    <h4 class="sec">Ejecución del lavado</h4><div class="g2"><label>Fecha del lavado<input type="date" id="lFec" value="${esc(x.fecha)}" max="${hoyCO()}" ${dis}></label><label>Responsable<input id="lRes" maxlength="120" value="${esc(x.responsable)}" ${dis}></label></div>
+    <div class="g2"><label>Producto y concentración<input id="lPro" maxlength="200" value="${esc(x.producto||'')}" placeholder="Ej.: hipoclorito 200 ppm" ${dis}></label><label>Tiempo de contacto<input id="lTie" maxlength="60" value="${esc(x.tiempo_contacto||'')}" placeholder="Ej.: 15 min" ${dis}></label></div>
+    <div class="g2"><label>Estado general del tanque${cn('lEst',x.estado_tanque,CN)}</label><label>Lavado y desinfección ejecutados${cn('lLav',x.lavado,CN)}</label></div>
+    <h4 class="sec">Verificación posterior (día siguiente)</h4><div class="g2"><label>Fecha de verificación<input type="date" id="lVf" value="${esc(x.ver_fecha||'')}" max="${hoyCO()}" ${dis}></label><label>Prueba sensorial${cn('lVs',x.ver_sensorial,[['','—'],...CN])}</label></div>
+    <div class="g3"><label>Cloro libre (mg/L)<input id="lVc" inputmode="decimal" value="${nf(x.ver_cloro)}" placeholder="0,3 – 2,0" ${dis}></label><label>pH<input id="lVp" inputmode="decimal" value="${nf(x.ver_ph)}" placeholder="6,5 – 9,0" ${dis}></label><label>Microbiológico${cn('lMi',x.micro,[['Pendiente','Pendiente'],['Conforme','Conforme'],['No conforme','No conforme']])}</label></div>
+    <label>Observaciones<textarea id="lObs" rows="2" maxlength="2000" placeholder="Hallazgos de la inspección o causa si se adelantó el lavado" ${dis}>${esc(x.observaciones||'')}</textarea></label>
+    ${l&&l.liberado_en?`<div class="wres ok"><b>Uso del agua liberado</b> por ${esc(l.liberado_nombre||'')} el ${fLarga(String(l.liberado_en).slice(0,10))}.</div>`:'<div id="lLib"></div>'}
+    <div class="acc">${l&&M.gestiona?'<button type="button" class="peligro" id="lDel">Eliminar</button>':''}<span style="flex:1"></span><button type="button" data-c>${ro?'Cerrar':'Cancelar'}</button>${ro?'':(l&&!l.liberado_en?'<button type="button" id="lLibB">Guardar y liberar el agua</button>':'')+'<button type="button" class="primary" id="lOk">Guardar</button>'}</div>`,d=>{
+    const leer=()=>({fecha:$('lFec').value||hoyCO(),responsable:$('lRes').value.trim(),producto:$('lPro').value.trim()||null,tiempo_contacto:$('lTie').value.trim()||null,estado_tanque:$('lEst').value,lavado:$('lLav').value,ver_fecha:$('lVf').value||null,ver_sensorial:$('lVs').value||null,ver_cloro:dn($('lVc').value),ver_ph:dn($('lVp').value),micro:$('lMi').value,observaciones:$('lObs').value.trim()||null});
+    const listo=f=>f.estado_tanque==='C'&&f.lavado==='C'&&f.ver_fecha&&f.ver_sensorial==='C'&&okCl(f.ver_cloro)&&okPh(f.ver_ph)&&f.micro==='Conforme';
+    const pl=()=>{const b=$('lLibB'),el=$('lLib');if(!b||!el)return;const f=leer(),ok=listo(f);b.disabled=!ok;el.innerHTML=ok?'':`<p class="nota" style="margin:4px 0 0">El agua se libera cuando el tanque, el lavado, la prueba sensorial, el cloro, el pH y el microbiológico estén conformes.</p>`;};
+    d.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',pl));pl();
+    const guardar=async lib=>{const f=leer();if(!f.responsable)return aviso('Escribe quién hizo el lavado.',true);if(Number.isNaN(f.ver_cloro)||Number.isNaN(f.ver_ph))return aviso('Revisa los valores de cloro y pH.',true);
+      if(f.ver_fecha&&f.ver_fecha<f.fecha)return aviso('La verificación posterior no puede ser antes del lavado.',true);if(lib){if(!listo(f))return aviso('Aún no se puede liberar: faltan resultados conformes.',true);f.liberado_en=new Date().toISOString();}
+      try{await q(l?sb.from('cal_agua_lavados').update(f).eq('id',l.id):sb.from('cal_agua_lavados').insert(f));await cargarAgua();d.close();aviso(lib?'Uso del agua liberado.':'Lavado guardado.');vAgua();}catch(e){}};
+    const ok=$('lOk');if(ok)ok.onclick=()=>guardar(false);const lb=$('lLibB');if(lb)lb.onclick=()=>guardar(true);
+    const del=$('lDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Eliminar? Toca otra vez';return;}try{await q(sb.from('cal_agua_lavados').delete().eq('id',l.id));await cargarAgua();d.close();aviso('Lavado eliminado.');vAgua();}catch(e){}};});
+}
+
+/* ---------- Cronograma (ANX-11-03, agua) ---------- */
+function aCrono(){const y=A.anio,h=hoyCO(),ym=h.slice(0,7),P=new Set(A.plan.filter(p=>p.anio===y).map(p=>p.actividad+'|'+p.mes));
+  const hechos=(act,mes)=>{const k=`${y}-${String(mes).padStart(2,'0')}`;if(act==='lavado')return A.lav.filter(l=>l.fecha.slice(0,7)===k).length;return M.an.filter(a=>a.tipo==='Agua'&&a.agua_tipo===(act==='micro'?'Microbiológico':'Fisicoquímico')&&String(a.fecha).slice(0,7)===k).length;};
+  let prog=0,cum=0;
+  const fila=([k,nom,fr])=>`<tr><td><b>${nom}</b><br><small style="color:var(--gris)">${fr}</small></td>${MESES.map((_,i)=>{const mes=i+1,km=`${y}-${String(mes).padStart(2,'0')}`,p=P.has(k+'|'+mes),r=k!=='lavado'&&!M.ve?0:hechos(k,mes),pas=km<ym;
+      if(p&&km<=ym){prog++;if(r)cum++;}
+      const cls=r?'ok':p&&pas?'mal':p?'pl':'',tx=r?'✓':p&&pas?'✕':p?'P':'';
+      return `<td class="cm ${cls}"><button type="button" ${M.gestiona?`data-w="plan" data-act="${k}" data-mes="${mes}"`:'disabled'} title="${MESES[i]}: ${p?'programado':'sin programar'}${r?' · realizado':p&&pas?' · no ejecutado':''}${M.gestiona?' · toca para '+(p?'quitar':'programar'):''}" aria-label="${nom}, ${MESES[i]}">${tx}</button></td>`;}).join('')}</tr>`;
+  const med=`<tr><td><b>Medición de cloro y pH</b><br><small style="color:var(--gris)">Diaria · 2 puntos</small></td>${MESES.map((_,i)=>{const km=`${y}-${String(i+1).padStart(2,'0')}`;if(km>ym)return '<td class="cm"></td>';
+      const hb=habiles(km+'-01',h),c=hb.filter(f=>estadoDia(f)).length,pc=hb.length?c/hb.length:0;return `<td class="cm ${!c?'':pc>=0.95?'ok':'pen'}" title="${MESES[i]}: ${c} de ${hb.length} días con registro"><span class="mpc">${c?Math.round(pc*100)+'%':''}</span></td>`;}).join('')}</tr>`;
+  const filas=ACTS.map(fila).join('');
+  $('aguaV').innerHTML=`<div class="bar"><div class="mnav"><button type="button" data-w="ay" data-v="-1" aria-label="Año anterior">◀</button><b>${y}</b><button type="button" data-w="ay" data-v="1" aria-label="Año siguiente">▶</button></div><span class="sp"></span>
+      <span class="chip ${prog&&cum===prog?'ok':prog?'pen':''}">Cumplimiento a la fecha: ${prog?Math.round(cum/prog*100)+' % ('+cum+' de '+prog+')':'sin actividades programadas'}</span></div>
+    <section class="panel" style="padding:6px 8px"><div class="scroll"><table class="tbl cro"><thead><tr><th>Actividad</th>${MESES.map(m=>`<th class="cm">${m.slice(0,3)}</th>`).join('')}</tr></thead><tbody>${filas}${med}</tbody></table></div></section>
+    <p class="nota">${M.gestiona?'Toca un mes para programar o quitar la actividad (P). ':''}El realizado (✓) sale solo de lo registrado: los lavados en Tanque y los análisis de agua en Análisis de laboratorio. Un mes programado que pasó sin ejecutarse queda en rojo (✕): regístralo en Contingencias con la causa y reprográmalo.</p>`;
+}
+async function togPlan(act,mes){const y=A.anio,ex=A.plan.some(p=>p.anio===y&&p.actividad===act&&p.mes===mes);
+  try{await q(ex?sb.from('cal_agua_plan').delete().eq('anio',y).eq('actividad',act).eq('mes',mes):sb.from('cal_agua_plan').insert({anio:y,actividad:act,mes}));
+    if(ex)A.plan=A.plan.filter(p=>!(p.anio===y&&p.actividad===act&&p.mes===mes));else A.plan.push({anio:y,actividad:act,mes});vAgua();}catch(e){}}
+
+/* ---------- Contingencias (7.1) ---------- */
+function aConting(){const h=hoyCO(),hace=addMeses(h,-12),rec=t=>A.con.filter(c=>c.tipo===t&&c.fecha>=hace).length;
+  $('aguaV').innerHTML=`<div class="bar"><span class="nota">Toda contingencia se registra con fecha, descripción, medida aplicada, responsable y resultado. Si se repite, requiere acción correctiva con análisis de causa raíz.</span><span class="sp"></span>${M.gestiona?'<button type="button" class="primary" data-w="con" data-id="0">+ Registrar contingencia</button>':''}</div>
+    ${A.con.length?`<section class="panel" style="padding:6px 8px"><div class="scroll"><table class="tbl"><thead><tr><th>Fecha</th><th>Contingencia</th><th>Descripción</th><th>Medida aplicada</th><th>Responsable</th><th>Resultado</th><th>Estado</th></tr></thead><tbody>
+    ${A.con.map(c=>`<tr class="clic" data-w="con" data-id="${c.id}"><td>${fCorta(c.fecha)}/${c.fecha.slice(2,4)}</td><td><b>${esc(c.tipo)}</b>${rec(c.tipo)>1?'<br><span class="chip mal" title="Se repitió en los últimos 12 meses">Recurrente · causa raíz</span>':''}</td><td style="white-space:normal;min-width:180px;max-width:280px">${esc(c.descripcion)}</td><td style="white-space:normal;min-width:160px;max-width:260px">${esc(c.medida||'—')}</td><td>${esc(c.responsable||'—')}</td><td style="white-space:normal;max-width:220px">${esc(c.resultado||'—')}</td><td><span class="chip ${c.estado==='Abierta'?'pen':'ok'}">${esc(c.estado)}</span></td></tr>`).join('')}</tbody></table></div></section>`:'<div class="vacio">No hay contingencias registradas.</div>'}`;
+}
+function dlgCon(c){const ro=!M.gestiona,dis=ro?'disabled':'',x=c||{fecha:hoyCO(),tipo:CONT_T[0],descripcion:'',medida:'',responsable:'',resultado:'',estado:'Abierta'};
+  dlg(`<h3 id="dPrT">${c?'Contingencia':'Registrar contingencia'}</h3><div class="g2"><label>Fecha<input type="date" id="cFec" value="${esc(x.fecha)}" max="${hoyCO()}" ${dis}></label><label>Estado<select id="cEst" ${dis}>${['Abierta','Cerrada'].map(t=>`<option ${x.estado===t?'selected':''}>${t}</option>`).join('')}</select></label></div>
+    <label>Contingencia<select id="cTip" ${dis}>${[...new Set([...CONT_T,x.tipo])].map(t=>`<option ${x.tipo===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+    <label>Descripción<textarea id="cDes" rows="2" maxlength="2000" ${dis}>${esc(x.descripcion)}</textarea></label><label>Medida aplicada<textarea id="cMed" rows="2" maxlength="2000" ${dis}>${esc(x.medida||'')}</textarea></label>
+    <div class="g2"><label>Responsable<input id="cRes" maxlength="120" value="${esc(x.responsable||'')}" ${dis}></label><label>Resultado<input id="cRdo" maxlength="2000" value="${esc(x.resultado||'')}" ${dis}></label></div>
+    <p class="nota" style="margin:0">Informa a Gerencia si implicó suspender la producción, retener lotes, un microbiológico no conforme o un recall (PGC-13).</p>
+    <div class="acc">${c&&M.gestiona?'<button type="button" class="peligro" id="cDel">Eliminar</button>':''}<span style="flex:1"></span><button type="button" data-c>${ro?'Cerrar':'Cancelar'}</button>${ro?'':'<button type="button" class="primary" id="cOk">Guardar</button>'}</div>`,d=>{
+    const ok=$('cOk');if(ok)ok.onclick=async()=>{const f={fecha:$('cFec').value||hoyCO(),tipo:$('cTip').value,descripcion:$('cDes').value.trim(),medida:$('cMed').value.trim()||null,responsable:$('cRes').value.trim()||null,resultado:$('cRdo').value.trim()||null,estado:$('cEst').value};
+      if(!f.descripcion)return aviso('Describe la contingencia.',true);if(f.estado==='Cerrada'&&!f.resultado)return aviso('Para cerrarla, escribe el resultado.',true);
+      try{await q(c?sb.from('cal_agua_contingencias').update(f).eq('id',c.id):sb.from('cal_agua_contingencias').insert(f));await cargarAgua();d.close();aviso('Contingencia guardada.');vAgua();}catch(e){}};
+    const del=$('cDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Eliminar? Toca otra vez';return;}try{await q(sb.from('cal_agua_contingencias').delete().eq('id',c.id));await cargarAgua();d.close();aviso('Contingencia eliminada.');vAgua();}catch(e){}};});
+}
+
+/* ---------- Puntos de muestreo y criterios ---------- */
+function aPuntos(){const R=rotan(),toca=puntoQueToca();
+  $('aguaV').innerHTML=`<div class="ini"><section class="panel"><div class="bar" style="margin:0 0 8px"><h2 style="font-size:18px">Puntos de muestreo <span class="nota" style="font-size:13px">ANX-01-01</span></h2><span class="sp"></span>${M.gestiona?'<button type="button" data-w="pun" data-id="0">+ Agregar llave</button>':''}</div>
+      <p class="nota" style="margin:0 0 8px">Cada día se mide en el punto fijo y en una llave de la rotación, en orden ascendente.${toca?` Hoy toca: <b>N.° ${toca.numero} · ${esc(toca.lugar)}</b>.`:''}</p>
+      <div class="scroll"><table class="tbl"><thead><tr><th>N.°</th><th>Lugar</th><th>Tipo</th><th>Estado</th></tr></thead><tbody>${A.pun.map(p=>`<tr class="${M.gestiona?'clic':''}" ${M.gestiona?`data-w="pun" data-id="${p.id}"`:''}><td><b>${p.numero}</b></td><td>${esc(p.lugar)}</td><td>${p.tipo==='fijo'?'<span class="chip vi">Fijo</span>':'Rotación'}</td><td>${p.activo?'<span class="chip ok">Activo</span>':'<span class="chip">Inactivo</span>'}</td></tr>`).join('')}</tbody></table></div>
+      ${R.length?'':'<p class="nota" style="margin:8px 0 0;color:var(--amar)">Agrega las llaves de la red (ANX-01-02) para que la app indique el punto de rotación de cada día.</p>'}</section>
+    <section class="panel"><h2 style="font-size:18px;margin:0 0 8px">Criterios y frecuencias</h2><div class="scroll"><table class="tbl"><thead><tr><th>Control</th><th>Criterio o frecuencia</th></tr></thead><tbody>
+      <tr><td>Cloro residual libre</td><td>0,3 – 2,0 mg/L · diario, 2 puntos</td></tr><tr><td>pH</td><td>6,5 – 9,0 · diario, junto con el cloro</td></tr><tr><td>Prueba sensorial</td><td>Sin alteración de olor, color, sabor o turbiedad</td></tr>
+      <tr><td>Análisis microbiológico</td><td>Semestral: coliformes totales, E. coli, mesófilos aerobios</td></tr><tr><td>Análisis fisicoquímico</td><td>Anual: turbiedad, color, pH, conductividad, alcalinidad, dureza, calcio, magnesio, hierro, cloruros, sulfatos</td></tr>
+      <tr><td>Lavado e inspección del tanque</td><td>Semestral, con verificación microbiológica al día siguiente</td></tr><tr><td>Referencia</td><td>Resolución 2115 de 2007 · Resolución ICA 61252 de 2020</td></tr></tbody></table></div>
+      <p class="nota" style="margin:8px 0 0">Antes de medir: el pH-metro se verifica con buffer 4,0 y 7,0. La llave debe estar limpia y se deja correr el agua unos segundos.</p></section></div>`;
+}
+function dlgPun(p){const x=p||{numero:(A.pun.reduce((a,z)=>Math.max(a,z.numero),0)||0)+1,lugar:'',tipo:'rotacion',activo:true};
+  dlg(`<h3 id="dPrT">${p?'Punto de muestreo':'Agregar llave'}</h3><div class="g2"><label>N.° de la llave<input id="pNum" type="number" min="1" value="${x.numero}"></label><label>Tipo<select id="pTip"><option value="rotacion" ${x.tipo==='rotacion'?'selected':''}>Rotación</option><option value="fijo" ${x.tipo==='fijo'?'selected':''}>Fijo (abastecimiento de producción)</option></select></label></div>
+    <label>Lugar<input id="pLug" maxlength="120" value="${esc(x.lugar)}" placeholder="Ej.: lavamanos de la entrada"></label><label class="sw"><input type="checkbox" id="pAct" ${x.activo?'checked':''}> Activo</label>
+    <div class="acc"><span style="flex:1"></span><button type="button" data-c>Cancelar</button><button type="button" class="primary" id="pOk">Guardar</button></div>`,d=>{
+    $('pOk').onclick=async()=>{const f={numero:parseInt($('pNum').value,10),lugar:$('pLug').value.trim(),tipo:$('pTip').value,activo:$('pAct').checked};
+      if(!(f.numero>0))return aviso('Escribe el número de la llave.',true);if(!f.lugar)return aviso('Escribe dónde está la llave.',true);
+      if(A.pun.some(z=>z.numero===f.numero&&(!p||z.id!==p.id)))return aviso('Ya hay un punto con ese número.',true);
+      if(f.tipo==='fijo'&&f.activo&&A.pun.some(z=>z.tipo==='fijo'&&z.activo&&(!p||z.id!==p.id)))return aviso('Ya hay un punto fijo activo. Desactívalo o cámbialo a rotación primero.',true);
+      try{await q(p?sb.from('cal_agua_puntos').update(f).eq('id',p.id):sb.from('cal_agua_puntos').insert(f));await cargarAgua();d.close();aviso('Punto guardado.');vAgua();}catch(e){}};});
+}
+
+/* ---------- Excel con el formato de los registros ---------- */
+async function conXLSX(){if(window.XLSX)return true;await new Promise(r=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=r;s.onerror=r;document.head.appendChild(s);});
+  if(!window.XLSX){aviso('No se pudo cargar el generador de Excel. Revisa la conexión.',true);return false;}return true;}
+function bajarXls(aoa,cols,hoja,nombre,merges){const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=cols.map(w=>({wch:w}));if(merges)ws['!merges']=merges;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,hoja);XLSX.writeFile(wb,nombre);}
+async function xlsMed(){if(!await conXLSX())return;const L=A.med.filter(m=>m.fecha.slice(0,7)===A.mes.slice(0,7)).slice().sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+  const ver=[...new Set(L.filter(m=>m.verificado_nombre).map(m=>m.verificado_nombre))].join(', ');
+  const aoa=[['ALIMENTOS SALUDABLES PARA MASCOTAS S.A.S.','','','','','','','','','Código: FGC-01-01'],['GESTIÓN DE CALIDAD','','','','','','','','','Versión: 02'],['CONTROL DE CALIDAD DEL AGUA POTABLE','','','','','','','','','Mes: '+nomMes(A.mes)],
+    ['CRITERIOS: Cloro residual libre 0,3 – 2,0 mg/L · pH 6,5 – 9,0 unidades · Resolución 2115 de 2007, artículos 9 y 4.'],[],
+    ['FECHA (dd/mm/aa)','N.° de punto','Lugar de muestreo','Hora','Prueba sensorial (olor, color, sabor) C / NC','CLORO RESIDUAL LIBRE 0,3 – 2,0 mg/L','pH 6,5 – 9,0','Concepto C / NC','Observaciones y acciones tomadas','Realizado por']];
+  L.forEach(m=>aoa.push([`${m.fecha.slice(8,10)}/${m.fecha.slice(5,7)}/${m.fecha.slice(2,4)}`,m.punto_num||'',m.lugar+(m.motivo!=='diaria'?' ('+MOTIVOS[m.motivo]+')':''),String(m.hora).slice(0,5),m.sensorial,+m.cloro,+m.ph,m.concepto,[m.observaciones,m.metodo_alterno?'Método alterno':''].filter(Boolean).join(' · '),m.realizado_nombre||'']));
+  aoa.push([],[`Verificado por: ${ver||'______________________________'}     Firma: ______________________________     Cargo: ______________________     Fecha: ______________`]);
+  bajarXls(aoa,[11,9,34,7,16,14,9,10,44,22],'Control calidad agua',`FGC-01-01 Control de calidad del agua ${nomMes(A.mes)}.xlsx`,[{s:{r:3,c:0},e:{r:3,c:9}}]);}
+async function xlsLav(){if(!await conXLSX())return;const L=A.lav.slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)),f=v=>v?`${v.slice(8,10)}/${v.slice(5,7)}/${v.slice(2,4)}`:'';
+  const aoa=[['ALIMENTOS SALUDABLES PARA MASCOTAS S.A.S.','','','','','','','','','','','','Código: FGC-01-02'],['GESTIÓN DE CALIDAD','','','','','','','','','','','','Versión: 02'],['LAVADO E INSPECCIÓN DE TANQUE DE ALMACENAMIENTO'],[],
+    ['EJECUCIÓN DEL LAVADO','','','','','','VERIFICACIÓN POSTERIOR'],
+    ['Fecha del lavado','Responsable del lavado','Producto y concentración','Tiempo de contacto','Estado general del tanque C / NC','Lavado y desinfección ejecutados C / NC','Fecha de verificación','Cloro residual libre 0,3 – 2,0 mg/L','pH 6,5 – 9,0','Prueba sensorial C / NC','Resultado microbiológico','Uso del agua liberado por','Observaciones']];
+  L.forEach(l=>aoa.push([f(l.fecha),l.responsable,l.producto||'',l.tiempo_contacto||'',l.estado_tanque,l.lavado,f(l.ver_fecha),l.ver_cloro==null?'':+l.ver_cloro,l.ver_ph==null?'':+l.ver_ph,l.ver_sensorial||'',l.micro,l.liberado_nombre?l.liberado_nombre+' '+f(String(l.liberado_en).slice(0,10)):'',l.observaciones||'']));
+  aoa.push([],['Verificado por:   Firma: ______________________________     Nombre: ______________________________     Cargo: ______________________     Fecha: ______________']);
+  bajarXls(aoa,[11,22,24,10,12,12,11,12,8,10,14,22,36],'Lavado de tanque','FGC-01-02 Lavado e inspeccion de tanque.xlsx',[{s:{r:4,c:0},e:{r:4,c:5}},{s:{r:4,c:6},e:{r:4,c:12}}]);}
+
+(async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
 </script>
 </body>
 </html>
