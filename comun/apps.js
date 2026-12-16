@@ -180,7 +180,7 @@
   'use strict';
   var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY_SB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
   var RAIZ = ((document.currentScript && document.currentScript.src) || '').replace(/comun\/apps\.js.*$/, '');
-  var LISTA = [], ABIERTO = false, VISTA = 'pend', T0 = null, iconos = null, tituloBase = null, audio = null;
+  var LISTA = [], ABIERTO = false, VISTA = 'pend', SEC = null, T0 = null, iconos = null, tituloBase = null, audio = null;
   function sesion() { try { var s = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'); return s && s.access_token ? s : null; } catch (e) { return null; } }
   function rpc(n, body) { var s = sesion(); if (!s) return Promise.reject(new Error('sin sesión'));
     return fetch(URL_SB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY_SB, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
@@ -191,6 +191,10 @@
   function vistas() { try { return JSON.parse(localStorage.getItem(claveVistas()) || '[]'); } catch (e) { return []; } }
   function guardarVistas(ids) { try { localStorage.setItem(claveVistas(), JSON.stringify(ids.slice(-300))); } catch (e) {} }
   var pend = function () { return LISTA.filter(function (x) { return x.estado === 'pendiente'; }); };
+  // Notificaciones: avisos informativos (su primera respuesta es «Entendido»). Solicitudes: piden hacer algo.
+  var esAviso = function (x) { return x.es_aviso != null ? !!x.es_aviso : !!(Array.isArray(x.acciones) && x.acciones[0] && x.acciones[0].id === 'entendido'); };
+  var deSec = function (sec) { return LISTA.filter(function (x) { return esAviso(x) === (sec === 'not'); }); };
+  var pendDe = function (sec) { return deSec(sec).filter(function (x) { return x.estado === 'pendiente'; }); };
 
   var css = '.solb{position:fixed;left:16px;bottom:16px;z-index:9998;width:52px;height:52px;border-radius:50%;border:0;background:#2F3A1F;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;justify-content:center}'
     + '.solb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.solb:focus-visible{outline:3px solid #9BC53D;outline-offset:2px}'
@@ -206,6 +210,10 @@
     + '.solacc button.pri{background:#2F3A1F;color:#fff;border-color:#2F3A1F}.solacc button:disabled{opacity:.5;cursor:default}.solcom{width:100%;min-height:64px;margin-top:8px;border:1px solid #CFD6C4;border-radius:8px;padding:8px;font:inherit;box-sizing:border-box}'
     + '.soltb{margin-top:4px;color:#8A5A00!important;font-weight:600}.solres{margin-top:6px;font-size:13px;font-weight:600}.solres.mal{color:#B42318}.solres.ok{color:#1B7F3B}.solnot{margin:0 18px 10px;font-size:12.5px;color:#555}.solnot button{border:0;background:none;color:#2F6F3E;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}'
     + '.solav{position:fixed;left:80px;bottom:18px;z-index:9998;max-width:min(380px,calc(100vw - 100px));background:#2F3A1F;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:14px/1.4 system-ui,sans-serif;cursor:pointer}'
+    + '.solsec{display:grid;grid-template-columns:1fr 1fr;margin:0 18px;border-bottom:1px solid #E6E9DF}.solsec button{border:0;background:none;padding:12px 6px 10px;font:600 14.5px system-ui,sans-serif;color:#676565;cursor:pointer;border-bottom:3px solid transparent;display:flex;align-items:center;justify-content:center;gap:7px}'
+    + '.solsec button[aria-pressed="true"]{color:#2F3A1F;border-bottom-color:#2F3A1F}.solsec i{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#D92D20;color:#fff;font:700 11.5px/20px system-ui,sans-serif}'
+    + '.solbar{display:flex;justify-content:flex-end;padding:0 18px}.solbar button{border:0;background:none;color:#2F6F3E;font:600 12.5px system-ui,sans-serif;cursor:pointer;text-decoration:underline;padding:8px 0 0}'
+    + '.soli.arch{opacity:.8}.solacc button.arc{margin-left:auto;color:#555;border-color:#E0E3DA;font-weight:500}'
     + '.solav b{display:block;margin-bottom:2px}@media print{.solb,.solp,.solav{display:none!important}}';
 
   function sonar() {   // dos tonos cortos (no necesita archivo de audio)
@@ -235,23 +243,25 @@
   function boton() {
     if (btn) return btn;
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    btn = document.createElement('button'); btn.type = 'button'; btn.className = 'solb'; btn.setAttribute('aria-label', 'Solicitudes');
+    btn = document.createElement('button'); btn.type = 'button'; btn.className = 'solb'; btn.setAttribute('aria-label', 'Solicitudes y notificaciones');
     btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg><b hidden></b>';
     btn.onclick = function () { ABIERTO ? cerrar() : abrir(); };
     document.body.appendChild(btn); return btn;
   }
-  function pintarBoton() { var n = pend().length, b = boton().querySelector('b'); b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
-    btn.title = n ? (n === 1 ? '1 solicitud pendiente' : n + ' solicitudes pendientes') : 'Solicitudes: no tienes pendientes'; btn.setAttribute('aria-label', btn.title); iconoConNumero(n); }
+  function pintarBoton() { var ns = pendDe('sol').length, nn = pendDe('not').length, n = ns + nn, b = boton().querySelector('b'); b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
+    var partes = []; if (ns) partes.push(ns === 1 ? '1 solicitud pendiente' : ns + ' solicitudes pendientes'); if (nn) partes.push(nn === 1 ? '1 notificación sin leer' : nn + ' notificaciones sin leer');
+    btn.title = n ? partes.join(' y ') : 'Solicitudes y notificaciones: no tienes pendientes'; btn.setAttribute('aria-label', btn.title); iconoConNumero(n); }
   function avisar(nuevas) {
     if (!nuevas.length) return;
     sonar(); boton().classList.remove('nueva'); void btn.offsetWidth; btn.classList.add('nueva');
     if (ABIERTO) return;   // con el panel abierto basta el sonido: la solicitud ya se ve en la lista
     if (aviso) aviso.remove(); aviso = document.createElement('div'); aviso.className = 'solav'; aviso.setAttribute('role', 'alert');
-    aviso.innerHTML = '<b>' + (nuevas.length === 1 ? 'Nueva solicitud' : nuevas.length + ' solicitudes nuevas') + '</b>' + esc(nuevas[0].titulo) + '<br><u>Toca para atender</u>';
+    var qn = nuevas.every(esAviso) ? (nuevas.length === 1 ? 'Nueva notificación' : nuevas.length + ' notificaciones nuevas') : (nuevas.length === 1 ? 'Nueva solicitud' : nuevas.length + ' solicitudes nuevas');
+    aviso.innerHTML = '<b>' + qn + '</b>' + esc(nuevas[0].titulo) + '<br><u>Toca para atender</u>';
     aviso.onclick = function () { aviso.remove(); aviso = null; abrir(); }; document.body.appendChild(aviso);
     setTimeout(function () { if (aviso) { aviso.remove(); aviso = null; } }, 12000);
     try { if (window.Notification && Notification.permission === 'granted' && document.hidden) {
-      var nt = new Notification('Tribu · ' + (nuevas.length === 1 ? 'Nueva solicitud' : nuevas.length + ' solicitudes nuevas'), { body: nuevas[0].titulo, icon: RAIZ + 'comun/icon-192.png', tag: 'tribu-sol' });
+      var nt = new Notification('Tribu · ' + qn, { body: nuevas[0].titulo, icon: RAIZ + 'comun/icon-192.png', tag: 'tribu-sol' });
       nt.onclick = function () { window.focus(); abrir(); nt.close(); }; } } catch (e) {}
   }
   function cargar() {
@@ -263,28 +273,51 @@
       if (ABIERTO) pintarPanel();
     }).catch(function () {});
   }
-  function abrir() { ABIERTO = true; if (aviso) { aviso.remove(); aviso = null; } if (!panel) { panel = document.createElement('aside'); panel.className = 'solp'; panel.setAttribute('aria-label', 'Solicitudes'); document.body.appendChild(panel); }
-    panel.hidden = false; pintarPanel(); var c = panel.querySelector('header button'); if (c) c.focus(); }
+  function abrir() { ABIERTO = true; if (aviso) { aviso.remove(); aviso = null; } if (!panel) { panel = document.createElement('aside'); panel.className = 'solp'; panel.setAttribute('aria-label', 'Solicitudes y notificaciones'); document.body.appendChild(panel); }
+    panel.hidden = false; if (!SEC) SEC = pendDe('sol').length || !pendDe('not').length ? 'sol' : 'not'; VISTA = 'pend'; pintarPanel(); var c = panel.querySelector('header button'); if (c) c.focus(); }
   function cerrar() { ABIERTO = false; if (panel) panel.hidden = true; if (btn) btn.focus(); }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ABIERTO) cerrar(); });
   function pintarPanel() {
-    var p = pend(), at = LISTA.filter(function (x) { return x.estado !== 'pendiente'; }), ver = VISTA === 'pend' ? p : at;
-    var permiso = window.Notification ? Notification.permission : 'denied';
-    panel.innerHTML = '<header><h2>Solicitudes</h2><button type="button" aria-label="Cerrar">×</button></header>'
-      + '<div class="solt" role="group"><button type="button" data-v="pend" aria-pressed="' + (VISTA === 'pend') + '">Pendientes (' + p.length + ')</button><button type="button" data-v="at" aria-pressed="' + (VISTA === 'at') + '">Atendidas</button></div>'
+    if (!SEC) SEC = 'sol';
+    var todas = deSec(SEC), aviso = SEC === 'not', p = todas.filter(function (x) { return x.estado === 'pendiente'; });
+    var at = todas.filter(function (x) { return x.estado !== 'pendiente' && !x.archivada_en; }), ar = todas.filter(function (x) { return x.estado !== 'pendiente' && x.archivada_en; });
+    var ver = VISTA === 'pend' ? p : VISTA === 'at' ? at : ar;
+    var ns = pendDe('sol').length, nn = pendDe('not').length, permiso = window.Notification ? Notification.permission : 'denied';
+    var NOMB = aviso ? { pend: 'Sin leer', at: 'Leídas', arch: 'Archivadas' } : { pend: 'Pendientes', at: 'Atendidas', arch: 'Archivadas' };
+    var VACIO = aviso ? { pend: 'No tienes notificaciones sin leer.', at: 'No hay notificaciones leídas sin archivar.', arch: 'No hay notificaciones archivadas en los últimos 30 días.' }
+      : { pend: 'No tienes solicitudes pendientes.', at: 'No hay solicitudes atendidas sin archivar.', arch: 'No hay solicitudes archivadas en los últimos 30 días.' };
+    panel.innerHTML = '<header><h2>' + (aviso ? 'Notificaciones' : 'Solicitudes') + '</h2><button type="button" aria-label="Cerrar">×</button></header>'
+      + '<div class="solsec" role="group" aria-label="Tipo"><button type="button" data-s="sol" aria-pressed="' + (SEC === 'sol') + '">Solicitudes' + (ns ? '<i>' + ns + '</i>' : '') + '</button>'
+      + '<button type="button" data-s="not" aria-pressed="' + (SEC === 'not') + '">Notificaciones' + (nn ? '<i>' + nn + '</i>' : '') + '</button></div>'
+      + '<div class="solt" role="group">' + ['pend', 'at', 'arch'].map(function (v) { var c = v === 'pend' ? p.length : v === 'at' ? at.length : ar.length;
+          return '<button type="button" data-v="' + v + '" aria-pressed="' + (VISTA === v) + '">' + NOMB[v] + ' (' + c + ')</button>'; }).join('') + '</div>'
+      + ((VISTA === 'at' ? at : VISTA === 'pend' && aviso ? p : []).length > 1 ? '<div class="solbar"><button type="button" data-a="archtodas">Archivar todas (' + (VISTA === 'at' ? at : p).length + ')</button></div>' : '')
       + (permiso === 'default' ? '<p class="solnot">¿Quieres que el navegador te avise aunque estés en otra pestaña? <button type="button" data-a="notif">Activar avisos</button></p>' : '')
       + '<div class="soll">' + (ver.length ? ver.map(function (s) {
         var acc = Array.isArray(s.acciones) ? s.acciones : [], abrirE = s.enlace ? '<a href="' + esc(RAIZ + s.enlace) + '">Abrir</a>' : '';
         var res = s.estado === 'anulada' ? '<div class="solres">' + (s.respuesta === 'otro' ? esc(s.comentario || 'La atendió otra persona') : s.respuesta === 'no_aplica' ? 'Ya no aplica: ' + esc(s.comentario || '') : 'Ya no aplica (' + esc(s.respuesta === 'reabierto' ? 'el ticket se reabrió' : 'anulada') + ')') + '</div>'
           : s.estado === 'atendida' ? (function () { var a = acc.filter(function (x) { return x.id === s.respuesta; })[0]; return '<div class="solres ' + (s.respuesta === 'desacuerdo' ? 'mal' : 'ok') + '">' + esc(a ? a.t : s.respuesta) + ' · ' + esc(cuando(s.atendida_en)) + '</div>' + (s.comentario ? '<small>' + esc(s.comentario) + '</small>' : ''); })() : '';
-        return '<article class="soli ' + (s.estado === 'pendiente' ? 'pend' : '') + '" data-id="' + s.id + '"><h3>' + esc(s.titulo) + '</h3><small>' + esc(cuando(s.creado_en)) + (s.creado_por ? ' · enviada por ' + esc(s.creado_por) : '') + '</small>'
+        var arcB = s.estado === 'pendiente' && !esAviso(s) ? '' : '<button type="button" class="arc" data-arc="' + (s.archivada_en ? 0 : 1) + '"' + (s.estado === 'pendiente' ? ' title="Queda como leída y se archiva"' : '') + '>' + (s.archivada_en ? 'Sacar del archivo' : 'Archivar') + '</button>';
+        return '<article class="soli ' + (s.estado === 'pendiente' ? 'pend' : s.archivada_en ? 'arch' : '') + '" data-id="' + s.id + '"><h3>' + esc(s.titulo) + '</h3><small>' + esc(cuando(s.creado_en)) + (s.creado_por ? ' · enviada por ' + esc(s.creado_por) : '') + '</small>'
           + (s.detalle ? '<pre>' + esc(s.detalle) + '</pre>' : '') + (s.tambien && s.estado === 'pendiente' ? '<small class="soltb">También le llegó a ' + esc(s.tambien) + '. La primera respuesta cierra la solicitud para los demás.</small>' : '') + res
-          + (s.estado === 'pendiente' ? '<div class="solacc">' + acc.map(function (a, i) { return '<button type="button" class="' + (i === 0 ? 'pri' : '') + '" data-r="' + esc(a.id) + '" data-c="' + (a.comentario ? 1 : 0) + '">' + esc(a.t) + '</button>'; }).join('') + abrirE + '</div>' : (abrirE ? '<div class="solacc">' + abrirE + '</div>' : ''))
-          + '</article>'; }).join('') : '<div class="solv">' + (VISTA === 'pend' ? 'No tienes solicitudes pendientes.' : 'No hay solicitudes atendidas en los últimos 7 días.') + '</div>') + '</div>';
+          + (s.estado === 'pendiente' ? '<div class="solacc">' + acc.map(function (a, i) { return '<button type="button" class="' + (i === 0 ? 'pri' : '') + '" data-r="' + esc(a.id) + '" data-c="' + (a.comentario ? 1 : 0) + '">' + esc(a.t) + '</button>'; }).join('') + abrirE + arcB + '</div>'
+            : '<div class="solacc">' + abrirE + arcB + '</div>')
+          + '</article>'; }).join('') : '<div class="solv">' + VACIO[VISTA] + '</div>') + '</div>';
     panel.querySelector('header button').onclick = cerrar;
+    [].forEach.call(panel.querySelectorAll('.solsec button'), function (b) { b.onclick = function () { SEC = b.dataset.s; VISTA = 'pend'; pintarPanel(); }; });
     [].forEach.call(panel.querySelectorAll('.solt button'), function (b) { b.onclick = function () { VISTA = b.dataset.v; pintarPanel(); }; });
     var nb = panel.querySelector('[data-a="notif"]'); if (nb) nb.onclick = function () { try { Notification.requestPermission().then(function () { pintarPanel(); }); } catch (e) {} };
+    var tb = panel.querySelector('[data-a="archtodas"]'); if (tb) tb.onclick = function () { archivar((VISTA === 'at' ? at : p).map(function (x) { return x.id; }), true, tb); };
     [].forEach.call(panel.querySelectorAll('[data-r]'), function (b) { b.onclick = function () { responder(b); }; });
+    [].forEach.call(panel.querySelectorAll('[data-arc]'), function (b) { b.onclick = function () { archivar([Number(b.closest('.soli').dataset.id)], b.dataset.arc === '1', b); }; });
+  }
+  function archivar(ids, si, b) {
+    if (b) b.disabled = true;
+    rpc('sol_archivar', { p_ids: ids, p_archivar: si }).then(function () {
+      var ahora = new Date().toISOString(); LISTA.forEach(function (x) { if (ids.indexOf(x.id) >= 0) { x.archivada_en = si ? ahora : null;
+        if (si && x.estado === 'pendiente' && esAviso(x)) { x.estado = 'atendida'; x.respuesta = 'entendido'; x.atendida_en = ahora; } } }); pintarBoton();
+      pintarPanel(); cargar();
+    }).catch(function (e) { if (b) b.disabled = false; alert('No se pudo ' + (si ? 'archivar' : 'sacar del archivo') + ': ' + e.message); });
   }
   function responder(b) {
     var art = b.closest('.soli'), id = Number(art.dataset.id), com = art.querySelector('.solcom');
