@@ -362,7 +362,7 @@ tr.tot td{background:#F7F9F2}
     <div class="tit"><h3>Tu ruta de hoy</h3><small id="nHoy"></small></div>
     <ol class="ruta" id="lHoy"></ol>
     <div id="zonaDia"></div>
-    <!-- Novedades: cada reporte crea un ticket preliminar que recibe Servicio al cliente -->
+    <!-- Novedades: cada reporte crea un ticket preliminar que recibe B2B -->
     <div id="zonaNov"></div>
     <div id="lAntes"></div>
     <button class="mas" id="bAntes" type="button">Ver visitas anteriores</button>
@@ -882,7 +882,7 @@ $('ptTab').addEventListener('change', async ev => { const c = ev.target.closest(
   const r = await sb.from('b2b_puntos').update({ activo:c.checked }).eq('id', p.id); if (r.error) { c.checked = !c.checked; aviso(traducir(r.error), 'mal'); return; }
   p.activo = c.checked; aviso(c.checked ? 'Punto activado.' : 'Punto desactivado: ya no aparece para las mercaderistas.', 'ok'); pintarPuntos(); });
 
-// ---------------- Novedades: cada reporte crea un ticket preliminar que recibe Servicio al cliente ----------------
+// ---------------- Novedades: cada reporte crea un ticket preliminar que recibe B2B (los de Logística, Servicio al cliente) ----------------
 // La mercaderista reporta por referencia: producto, cantidad, lote, motivo y dos fotos (producto y lote), todo obligatorio. El reporte debe llevar al menos
 // un producto; puede añadir varios y un comentario. El ticket nace en estado Preliminar y aquí ve en qué va.
 // Las fotos que ya no van en el reporte (producto quitado, foto cambiada o reporte cancelado) se borran del almacenamiento.
@@ -911,7 +911,7 @@ function nvResultados(i) {
 function pintarNovedad() {
   const z = $('zonaNov'); if (!NV.puede) { z.innerHTML = ''; return; }
   if (!NV.abierto) {
-    z.innerHTML = `${NV.ultima ? `<div class="nvok" role="status">✓ Novedad N.º ${esc(NV.ultima)} enviada a Servicio al cliente.</div>` : ''}<button class="mas nvb" id="nvAbrir" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L2.6 17.2A2 2 0 004.3 20h15.4a2 2 0 001.7-2.8L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 16.5v.5"/></svg> Reportar una novedad</button>`;
+    z.innerHTML = `${NV.ultima ? `<div class="nvok" role="status">✓ Novedad N.º ${esc(NV.ultima)} enviada a B2B.</div>` : ''}<button class="mas nvb" id="nvAbrir" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L2.6 17.2A2 2 0 004.3 20h15.4a2 2 0 001.7-2.8L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 16.5v.5"/></svg> Reportar una novedad</button>`;
     // Se abre con un producto listo para llenar; si hay una visita en curso, se propone ese punto de venta
     z.onclick = ev => { if (!ev.target.closest('#nvAbrir')) return; const v = S.abierta; NV.abierto = true; NV.ultima = null; NV.eligiendo = false; NV.texto = ''; NV.prods = [nvNuevo()];
       NV.punto = v ? (S.puntos.find(p => p.id === v.punto_id) || null) : null; pintarNovedad(); const i = $('nvRq0'); if (i) i.focus({ preventScroll:true }); };
@@ -934,7 +934,7 @@ function pintarNovedad() {
     <label class="campo">Motivo de la novedad<input data-k="motivo" data-i="${i}" autocomplete="off" maxlength="500" placeholder="Ej.: empaque roto" value="${esc(p.motivo)}"></label>
     <span class="campo" style="margin-top:12px">Fotos</span>
     <div class="nvf">${foto(p, i, 'fp', 'del producto')}${p.sl ? '' : foto(p, i, 'fl', 'del lote')}</div></div>`;
-  z.innerHTML = `<section class="caja nv"><h2>Reportar novedad</h2><p class="ay">Añade cada producto con novedad; todos sus datos y las dos fotos son obligatorios (si no hay lote, marca «No tiene lote» y no se piden el lote ni su foto). Servicio al cliente lo recibe como un ticket.</p>
+  z.innerHTML = `<section class="caja nv"><h2>Reportar novedad</h2><p class="ay">Añade cada producto con novedad; todos sus datos y las dos fotos son obligatorios (si no hay lote, marca «No tiene lote» y no se piden el lote ni su foto). B2B lo recibe como un ticket.</p>
     <span class="campo">Punto de venta (opcional)</span>${punto}
     ${NV.prods.map(prod).join('')}
     <button class="mas nvmp" id="nvMasP" type="button">+ Añadir ${NV.prods.length ? 'otro ' : ''}producto</button>
@@ -998,7 +998,7 @@ async function enviarNovedad() {
     p_productos:NV.prods.map(p => ({ producto_id:p.ref.id, cantidad:numDe(p.cantidad), lote:p.sl ? '' : p.lote.trim(), sin_lote:p.sl, motivo:p.motivo.trim(), foto_producto:p.fp, foto_lote:p.sl ? '' : p.fl })) });
   if (r.error) { b.disabled = false; b.textContent = 'Enviar novedad'; aviso(traducir(r.error), 'mal', 6000); return; }
   NV.ultima = (r.data && r.data.numero) || ''; NV.abierto = false; NV.texto = ''; NV.punto = null; NV.prods = []; pintarNovedad();
-  aviso('Novedad enviada. Servicio al cliente la recibe como ticket N.º ' + NV.ultima + '.', 'ok', 6000); cargarNovedades();
+  aviso('Novedad enviada. El equipo B2B la recibe como ticket N.º ' + NV.ultima + '.', 'ok', 6000); cargarNovedades();
 }
 function pintarMisNovedades() {
   const z = $('zonaNovL'); if (!NV.puede || !NV.lista.length) { z.innerHTML = ''; return; }

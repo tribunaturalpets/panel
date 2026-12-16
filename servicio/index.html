@@ -576,7 +576,7 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
   </section>
   <section id="vRecepcion" hidden>
     <div class="barra"><h2 class="tit">Recepción de novedades</h2><span class="sp"></span><button type="button" id="rcRef">Actualizar</button></div>
-    <p class="nota2">Novedades que reportan las mercaderistas y Logística. Al recibirla, el ticket pasa a «En revisión» y se gestiona como cualquier otro.</p>
+    <p class="nota2">Novedades que reportan las mercaderistas (las gestiona B2B) y Logística (las gestiona Servicio al cliente). Al recibirla, el ticket pasa a «En revisión» y se gestiona como cualquier otro.</p>
     <div id="rcLista"></div>
   </section>
   <section id="vSatisfaccion" hidden>
@@ -1448,7 +1448,7 @@ function fichaTicket(t){
   const fila2der=el('div',{className:'fhd'});
   const cab=el('header',{className:'fh'},[
     el('div',{className:'fh1'},[el('div',{className:'fhi'},[el('div',{className:'ft'},[el('small',{text:'Ticket'}),String(t.numero)]),pill,postEl]),el('div',{className:'fhd'},[est])]),
-    el('div',{className:'fh2'},[el('div',{className:'fhi'},[el('label',{className:'fa'},[el('span',{text:'Gestiona'}),ga]),el('label',{className:'fa'},[el('span',{text:'Alterno'}),alt])]),fila2der]),
+    el('div',{className:'fh2'},[el('div',{className:'fhi'},[el('label',{className:'fa'},[el('span',{text:'Gestiona'}),ga]),...(t.codigo?[el('label',{className:'fa'},[el('span',{text:'Alterno'}),alt])]:[])]),fila2der]),   // el alterno (ID del Excel anterior) solo se muestra si el ticket lo tiene
     el('div',{className:'fh3'},[meta])]);
   const pintaEst=()=>{const k=CHIP[t.estado]||'';pill.className='fest '+k;pill.textContent=t.estado==='Preliminar'?'Por recibir':t.estado||'Sin estado';pill.setAttribute('aria-label','Estado del ticket: '+pill.textContent);cab.dataset.est=k;};pintaEst();
   if(!mia)cab.appendChild(el('div',{className:'fb',text:'Este ticket lo gestiona '+AREAS[areaDe(t)]+'. Usted puede consultarlo, pero no editarlo.'}));
@@ -1960,7 +1960,7 @@ function pintarRecepcion(){
         toast('Ticket '+t.numero+' recibido: ya puede gestionarlo.','ok');contarEnRevision();abrirTicket(t.id);}
       catch(e){br.disabled=false;toast('Ticket '+t.numero+': '+errMsg(e),'err');}};
     return el('article',{className:'rcc'},[
-      el('header',null,[el('b',{text:'Ticket '+t.numero}),el('span',{className:'rco '+(t.origen||''),text:ORIGEN[t.origen]||'Otro'}),el('span',{className:'sp'}),bv,br]),
+      el('header',null,[el('b',{text:'Ticket '+t.numero}),el('span',{className:'rco '+(t.origen||''),text:ORIGEN[t.origen]||'Otro'}),el('span',{className:'rcm',style:'margin:0',text:'La gestiona '+AREAS[areaDe(t)]}),el('span',{className:'sp'}),bv,br]),
       el('p',{className:'rcm',text:['Reportada por '+(t.creado_por_nombre||'—'),t.creado_en?fMomento(t.creado_en):'',t.reporte_punto?'Punto de venta: '+t.reporte_punto:''].filter(Boolean).join(' · ')}),
       t.descripcion?el('p',{className:'rcd',text:t.descripcion}):'',
       el('div',{className:'rcp'},ps.map(p=>el('div',null,[el('span',{className:'rr',text:(nomRef(p.producto_id)||'Sin referencia')+' · '+(p.cantidad??'')+' und.'}),
