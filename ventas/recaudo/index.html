@@ -271,9 +271,9 @@ function pintar(){
   else{e.className='est pen';e.textContent='Pendiente de enviar';}
   // Botones: el asesor envía (o retira el envío); Contabilidad cruza, devuelve o deshace el cruce
   $('bEnviar').hidden=R.vc||!(R.reg&&!enviado()&&!recibido()&&diaAbierto()&&R.peds.length);
-  $('bRetirar').hidden=R.vc||!(R.reg&&enviado()&&!recibido());
+  $('bRetirar').hidden=R.vc||!(R.hab&&enviado()&&!recibido());   // solo Coordinación; el asesor no retira el envío
   $('bRecibir').hidden=!cruzando();$('bDevolver').hidden=!cruzando();$('bDeshacer').hidden=!(R.vc&&recibido());$('bMas').hidden=!ed;
-  $('nota').textContent=R.vc?(cruzando()?'Marca «Cruzado» en cada pedido que cuadre con lo recibido.':''):recibido()?'Contabilidad ya cruzó este recaudo: no se puede cambiar.':enviado()?'Enviado a Contabilidad: si hay que corregir algo, retira el envío (mientras no lo hayan cruzado).':!R.reg?'Solo consulta.':ed?'Los cambios se guardan solos. Al terminar el día, toca «Enviar recaudo».':'';
+  $('nota').textContent=R.vc?(cruzando()?'Marca «Cruzado» en cada pedido que cuadre con lo recibido.':''):recibido()?'Contabilidad ya cruzó este recaudo: no se puede cambiar.':enviado()?'Enviado a Contabilidad: ya no se puede cambiar. Si hay que corregir algo, Contabilidad lo devuelve.':!R.reg?'Solo consulta.':ed?'Los cambios se guardan solos. Al terminar el día, toca «Enviar recaudo».':'';
   // Aviso del día: solo se registra hoy; días anteriores con habilitación de Coordinación; devoluciones de Contabilidad
   let av='';
   if(!R.vc&&d&&d.devuelto_nota&&!enviado())av+=`<div class="aviso-dia dev"><span><b>Contabilidad devolvió este recaudo:</b> ${esc(d.devuelto_nota)} <small>(${esc(d.devuelto_por||'')} · ${cuando(d.devuelto_en)})</small>. Corrige y vuelve a enviarlo.</span></div>`;
@@ -360,9 +360,9 @@ const nRevision=()=>R.peds.filter(p=>Object.keys(problemas(p)).length).length,di
 const accion=async(f,ok_)=>{try{R.dia=ok(await f());msg(ok_);}catch(e){msg(errMsg(e),true);}pintar();if(R.vc)bandeja();};
 // Asesor: enviar el recaudo del día a Contabilidad (queda bloqueado) o retirar el envío para corregir
 $('bEnviar').onclick=()=>{const n=nRevision(),dt=difTotal();
-  if(!confirm(`¿Enviar a Contabilidad el recaudo del ${fLarga(R.fecha)}?${n?`\n\n${n} ${n===1?'pedido tiene':'pedidos tienen'} datos por revisar (celdas en rojo).`:''}${dt?`\n\nHay una diferencia de ${pesos(Math.abs(dt))} entre los pedidos y los pagos.`:''}\n\nDespués de enviarlo ya no podrás editarlo (puedes retirar el envío mientras Contabilidad no lo cruce).`))return;
+  if(!confirm(`¿Enviar a Contabilidad el recaudo del ${fLarga(R.fecha)}?${n?`\n\n${n} ${n===1?'pedido tiene':'pedidos tienen'} datos por revisar (celdas en rojo).`:''}${dt?`\n\nHay una diferencia de ${pesos(Math.abs(dt))} entre los pedidos y los pagos.`:''}\n\nDespués de enviarlo ya no podrás editarlo ni retirarlo: si hay que corregir algo, Contabilidad te lo devuelve.`))return;
   accion(()=>sb.rpc('ven_pv_enviar',{p_fecha:R.fecha,p_enviar:true}),'Recaudo enviado a Contabilidad.');};
-$('bRetirar').onclick=()=>{if(!confirm('¿Retirar el envío para corregir? Contabilidad dejará de verlo como pendiente hasta que lo vuelvas a enviar.'))return;
+$('bRetirar').onclick=()=>{if(!confirm('¿Retirar el envío? Contabilidad dejará de verlo como pendiente y el asesor podrá corregir y volver a enviarlo.'))return;
   accion(()=>sb.rpc('ven_pv_enviar',{p_fecha:R.fecha,p_enviar:false}),'Envío retirado: ya puedes corregir.');};
 // Contabilidad: cruce terminado, devolver al asesor con el motivo, o deshacer el cruce
 $('bRecibir').onclick=()=>{const sin=R.peds.filter(p=>!p.ok).length,dt=difTotal();
