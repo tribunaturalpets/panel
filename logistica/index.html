@@ -675,7 +675,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                conteo:{ titulo:'Conteo de producto', desc:'Recepción de planta e inventario', ico:'caja' },
                recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', 'e-rod':'Rodamiento', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', 'e-rod':'Rodamiento', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'nv-reportar':'Reportar a Servicio al cliente', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
 // Validación en dos partes: domicilios (mañana y tarde) y envíos nacionales; historial y configuración son comunes
@@ -692,7 +692,7 @@ function tabsDe(m = S.modulo) {
   if (m === 'distribuidores') return veDist() ? ['di-pedidos', puede('validacion.gestionar') || puede('validacion.consultar') || puede('distribuidores.validar') ? 'di-val' : '',
     puede('validacion.gestionar') || puede('distribuidores.validar') ? 'di-inc' : ''].filter(Boolean) : [];
   if (m === 'recaudo') return [puede('entregas.recaudo') && 'e-recaudo', puede('entregas.rodamiento') && 'e-rod'].filter(Boolean);     // Contabilidad (?app=contabilidad)
-  if (m === 'novedades') return puede('novedades.consultar') || puede('novedades.gestionar') ? ['nv-tickets'] : [];
+  if (m === 'novedades') return [(puede('novedades.consultar') || puede('novedades.gestionar')) && 'nv-tickets', puede('servicio.reportar') && 'nv-reportar'].filter(Boolean);   // reportar: crea un ticket que recibe Servicio al cliente
   if (m === 'conteo') return [...new Set([...tabsDe('recepcion'), ...tabsDe('inventario')])];     // Recepción e Inventario juntos
   if (m === 'inventario') return puede('inventario.consultar') || puede('inventario.registrar') ? ['i-conteos'] : [];
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
@@ -770,7 +770,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'di-inc':'alerta', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', 'e-rod':'dinero', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', 'e-rod':'dinero', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'nv-reportar':'camara', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -968,7 +968,7 @@ function ir(tab) {
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'di-inc': verInconsistencias, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
-     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-rod': verRodamiento, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-rod': verRodamiento, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'nv-reportar': verReportarNov, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -3800,6 +3800,15 @@ async function accionInventario(a, b) {
     if (r) intentar(async () => { await rpc('inv_finalizar', { p_conteo:I.doc.id }); I.ultimo = null; aviso('Conteo finalizado.', 'ok'); await abrirConteo(I.doc.id); }); }
   else if (a === 'i-reabrir') intentar(async () => { await rpc('inv_reabrir', { p_conteo:I.doc.id }); aviso('Conteo reabierto.', 'ok'); await abrirConteo(I.doc.id); });
   else if (a === 'i-eliminar') intentar(async () => { await rpc('inv_eliminar', { p_conteo:I.doc.id }); aviso('Conteo eliminado.', 'ok'); verInventarios(); });
+}
+
+// ====================== Reportar una novedad a Servicio al cliente (como la mercaderista; fotos solo con la cámara) ======================
+async function verReportarNov() {
+  if (!window.TribuNovedad) await new Promise((ok, mal) => { const x = document.createElement('script'); x.src = '../comun/reportar-novedad.js?v=1'; x.onload = ok; x.onerror = mal; document.head.appendChild(x); })
+    .catch(() => { $('#vista').innerHTML = '<div class="caja"><p class="nota">No se pudo cargar el formulario. Revisa la conexión y recarga la página.</p></div>'; });
+  if (!window.TribuNovedad || S.tab !== 'nv-reportar') return;
+  const { data } = await sb.auth.getSession(); const uid = data && data.session && data.session.user.id;
+  window.TribuNovedad.montar($('#vista'), { sb, uid, origen:'logistica', aviso:(t, k) => aviso(t, k, 6000) });
 }
 
 // ====================== NOVEDADES (tickets): problema, motivo y solución ======================
