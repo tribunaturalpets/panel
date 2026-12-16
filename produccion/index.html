@@ -1097,7 +1097,8 @@ function vEntregas(){if(!vEntregas.t||Date.now()-vEntregas.t>15000){vEntregas.t=
 
 /* ---------- 7. Proyección ---------- */
 function vProy(){const i=inv(),o=ords(),ps=prods().filter(p=>!fchV()||inCh(p,fchV())),pend=pendByPid(),td=today();
-  const post={};if(i)for(const id in D.deliveries){const x=D.deliveries[id];if(x.date>i.date)post[x.pid]=(post[x.pid]||0)+(+x.units||0)}
+  /* Entregas que el inventario aún no incluye: las de fechas posteriores al corte y las registradas después de cargar el inventario (aunque sean del mismo día) */
+  const post={};if(i)for(const id in D.deliveries){const x=D.deliveries[id];if(x.date>i.date||(x.date===i.date&&i.at&&x.at&&x.at>i.at))post[x.pid]=(post[x.pid]||0)+(+x.units||0)}
   let h=`<div class="cabv"><h2>Disponibilidad</h2><span class="nota" style="flex-basis:100%;order:3;margin-top:-4px">Lo que quedará en bodega: inventario actual + producción por entregar − pedidos pendientes.</span></div>${impPanel('orders')}`;
   const acts=sbox('Datos',`<span class="sinfo">${o?`Pedidos pendientes al <b>${fdl(o.date)}</b>`:'Sin pedidos pendientes cargados'}</span>${i?`<span class="sinfo">Inventario del <b>${fdl(i.date)}</b></span>`:''}${impBtn('orders','Importar pedidos')}${fmtBtn('orders')}`);
   if(!o)return h+`<div class="lay"><div class="caja vacio">Sube los pedidos pendientes de entregar para ver la disponibilidad.<br><br><label class="btn pri" for="file-orders">Importar pedidos</label></div><aside class="side">${acts}</aside></div>`;
@@ -1112,6 +1113,7 @@ function vProy(){const i=inv(),o=ords(),ps=prods().filter(p=>!fchV()||inCh(p,fch
       const A=v(a),B=v(b);return (typeof A==='number'?A-B:String(A).localeCompare(String(B),'es',{numeric:true}))*so.dir||cvk(a)-cvk(b)});
   const cnt=k=>all.filter(x=>(x.e[0]||'-')===k).length,adv=fln.length+(f.min||f.max?1:0)+(f.hasta?1:0)+(f.ped?1:0),any=fst.length||f.q||adv,open=ui.dfOpen||adv>0;
   if(!i)h+=`<div class="aviso">Sin inventario importado: existencias en cero.</div>`;
+  else if(o.date<i.date)h+=`<div class="aviso">Los pedidos pendientes son del <b>${fdl(o.date)}</b> y el inventario del <b>${fdl(i.date)}</b>. Los pedidos que se despacharon entre esas fechas ya salieron del inventario y aquí se restan otra vez, así que la disponibilidad sale más baja de lo real. Importa los pedidos pendientes de hoy.</div>`;
   const est=[['urg','Urgente o faltante','menos de '+URG+' días'],['crit','Crítico','menos de '+CRIT+' días'],['ok','Suficiente',CRIT+' días o más']].concat(cnt('-')?[['-','Sin plan de ventas','']]:[]);
   const side=`<aside class="side">${fchSide()}${sbox('Estado',`<div class="estl">${est.map(e=>`<button class="estr${fst.includes(e[0])?' act':''}" data-act="stile" data-g="df" data-v="${e[0]}" id="st-df-${e[0]==='-'?'none':e[0]}" aria-pressed="${fst.includes(e[0])}"><i style="background:${ESTC[e[0]]}"></i><span>${e[1]}${e[2]?`<small>${e[2]}</small>`:''}</span><b>${cnt(e[0])}</b></button>`).join('')}</div>`)}${acts}</aside>`;
   h+=`<div class="lay"><div class="caja sin"><div class="tbar"><input type="search" id="df-q" data-f="df" data-k="q" value="${esc(f.q)}" placeholder="Buscar por código o nombre" aria-label="Buscar producto">
