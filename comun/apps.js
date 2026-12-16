@@ -57,6 +57,19 @@
       window.addEventListener('resize', luego); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   })();
+  /* Accesos rápidos del inicio: cada página cuenta sus visitas por persona (en este navegador) */
+  setTimeout(function () {
+    try {
+      var ruta = location.pathname.replace(/index\.html$/, ''), q = (location.search.match(/[?&]app=[^&]+/) || [''])[0].replace(/^&/, '?');
+      if (/^\/(pestanas|encuesta)\//.test(ruta) || ruta === '/' || !/^https?:$/.test(location.protocol)) return;
+      var ses = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'), uid = ses && ses.user && ses.user.id; if (!uid) return;
+      var tit = (document.title || '').replace(/^\(\d+\+?\)\s*/, '').replace(/^Tribu\s*[·|\-–]\s*/, '').trim(); if (!tit || tit === 'Tribu') return;
+      var k = 'tribu-visitas-' + uid, v = JSON.parse(localStorage.getItem(k) || '{}'), u = ruta + q, x = v[u] || { n:0 };
+      x.n++; x.t = tit; x.f = Date.now(); v[u] = x;
+      var l = Object.keys(v); if (l.length > 40) l.sort(function (a, b) { return v[a].f - v[b].f; }).slice(0, l.length - 40).forEach(function (z) { delete v[z]; });
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch (e) {}
+  }, 4000);
   var enPestanas = false; try { enPestanas = window.parent !== window && window.parent.__tribuPestanas === true; } catch (e) {}
   if (enPestanas) {
     try { var ocu = document.createElement('style'); ocu.textContent = 'nav.apps{display:none!important}.solb{display:none!important}a.tb-volver[title="Volver a todas las apps"]{display:none!important}' +

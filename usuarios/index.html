@@ -240,19 +240,28 @@ function pintarUsuarios() {
     <div class="barra"><span class="busca">${ico('buscar')}<input id="fQ" type="search" placeholder="Buscar nombre, correo o usuario" value="${esc(S.q)}" aria-label="Buscar usuario"></span>
       <select id="fRol" aria-label="Filtrar por rol"><option value="">Todos los roles</option>${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${S.fRol === k ? 'selected' : ''}>${v}</option>`).join('')}<option value="-" ${S.fRol === '-' ? 'selected' : ''}>Sin rol</option></select>
       <select id="fEst" aria-label="Filtrar por estado"><option value="1" ${S.fEst === '1' ? 'selected' : ''}>Activos</option><option value="0" ${S.fEst === '0' ? 'selected' : ''}>Inactivos</option><option value="" ${S.fEst === '' ? 'selected' : ''}>Activos e inactivos</option></select></div>
-    <div class="caja sin"><div class="scroll"><table><tr><th>Usuario</th><th>Rol</th><th>Logística</th><th>Producción</th><th>Ventas · canal</th><th class="c">Activo</th><th></th></tr>`;
+    <div class="caja sin"><div class="scroll"><table><tr><th>Usuario</th><th>Rol</th><th>Logística</th><th>Producción</th><th>Ventas · canal</th><th title="Día/mes, sin año">Cumpleaños</th><th class="c">Activo</th><th></th></tr>`;
   l.forEach(u => { const yo = u.id === S.yo.id, co = esCoord(u.rol), ms = modsLog(u), ex = nExc(u), ini = (String(u.nombre || u.email || '?').trim()[0] || '?').toUpperCase();
     h += `<tr class="${u.activo ? '' : 'off'}"><td><div class="pc"><span class="ava ${co ? 'co' : ''}" aria-hidden="true">${esc(ini)}</span><span style="flex:1"><input class="nom" data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}" placeholder="Nombre" aria-label="Nombre de ${esc(u.email)}">
         <small>${u.sin_clave ? `Usuario: <b>${esc(u.usuario)}</b> · ingresa sin contraseña` : u.usuario ? `Usuario: <b>${esc(u.usuario)}</b> · con contraseña` : esc(u.email)}</small></span></div></td>
       <td><select data-u="${u.id}" data-c="rol" ${yo ? 'disabled' : ''} aria-label="Rol de ${esc(u.nombre || u.email)}"><option value="">Sin rol</option>${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
       <td>${co ? '<span class="chip ed">Todo</span>' : ms.length ? `<span class="chip ok" title="${esc(ms.map(m => NOMBRE_MOD[m]).join(', '))}">${ms.length} módulo${ms.length === 1 ? '' : 's'}</span>` : '<span class="chip">Sin acceso</span>'}</td>
       <td>${chipProd(u)}</td><td><span class="vcan">${chipSi(enVentas(u))}<select data-u="${u.id}" data-c="canal" aria-label="Canal de ventas de ${esc(u.nombre || u.email)}" title="Canal de ventas: define a qué parte de Ventas entra y si sus ventas comisionan (solo Ecommerce)"><option value="">Sin canal</option><option value="ecommerce" ${u.canal === 'ecommerce' ? 'selected' : ''}>Ecommerce</option><option value="b2b" ${u.canal === 'b2b' ? 'selected' : ''}>B2B</option></select></span></td>
+      <td><input data-u="${u.id}" data-c="cumple" value="${esc(cumpleTxt(u))}" placeholder="día/mes" aria-label="Cumpleaños de ${esc(u.nombre || u.email)} (día/mes)" style="width:78px"></td>
       <td class="c"><input type="checkbox" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${yo ? 'disabled' : ''} aria-label="Activo"></td>
       <td class="nw"><button class="mini" data-a="permisos-usuario" data-id="${u.id}">${ico('llave')} Permisos${ex ? ` <span class="chip mor">${ex}</span>` : ''}</button>${yo ? '' : ` <button class="mini" data-a="clave-usuario" data-id="${u.id}" title="Poner o cambiar la contraseña">${ico('candado')} Contraseña</button>`}</td></tr>`; });
-  if (!l.length) h += `<tr><td colspan="7" class="nota">Ningún usuario coincide con los filtros.</td></tr>`;
+  if (!l.length) h += `<tr><td colspan="8" class="nota">Ningún usuario coincide con los filtros.</td></tr>`;
   $('#vista').innerHTML = h + `</table></div></div><p class="nota">El rol define los permisos por defecto (pestaña Roles y permisos). Con el botón Permisos ajustas lo que debe ser distinto para una persona. Los cambios aplican cuando la persona vuelve a entrar a la app.</p>`;
 }
 async function cambiarUsuario(el) {
+  if (el.dataset.c === 'cumple') {   // «15/3» o «15/03»: día y mes; vacío lo quita
+    const u = S.users.find(x => x.id === el.dataset.u), t = el.value.trim(), m = t.match(/^(\d{1,2})\s*[\/\-.]\s*(\d{1,2})$/);
+    if (t && !m) { aviso('Escribe el cumpleaños como día/mes, por ejemplo 15/3.', 'mal'); el.value = cumpleTxt(u); return; }
+    const cam = t ? { cumple_dia:Number(m[1]), cumple_mes:Number(m[2]) } : { cumple_dia:null, cumple_mes:null };
+    const r = await intentar(async () => { const { error } = await sb.from('perfiles').update(cam).eq('id', el.dataset.u); if (error) throw /check/i.test(error.message) ? new Error('Esa fecha no existe.') : error; return true; });
+    if (!r) { el.value = cumpleTxt(u); return; }
+    Object.assign(u, cam); el.value = cumpleTxt(u); aviso(t ? 'Cumpleaños guardado.' : 'Cumpleaños quitado.', 'ok'); return;
+  }
   const c = el.dataset.c, v = c === 'activo' ? el.checked : (c === 'rol' || c === 'canal') ? (el.value || null) : el.value.trim(), u = S.users.find(x => x.id === el.dataset.u);
   const r = await intentar(async () => { const { error } = await sb.from('perfiles').update({ [c]:v }).eq('id', el.dataset.u); if (error) throw error; return true; });
   if (!r) { pintarUsuarios(); return; }
@@ -343,10 +352,15 @@ async function cambiarPermisoRol(el) {
 }
 
 // ---------------- Mi cuenta (todos los usuarios) ----------------
+const MESES_C = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const cumpleTxt = u => u.cumple_mes ? `${u.cumple_dia}/${u.cumple_mes}` : '';
 function verCuenta() {
   const y = S.yo;
   $('#vista').innerHTML = `<div class="cuenta"><div class="cabv"><h2>${ico('persona')} Mi cuenta</h2></div>
     <div class="caja"><h3>Nombre a mostrar</h3><div class="fila"><input id="cNombre" value="${esc(y.nombre || '')}" aria-label="Nombre a mostrar" style="flex:1"><button id="cGNombre">Guardar</button></div></div>
+    <div class="caja"><h3>Cumpleaños</h3><p class="nota" style="margin:0 0 8px">Solo el día y el mes: aparece en el inicio para que el equipo lo celebre contigo.</p><div class="fila">
+      <select id="cCDia" aria-label="Día"><option value="">Día</option>${Array.from({ length:31 }, (_, i) => `<option ${y.cumple_dia === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
+      <select id="cCMes" aria-label="Mes"><option value="">Mes</option>${MESES_C.map((m, i) => `<option value="${i + 1}" ${y.cumple_mes === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select><button id="cGCumple">Guardar</button></div></div>
     ${y.sin_clave ? `<div class="caja"><h3>Ingreso</h3><p class="nota" style="margin:0">Ingresas escribiendo tu usuario <b>${esc(y.usuario)}</b>, sin contraseña. Si necesitas cambiarlo, pídeselo al coordinador.</p></div>` : `
     <div class="caja"><h3>Correo de ingreso</h3><label>Correo nuevo<input id="cEmail" type="email" value="${esc(y.email)}" autocomplete="username"></label>
       <label>Contraseña actual<input id="cPassE" type="password" autocomplete="current-password"></label><button id="cGEmail">Cambiar correo</button></div>
@@ -357,6 +371,9 @@ function verCuenta() {
   const con = async (b, f) => { $('#cErr').textContent = ''; b.disabled = true; try { await f(); } catch (e) { $('#cErr').textContent = traducir(e); } b.disabled = false; };
   $('#cGNombre').onclick = ev => con(ev.currentTarget, async () => { const v = $('#cNombre').value.trim(); if (!v) throw new Error('Escribe tu nombre.');
     await rpc('actualizar_mi_nombre', { p_nombre:v }); y.nombre = v; $('#uNombre').textContent = v; aviso('Nombre actualizado.', 'ok'); });
+  $('#cGCumple').onclick = ev => con(ev.currentTarget, async () => { const d = $('#cCDia').value, m = $('#cCMes').value;
+    if (!!d !== !!m) throw new Error('Elige el día y el mes (o deja los dos vacíos para quitarlo).');
+    await rpc('mi_cumple_guardar', { p_mes:m ? Number(m) : null, p_dia:d ? Number(d) : null }); y.cumple_mes = m ? Number(m) : null; y.cumple_dia = d ? Number(d) : null; aviso(m ? 'Cumpleaños guardado.' : 'Cumpleaños quitado.', 'ok'); });
   if (y.sin_clave) return;
   $('#cGEmail').onclick = ev => con(ev.currentTarget, async () => { const nuevo = $('#cEmail').value.trim().toLowerCase(), pass = $('#cPassE').value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevo)) throw new Error('Escribe un correo válido.'); if (!pass) throw new Error('Escribe tu contraseña actual para cambiar el correo.');
