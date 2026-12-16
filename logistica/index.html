@@ -3215,7 +3215,8 @@ async function verNacionales() {
     E.fecha = E.fecha || S.hoy; E.verAtrasados = false;
     if (puede('entregas.gestionar') && E.fecha === S.hoy) await rpc('ent_asignar_matriz', { p_fecha:E.fecha });     // recalcula con el peso más reciente
     const s = await sb.from('desp_servicios').select('*').order('orden'); NAC.servicios = s.error ? [] : (s.data || []);
-    if (S.tab === 'e-guiasn') await cargarGuias();
+    if (S.tab === 'e-guiasn' || S.tab === 'e-guias') await cargarGuias();
+    if (S.tab === 'e-guias' && puede('entregas.gestionar')) { EV.res = null; EV.sel.clear(); await cargarEnviaGen().catch(() => {}); }
     await cargarEntregas();
   });
 }
@@ -3406,7 +3407,61 @@ function panelGuias(l) {
   const btn = (k, t, n) => `<button class="${n ? 'pri' : ''}" data-a="e-nac-guias" data-e="${k}" ${n ? '' : 'disabled'}>${esc(t)} (${n})</button>`;
   return `<div class="caja guias noprint"><div class="gtt">${ico('descargar')} <b>Archivos para las guías</b></div>
     <div class="ggrp"><small>Coordinadora (convenio directo) · solo pagados</small><div class="gbtn">${TRAMOS_COO.map(([k, t, , f]) => btn('coo-' + k, t, coo.filter(p => f(kgGuia(p) || 0)).length)).join('')}</div></div>
-    <div class="ggrp"><small>Envia.com · incluye contraentrega</small><div class="gbtn">${btn('envia', 'Envia.com', env.length)}</div></div></div>`;
+    <div class="ggrp"><small>Envia.com · incluye contraentrega</small><div class="gbtn">${btn('envia', 'Envia.com', env.length)}${puede('entregas.gestionar') ? `<button data-a="ev-cotizar" ${env.length && !EV.cargando ? '' : 'disabled'} title="Consulta el precio de cada guía en envia.com (no cobra)">${ico('buscar')} Cotizar en envia.com</button>` : ''}</div></div></div>` + panelEnvia(env);
+}
+/* ---------- envia.com por API: cotizar (no cobra) y generar guías (cobra del saldo de envia.com) ---------- */
+const EV = { res:null, sel:new Set(), cargando:false, gen:[] };
+const pesosEV = n => n == null ? '—' : '$ ' + Math.round(Number(n)).toLocaleString('es-CO');
+async function cargarEnviaGen() { const { data } = await sb.from('ent_envia_log').select('pedido_id,numero,guia,etiqueta,track_url,precio,carrier,service,creado_nombre,creado_en').eq('fecha', E.fecha).eq('accion', 'generar').eq('estado', 'ok').order('creado_en');
+  EV.gen = data || []; }
+function panelEnvia(env) {
+  let h = '';
+  if (EV.gen.length) h += `<div class="caja noprint"><div class="gtt">${ico('check')} <b>Guías generadas en envia.com</b> · ${EV.gen.length} · ${pesosEV(EV.gen.reduce((a, g) => a + (Number(g.precio) || 0), 0))}</div>
+    <div class="scroll"><table class="vtab"><tr><th>Pedido</th><th>Guía</th><th>Transportadora</th><th class="n">Costo</th><th></th></tr>${EV.gen.map(g => `<tr><td><b>${esc(g.numero)}</b></td><td>${esc(g.guia)}</td><td>${esc(g.carrier)} · ${esc(g.service || '')}</td><td class="n">${pesosEV(g.precio)}</td>
+      <td class="nw">${g.etiqueta ? `<a class="mini" href="${esc(g.etiqueta)}" target="_blank" rel="noopener">${ico('descargar')} Guía PDF</a>` : ''} ${g.track_url ? `<a class="mini" href="${esc(g.track_url)}" target="_blank" rel="noopener">Rastreo</a>` : ''}</td></tr>`).join('')}</table></div></div>`;
+  if (EV.cargando) h += `<div class="caja noprint"><div class="vacio">${ico('buscar')}<span>${esc(EV.cargando)}</span></div></div>`;
+  else if (EV.res) {
+    const conGuia = new Set([...EV.gen.map(g => g.pedido_id), ...GU.lista.map(g => g.pedido_id)]);
+    const ok = EV.res.filter(r => r.ok && !conGuia.has(r.pedido_id)), sel = ok.filter(r => EV.sel.has(r.pedido_id)), tot = sel.reduce((a, r) => a + (Number(r.precio) || 0), 0);
+    h += `<div class="caja noprint"><div class="gtt">${ico('lista')} <b>Cotización de envia.com</b> · ${EV.res.length} pedidos · ${EV.res.filter(r => !r.ok).length} con problema</div>
+      <p class="nota">Precios consultados ahora en envia.com con la transportadora y el servicio de la matriz. Cotizar no cobra; generar sí cobra del saldo de envia.com.</p>
+      <div class="scroll" style="max-height:55vh"><table class="vtab"><tr><th><input type="checkbox" data-a="ev-todos" aria-label="Elegir todos" ${ok.length && sel.length === ok.length ? 'checked' : ''}></th><th>Pedido</th><th>Destino</th><th>Transportadora</th><th class="n">Kg</th><th class="n">Contraentrega</th><th class="n">Precio</th><th class="n">Comisión contra.</th><th>Revisión</th></tr>
+      ${EV.res.map(r => { const ya = conGuia.has(r.pedido_id); return `<tr><td>${r.ok && !ya ? `<input type="checkbox" data-a="ev-sel" data-id="${r.pedido_id}" ${EV.sel.has(r.pedido_id) ? 'checked' : ''} aria-label="Generar la guía del pedido ${esc(r.numero)}">` : ''}</td>
+        <td><b>${esc(r.numero)}</b></td><td>${esc(r.ciudad || '')}</td><td>${r.carrier ? esc(r.servicio || (r.carrier + ' · ' + (r.service || ''))) : '—'}</td><td class="n">${r.kg || ''}</td>
+        <td class="n">${r.contra ? pesosEV(r.valor) : '—'}</td><td class="n"><b>${pesosEV(r.precio)}</b></td><td class="n">${r.contra ? pesosEV(r.comision_contra) : '—'}</td>
+        <td>${ya ? '<span class="chip sin_pesar">Ya tiene guía</span>' : r.ok ? '<span class="chip dentro">Lista</span>' : `<span class="chip fuera" style="white-space:normal;display:inline-block;max-width:340px;line-height:1.35">${esc(r.error || 'Error')}</span>`}</td></tr>`; }).join('')}</table></div>
+      <div class="acc2" style="margin-top:10px"><button data-a="ev-cerrar">Cerrar</button><button class="pri" data-a="ev-generar" ${sel.length ? '' : 'disabled'}>${ico('check')} Generar ${sel.length} guía${sel.length === 1 ? '' : 's'} · ${pesosEV(tot)}</button></div></div>`;
+  }
+  return h;
+}
+async function nombresOnyx() { try { return (await rpc('ent_clientes_onyx', { p_fecha:E.fecha })) || {}; } catch (e) { return {}; } }
+async function accionEnvia(a, b) {
+  if (a === 'ev-cerrar') { EV.res = null; EV.sel.clear(); return pintarNacionales(); }
+  if (a === 'ev-sel') { b.checked ? EV.sel.add(b.dataset.id) : EV.sel.delete(b.dataset.id); return pintarNacionales(); }
+  if (a === 'ev-todos') { const conGuia = new Set([...EV.gen.map(g => g.pedido_id), ...GU.lista.map(g => g.pedido_id)]); EV.sel = new Set(b.checked ? EV.res.filter(r => r.ok && !conGuia.has(r.pedido_id)).map(r => r.pedido_id) : []); return pintarNacionales(); }
+  if (a === 'ev-cotizar') {
+    const env = E.nac.filter(p => p.estado !== 'entregado' && esEnvia(p)); if (!env.length) return;
+    EV.cargando = `Consultando ${env.length} pedido${env.length === 1 ? '' : 's'} en envia.com…`; EV.res = null; EV.sel.clear(); pintarNacionales();
+    try { const nombres = await nombresOnyx(), res = [];
+      for (let i = 0; i < env.length; i += 25) { const r = await invocarFn('envia', { accion:'cotizar', pedidos:env.slice(i, i + 25).map(p => p.id), nombres }); res.push(...(r.resultados || [])); }
+      EV.res = res.sort((x, y) => String(x.numero).localeCompare(String(y.numero), 'es', { numeric:true })); await cargarEnviaGen(); }
+    catch (e) { aviso('No se pudo cotizar en envia.com: ' + (e.message || e), 'mal', 8000); }
+    EV.cargando = false; return pintarNacionales();
+  }
+  if (a === 'ev-generar') {
+    const sel = EV.res.filter(r => r.ok && EV.sel.has(r.pedido_id)), tot = sel.reduce((x, r) => x + (Number(r.precio) || 0), 0); if (!sel.length) return;
+    const ok = await pedir(`Generar ${sel.length} guía${sel.length === 1 ? '' : 's'} en envia.com`, [{ id:'conf', label:`Se cobrarán cerca de ${pesosEV(tot)} del saldo de envia.com (${sel.map(r => r.numero).join(', ')}). Escribe GENERAR para confirmar.`, required:true }], 'Generar y cobrar');
+    if (!ok) return; if (String(ok.conf || '').trim().toUpperCase() !== 'GENERAR') return aviso('No se generó nada: escribe GENERAR para confirmar.', 'mal');
+    EV.cargando = `Generando ${sel.length} guía${sel.length === 1 ? '' : 's'} en envia.com… no cierres esta página.`; pintarNacionales();
+    let bien = 0; const malos = [];
+    try { const nombres = await nombresOnyx();
+      for (let i = 0; i < sel.length; i += 10) { const r = await invocarFn('envia', { accion:'generar', pedidos:sel.slice(i, i + 10).map(x => x.pedido_id), nombres });
+        (r.resultados || []).forEach(x => { if (x.ok) bien++; else malos.push(`${x.numero}: ${x.error}`); const k = EV.res.find(y => y.pedido_id === x.pedido_id); if (k && !x.ok) { k.ok = false; k.error = x.error; } }); } }
+    catch (e) { malos.push(e.message || String(e)); }
+    EV.sel.clear(); EV.cargando = false; await cargarGuias(); await cargarEnviaGen();
+    aviso(`${bien} guía${bien === 1 ? '' : 's'} generada${bien === 1 ? '' : 's'} en envia.com.${malos.length ? ' Con problema: ' + malos.join(' · ') : ''}`, malos.length ? 'mal' : 'ok', 12000);
+    return pintarNacionales();
+  }
 }
 function libroGuias(hoja, cab, filas, nombre, anchos) {
   const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([cab, ...filas]); ws['!cols'] = cab.map((c, i) => ({ wch:anchos ? anchos[i] || 12 : Math.max(10, String(c).length + 2) }));
@@ -3519,6 +3574,7 @@ async function accionNacionales(a, b) {
     await intentar(async () => { await rpc('ent_guia_borrar', { p_id:b.dataset.id }); await cargarGuias(); pintarNacionales(); });
   }
   else if (a === 'e-nac-guias') archivoGuias(b.dataset.e);
+  else if (a.startsWith('ev-')) accionEnvia(a, b);
   else if (a === 'e-nac-orden') { const o = NAC.orden; NAC.orden = { k:b.dataset.k, d:o.k === b.dataset.k ? -o.d : 1 }; pintarNacionales(); }
   else if (a === 'e-nac-limpiar') { NAC.sel.clear(); pintarNacionales(); }
   else if (a === 'e-nac-bloque') { const cod = $('#nServ').value, sv = NAC.servicios.find(x => x.codigo === cod);
