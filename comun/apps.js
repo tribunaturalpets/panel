@@ -92,6 +92,8 @@
     servicio: '<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a3 3 0 01-3 3h-3"/>',
     contabilidad: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><rect x="8" y="5.5" width="8" height="4" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',
     gestion: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.4"/><path d="M5.5 16.5a3.5 3.5 0 017 0M15 10h3M15 14h3"/>',
+    compras: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1 1 0 001 .8h9.7a1 1 0 001-.8L21 7H6"/>',
+    calidad: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 13l2 2 4-4"/>',
     mercadeo: '<path d="M3 11v2a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1z"/><path d="M15 9a3 3 0 010 6M18 6a7 7 0 010 12"/>',
     usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0110-5.5"/><path d="M15 14.5l3-1.5 3 1.5v2.5c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4z"/>'
   };
@@ -103,6 +105,8 @@
     ['logistica', 'logistica/', 'Log\u00edstica', 'Ir a la app de Log\u00edstica'],
     ['servicio', 'servicio/', 'Servicio', 'Ir a la app de Servicio al cliente'],
     ['contabilidad', 'logistica/?app=contabilidad', 'Contabilidad', 'Ir a Contabilidad'],
+    ['compras', 'compras/', 'Compras', 'Ir a Compras'],
+    ['calidad', 'calidad/', 'Calidad', 'Ir a Calidad'],
     ['mercadeo', 'mercadeo/', 'Mercadeo', 'Ir a Mercadeo'],
     ['gestion', 'gestion/', 'Gesti\u00f3n Humana', 'Ir a Gesti\u00f3n Humana'],
     ['usuarios', 'usuarios/', 'Usuarios', 'Usuarios, roles y permisos']
@@ -122,7 +126,7 @@
     'nav.apps a[data-app]{color:var(--ac)!important;background:var(--af)!important;border-color:transparent!important}' +
     'nav.apps a[data-app]:hover{border-color:var(--ac)!important;background:#fff!important}nav.apps a[data-app] svg{stroke:currentColor}' +
     'nav.apps a[data-app=apps],nav.apps a[data-app=usuarios]{--ac:#374151;--af:#EEF0F3}nav.apps a[data-app=produccion]{--ac:#8C1D2B;--af:#FBEBED}' +
-    'nav.apps a[data-app=ventas]{--ac:#3F6212;--af:#EAF6D5}nav.apps a[data-app=logistica]{--ac:#1D4E89;--af:#E4EEFA}nav.apps a[data-app=servicio]{--ac:#7A5200;--af:#FDF3CC}nav.apps a[data-app=contabilidad]{--ac:#26292D;--af:#E6E8EB}nav.apps a[data-app=gestion]{--ac:#4A2F7F;--af:#EFE9F8}nav.apps a[data-app=mercadeo]{--ac:#9C1C5B;--af:#FBE6EF}' +
+    'nav.apps a[data-app=ventas]{--ac:#3F6212;--af:#EAF6D5}nav.apps a[data-app=logistica]{--ac:#1D4E89;--af:#E4EEFA}nav.apps a[data-app=servicio]{--ac:#7A5200;--af:#FDF3CC}nav.apps a[data-app=contabilidad]{--ac:#26292D;--af:#E6E8EB}nav.apps a[data-app=gestion]{--ac:#4A2F7F;--af:#EFE9F8}nav.apps a[data-app=mercadeo]{--ac:#9C1C5B;--af:#FBE6EF}nav.apps a[data-app=compras]{--ac:#8A4310;--af:#FCEBDC}nav.apps a[data-app=calidad]{--ac:#0F6B6B;--af:#DDF1F0}' +
     'nav.apps.apps-ico a{gap:0!important;padding:8px!important}nav.apps.apps-ico a span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
   document.head.appendChild(est);
 
