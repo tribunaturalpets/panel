@@ -23,6 +23,40 @@
   // Pestañas siempre (también en las páginas que no cargan avisos.js): fuera de las pestañas, la página se abre dentro de ellas
   try { if (window.top === window && /^https?:$/.test(location.protocol) && !/^\/pestanas\//.test(location.pathname) && !(window.matchMedia && matchMedia('(max-width: 700px)').matches))
     location.replace('/pestanas/?abrir=' + encodeURIComponent(location.pathname + location.search + location.hash)); } catch (e) {}
+  /* Encabezado fijo (Salir, usuario, rol…) y menú lateral de secciones fijo: no se van al desplazar la página (en pantallas de más de 700 px).
+     El menú lateral queda justo debajo del encabezado y, si es más alto que la ventana, se desplaza por dentro. */
+  (function fijos() {
+    if (window.matchMedia && matchMedia('(max-width: 700px)').matches) return;
+    var st = document.createElement('style');
+    st.textContent = 'header.tribu-fijo{position:sticky!important;top:0!important;z-index:60!important}' +
+      '.tribu-peg{top:calc(var(--tribu-enc,0px) + var(--tribu-lat-top,0px))!important}' +
+      '.tribu-lat{max-height:calc(100vh - var(--tribu-enc,0px) - var(--tribu-lat-top,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}';
+    document.head.appendChild(st);
+    // Lo que se pega arriba al desplazar (menús, paneles laterales, barras, títulos de tablas) baja a quedar debajo del encabezado
+    var CAND = 'aside, nav, aside > *, [class*="lnw"], [class*="side"], [class*="tabs"], [class*="menu"], [class*="lat"], [class*="bar"], thead, thead th';
+    function enDocumento(e) {   // ¿se pega al desplazar la página (no dentro de una caja con su propio desplazamiento)?
+      for (var x = e.parentElement; x && x !== document.body && x !== document.documentElement; x = x.parentElement) {
+        var o = getComputedStyle(x); if (/(auto|scroll|hidden)/.test(o.overflowY + o.overflowX)) return false; }
+      return true;
+    }
+    function aplicar() {
+      var h = null; [].some.call(document.querySelectorAll('header'), function (x) { var r = x.getBoundingClientRect(); if (x.offsetHeight > 30 && r.top + window.scrollY < 40 && enDocumento(x)) { h = x; return true; } });
+      if (!h) return;
+      h.classList.add('tribu-fijo');
+      document.documentElement.style.setProperty('--tribu-enc', h.offsetHeight + 'px');
+      [].forEach.call(document.querySelectorAll(CAND), function (e) {
+        if (e.classList.contains('tribu-peg') || h.contains(e) || !e.offsetHeight) return;
+        var cs = getComputedStyle(e); if (cs.position !== 'sticky' || cs.top === 'auto' || !enDocumento(e)) return;
+        var t = parseFloat(cs.top) || 0; if (t > 40) return;
+        e.style.setProperty('--tribu-lat-top', t + 'px'); e.classList.add('tribu-peg');
+        if (e.offsetHeight >= 120 && e.tagName !== 'THEAD' && e.tagName !== 'TH') e.classList.add('tribu-lat');   // menú alto: se desplaza por dentro
+      });
+    }
+    var pend = null; function luego() { if (pend) return; pend = setTimeout(function () { pend = null; aplicar(); }, 300); }
+    function iniciar() { aplicar(); try { new MutationObserver(luego).observe(document.body, { childList:true, subtree:true, attributes:true, attributeFilter:['hidden', 'class'] }); } catch (e) {}
+      window.addEventListener('resize', luego); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  })();
   var enPestanas = false; try { enPestanas = window.parent !== window && window.parent.__tribuPestanas === true; } catch (e) {}
   if (enPestanas) {
     try { var ocu = document.createElement('style'); ocu.textContent = 'nav.apps{display:none!important}.solb{display:none!important}a.tb-volver[title="Volver a todas las apps"]{display:none!important}' +
