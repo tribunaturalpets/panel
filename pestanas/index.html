@@ -115,7 +115,7 @@ body{display:flex;flex-direction:row}
     var r = $('rMods'); $('rail').querySelectorAll('a[data-m]').forEach(function (x) { x.remove(); });
     MODS.forEach(function (m) {
       if (m[0] !== 'apps' && !(permisos && permisos[m[0]])) return;
-      var a = document.createElement('a'); a.href = m[1]; a.setAttribute('data-m', m[0]); a.title = m[2] + ' (Ctrl+clic: en otra pestaña)';
+      var a = document.createElement('a'); a.href = m[1]; a.setAttribute('data-m', m[0]); a.title = m[0] === 'apps' ? m[2] : 'Abrir ' + m[2] + ' en una pestaña nueva';
       a.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICO[m[0]] + '</svg></span><span></span>';
       a.lastChild.textContent = CORTO[m[0]] || m[2];
       a.addEventListener('click', function (ev) { ev.preventDefault(); irModulo(m, ev.ctrlKey || ev.metaKey || ev.shiftKey); });
@@ -129,8 +129,9 @@ body{display:flex;flex-direction:row}
     $('rail').querySelectorAll('a[data-m]').forEach(function (a) { a.setAttribute('aria-current', String(a.getAttribute('data-m') === m)); });
   }
   // Clic en un módulo: si ya está abierto en una pestaña se muestra esa; si no, se abre en una pestaña nueva
+  // Cada toque en un módulo abre una pestaña nueva (se puede tener el mismo módulo varias veces); Inicio vuelve a su pestaña
   function irModulo(m, aparte) {
-    if (!aparte) {
+    if (!aparte && m[0] === 'apps') {
       if (activa && modulo(activa.url) === m[0]) { if (m[0] === 'apps') { activa.fr.src = '/'; } return; }
       var ya = P.filter(function (t) { return modulo(t.url) === m[0]; })[0];
       if (ya) { mostrar(ya); return; }
