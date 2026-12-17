@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" href="../../comun/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="../../comun/icon-192.png">
+<link rel="apple-touch-icon" href="../../comun/apple-touch-icon.png">
+<script src="../../comun/avisos.js"></script>
+<script src="../../comun/apps.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribu · Clientes B2B</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F6F8F2;--paper:#fff;--ink:#313030;--muted:#676565;--line:#E3E6DD;--accent:#106E20;--accent-ink:#fff;--soft:#D6F3D5;--zebra:#FAFCF6;--warn:#a4560a;--warn-bg:#fff1dc;--bad:#B00C19;
+  --display:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+/* Visual de la app Logística (Tribu) */
+:root{--azul:#106E20;--azul2:#005C0A;--azulf:#D6F3D5;--fondo:#F6F8F2;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--verde:#94D32C;--verde2:#A9DB57;--verde3:#C9E996;--mal:#B00C19;--malf:#FCCFD3;--neuf:#EEEDED;
+  --sombra:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.05)}
+.lh{background:#fff;color:var(--texto);border-bottom:4px solid var(--verde);padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.lh h1{font-size:17px;font-weight:600;margin:0;display:flex;align-items:center;gap:14px;color:var(--azul)}
+.lh h1 img{height:30px;width:auto;display:block}.lh h1 span{border-left:2px solid var(--verde3);padding-left:14px}
+.lh .usr{font-size:14px;display:flex;gap:12px;align-items:center}
+.lh .rolp{display:inline-block;background:var(--azulf);color:var(--azul);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:bold}.lh .rolp::first-letter{text-transform:uppercase}
+.lh button{background:#fff;color:var(--gris);border-color:var(--borde);padding:6px 10px;font-weight:400}
+.ln{background:#fff;border-bottom:1px solid var(--borde);padding:0 12px;display:flex;flex-wrap:wrap;align-items:center}
+.ln button,.ln a{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 14px;background:none;color:var(--gris);font-weight:400;text-decoration:none;display:inline-flex;gap:7px;align-items:center;font-size:15px}
+.ln button[aria-selected="true"],.ln .act{color:var(--azul);border-bottom-color:var(--verde);font-weight:500}
+.ln .state{margin-left:auto;font-size:13px;color:var(--gris);padding:0 8px}
+.ico{width:1.2em;height:1.2em;vertical-align:-.22em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#login{max-width:360px;margin:9vh auto;background:#fff;border-radius:16px;padding:30px;box-shadow:var(--sombra);text-align:center}
+#login .logo{height:54px;width:auto;margin:4px 0 14px}
+#login h1{font-size:20px;color:var(--azul);margin:0 0 18px}
+#login form{text-align:left;display:block;background:none;border:0;padding:0;width:auto}
+#login label{display:block;margin-bottom:12px;font-size:14px;color:var(--gris)}
+#login input{display:block;width:100%;margin-top:4px}
+#login button{width:100%;margin-top:6px;justify-content:center;padding:11px}
+#login .error{color:var(--mal);font-size:14px;min-height:18px;margin-top:10px}
+.lh nav.apps{display:flex;gap:6px;padding:0 12px 0 0;margin:0;background:none;border:0;border-right:1px solid var(--borde)}
+.lh nav.apps a{display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--azul);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--azulf);border:1px solid transparent}
+.lh nav.apps a:hover{border-color:var(--verde);background:#fff}
+.lh #bCuenta{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:6px 8px;color:var(--texto);font-weight:500;text-decoration:none}.lh #bCuenta:hover{background:var(--azulf)}
+@media (max-width:700px){.lh nav.apps{border:0;padding:0;flex-wrap:wrap}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+input,select,button{font:inherit;color:inherit}
+input,select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--azul2);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 14px;font-weight:500}
+button:hover{border-color:var(--azul2)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}button.primary:hover{background:var(--azul2)}
+[hidden]{display:none!important}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.canal{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid var(--borde);box-shadow:var(--sombra);margin:0 auto 14px}
+.canal a{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:999px;font-weight:600;font-size:14px;color:var(--gris);text-decoration:none}
+.canal a[aria-current="page"]{background:var(--azul);color:#fff}.canal a:not([aria-current]):hover{background:var(--azulf);color:var(--azul)}
+.saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 64%,rgba(255,206,0,.42) 64%,rgba(255,206,0,.42) 92%,transparent 92%)}
+
+.saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 64%,rgba(255,206,0,.42) 64%,rgba(255,206,0,.42) 92%,transparent 92%)}
+</style>
+<style>
+.wrap{max-width:1240px}
+.tit{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between;margin:6px 0 14px}
+.tit h2{font-family:"Fredoka",ui-rounded,system-ui,sans-serif;font-weight:600;font-size:30px;color:var(--azul);margin:0}
+.tit p{margin:2px 0 0;color:var(--gris);font-size:14px}
+.acc{display:flex;flex-wrap:wrap;gap:8px}
+.acc label.btnf{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.acc label.btnf:hover{border-color:var(--azul2)}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kp div{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:var(--sombra)}
+.kp b{display:block;font-size:24px;color:var(--azul);font-variant-numeric:tabular-nums}.kp small{color:var(--gris);font-size:13px}
+.fil{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:var(--sombra);margin-bottom:12px}
+.fil input[type=search]{flex:1 1 240px}
+.card{background:#fff;border-radius:14px;box-shadow:var(--sombra);overflow:hidden}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:#F3F6EE;color:var(--gris);font-weight:600;text-align:left;padding:9px 10px;font-size:12.5px;white-space:nowrap;position:sticky;top:0}
+td{padding:9px 10px;border-top:1px solid var(--borde);vertical-align:top}
+tr.off td{opacity:.55}
+tbody tr:hover td{background:var(--zebra)}
+td .m{font-weight:600;color:var(--texto)}td .s{display:block;color:var(--gris);font-size:12.5px}
+.pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600;background:var(--azulf);color:var(--azul);white-space:nowrap}
+.pill.no{background:var(--neuf);color:var(--gris)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chips span{background:#F3F6EE;border-radius:6px;padding:1px 6px;font-size:12px;font-variant-numeric:tabular-nums}
+.vacio{padding:30px;text-align:center;color:var(--gris)}
+.msg{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--azulf);color:var(--azul);font-size:14px}.msg.mal{background:var(--malf);color:var(--mal)}
+dialog{border:0;border-radius:16px;padding:0;width:min(760px,96vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,30,20,.35)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--borde)}.dh h3{margin:0;color:var(--azul);font-size:18px}
+.db{padding:16px 20px;overflow:auto;max-height:calc(92vh - 140px)}
+.df{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--borde)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g2 .full{grid-column:1/-1}
+.field input,.field select,.field textarea{width:100%}
+textarea{font:inherit;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 10px;resize:vertical}
+.field small{color:var(--gris);font-size:12px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:500}
+.refs{border:1px solid var(--borde);border-radius:10px;max-height:260px;overflow:auto;padding:6px 10px}
+.refs h4{margin:8px 0 4px;font-size:12px;color:var(--gris);text-transform:uppercase;letter-spacing:.04em}
+.refs label{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:14px}.refs input[type=checkbox],.chk input{width:auto;flex:none;margin:0}.refs label code{font-size:12px;color:var(--gris);min-width:58px}
+.refbar{display:flex;gap:8px;align-items:center;margin-bottom:6px}.refbar input{flex:1}
+.err{color:var(--mal);font-size:14px;min-height:18px}
+.res table{font-size:13px}
+@media(max-width:700px){.g2{grid-template-columns:1fr}.tit h2{font-size:26px}.col-h{display:none}}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <img class="logo" src="../logo.png" alt="Tribu">
+  <h1>Clientes B2B</h1>
+  <form id="lForm">
+    <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" required></label>
+    <label for="lPass">Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <button class="primary" id="lBtn" type="submit">Ingresar</button>
+  </form>
+  <div class="error" id="lErr" role="alert"></div>
+</div>
+<div id="app" hidden>
+<header class="lh"><h1><a href="../../" title="Todas las apps"><img src="../logo.png" alt="Tribu"></a><span>B2B</span></h1>
+  <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"><a href="../../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg> Apps</a><a href="../../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a><a href="../../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a><a href="../../usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0110-5.5"/><path d="M15 14.5l3-1.5 3 1.5v2.5c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4z"/></svg> Usuarios</a></nav><a id="bCuenta" href="../../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
+<div class="wrap">
+<a class="tb-volver" href="../" title="Volver a B2B"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>B2B</a>
+<div id="sin" class="vacio" hidden><b>Sin acceso a los clientes B2B.</b><br>Pídelo a Coordinación B2B.</div>
+<main id="main" hidden>
+<div class="tit"><div><h2>Clientes</h2><p id="sub">Ficha de cada cliente B2B: lista de precios, punto de venta, atención y referencias que maneja.</p></div>
+  <div class="acc">
+    <button type="button" id="bPlant" class="soloedita" hidden>Descargar plantilla</button>
+    <label class="btnf soloedita" hidden>Importar Excel<input type="file" id="fImp" accept=".xlsx,.xls,.csv" hidden></label>
+    <button type="button" id="bExp">Exportar</button>
+    <button type="button" id="bNuevo" class="primary soloedita" hidden>Nuevo cliente</button>
+  </div></div>
+<div id="msg" class="msg" hidden role="status"></div>
+<div class="kp" id="kp"></div>
+<div class="fil">
+  <input type="search" id="q" placeholder="Buscar por nombre, marca, razón social, NIT, ciudad o teléfono" aria-label="Buscar cliente">
+  <select id="fLis" aria-label="Lista de precios"><option value="">Todas las listas</option></select>
+  <select id="fPv" aria-label="Punto de venta"><option value="">Con y sin punto de venta</option><option value="si">Con punto de venta</option><option value="no">Sin punto de venta</option></select>
+  <select id="fAct" aria-label="Estado"><option value="act">Activos</option><option value="">Activos e inactivos</option><option value="ina">Inactivos</option></select>
+</div>
+<div class="card"><div class="tw"><table><thead><tr><th>Cliente</th><th>Ciudad</th><th>Lista de precios</th><th>Punto de venta</th><th class="col-h">Líneas de atención</th><th class="col-h">Horario</th><th>Referencias</th></tr></thead><tbody id="tb"></tbody></table></div><div id="vac" class="vacio" hidden>No hay clientes con esos filtros.</div></div>
+</main>
+</div>
+
+<dialog id="dCli" aria-labelledby="dTit"><form method="dialog" id="fCli">
+<div class="dh"><h3 id="dTit">Cliente</h3><button type="button" id="dX" aria-label="Cerrar">✕</button></div>
+<div class="db"><div class="g2">
+  <div class="field"><label for="cNom">Nombre del cliente *</label><input id="cNom" maxlength="150" required></div>
+  <div class="field"><label for="cMar">Marca</label><input id="cMar" maxlength="150"></div>
+  <div class="field"><label for="cRaz">Razón social</label><input id="cRaz" maxlength="200"></div>
+  <div class="field"><label for="cNit">NIT</label><input id="cNit" maxlength="30"></div>
+  <div class="field"><label for="cCiu">Ciudad</label><input id="cCiu" maxlength="80"></div>
+  <div class="field"><label for="cLis">Lista de precios</label><select id="cLis"></select></div>
+  <div class="field"><label for="cCon">Contacto</label><input id="cCon" maxlength="120"></div>
+  <div class="field"><label for="cTel">Teléfono del contacto</label><input id="cTel" maxlength="40"></div>
+  <div class="field full"><label for="cLin">Líneas de atención</label><input id="cLin" placeholder="3001234567, 6063334455"><small>Teléfonos de contacto del cliente, separados por coma.</small></div>
+  <div class="field full"><label for="cHor">Horario de atención</label><input id="cHor" maxlength="300" placeholder="Lunes a viernes 8:00–18:00 · Sábados 8:00–13:00"></div>
+  <label class="chk"><input type="checkbox" id="cPv"> Tiene punto de venta</label>
+  <label class="chk"><input type="checkbox" id="cAct"> Cliente activo</label>
+  <div class="field full"><label>Referencias que maneja <span id="nRef" class="pill no">0</span></label>
+    <div class="refbar"><input type="search" id="rq" placeholder="Buscar referencia" aria-label="Buscar referencia"><button type="button" id="rTodas">Todas</button><button type="button" id="rNing">Ninguna</button></div>
+    <div class="refs" id="refs"></div></div>
+</div><div class="err" id="cErr" role="alert"></div></div>
+<div class="df"><button type="button" id="dCan">Cancelar</button><button type="submit" class="primary" id="dOk">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dImp" aria-labelledby="iTit"><div class="dh"><h3 id="iTit">Importar clientes</h3><button type="button" id="iX" aria-label="Cerrar">✕</button></div>
+<div class="db res" id="iBody"></div>
+<div class="df"><button type="button" id="iCan">Cancelar</button><button type="button" class="primary" id="iOk">Importar</button></div></dialog>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,p,kids)=>{const e=document.createElement(t);if(p)for(const k in p){if(k==='text')e.textContent=p[k];else if(k in e)e[k]=p[k];else e.setAttribute(k,p[k]);}(kids||[]).forEach(c=>e.appendChild(typeof c==='string'?document.createTextNode(c):c));return e;};
+const sb=supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co','sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
+const show=id=>['login','app'].forEach(x=>$(x).hidden=x!==id);
+const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const ROLES={coordinador:'coordinador de procesos',despachos:'auxiliar de empaque',contable:'auxiliar contable',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B',lider_produccion:'líder de producción',compras:'compras',supervisor_produccion:'supervisor de producción',operario_produccion:'operario de producción'};
+const S={cli:[],lis:[],refs:[],edita:false,ed:null,sel:new Set(),imp:null};
+let USER=null;
+const lisNom=id=>{const l=S.lis.find(x=>x.id===id);return l?l.n:(id||'General');};
+const refNom=c=>{const r=S.refs.find(x=>x.codigo===c);return r?r.nombre:c;};
+const lineas=c=>(c.lineas_atencion||[]).join(', ');
+function say(t,mal){const m=$('msg');m.textContent=t;m.className='msg'+(mal?' mal':'');m.hidden=!t;if(t&&!mal)setTimeout(()=>{if(m.textContent===t)m.hidden=true;},7000);}
+
+async function entrar(ses){
+  $('lErr').textContent='';
+  const a=await sb.rpc('ventas_accesos');
+  if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revise la conexión.';show('login');return;}
+  const ac=a.data||{};
+  const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
+  USER={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol};
+  $('uNombre').textContent=USER.nombre;$('uRol').textContent=ROLES[USER.rol]||USER.rol||'';$('uRol').hidden=!USER.rol;
+  show('app');
+  if(!ac.cotizador_b2b){$('sin').hidden=false;return;}
+  const e=await sb.rpc('b2b_cot_edita');S.edita=!e.error&&e.data===true;
+  document.querySelectorAll('.soloedita').forEach(x=>x.hidden=!S.edita);
+  if(!S.edita)$('sub').textContent='Ficha de cada cliente B2B. Solo Coordinación B2B importa y edita clientes.';
+  $('main').hidden=false;
+  await cargar();
+}
+async function cargar(){
+  const [c,d,r]=await Promise.all([sb.from('b2b_clientes').select('*').order('nombre'),sb.from('cot_docs').select('data').eq('clave','bb_lis').maybeSingle(),sb.rpc('b2b_referencias')]);
+  if(c.error||r.error){say('No se pudieron leer los clientes. Revise la conexión y recargue.',true);return;}
+  S.cli=c.data||[];S.lis=(d.data&&d.data.data&&d.data.data.lists)||[{id:'general',n:'General'}];S.refs=r.data||[];
+  const f=$('fLis'),v=f.value;f.length=1;S.lis.forEach(l=>f.appendChild(el('option',{value:l.id,text:l.n})));f.value=v;
+  const cl=$('cLis');cl.length=0;S.lis.forEach(l=>cl.appendChild(el('option',{value:l.id,text:l.n})));
+  pintar();
+}
+function filtrados(){
+  const q=norm($('q').value),li=$('fLis').value,pv=$('fPv').value,ac=$('fAct').value;
+  return S.cli.filter(c=>(!q||norm([c.nombre,c.marca,c.razon_social,c.nit,c.ciudad,c.contacto,c.telefono,lineas(c)].join(' ')).includes(q))
+    &&(!li||c.lista===li)&&(!pv||(pv==='si')===!!c.punto_venta)&&(!ac||(ac==='act')===(c.activo!==false)));
+}
+function pintar(){
+  const act=S.cli.filter(c=>c.activo!==false);
+  const kp=$('kp');kp.textContent='';
+  const k=(n,t)=>kp.appendChild(el('div',null,[el('b',{text:String(n)}),el('small',{text:t})]));
+  k(act.length,'Clientes activos');k(act.filter(c=>c.punto_venta).length,'Con punto de venta');
+  S.lis.forEach(l=>k(act.filter(c=>(c.lista||'general')===l.id).length,'Lista '+l.n));
+  k(act.filter(c=>!(c.referencias||[]).length).length,'Sin referencias definidas');
+  const tb=$('tb');tb.textContent='';const l=filtrados();
+  l.forEach(c=>{
+    const nm=el('td',null,[el('span',{className:'m',text:c.marca&&c.marca!==c.nombre?c.marca:c.nombre})]);
+    const sub=[c.marca&&c.marca!==c.nombre?c.nombre:'',c.razon_social&&c.razon_social!==c.nombre?c.razon_social:'',c.nit?'NIT '+c.nit:''].filter(Boolean).join(' · ');
+    if(sub)nm.appendChild(el('span',{className:'s',text:sub}));
+    if(c.contacto||c.telefono)nm.appendChild(el('span',{className:'s',text:[c.contacto,c.telefono].filter(Boolean).join(' · ')}));
+    const rf=(c.referencias||[]);const ch=el('div',{className:'chips',title:rf.map(x=>x+' '+refNom(x)).join('\n')});
+    rf.slice(0,6).forEach(x=>ch.appendChild(el('span',{text:x})));if(rf.length>6)ch.appendChild(el('span',{text:'+'+(rf.length-6)}));if(!rf.length)ch.appendChild(el('small',{text:'—'}));
+    const tr=el('tr',{className:c.activo===false?'off':''},[nm,el('td',{text:c.ciudad||'—'}),el('td',null,[el('span',{className:'pill',text:lisNom(c.lista)})]),
+      el('td',null,[el('span',{className:'pill'+(c.punto_venta?'':' no'),text:c.punto_venta?'Sí':'No'})]),el('td',{className:'col-h',text:lineas(c)||'—'}),el('td',{className:'col-h',text:c.horario_atencion||'—'}),el('td',null,[ch])]);
+    tr.tabIndex=0;tr.style.cursor='pointer';tr.onclick=()=>abrir(c);tr.onkeydown=e=>{if(e.key==='Enter')abrir(c);};
+    tb.appendChild(tr);});
+  $('vac').hidden=l.length>0;
+}
+['q','fLis','fPv','fAct'].forEach(i=>$(i).addEventListener('input',pintar));
+
+/* ---------- ficha ---------- */
+function pintarRefs(){
+  const q=norm($('rq').value),box=$('refs');box.textContent='';let lin=null;
+  S.refs.filter(r=>!q||norm(r.codigo+' '+r.nombre+' '+r.linea).includes(q)).forEach(r=>{
+    if(r.linea!==lin){lin=r.linea;box.appendChild(el('h4',{text:lin||'Sin línea'}));}
+    const cb=el('input',{type:'checkbox',checked:S.sel.has(r.codigo),disabled:!S.edita});cb.onchange=()=>{cb.checked?S.sel.add(r.codigo):S.sel.delete(r.codigo);nRef();};
+    box.appendChild(el('label',null,[cb,el('code',{text:r.codigo}),r.nombre]));});
+  /* referencias guardadas que ya no están en el catálogo */
+  [...S.sel].filter(c=>!S.refs.some(r=>r.codigo===c)).forEach(c=>{const cb=el('input',{type:'checkbox',checked:true,disabled:!S.edita});cb.onchange=()=>{cb.checked?S.sel.add(c):S.sel.delete(c);nRef();};box.appendChild(el('label',null,[cb,el('code',{text:c}),'(no está en el catálogo activo)']));});
+}
+const nRef=()=>{$('nRef').textContent=S.sel.size;$('nRef').className='pill'+(S.sel.size?'':' no');};
+$('rq').addEventListener('input',pintarRefs);
+$('rTodas').onclick=()=>{const q=norm($('rq').value);S.refs.filter(r=>!q||norm(r.codigo+' '+r.nombre+' '+r.linea).includes(q)).forEach(r=>S.sel.add(r.codigo));pintarRefs();nRef();};
+$('rNing').onclick=()=>{S.sel.clear();pintarRefs();nRef();};
+function abrir(c){
+  S.ed=c||null;$('dTit').textContent=c?(S.edita?'Editar cliente':'Cliente'):'Nuevo cliente';$('cErr').textContent='';
+  const v=(i,x)=>{$(i).value=x||'';$(i).disabled=!S.edita;};
+  v('cNom',c&&c.nombre);v('cMar',c&&c.marca);v('cRaz',c&&c.razon_social);v('cNit',c&&c.nit);v('cCiu',c&&c.ciudad);v('cCon',c&&c.contacto);v('cTel',c&&c.telefono);
+  v('cLin',c&&lineas(c));v('cHor',c&&c.horario_atencion);
+  $('cLis').value=(c&&c.lista)||'general';$('cLis').disabled=!S.edita;
+  $('cPv').checked=!!(c&&c.punto_venta);$('cPv').disabled=!S.edita;$('cAct').checked=!c||c.activo!==false;$('cAct').disabled=!S.edita;
+  S.sel=new Set((c&&c.referencias)||[]);$('rq').value='';pintarRefs();nRef();
+  ['rTodas','rNing'].forEach(i=>$(i).hidden=!S.edita);$('dOk').hidden=!S.edita;$('dCan').textContent=S.edita?'Cancelar':'Cerrar';
+  $('dCli').showModal();
+}
+$('bNuevo').onclick=()=>abrir(null);
+['dX','dCan'].forEach(i=>$(i).onclick=()=>$('dCli').close());
+$('fCli').addEventListener('submit',async ev=>{ev.preventDefault();if(!S.edita)return;
+  const d={nombre:$('cNom').value.trim(),marca:$('cMar').value,razon_social:$('cRaz').value,nit:$('cNit').value.trim(),ciudad:$('cCiu').value.trim(),contacto:$('cCon').value.trim(),telefono:$('cTel').value.trim(),
+    lista:$('cLis').value,punto_venta:$('cPv').checked,activo:$('cAct').checked,horario_atencion:$('cHor').value,
+    lineas_atencion:$('cLin').value.split(/[,;\/\n]/).map(x=>x.trim()).filter(Boolean),referencias:[...S.sel]};
+  if(d.nombre.length<2){$('cErr').textContent='Escribe el nombre del cliente.';return;}
+  const nn=norm(d.nit).replace(/[^0-9a-z-]/g,'');
+  if(nn&&S.cli.some(c=>(!S.ed||c.id!==S.ed.id)&&norm(c.nit).replace(/[^0-9a-z-]/g,'')===nn)){$('cErr').textContent='Ya existe un cliente con ese NIT.';return;}
+  $('dOk').disabled=true;
+  const r=S.ed?await sb.from('b2b_clientes').update(d).eq('id',S.ed.id).select().maybeSingle():await sb.from('b2b_clientes').insert(d).select().maybeSingle();
+  $('dOk').disabled=false;
+  if(r.error||!r.data){$('cErr').textContent='No se pudo guardar: '+((r.error&&r.error.message)||'sin permiso');return;}
+  if(S.ed)Object.assign(S.ed,r.data);else S.cli.push(r.data);S.cli.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  $('dCli').close();pintar();say('Cliente guardado.');
+});
+
+/* ---------- plantilla, importar y exportar ---------- */
+const COLS=[['nit','NIT'],['nombre','Nombre del cliente'],['razon_social','Razón social'],['marca','Marca'],['ciudad','Ciudad'],['contacto','Contacto'],['telefono','Teléfono del contacto'],
+  ['lista','Lista de precios'],['punto_venta','Punto de venta (Sí/No)'],['lineas','Líneas de atención'],['horario','Horario de atención'],['referencias','Referencias']];
+const ALIAS={nit:['nit','documento','identificacion'],nombre:['nombre del cliente','nombre','cliente'],razon_social:['razon social'],marca:['marca','nombre comercial'],ciudad:['ciudad','municipio'],contacto:['contacto','persona de contacto'],
+  telefono:['telefono del contacto','telefono','celular'],lista:['lista de precios','lista'],punto_venta:['punto de venta (si/no)','punto de venta','tiene punto de venta','pv'],lineas:['lineas de atencion','lineas','telefonos'],horario:['horario de atencion','horario','horarios de atencion'],referencias:['referencias','referencias manejadas','productos']};
+function libro(nombre,hojas){if(!window.XLSX){say('No se cargó el lector de Excel. Revise la conexión y recargue.',true);return;}
+  const wb=XLSX.utils.book_new();hojas.forEach(([n,a,w])=>{const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n);});XLSX.writeFile(wb,nombre);}
+const ANCHOS=[14,28,28,20,14,20,16,22,12,26,30,40];
+$('bPlant').onclick=()=>libro('Plantilla clientes B2B.xlsx',[
+  ['Clientes',[COLS.map(c=>c[1]),['900123456-7','Pet Shop Ejemplo','Pet Shop Ejemplo S.A.S.','PetEjemplo','Pereira','Ana Gómez','3001234567',(S.lis[1]||S.lis[0]||{n:'General'}).n,'Sí','3001234567, 6063334455','L-V 8:00-18:00 · Sáb 8:00-13:00',S.refs.slice(0,3).map(r=>r.codigo).join(', ')]],ANCHOS],
+  ['Instrucciones',[['Cómo llenar la plantilla'],['Una fila por cliente. La fila 2 de la hoja Clientes es un ejemplo: bórrela antes de importar.'],['Si el NIT ya existe, el cliente se actualiza; si no trae NIT, se busca por nombre. Las celdas vacías no borran lo que ya tiene el cliente.'],['Lista de precios: escriba el nombre tal como aparece en la tabla de abajo.'],['Punto de venta: Sí o No.'],['Líneas de atención: teléfonos separados por coma.'],['Referencias: códigos separados por coma (ver la tabla de abajo).'],[],['Listas de precios'],...S.lis.map(l=>[l.n]),[],['Código','Referencia','Línea'],...S.refs.map(r=>[r.codigo,r.nombre,r.linea])],[22,60,20]]]);
+$('bExp').onclick=()=>libro('Clientes B2B.xlsx',[['Clientes',[COLS.map(c=>c[1]).concat(['Activo']),...filtrados().map(c=>[c.nit,c.nombre,c.razon_social||'',c.marca||'',c.ciudad,c.contacto,c.telefono,lisNom(c.lista),c.punto_venta?'Sí':'No',lineas(c),c.horario_atencion||'',(c.referencias||[]).join(', '),c.activo===false?'No':'Sí'])],ANCHOS.concat([8])]]);
+$('fImp').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  try{if(!window.XLSX)throw new Error('No se cargó el lector de Excel. Revise la conexión y recargue la página.');
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets['Clientes']||wb.Sheets[wb.SheetNames[0]];
+    const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
+    const hi=a.findIndex(r=>r.some(x=>ALIAS.nombre.includes(norm(x))||ALIAS.nit.includes(norm(x))));if(hi<0)throw new Error('No encontré los encabezados (NIT, Nombre del cliente…). Use la plantilla.');
+    const map={};a[hi].forEach((h,i)=>{const n=norm(h);for(const k in ALIAS)if(map[k]==null&&ALIAS[k].includes(n))map[k]=i;});
+    const filas=[];for(let i=hi+1;i<a.length;i++){const r=a[i];const o={};for(const k in map)o[k]=String(r[map[k]]==null?'':r[map[k]]).trim();
+      if(!o.nombre&&!o.nit&&!o.marca&&!o.razon_social)continue;
+      if(o.nombre==='Pet Shop Ejemplo'&&o.nit==='900123456-7')continue;o._fila=i+1;filas.push(o);}
+    if(!filas.length)throw new Error('El archivo no trae clientes.');
+    S.imp=filas;const nits=new Set(S.cli.map(c=>norm(c.nit).replace(/[^0-9a-z-]/g,'')).filter(Boolean));
+    const nue=filas.filter(o=>{const n=norm(o.nit).replace(/[^0-9a-z-]/g,'');return n?!nits.has(n):!S.cli.some(c=>norm(c.nombre)===norm(o.nombre||o.marca||o.razon_social));}).length;
+    const b=$('iBody');b.textContent='';
+    b.appendChild(el('p',{text:'Archivo «'+f.name+'»: '+filas.length+' clientes. Se crearían '+nue+' y se actualizarían '+(filas.length-nue)+' (por NIT o, sin NIT, por nombre). Las celdas vacías no borran datos.'}));
+    const faltan=COLS.filter(([k])=>map[k]==null).map(c=>c[1]);if(faltan.length)b.appendChild(el('p',{className:'s',text:'Columnas que no vienen en el archivo (no se cambian): '+faltan.join(', ')+'.'}));
+    const t=el('table',null,[el('thead',null,[el('tr',null,['Fila','NIT','Cliente','Lista','PV','Referencias'].map(x=>el('th',{text:x})))])]);const tb=el('tbody');
+    filas.slice(0,8).forEach(o=>tb.appendChild(el('tr',null,[o._fila,o.nit||'—',o.nombre||o.marca||o.razon_social,o.lista||'—',o.punto_venta||'—',o.referencias||'—'].map(x=>el('td',{text:String(x)})))));t.appendChild(tb);b.appendChild(el('div',{className:'tw'},[t]));
+    if(filas.length>8)b.appendChild(el('small',{text:'… y '+(filas.length-8)+' más.'}));
+    $('iOk').hidden=false;$('iOk').disabled=false;$('iCan').textContent='Cancelar';$('dImp').showModal();
+  }catch(e){say(e.message,true);}
+});
+['iX','iCan'].forEach(i=>$(i).onclick=()=>$('dImp').close());
+$('iOk').onclick=async()=>{if(!S.imp)return;$('iOk').disabled=true;
+  const filas=S.imp.map(o=>{const x=Object.assign({},o);delete x._fila;return x;});
+  const r=await sb.rpc('b2b_clientes_importar',{p_filas:filas});const b=$('iBody');b.textContent='';
+  if(r.error){b.appendChild(el('p',{className:'err',text:'No se pudo importar: '+r.error.message}));$('iOk').disabled=false;return;}
+  const d=r.data||{},er=d.errores||[];
+  b.appendChild(el('p',null,[el('b',{text:(d.nuevos||0)+' clientes creados y '+(d.actualizados||0)+' actualizados.'})]));
+  if(er.length){b.appendChild(el('p',{className:'err',text:er.length+' filas no se importaron:'}));
+    const t=el('table',null,[el('thead',null,[el('tr',null,['Fila','Cliente','Motivo'].map(x=>el('th',{text:x})))])]);const tb=el('tbody');
+    er.forEach(x=>{const o=S.imp[(x.fila||2)-2];tb.appendChild(el('tr',null,[o?o._fila:x.fila,x.cliente,x.error].map(v=>el('td',{text:String(v)}))));});t.appendChild(tb);b.appendChild(el('div',{className:'tw'},[t]));}
+  $('iOk').hidden=true;$('iCan').textContent='Cerrar';S.imp=null;await cargar();
+};
+
+$('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
+  const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
+  if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
+$('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
+(async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
+</script>
+</body>
+</html>
