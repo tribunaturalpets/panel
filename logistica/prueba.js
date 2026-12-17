@@ -51,33 +51,42 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  body.lat #nav.p2nav{padding:14px 12px 24px}
-  .p2nav .p2hoy{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--texto);cursor:pointer}
-  .p2nav .p2hoy .ico{width:20px;height:20px}.p2nav .p2hoy:hover{background:var(--azulf)}.p2nav .p2hoy.act{background:var(--azul);color:#fff}
-  .p2nav .p2lbl{display:block;margin:16px 6px 8px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gris)}
+  body.lat #nav.p2nav{padding:14px 12px 24px;display:flex;flex-direction:column;gap:10px}
+  @media (min-width:821px){body.lat #app:not([hidden]){grid-template-columns:272px minmax(0,1fr)}}
+  .p2nav button{font:inherit;cursor:pointer;margin:0}
+  .p2nav .ico{flex:none}
+  .p2nav .p2hoy{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:1px solid var(--borde);border-radius:10px;background:#fff;font-size:16.5px;font-weight:600;color:var(--texto)}
+  .p2nav .p2hoy .ico{width:21px;height:21px;color:var(--azul)}.p2nav .p2hoy:hover{border-color:var(--azul)}.p2nav .p2hoy.act{background:var(--azul);border-color:var(--azul);color:#fff}.p2nav .p2hoy.act .ico{color:#fff}
+  .p2nav .p2lbl{display:block;margin:4px 4px -2px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gris)}
   .p2proc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .p2proc button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:1.5px solid var(--borde);border-radius:12px;background:#fff;font:inherit;font-size:11.5px;font-weight:600;color:var(--gris);cursor:pointer;line-height:1.15;text-align:center;justify-content:center;width:100%;min-width:0;height:64px;margin:0}
-  .p2proc button .ico{width:24px;height:24px}.p2proc button:hover{border-color:var(--azul);color:var(--azul)}
-  .p2proc button.act{border-color:var(--azul);background:var(--azul);color:#fff;box-shadow:0 4px 12px rgba(20,94,193,.25)}
-  .p2pasos{margin-top:12px;position:relative}
-  .p2paso{position:relative;padding-left:30px;margin-bottom:6px}
-  .p2paso::before{content:'';position:absolute;left:11px;top:24px;bottom:-6px;width:2px;background:var(--borde)}.p2paso:last-child::before{display:none}
-  .p2paso>.n{position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:#EEF0EA;color:var(--gris)}
-  .p2paso.act>.n{background:var(--azul);color:#fff}
-  .p2paso>b{display:block;font-size:13px;font-weight:700;color:var(--texto);padding:5px 6px 3px}
-  .p2nav .p2it{display:block;width:100%;text-align:left;padding:6px 10px;margin:1px 0;border:0;border-radius:8px;background:none;font:inherit;font-size:13.5px;color:#3D4552;cursor:pointer}
-  .p2nav .p2it:hover{background:var(--azulf);color:var(--azul)}.p2nav .p2it.act{background:var(--azulf);color:var(--azul);font-weight:600}
-  .p2nav .p2it .bd{float:right;min-width:20px;text-align:center;font-size:11px;font-weight:700;border-radius:999px;background:#FDECEC;color:#A11D1D;padding:1px 6px}
-  .p2gen{margin-top:4px;border-radius:12px}
-  .p2gen>button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;font:inherit;font-size:14px;font-weight:500;color:var(--texto);cursor:pointer}
-  .p2gen>button .ico{width:18px;height:18px;color:var(--gris)}.p2gen>button .flecha{margin-left:auto;width:14px;height:14px;transition:transform .15s}.p2gen.abierto>button .flecha{transform:rotate(90deg)}
-  .p2gen>button:hover{background:var(--azulf)}.p2gen.solo.act>button{background:var(--azulf);color:var(--azul);font-weight:600}.p2gen.solo.act>button .ico{color:var(--azul)}.p2gen .sub{display:none;padding:2px 0 6px 28px}.p2gen.abierto .sub{display:block}.p2gen.tiene>button{color:var(--azul);font-weight:600}
-  .p2nav .p2volver{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:9px 10px;border:1px dashed var(--borde);border-radius:10px;background:none;font:inherit;font-size:13px;color:var(--gris);cursor:pointer}
-  .p2nav .p2volver .ico{width:16px;height:16px}.p2nav .p2volver:hover{border-color:var(--azul);color:var(--azul)}
+  .p2proc button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;height:68px;padding:6px 4px;border:1px solid var(--borde);border-radius:10px;background:#fff;font-size:13.5px;font-weight:600;color:var(--gris);line-height:1.15;text-align:center}
+  .p2proc button .ico{width:23px;height:23px}.p2proc button:hover{border-color:var(--azul);color:var(--azul)}
+  .p2proc button.act{border-color:var(--azul);background:var(--azul);color:#fff;box-shadow:0 4px 12px rgba(20,94,193,.22)}
+  .p2pasos{display:flex;flex-direction:column;gap:10px}
+  .p2paso{display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:12px;background:#F1F3EE}
+  .p2paso.act{background:var(--azulf)}
+  .p2paso>.ph{display:flex;align-items:center;gap:8px;padding:2px 4px 3px;font-size:14.5px;font-weight:700;color:var(--texto)}
+  .p2paso .n{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:#fff;border:1px solid var(--borde);color:var(--gris)}
+  .p2paso.act .n{background:var(--azul);border-color:var(--azul);color:#fff}
+  .p2nav .p2it{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 12px;border:1px solid var(--borde);border-radius:8px;background:#fff;font-size:15px;color:var(--texto);line-height:1.25}
+  .p2nav .p2it .ch{width:15px;height:15px;margin-left:auto;color:var(--gris)}
+  .p2nav .p2it:hover{border-color:var(--azul);color:var(--azul)}.p2nav .p2it:hover .ch{color:var(--azul)}
+  .p2nav .p2it.act{border:1.5px solid var(--azul);padding:8.5px 11.5px;color:var(--azul);font-weight:600}.p2nav .p2it.act .ch{color:var(--azul)}
+  .p2nav .p2it .bd{margin-left:auto;min-width:20px;text-align:center;font-size:11px;font-weight:700;border-radius:999px;background:#FDECEC;color:#A11D1D;padding:1px 6px}.p2nav .p2it .bd+.ch{margin-left:0}
+  .p2gens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .p2gen{grid-column:1/-1;min-width:0}.p2gen.p2med:not(.abierto){grid-column:auto}
+  .p2gen>button{display:flex;align-items:center;gap:8px;width:100%;padding:10px;border:1px solid var(--borde);border-radius:10px;background:#fff;font-size:14.5px;font-weight:500;color:var(--texto);text-align:left}
+  .p2gen>button .ico{width:19px;height:19px;color:var(--gris)}.p2gen>button .flecha{margin-left:auto;width:15px;height:15px;transition:transform .15s}.p2gen.abierto>button .flecha{transform:rotate(90deg)}
+  .p2gen.p2med:not(.abierto)>button .flecha{display:none}
+  .p2gen>button:hover{border-color:var(--azul)}.p2gen.tiene>button{border-color:var(--azul);color:var(--azul);font-weight:600}.p2gen.tiene>button .ico{color:var(--azul)}
+  .p2gen.solo.act>button{border-width:1.5px;padding:9.5px}
+  .p2gen .sub{display:none;flex-direction:column;gap:5px;margin-top:5px;padding:8px;border-radius:12px;background:#F1F3EE}.p2gen.abierto .sub{display:flex}
+  .p2nav .p2volver{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:9px;border:1px dashed var(--borde);border-radius:10px;background:none;font-size:14px;color:var(--gris)}
+  .p2nav .p2volver .ico{width:17px;height:17px}.p2nav .p2volver:hover{border-color:var(--azul);color:var(--azul)}
   .p2prueba{display:inline-block;margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.04em;background:#FFF1C2;color:#7A5300;border-radius:999px;padding:2px 8px;vertical-align:2px}
   .p2migas{display:inline-flex;align-items:center;gap:6px;margin-left:10px;font-size:12.5px;font-weight:600;color:var(--gris)}.p2migas .ico{width:16px;height:16px;color:var(--azul)}.p2migas b{color:var(--azul)}
-  .p2nav .p2mas{display:none;width:100%;margin-top:10px;padding:8px 10px;border:1px solid var(--borde);border-radius:10px;background:#fff;font:inherit;font-size:13px;font-weight:600;color:var(--azul);cursor:pointer}
-  @media (max-width:900px){body.lat #nav.p2nav{padding:8px}.p2paso::before{display:none}}
+  .p2nav .p2mas{display:none;width:100%;padding:9px 10px;border:1px solid var(--borde);border-radius:10px;background:#fff;font-size:14px;font-weight:600;color:var(--azul)}
+  @media (max-width:820px){body.lat #nav.p2nav{padding:10px}}
   @media (max-width:700px){.p2nav .p2mas{display:block}.p2nav.p2corto .p2paso:not(.act),.p2nav.p2corto .p2gen:not(.tiene),.p2nav.p2corto .p2lbl.gen,.p2nav.p2corto .p2volver{display:none}}
   /* Hoy */
   .p2h{max-width:1200px}.p2h h2{margin:0 0 2px}.p2h>.nota{margin:0 0 14px}
@@ -109,18 +118,18 @@
 
   function pintarMenu() {
     const d = disponibles(), P = PROC[proc], hay = t => t.startsWith('di-') ? tabsDe('distribuidores').includes(t) : EXTRA.hasOwnProperty(t) ? (EXTRA[t] ? d.has(EXTRA[t]) : true) : d.has(t);
-    const item = ([t, l]) => hay(t) ? `<button type="button" class="p2it${actual === t ? ' act' : ''}" data-p2t="${t}"${actual === t ? ' aria-current="page"' : ''}>${esc(l)}</button>` : '';
+    const item = ([t, l]) => hay(t) ? `<button type="button" class="p2it${actual === t ? ' act' : ''}" data-p2t="${t}"${actual === t ? ' aria-current="page"' : ''}>${esc(l)}${IC.mas.replace('class="ico"', 'class="ico ch"')}</button>` : '';
     const pasos = P.pasos.map(([n, items], i) => { const h = items.map(item).join(''); if (!h) return '';
-      return `<div class="p2paso${pasoDe(actual) === i ? ' act' : ''}"><span class="n">${i + 1}</span><b>${n}</b>${h}</div>`; }).join('');
+      return `<div class="p2paso${pasoDe(actual) === i ? ' act' : ''}"><div class="ph"><span class="n">${i + 1}</span>${n}</div>${h}</div>`; }).join('');
     const ca = comunDe(actual);
     const comunes = COMUNES.map(([k, n, items]) => { const h = items.map(item).join(''); if (!h) return '';
-      return `<div class="p2gen${abiertos.has(k) || ca === k ? ' abierto' : ''}${ca === k ? ' tiene' : ''}"><button type="button" data-p2g="${k}" aria-expanded="${abiertos.has(k) || ca === k}">${IC[k]} ${n}${IC.mas.replace('class="ico"', 'class="ico flecha"')}</button><div class="sub">${h}</div></div>`; }).join('');
+      return `<div class="p2gen${k !== 'config' ? ' p2med' : ''}${abiertos.has(k) || ca === k ? ' abierto' : ''}${ca === k ? ' tiene' : ''}"><button type="button" data-p2g="${k}" aria-expanded="${abiertos.has(k) || ca === k}">${IC[k]} ${n}${IC.mas.replace('class="ico"', 'class="ico flecha"')}</button><div class="sub">${h}</div></div>`; }).join('');
     const sueltos = SUELTOS.filter(([t]) => d.has(t)).map(([t, l, i]) => `<div class="p2gen solo${actual === t ? ' act tiene' : ''}"><button type="button" data-p2t="${t}"${actual === t ? ' aria-current="page"' : ''}>${IC[i]} ${esc(l)}</button></div>`).join('');
     const nav = $('#nav'); nav.classList.add('p2nav'); nav.classList.toggle('p2corto', !expandido);
     nav.innerHTML = `<button type="button" class="p2hoy${actual === 'hoy' ? ' act' : ''}" data-p2="hoy">${IC.hoy} Hoy</button>
       <span class="p2lbl">Proceso</span><div class="p2proc" role="group" aria-label="Proceso">${Object.entries(PROC).map(([k, p]) => `<button type="button" data-p2p="${k}" class="${proc === k ? 'act' : ''}" aria-pressed="${proc === k}">${IC[k]}${p.n}</button>`).join('')}</div>
       <button type="button" class="p2mas" data-p2="mas" aria-expanded="${expandido}">${expandido ? 'Ocultar pasos ▴' : 'Ver todos los pasos y opciones ▾'}</button>
-      <div class="p2pasos">${pasos}</div><span class="p2lbl gen">General</span>${sueltos}${comunes}
+      <div class="p2pasos">${pasos}</div><span class="p2lbl gen">General</span><div class="p2gens">${sueltos}${comunes}</div>
       <button type="button" class="p2volver" data-p2="volver">${IC.volver} Volver a la versión actual</button>`;
     document.body.classList.add('lat'); document.body.classList.remove('en-inicio');
     const pi = pasoDe(actual), su = SUELTOS.find(x => x[0] === actual), cn = su ? [su[2], su[1]] : ca && COMUNES.find(c => c[0] === ca);
@@ -134,7 +143,7 @@
     if (!ALV || Date.now() - ALV_T > 60000) { try { ALV = await rpc('val_alertas'); ALV_T = Date.now(); } catch (e) { return; } }
     const x = ALV[proc] || ALV;
     [['v-val', x.dia], ['v-inc', x.inc], ['v-dir', x.dir]].forEach(([t, n]) => { const b = document.querySelector(`#nav [data-p2t="${t}"]`); if (!b || !Number(n)) return;
-      if (!b.querySelector('.bd')) b.insertAdjacentHTML('beforeend', `<span class="bd" aria-label="${n} por atender">${Number(n) > 99 ? '99+' : n}</span>`); });
+      if (!b.querySelector('.bd')) b.querySelector('.ch').insertAdjacentHTML('beforebegin', `<span class="bd" aria-label="${n} por atender">${Number(n) > 99 ? '99+' : n}</span>`); });
   }
   // Deja en cada pantalla solo los grupos del proceso elegido (p. ej. en Domicilios no aparece «Envíos nacionales»)
   function filtrarGrupos() {
