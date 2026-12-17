@@ -25,17 +25,17 @@
       ['Validar', [['v-val', 'Pedidos del día'], ['v-inc', 'Inconsistencias'], ['v-env', 'Valor del envío'], ['v-dir', 'Direcciones']]],
       ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
       ['Despachar', [['e-pedidos', 'Rutas y entregas'], ['e-mapa', 'Mapa por zonas']]],
-      ['Seguimiento', [['x-noent', 'No entregados'], ['nv-tickets', 'Novedades']]]] },
+      ['Seguimiento', [['x-noent', 'No entregados']]]] },
     env: { n:'Envíos', g:['nacional'], pasos:[
       ['Validar', [['v-val', 'Pedidos del día'], ['v-inc', 'Inconsistencias'], ['v-env', 'Valor del envío'], ['v-dir', 'Direcciones']]],
       ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
       ['Despachar', [['e-nac', 'Asignar transportadora'], ['e-guias', 'Generar guías'], ['e-guiasn', 'Registrar guías y avisar']]],
-      ['Seguimiento', [['x-rastreo', 'Seguimiento de envíos ↗'], ['nv-tickets', 'Novedades']]]] },
+      ['Seguimiento', [['x-rastreo', 'Seguimiento de envíos ↗']]]] },
     b2b: { n:'B2B', g:['distribuidores'], pasos:[
       ['Validar', [['di-pedidos', 'Pedidos de distribuidores'], ['di-val', 'Validación con Onyx'], ['di-inc', 'Inconsistencias']]],
       ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
       ['Despachar', [['e-dist', 'Distribuidores'], ['e-terc', 'Tercerizados']]],
-      ['Seguimiento', [['nv-tickets', 'Novedades']]]] } };
+      ['Seguimiento', []]] } };   // B2B: el seguimiento se ve en Despachar
   const COMUNES = [['bodega', 'Bodega', [['r-docs', 'Recepción de producto'], ['i-conteos', 'Inventario']]],
     ['informes', 'Informes', [['v-hist', 'Historial de validación'], ['historial', 'Historial de preparación'], ['e-rod', 'Rodamiento']]],
     ['config', 'Configuración', [['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación']]]];
@@ -176,7 +176,7 @@
     if (b.dataset.p2g) { const k = b.dataset.p2g; abiertos.has(k) ? abiertos.delete(k) : abiertos.add(k); return pintarMenu(); }
     if (b.dataset.p2p) { const ant = pasoDe(actual); proc = b.dataset.p2p; localStorage.setItem('log2-proc', proc);
       if (actual === 'hoy' || comunDe(actual)) { pintarMenu(); if (actual === 'hoy') pintarHoy(); return; }
-      const paso = PROC[proc].pasos[ant != null ? ant : 0], prim = paso[1].find(([t]) => t !== 'x-rastreo');
+      const ps = PROC[proc].pasos, paso = ant != null && ps[ant][1].length ? ps[ant] : ps[0], prim = paso[1].find(([t]) => t !== 'x-rastreo');
       return prim ? abrir(prim[0]) : verInicio(); }
     const a = b.dataset.p2; if (a === 'mas') { expandido = !expandido; return pintarMenu(); }
     expandido = false; if (a === 'hoy') verInicio(); else if (a === 'volver') location.href = './';
@@ -233,9 +233,9 @@
     if (proc === 'dom') { pon('e-pedidos', o.sin, 'pend', 'sin ruta'); pon('x-noent', e.no_entregados, 'mal', 'no entregados sin reprogramar'); }
     if (proc === 'env') { pon('e-nac', o.en - o.trans, 'mal', 'sin transportadora'); pon('e-guias', o.sinGuia, 'pend', 'sin guía'); pon('e-guiasn', o.porav, 'pend', 'guías por avisar al cliente'); }
     if (proc === 'b2b') pon('e-dist', o.en - o.asig, 'pend', 'sin asignar');
-    pon('nv-tickets', r.novedades, 'pend', 'novedades abiertas'); pon('r-docs', r.recepcion, 'pend', 'recepciones abiertas'); pon('i-conteos', r.inventario, 'pend', 'conteos abiertos');
+    pon('r-docs', r.recepcion, 'pend', 'recepciones abiertas'); pon('i-conteos', r.inventario, 'pend', 'conteos abiertos');
     COMUNES.forEach(([k, , items]) => { const l = items.map(([t]) => K.pag[t]).filter(Boolean); if (l.length) K.gen[k] = [l.reduce((a, x) => a + x[0], 0), l.some(x => x[1] === 'mal') ? 'mal' : 'pend', 'pendientes'];});
-    // total de cada proceso (sin Novedades, que son comunes): lo que está por resolver en sus pasos
+    // total de cada proceso: lo que está por resolver en sus pasos
     Object.keys(PROC).forEach(k => { const x = c[k], v = (al[k] || {}).dia || 0;
       const t = n(v) + Math.max(0, x.pn - x.pe) + x.alp + (k === 'dom' ? x.sin + n(e.no_entregados) : k === 'env' ? (x.en - x.trans) + x.sinGuia + x.porav : x.en - x.asig);
       if (t > 0) K.proc[k] = [t, 'pend', 'pendientes en ' + PROC[k].n]; });
@@ -270,7 +270,7 @@
       [D.alp.length, 'cambio por retirar en Preparación', 'cambios por retirar en Preparación', 'al-prep'],
       [n(e.no_entregados), 'domicilio no entregado sin reprogramar', 'domicilios no entregados sin reprogramar', 'seg-noe'],
       [c.env.en - c.env.trans, 'envío sin transportadora', 'envíos sin transportadora', 'desp-trans'], [c.env.porav, 'guía por avisar al cliente', 'guías por avisar al cliente', 'seg-env'],
-      [n(r.novedades), 'novedad abierta', 'novedades abiertas', 'al-nov', 'amb'], [n(r.recepcion), 'recepción de producto abierta', 'recepciones de producto abiertas', 'al-rec', 'amb']].filter(x => x[0] > 0);
+      [n(r.recepcion), 'recepción de producto abierta', 'recepciones de producto abiertas', 'al-rec', 'amb']].filter(x => x[0] > 0);
     const hoyTxt = new Date().toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long', timeZone:'America/Bogota' });
     $('#vista').innerHTML = `<div class="p2h"><h2>Hoy · ${esc(hoyTxt)}</h2><p class="nota">Cómo va cada proceso, paso por paso. Toca una casilla para ir a ese paso.</p>
       <div class="p2al">${al.length ? al.map(([k, a, b, acc, cl]) => `<button type="button" class="${cl || ''}" data-h="${acc}">${IC.mal} ${k} ${pl(k, a, b)}</button>`).join('') : `<span class="ok">${IC.ok} Sin pendientes urgentes</span>`}</div>
@@ -283,7 +283,7 @@
     const a = b.dataset.h, P = (p, t) => { proc = p; localStorage.setItem('log2-proc', p); abrir(t); };
     ({ 'val-dom':() => P('dom', 'v-val'), 'val-env':() => P('env', 'v-val'), 'val-b2b':() => P('b2b', 'di-pedidos'), 'prep-dom':() => P('dom', 'pedidos'), 'prep-env':() => P('env', 'pedidos'), 'prep-b2b':() => P('b2b', 'pedidos'),
        'desp-dom':() => P('dom', 'e-pedidos'), 'desp-env':() => P('env', 'e-guias'), 'desp-trans':() => P('env', 'e-nac'), 'desp-b2b':() => P('b2b', 'e-dist'),
-       'seg-noe':() => P('dom', 'x-noent'), 'seg-env':() => P('env', 'e-guiasn'), 'al-prep':() => abrir('pedidos'), 'al-nov':() => abrir('nv-tickets'), 'al-rec':() => abrir('r-docs') })[a]();
+       'seg-noe':() => P('dom', 'x-noent'), 'seg-env':() => P('env', 'e-guiasn'), 'al-prep':() => abrir('pedidos'), 'al-rec':() => abrir('r-docs') })[a]();
   }, true);
   // Los contadores se actualizan solos cada 2 minutos mientras la página está a la vista
   setInterval(() => { if (document.hidden || !esSeb()) return; H.t = 0; cargar().then(() => { if (actual === 'hoy') pintarHoy(); pintarMenu(); }, () => {}); }, 120000);
