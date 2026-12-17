@@ -81,6 +81,7 @@ table{border-collapse:collapse;width:100%}
 <nav class="tabs ln" role="tablist">
   <a href="../"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg> B2B</a>
   <button role="tab" data-tab="cot" aria-selected="true">Cotización</button>
+  <button role="tab" data-tab="lpr" aria-selected="false">Generar lista de precios</button>
   <button role="tab" data-tab="cli" aria-selected="false">Clientes</button>
   <button role="tab" class="cfgtab" data-tab="lis" aria-selected="false">Listas de precios</button>
   <button role="tab" class="cfgtab" data-tab="cat" aria-selected="false">Productos e IVA</button>
@@ -387,6 +388,143 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 #tLis input{width:96px;text-align:right}
 #tLis td.num{padding-right:10px}
 </style>
+<style>
+/* ---------- Generar lista de precios ---------- */
+.lpsheet{padding:30px 34px 26px}
+.lpsheet .head{border-bottom:0;padding-bottom:14px;margin-bottom:0}
+.lpsheet h1{font-size:26px}
+.lpbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:stretch;margin:4px 0 22px}
+.lpcli{border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--zebra);display:grid;gap:2px;align-content:center;min-width:0}
+.lpcli small{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.lpcli b{font-size:17px;overflow-wrap:anywhere}
+.lpcli span{color:var(--muted);font-size:13px}
+.lpkpis{display:flex;gap:10px}
+.lpkpi{border-radius:12px;padding:10px 16px;display:grid;align-content:center;gap:1px;min-width:128px;text-align:center}
+.lpkpi small{font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:600}
+.lpkpi b{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lpkpi.dsc{background:var(--accent);color:#fff}.lpkpi.dsc small{color:#D6F3D5}
+.lpkpi.val{background:var(--soft);color:var(--accent)}.lpkpi.val small{color:#2F6B37}.lpkpi.val b{font-size:15.5px}
+.lpline{margin-top:20px;break-inside:avoid}
+.lpline>h2{display:flex;align-items:center;gap:10px;margin:0 0 10px;font:700 18px/1.2 var(--display);color:var(--ink);padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.lpline>h2 .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#B8BDB3}.lpline>h2 .dot.Natural{background:#7CB518}.lpline>h2 .dot.Albóndigas{background:#E08A2C}.lpline>h2 .dot.Deshidratado{background:#A0703F}
+.lpline>h2 small{margin-left:auto;font:500 12.5px var(--body);color:var(--muted)}
+.lpesp{margin:12px 0 4px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}
+.lpesp::after{content:"";flex:1;height:1px;background:var(--line)}
+.lpscroll{overflow-x:auto}
+table.lpt{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;min-width:780px}
+.lpt col.c-pres{width:112px}.lpt col.c-cod{width:86px}.lpt col.c-pvp{width:132px}.lpt col.c-sin{width:118px}.lpt col.c-con{width:140px}
+.lpt th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.lpt td{padding:8px 10px;border-bottom:1px solid #EEF0EA;vertical-align:middle}
+.lpt .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lpt td.pres{font-weight:700;white-space:nowrap;background:var(--zebra);border-right:1px solid var(--line)}
+.lpt tr.g1 td{border-top:1px solid #D9DDD2}
+.lpt td.cod{color:var(--muted);font-size:12.5px;letter-spacing:.03em;font-weight:600}
+.lpt td.pvp{color:var(--muted);text-decoration:none}
+.lpt td.con{font-weight:700;font-size:15px;color:var(--ink)}
+.lpt th.con{color:var(--accent)}
+.lpt td.cons{color:var(--muted);font-style:italic}
+.lpcond{margin-top:24px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lpcond h3{margin:0;padding:10px 16px;background:var(--ink);color:#fff;font:700 13px var(--display);text-transform:uppercase;letter-spacing:.08em}
+.lpcond dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.lpcond dl div{padding:10px 16px;border-top:1px solid var(--line);display:grid;gap:2px}
+.lpcond dl div:nth-child(odd){border-right:1px solid var(--line)}
+.lpcond dl div:last-child:nth-child(odd){grid-column:1/-1;border-right:0}
+.lpcond dt{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.lpcond dd{margin:0;font-weight:600;font-size:14.5px;overflow-wrap:anywhere;white-space:pre-line}
+.lpnota{margin-top:14px;padding:12px 16px;border-left:3px solid var(--verde);background:var(--zebra);font-size:13.5px;white-space:pre-line;overflow-wrap:anywhere}
+.lpfoot{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+.lpvacio{padding:28px 12px;text-align:center;color:var(--muted)}
+.lpd{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:10px;align-items:center}
+.lpd input[type=range]{width:100%;accent-color:var(--accent)}
+.lpd .pct{position:relative}.lpd .pct input{text-align:right;padding-right:24px;font-weight:700}.lpd .pct span{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
+.lpquick{display:flex;flex-wrap:wrap;gap:6px}
+.lpquick button{padding:4px 10px;font-size:12.5px;border-radius:99px}
+.lpquick button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.lpcrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;gap:6px;align-items:center}
+.lpcrow input{min-width:0;padding:6px 8px;font-size:13.5px}
+.lpcrow .x{border:0;background:none;color:var(--muted);font-size:18px;padding:0}
+.lpcrow .x:hover{color:var(--bad)}
+.lpcols{display:grid;gap:6px}
+.lpcols .chk{font-weight:500;font-size:13.5px;padding:7px 12px}
+#lpNota{min-height:64px;resize:vertical;font:inherit;padding:8px}
+.cap.lpcap .lpscroll{overflow:visible}
+@media (max-width:600px){.lpsheet{padding:20px 14px}.lpbar{grid-template-columns:1fr}.lpkpis{flex-wrap:wrap}.lpkpi{flex:1}.lpcond dl{grid-template-columns:1fr}.lpcond dl div:nth-child(odd){border-right:0}}
+</style>
+<div class="cotgrid" id="v-lpr" hidden>
+<div class="cotcol">
+<section class="sheet lpsheet" id="lpSheet">
+  <header class="head">
+    <div class="brand">
+      <div class="logo"><img id="lpLogo" alt="ASPM"></div>
+      <div><h1>Lista de precios</h1><div class="legal">Alimentos Saludables Para Mascotas S.A.S. · Canal mayorista</div></div>
+    </div>
+    <div class="fecha"><small>Fecha</small><span id="lpFecha"></span></div>
+  </header>
+  <div class="lpbar">
+    <div class="lpcli" id="lpCliSheet"></div>
+    <div class="lpkpis">
+      <div class="lpkpi dsc" id="lpKDsc"><small>Descuento</small><b id="lpKDscV"></b></div>
+      <div class="lpkpi val"><small>Válida hasta</small><b id="lpKVal"></b></div>
+    </div>
+  </div>
+  <div id="lpBody"></div>
+  <section class="lpcond" id="lpCondSheet" hidden><h3>Condiciones comerciales</h3><dl id="lpCondList"></dl></section>
+  <div class="lpnota" id="lpNotaSheet" hidden></div>
+  <footer class="lpfoot"><span id="lpFootIva"></span><span id="lpFootVal"></span></footer>
+</section>
+</div>
+<aside class="params" aria-label="Parámetros de la lista de precios">
+  <div class="phead"><h2>Parámetros</h2><button id="lpClear" type="button" title="Volver a empezar esta lista"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Limpiar</button></div>
+  <div class="pacts"><button class="primary" id="lpCopy" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Copiar imagen</button><button id="lpDl" type="button" title="Descargar imagen" aria-label="Descargar imagen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg></button></div>
+  <div class="msg" id="lpMsg" role="status"></div>
+
+  <section class="psec" aria-label="Cliente">
+    <div class="field"><label for="lpCliBus">Cliente</label></div>
+    <div id="lpCliBox"></div>
+    <button type="button" class="lnkb" id="lpCliNewBtn">+ Crear cliente nuevo</button>
+    <form id="lpCliNew" hidden>
+      <div class="field"><label for="lpcNom">Nombre o razón social</label><input id="lpcNom" maxlength="150" required autocomplete="off"></div>
+      <div class="field"><label for="lpcNit">NIT o cédula</label><input id="lpcNit" maxlength="30" autocomplete="off"></div>
+      <div class="field"><label for="lpcCiu">Ciudad</label><input id="lpcCiu" maxlength="80" autocomplete="off"></div>
+      <div class="field"><label for="lpcTel">Teléfono</label><input id="lpcTel" maxlength="40" inputmode="tel" autocomplete="off"></div>
+      <div class="two"><button type="button" id="lpcX">Cancelar</button><button class="primary" type="submit" id="lpcOk">Crear y usar</button></div>
+      <span class="msg" id="lpcMsg" role="alert"></span>
+    </form>
+  </section>
+
+  <section class="psec" aria-label="Descuento">
+    <div class="field"><label for="lpDsc">Descuento sobre el precio general (0 a 40 %)</label></div>
+    <div class="lpd"><input type="range" id="lpDscR" min="0" max="40" step="0.5" aria-label="Descuento (deslizador)"><div class="pct"><input id="lpDsc" inputmode="decimal" autocomplete="off"><span>%</span></div></div>
+    <span class="msg" id="lpDscMsg"></span>
+  </section>
+
+  <section class="psec" aria-label="Validez">
+    <div class="field"><label for="lpVence">Válida hasta</label><input type="date" id="lpVence"></div>
+    <div class="lpquick" id="lpVQ"><button type="button" data-d="15">15 días</button><button type="button" data-d="30">30 días</button><button type="button" data-d="60">60 días</button><button type="button" data-d="90">90 días</button></div>
+  </section>
+
+  <section class="psec" aria-label="Condiciones">
+    <div class="field"><label>Condiciones comerciales</label></div>
+    <div id="lpConds" class="lpcols"></div>
+    <div class="lpquick" id="lpCQ"></div>
+    <button type="button" class="lnkb" id="lpCondAdd">+ Agregar otra condición</button>
+  </section>
+
+  <section class="psec" aria-label="Columnas">
+    <div class="field"><label>Mostrar en la lista</label></div>
+    <div class="lpcols">
+      <label class="chk" for="lpColCod">Código del producto<input type="checkbox" id="lpColCod"></label>
+      <label class="chk" for="lpColPvp">Precio sugerido al público<input type="checkbox" id="lpColPvp"></label>
+      <label class="chk" for="lpColSin">Precio sin IVA<input type="checkbox" id="lpColSin"></label>
+    </div>
+  </section>
+
+  <section class="psec" aria-label="Observaciones">
+    <div class="field"><label for="lpNota">Observaciones (opcional)</label><textarea id="lpNota" maxlength="600" placeholder="Por ejemplo: precios sujetos a disponibilidad de inventario."></textarea></div>
+  </section>
+</aside>
+</div>
+
 <section class="panel" id="v-cli" hidden>
   <h2 id="cfT">Nuevo cliente</h2>
   <p>Cada cliente tiene su ficha técnica: la lista de precios con la que se le cotiza y desde qué cantidad tiene envío gratis.</p>
@@ -774,10 +912,10 @@ function bindQuote(){
   };
 }
 let sayT=0;function say(t){$('copiado').textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>$('copiado').textContent='',6000);}
-async function snapshot(){
+async function snapshot(id){
   if(typeof html2canvas!=='function')throw new Error('html2canvas no cargó');
   try{if(document.fonts)await document.fonts.ready;}catch(e){}
-  const src=$('sheet'),cl=src.cloneNode(true);
+  const src=$(id||'sheet'),cl=src.cloneNode(true);
   const a=src.querySelectorAll('input'),b=cl.querySelectorAll('input');
   b.forEach((x,k)=>{const src=a[k];
     if(src.classList.contains('dsc')){x.replaceWith(num(src.value)>0?el('span',{className:'pill',text:src.value}):el('span'));}
@@ -785,7 +923,7 @@ async function snapshot(){
   cl.querySelectorAll('tr.blank,.xcol,.invb,[hidden]').forEach(e=>e.remove());
   cl.removeAttribute('id');
   cl.style.border='0';cl.style.borderRadius='0';cl.style.width='1000px';
-  const host=el('div',{className:'cap'});host.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';
+  const host=el('div',{className:'cap'+(id==='lpSheet'?' lpcap':'')});host.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';
   host.appendChild(cl);document.body.appendChild(host);
   try{const cv=await html2canvas(cl,{scale:2,backgroundColor:'#ffffff',logging:false});
     return await new Promise((ok,ko)=>cv.toBlob(x=>x?ok(x):ko(new Error('png')),'image/png'));}
@@ -845,7 +983,7 @@ function renderVol(){
   $('volMax').value=V.maxMan;$('volMax').oninput=()=>{V.maxMan=num($('volMax').value);update();};
   $('volInv').value=V.invMin;$('volInv').oninput=()=>{V.invMin=num($('volInv').value);update();};
 }
-function renderAll(){syncQuoteUI();renderCat();renderLis();renderVol();renderLogo();cliForm(null);}
+function renderAll(){syncQuoteUI();renderCat();renderLis();renderVol();renderLogo();cliForm(null);lpAll();}
 
 /* ---------- almacén: Supabase. Los precios generales y el logo son los de Ecommerce (cot_docs: cat, logo); las listas y descuentos de B2B van aparte (bb_lis, bb_vol) ---------- */
 const SUPABASE_URL='https://qmtbjeexervjkmjflfnl.supabase.co',SUPABASE_KEY='sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
@@ -904,7 +1042,7 @@ async function entrar(ses){
   const e=await sb.rpc('b2b_cot_edita');edita=!e.error&&!!e.data;
   $('uNombre').textContent=(p.data&&p.data.nombre)||ses.user.email;const rol=p.data&&p.data.rol;$('uRol').textContent=({coordinador:'coordinador de procesos',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B'})[rol]||rol||'';$('uRol').hidden=!rol;$('bSalir').hidden=false;
   permisos();
-  const uid=ses.user.id;draftKey='tribu-cotizador-b2b-v1-'+uid;
+  const uid=ses.user.id;draftKey='tribu-cotizador-b2b-v1-'+uid;lpKey='tribu-cotizador-b2b-lista-v1-'+uid;
   for(let i=0;i<NQ;i++)S.qs[i]=NEWQ();S.qi=0;loadLocalDrafts();
   const br=await sb.from('cot_borradores').select('slot,data').gte('slot',11).lte('slot',14);
   if(!br.error)(br.data||[]).forEach(x=>{const i=x.slot-11;if(i<0||i>=NQ)return;const r=fixQ(x.data);
@@ -930,7 +1068,8 @@ $('bSalir').onclick=async()=>{if(sb){try{await sb.auth.signOut({scope:'local'});
 /* ---------- eventos generales ---------- */
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));
-  ['cot','cli','lis','cat','dsc'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);
+  ['cot','lpr','cli','lis','cat','dsc'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);
+  if(b.dataset.tab==='lpr'){lpCliPick();lpRender();}
   if(b.dataset.tab==='dsc')renderVol();
   if(b.dataset.tab==='cot'){renderCliPick();renderRows();}
   if(b.dataset.tab==='lis')renderLis();
@@ -943,7 +1082,151 @@ $('catSave').onclick=async()=>{const ok=await save('vol');$('m-cat').textContent
 $('volAdd').onclick=()=>{S.vol.tiers.push({min:0,pct:0});renderVol();};
 $('lisAdd').onclick=()=>{const id='l'+Date.now().toString(36);S.lis.push({id,n:'Nueva lista',pct:0,tierMin:12,rules:{}});S.lisSel=id;renderLis();$('lisNombre').focus();$('lisNombre').select();};
 
-bindQuote();bindCli();renderAll();init();
+
+/* ---------- Generar lista de precios: todos los productos (sin envíos, cajas, combos ni domicilios), agrupados por línea, especie y presentación,
+   con un descuento de 0 a 40 % sobre el precio general, a nombre de un cliente o sin tercero, con validez y condiciones. Se guarda en este navegador, por usuario. ---------- */
+const LP_MAX=40;
+const LP_EXCL=/env[ií]o|caja|combo|domicilio|flete/i;
+const LP_SUG=['Pedido mínimo','Envío gratis desde','Forma de pago','Tiempo de entrega'];
+const isoDia=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const masDias=n=>{const d=new Date();d.setDate(d.getDate()+n);return isoDia(d);};
+const fechaLarga=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return'';return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});};
+const NEWLP=()=>({cliente:'',d:0,vence:masDias(30),cond:[{k:'Pedido mínimo',v:''},{k:'Envío gratis desde',v:''}],nota:'',cols:{cod:true,pvp:true,sin:true}});
+let LP=NEWLP(),lpKey='tribu-cotizador-b2b-lista-v1';
+function lpCargar(){try{const d=JSON.parse(localStorage.getItem(lpKey)||'null');if(d&&typeof d==='object'){const n=NEWLP();
+  LP={cliente:String(d.cliente||''),d:Math.min(LP_MAX,Math.max(0,num(d.d))),vence:/^\d{4}-\d{2}-\d{2}$/.test(d.vence||'')?d.vence:n.vence,
+    cond:Array.isArray(d.cond)?d.cond.filter(c=>c&&typeof c==='object').map(c=>({k:String(c.k||''),v:String(c.v||'')})):n.cond,nota:String(d.nota||''),
+    cols:Object.assign(n.cols,d.cols&&typeof d.cols==='object'?{cod:d.cols.cod!==false,pvp:d.cols.pvp!==false,sin:d.cols.sin!==false}:{})};}else LP=NEWLP();}catch(e){LP=NEWLP();}}
+let lpT=0;const lpGuardar=()=>{clearTimeout(lpT);lpT=setTimeout(()=>{try{localStorage.setItem(lpKey,JSON.stringify(LP));}catch(e){}},250);};
+/* especie y presentación: Tribu marca los productos para gatos con G en el código (NGM, NGS, DGM, DGS) */
+const lpEsp=p=>/gat/i.test(p.n)||/^[A-Z]G/.test(p.c)?'Gatos':'Perros';
+function lpPres(p){const m=/\bx\s*([\d.,]+)\s*(kg|g|gr|scoops?|und|unidades)\b/i.exec(p.n);
+  if(!m)return{t:'Única',k:num(p.g)||0};const v=num(m[1]),u=m[2].toLowerCase();
+  const t=v.toLocaleString('es-CO')+' '+(u==='gr'?'g':/^scoop/.test(u)?(v===1?'scoop':'scoops'):u==='unidades'?'und':u);
+  return{t,k:u==='kg'?v*1000:/^scoop/.test(u)?v*10:v};}
+const lpReceta=p=>p.n.replace(/\s*\bx\s*[\d.,]+\s*(kg|g|gr|scoops?|und|unidades)\b.*$/i,'').trim()||p.n;
+function lpProductos(){return S.cat.filter(p=>!LP_EXCL.test(p.n+' '+p.c+' '+p.l));}
+function lpPrecio(p){const con=Math.round(num(p.p)*(1-LP.d/100)),iv=ivaDe(p);return{con,sin:Math.round(con/(1+iv/100)),iv};}
+
+function lpRender(){
+  if(!$('v-lpr'))return;
+  const cl=cliente(LP.cliente);
+  $('lpLogo').src=DEF_LOGO;$('lpFecha').textContent=new Date().toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
+  const cs=$('lpCliSheet');cs.textContent='';
+  if(cl){cs.appendChild(el('small',{text:'Preparada para'}));cs.appendChild(el('b',{text:cl.nombre}));const d=[cl.nit?'NIT '+cl.nit:'',cl.ciudad,cl.contacto].filter(Boolean).join(' · ');if(d)cs.appendChild(el('span',{text:d}));}
+  else{cs.appendChild(el('small',{text:'Lista de precios'}));cs.appendChild(el('b',{text:'Clientes mayoristas'}));cs.appendChild(el('span',{text:'Precios por presentación, con IVA incluido.'}));}
+  $('lpKDsc').hidden=!(LP.d>0);$('lpKDscV').textContent=pctTxt(LP.d);
+  $('lpKVal').textContent=fechaLarga(LP.vence)||'—';
+  /* cuerpo: línea → especie → presentación */
+  const C=LP.cols,body=$('lpBody');body.textContent='';
+  const ps=lpProductos(),lineas=LINEAS.filter(l=>ps.some(p=>p.l===l));
+  if(!ps.length)body.appendChild(el('div',{className:'lpvacio',text:'No hay productos para mostrar.'}));
+  lineas.forEach(L=>{
+    const pl=ps.filter(p=>p.l===L),sec=el('section',{className:'lpline'});
+    sec.appendChild(el('h2',null,[el('span',{className:'dot '+L}),document.createTextNode(L),el('small',{text:pl.length+(pl.length===1?' producto':' productos')})]));
+    ['Perros','Gatos'].forEach(E=>{
+      const pe=pl.filter(p=>lpEsp(p)===E);if(!pe.length)return;
+      sec.appendChild(el('div',{className:'lpesp',text:'Para '+E.toLowerCase()}));
+      const grupos=new Map();pe.map(p=>({p,pr:lpPres(p)})).sort((a,b)=>a.pr.k-b.pr.k||lpReceta(a.p).localeCompare(lpReceta(b.p),'es')).forEach(x=>{const g=grupos.get(x.pr.t)||[];g.push(x.p);grupos.set(x.pr.t,g);});
+      const th=[el('th',{text:'Presentación'}),el('th',{text:'Producto'})];if(C.cod)th.push(el('th',{text:'Código'}));
+      if(C.pvp)th.push(el('th',{className:'num',text:'Precio al público'}));if(C.sin)th.push(el('th',{className:'num',text:'Precio sin IVA'}));
+      th.push(el('th',{className:'num con',text:LP.d>0?'Su precio con IVA':'Precio con IVA'}));
+      const cols=[el('col',{className:'c-pres'}),el('col')];if(C.cod)cols.push(el('col',{className:'c-cod'}));if(C.pvp)cols.push(el('col',{className:'c-pvp'}));if(C.sin)cols.push(el('col',{className:'c-sin'}));cols.push(el('col',{className:'c-con'}));
+      const tb=el('tbody');
+      grupos.forEach((g,t)=>g.forEach((p,i)=>{const pr=lpPrecio(p),tds=[];
+        if(i===0)tds.push(el('td',{className:'pres',rowSpan:g.length,text:t}));
+        tds.push(el('td',{text:lpReceta(p)}));if(C.cod)tds.push(el('td',{className:'cod',text:p.c}));
+        if(!num(p.p)){const n=1+(C.pvp?1:0)+(C.sin?1:0);tds.push(el('td',{className:'num cons',colSpan:n,text:'Consultar'}));}
+        else{if(C.pvp)tds.push(el('td',{className:'num pvp',text:money(p.p)}));if(C.sin)tds.push(el('td',{className:'num',text:money(pr.sin)}));tds.push(el('td',{className:'num con',text:money(pr.con)}));}
+        tb.appendChild(el('tr',{className:i===0?'g1':''},tds));}));
+      sec.appendChild(el('div',{className:'lpscroll'},[el('table',{className:'lpt'},[el('colgroup',null,cols),el('thead',null,[el('tr',null,th)]),tb])]));
+    });
+    body.appendChild(sec);
+  });
+  /* condiciones y observaciones */
+  const cd=LP.cond.filter(c=>c.k.trim()&&c.v.trim()),dl2=$('lpCondList');dl2.textContent='';
+  cd.forEach(c=>dl2.appendChild(el('div',null,[el('dt',{text:c.k.trim()}),el('dd',{text:c.v.trim()})])));
+  $('lpCondSheet').hidden=!cd.length;
+  $('lpNotaSheet').hidden=!LP.nota.trim();$('lpNotaSheet').textContent=LP.nota.trim();
+  const ivs=[...new Set(ps.map(p=>ivaDe(p)))];
+  $('lpFootIva').textContent='Precios en pesos colombianos. '+(ivs.length===1?'IVA del '+pctTxt(ivs[0])+' incluido':'IVA incluido según el producto')+(LP.d>0?'; descuento ya aplicado.':'.');
+  $('lpFootVal').textContent=LP.vence?'Precios válidos hasta el '+fechaLarga(LP.vence)+'.':'';
+}
+
+/* ---------- parámetros ---------- */
+function lpCliPick(){
+  const cl=cliente(LP.cliente),box=$('lpCliBox');box.textContent='';
+  if(cl){const fx=[el('b',{text:cl.nombre})];const d=cliDet(cl);if(d)fx.push(el('small',{text:d}));
+    const l=lista(cl.lista);fx.push(el('small',{text:'Lista: '+l.n+(envTxt(cl)?' · Envío gratis desde '+envTxt(cl):'')}));
+    const b=el('button',{type:'button',text:'Quitar'});b.onclick=()=>{LP.cliente='';lpGuardar();lpCliPick();lpRender();};
+    box.appendChild(el('div',{className:'clisel'},[el('div',null,fx),b]));return;}
+  const act=S.cli.filter(c=>c.activo!==false);
+  const inp=el('input',{id:'lpCliBus',type:'search',placeholder:act.length?'Buscar por nombre o NIT':'Aún no hay clientes',autocomplete:'off','aria-label':'Buscar cliente'});
+  const res=el('div',{className:'clires'});
+  const pinta=()=>{const t=norm(inp.value);res.textContent='';
+    const l=act.filter(c=>!t||norm(c.nombre+' '+c.nit+' '+c.ciudad).includes(t));
+    if(!t&&act.length>5)return;
+    l.slice(0,8).forEach(c=>{const b=el('button',{type:'button'},[el('b',{text:c.nombre})]);const d=cliDet(c);if(d)b.appendChild(el('small',{text:d}));b.onclick=()=>lpUsarCli(c);res.appendChild(b);});
+    if(t&&!l.length)res.appendChild(el('span',{className:'msg',text:'No hay clientes con ese dato. Puede crearlo aquí mismo.'}));};
+  inp.oninput=pinta;box.append(inp,res,el('span',{className:'msg',text:'Sin cliente, la lista sale a nombre de "Clientes mayoristas".'}));pinta();
+}
+/* al elegir el cliente se proponen el descuento de su lista y su envío gratis (se pueden cambiar) */
+function lpUsarCli(c){
+  LP.cliente=c.id;const l=lista(c.lista);
+  if(l&&l.id!=='general'&&num(l.pct)>0&&!(LP.d>0)){LP.d=Math.min(LP_MAX,num(l.pct));lpSay('Se propuso el '+pctTxt(LP.d)+' de la lista "'+l.n+'". Puede cambiarlo.');}
+  const env=envTxt(c);if(env){const e=LP.cond.find(x=>norm(x.k)===norm('Envío gratis desde'));if(e){if(!e.v.trim())e.v=env;}else LP.cond.push({k:'Envío gratis desde',v:env});}
+  lpGuardar();lpCliNuevo(false);lpCliPick();lpParams();lpRender();
+}
+function lpCliNuevo(on){$('lpCliNew').hidden=!on;$('lpCliNewBtn').hidden=on;if(on){['lpcNit','lpcNom','lpcCiu','lpcTel'].forEach(i=>$(i).value='');const b=$('lpCliBus');
+  if(b&&b.value.trim()){/^\d[\d.\- ]*$/.test(b.value.trim())?$('lpcNit').value=b.value.trim():$('lpcNom').value=b.value.trim();}$('lpcMsg').textContent='';($('lpcNom').value?$('lpcNit'):$('lpcNom')).focus();}}
+function lpDscSet(v,desde){let n=v===''?0:num(v);if(n<0)n=0;if(n>LP_MAX){n=LP_MAX;$('lpDscMsg').textContent='El descuento máximo es '+LP_MAX+' %.';$('lpDsc').value=String(LP_MAX);}else $('lpDscMsg').textContent='';
+  LP.d=Math.round(n*10)/10;if(desde!=='r')$('lpDscR').value=LP.d;if(desde!=='i')$('lpDsc').value=LP.d?String(LP.d).replace('.',','):'0';lpGuardar();lpRender();}
+function lpConds(){
+  const box=$('lpConds');box.textContent='';
+  LP.cond.forEach((c,i)=>{const k=el('input',{value:c.k,placeholder:'Condición','aria-label':'Nombre de la condición '+(i+1),maxLength:60});
+    const v=el('input',{value:c.v,placeholder:'Valor','aria-label':'Valor de la condición '+(i+1),maxLength:160});
+    k.oninput=()=>{c.k=k.value;lpGuardar();lpRender();lpCQ();};v.oninput=()=>{c.v=v.value;lpGuardar();lpRender();};
+    const x=el('button',{type:'button',className:'x',text:'×',title:'Quitar condición','aria-label':'Quitar condición '+(i+1)});x.onclick=()=>{LP.cond.splice(i,1);lpGuardar();lpConds();lpRender();};
+    box.appendChild(el('div',{className:'lpcrow'},[k,v,x]));});
+  if(!LP.cond.length)box.appendChild(el('span',{className:'msg',text:'Sin condiciones. Agregue las que quiera mostrar en la lista.'}));
+  lpCQ();
+}
+function lpCQ(){const box=$('lpCQ');box.textContent='';
+  LP_SUG.filter(s=>!LP.cond.some(c=>norm(c.k)===norm(s))).forEach(s=>{const b=el('button',{type:'button',text:'+ '+s});b.onclick=()=>{LP.cond.push({k:s,v:''});lpGuardar();lpConds();const ins=$('lpConds').querySelectorAll('input');if(ins.length)ins[ins.length-1].focus();};box.appendChild(b);});}
+function lpParams(){
+  $('lpDsc').value=LP.d?String(LP.d).replace('.',','):'0';$('lpDscR').value=LP.d;$('lpDscMsg').textContent='';
+  $('lpVence').value=LP.vence;$('lpVence').min=isoDia(new Date());
+  document.querySelectorAll('#lpVQ button').forEach(b=>b.setAttribute('aria-pressed',String(LP.vence===masDias(+b.dataset.d))));
+  $('lpColCod').checked=LP.cols.cod;$('lpColPvp').checked=LP.cols.pvp;$('lpColSin').checked=LP.cols.sin;
+  $('lpNota').value=LP.nota;lpConds();
+}
+let lpSayT=0;function lpSay(t){$('lpMsg').textContent=t;clearTimeout(lpSayT);lpSayT=setTimeout(()=>$('lpMsg').textContent='',6000);}
+function lpBind(){
+  $('lpDsc').oninput=()=>lpDscSet($('lpDsc').value.trim(),'i');$('lpDsc').onblur=()=>{$('lpDsc').value=LP.d?String(LP.d).replace('.',','):'0';};$('lpDsc').onfocus=()=>$('lpDsc').select();
+  $('lpDscR').oninput=()=>lpDscSet($('lpDscR').value,'r');
+  $('lpVence').onchange=()=>{if(/^\d{4}-\d{2}-\d{2}$/.test($('lpVence').value))LP.vence=$('lpVence').value;lpGuardar();lpParams();lpRender();};
+  document.querySelectorAll('#lpVQ button').forEach(b=>b.onclick=()=>{LP.vence=masDias(+b.dataset.d);lpGuardar();lpParams();lpRender();});
+  [['lpColCod','cod'],['lpColPvp','pvp'],['lpColSin','sin']].forEach(([i,k])=>$(i).onchange=()=>{LP.cols[k]=$(i).checked;lpGuardar();lpRender();});
+  $('lpNota').oninput=()=>{LP.nota=$('lpNota').value;lpGuardar();lpRender();};
+  $('lpCondAdd').onclick=()=>{LP.cond.push({k:'',v:''});lpGuardar();lpConds();const ins=$('lpConds').querySelectorAll('input');if(ins.length>1)ins[ins.length-2].focus();};
+  $('lpClear').onclick=()=>{LP=NEWLP();lpGuardar();lpCliNuevo(false);lpCliPick();lpParams();lpRender();lpSay('Lista reiniciada.');};
+  $('lpCliNewBtn').onclick=()=>lpCliNuevo(true);$('lpcX').onclick=()=>lpCliNuevo(false);
+  $('lpCliNew').onsubmit=async e=>{e.preventDefault();$('lpcOk').disabled=true;
+    try{const c=await cliGuardar({nit:$('lpcNit').value,nombre:$('lpcNom').value,ciudad:$('lpcCiu').value,telefono:$('lpcTel').value});lpUsarCli(c);lpSay('Cliente creado con la lista General. Su ficha técnica se define en la pestaña Clientes.');}
+    catch(err){$('lpcMsg').textContent=err.message;}finally{$('lpcOk').disabled=false;}};
+  $('lpCopy').onclick=()=>{const bt=$('lpCopy');if(bt.disabled)return;bt.disabled=true;bt.setAttribute('aria-busy','true');const libera=()=>{bt.disabled=false;bt.removeAttribute('aria-busy');};
+    lpSay('Preparando imagen…');const blob=snapshot('lpSheet');
+    try{if(!window.ClipboardItem||!navigator.clipboard||!navigator.clipboard.write)throw new Error('sin portapapeles');
+      navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(()=>lpSay('Imagen copiada. Péguela en WhatsApp o en un correo con Ctrl+V.'),()=>lpSay('El navegador no permitió copiar la imagen. Use Descargar imagen.')).finally(libera);}
+    catch(e){blob.catch(()=>{});libera();lpSay('Este navegador no copia imágenes. Use Descargar imagen.');}};
+  $('lpDl').onclick=async()=>{if(!dl)return;
+    try{lpSay('Preparando imagen…');const b=await snapshot('lpSheet');const cl=cliente(LP.cliente);
+      await dl.save({filename:'Lista de precios ASPM '+(cl?cl.nombre.replace(/[^\p{L}\p{N} ._-]/gu,'')+' ':'')+isoDia(new Date())+'.png',data:b});lpSay('Imagen descargada.');}
+    catch(e){lpSay(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo descargar la imagen.');}};
+}
+function lpAll(){lpCargar();lpCliPick();lpParams();lpRender();}
+
+bindQuote();bindCli();lpBind();renderAll();init();
 })();
 
 </script>
