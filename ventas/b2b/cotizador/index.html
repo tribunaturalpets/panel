@@ -447,6 +447,7 @@ table.lpt{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;
 .lpcols{display:grid;gap:6px}
 .lpcols .chk{font-weight:500;font-size:13.5px;padding:7px 12px}
 #lpNota{min-height:64px;resize:vertical;font:inherit;padding:8px}
+.lppdf{width:100%;margin-top:8px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 10px}
 .cap.lpcap .lpscroll{overflow:visible}
 @media (max-width:600px){.lpsheet{padding:20px 14px}.lpbar{grid-template-columns:1fr}.lpkpis{flex-wrap:wrap}.lpkpi{flex:1}.lpcond dl{grid-template-columns:1fr}.lpcond dl div:nth-child(odd){border-right:0}}
 </style>
@@ -476,6 +477,7 @@ table.lpt{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;
 <aside class="params" aria-label="Parámetros de la lista de precios">
   <div class="phead"><h2>Parámetros</h2><button id="lpClear" type="button" title="Volver a empezar esta lista"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Limpiar</button></div>
   <div class="pacts"><button class="primary" id="lpCopy" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Copiar imagen</button><button id="lpDl" type="button" title="Descargar imagen" aria-label="Descargar imagen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg></button></div>
+  <button type="button" id="lpPdf" class="lppdf"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13h6M9 17h4"/></svg>Descargar PDF</button>
   <div class="msg" id="lpMsg" role="status"></div>
 
   <section class="psec" aria-label="Cliente">
@@ -1219,10 +1221,62 @@ function lpBind(){
     try{if(!window.ClipboardItem||!navigator.clipboard||!navigator.clipboard.write)throw new Error('sin portapapeles');
       navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(()=>lpSay('Imagen copiada. Péguela en WhatsApp o en un correo con Ctrl+V.'),()=>lpSay('El navegador no permitió copiar la imagen. Use Descargar imagen.')).finally(libera);}
     catch(e){blob.catch(()=>{});libera();lpSay('Este navegador no copia imágenes. Use Descargar imagen.');}};
+  $('lpPdf').onclick=async()=>{const bt=$('lpPdf');if(bt.disabled||!dl)return;bt.disabled=true;bt.setAttribute('aria-busy','true');
+    try{lpSay('Preparando el PDF…');const x=await lpPdf();await dl.save({filename:x.nombre,data:x.blob});lpSay('PDF descargado ('+x.n+(x.n===1?' página).':' páginas).'));}
+    catch(e){lpSay(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo generar el PDF. '+(e&&e.message&&/conexi/i.test(e.message)?e.message:'Intente de nuevo.'));}
+    finally{bt.disabled=false;bt.removeAttribute('aria-busy');}};
   $('lpDl').onclick=async()=>{if(!dl)return;
     try{lpSay('Preparando imagen…');const b=await snapshot('lpSheet');const cl=cliente(LP.cliente);
       await dl.save({filename:'Lista de precios ASPM '+(cl?cl.nombre.replace(/[^\p{L}\p{N} ._-]/gu,'')+' ':'')+isoDia(new Date())+'.png',data:b});lpSay('Imagen descargada.');}
     catch(e){lpSay(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo descargar la imagen.');}};
+}
+
+/* ---------- PDF de la lista: carta vertical; las páginas se cortan entre grupos de presentación, especies o líneas (nunca a mitad de un grupo)
+   y, si una tabla sigue en la página siguiente, se repiten sus títulos de columna ---------- */
+let lpJsPdfP=null;
+function lpJsPdf(){if(window.jspdf&&window.jspdf.jsPDF)return Promise.resolve(window.jspdf.jsPDF);
+  if(!lpJsPdfP)lpJsPdfP=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    sc.onload=()=>window.jspdf&&window.jspdf.jsPDF?ok(window.jspdf.jsPDF):ko(new Error('jsPDF'));sc.onerror=()=>{lpJsPdfP=null;ko(new Error('No se pudo cargar el generador de PDF. Revise la conexión.'));};document.head.appendChild(sc);});
+  return lpJsPdfP;}
+async function lpCaptura(){
+  if(typeof html2canvas!=='function')throw new Error('html2canvas no cargó');
+  try{if(document.fonts)await document.fonts.ready;}catch(e){}
+  const cl=$('lpSheet').cloneNode(true);cl.querySelectorAll('[hidden]').forEach(e=>e.remove());cl.removeAttribute('id');
+  cl.style.border='0';cl.style.borderRadius='0';cl.style.width='1000px';cl.style.boxShadow='none';
+  const host=el('div',{className:'cap lpcap'});host.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';host.appendChild(cl);document.body.appendChild(host);
+  try{const top=cl.getBoundingClientRect().top,y=e=>e.getBoundingClientRect().top-top;
+    /* puntos donde se puede cortar: antes de cada línea, especie, grupo de presentación, condiciones, observaciones y pie */
+    const cortes=[];
+    cl.querySelectorAll('.lpline,.lpesp,.lpcond,.lpnota,.lpfoot').forEach(e=>cortes.push({y:y(e)}));
+    cl.querySelectorAll('table.lpt').forEach(t=>{const th=t.tHead,h0=y(th),h1=h0+th.getBoundingClientRect().height;
+      t.querySelectorAll('tbody tr.g1').forEach((tr,i)=>{if(i>0)cortes.push({y:y(tr),cab:[h0,h1]});});});
+    cortes.sort((a,b)=>a.y-b.y);
+    const alto=cl.getBoundingClientRect().height,cv=await html2canvas(cl,{scale:2,backgroundColor:'#ffffff',logging:false});
+    return{cv,cortes,alto,esc:cv.width/1000};}
+  finally{host.remove();}
+}
+async function lpPdf(){
+  const [JsPDF,cap]=await Promise.all([lpJsPdf(),lpCaptura()]);
+  const pdf=new JsPDF({unit:'mm',format:'letter',orientation:'portrait',compress:true});
+  const PW=pdf.internal.pageSize.getWidth(),PH=pdf.internal.pageSize.getHeight(),M=10,ANCHO=PW-2*M,mmPx=ANCHO/1000,UTIL=(PH-2*M-6)/mmPx;   /* 6 mm para el número de página */
+  const recorte=(y0,y1)=>{const c=document.createElement('canvas'),e=cap.esc;c.width=cap.cv.width;c.height=Math.max(1,Math.round((y1-y0)*e));
+    c.getContext('2d').drawImage(cap.cv,0,Math.round(y0*e),c.width,c.height,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.92);};
+  const paginas=[];let ini=0,cab=null;
+  while(ini<cap.alto-1){
+    const hCab=cab?cab[1]-cab[0]:0,lim=ini+UTIL-hCab;
+    let fin=cap.alto,sig=null;
+    if(cap.alto>lim){const c=cap.cortes.filter(x=>x.y>ini+80&&x.y<=lim).pop();
+      if(c){fin=c.y;sig=c.cab||null;}else{fin=lim;sig=null;}}
+    paginas.push({ini,fin,cab});ini=fin;cab=sig;}
+  paginas.forEach((pg,i)=>{if(i)pdf.addPage();let yy=M;
+    if(pg.cab){const h=(pg.cab[1]-pg.cab[0])*mmPx;pdf.addImage(recorte(pg.cab[0],pg.cab[1]),'JPEG',M,yy,ANCHO,h);yy+=h;}
+    const h=(pg.fin-pg.ini)*mmPx;pdf.addImage(recorte(pg.ini,pg.fin),'JPEG',M,yy,ANCHO,h);
+    pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(120);
+    pdf.text('Lista de precios ASPM'+(LP.vence?' · válida hasta el '+fechaLarga(LP.vence):''),M,PH-M+2);
+    pdf.text('Página '+(i+1)+' de '+paginas.length,PW-M,PH-M+2,{align:'right'});});
+  const cl=cliente(LP.cliente);
+  pdf.setProperties({title:'Lista de precios ASPM'+(cl?' - '+cl.nombre:''),author:'Alimentos Saludables Para Mascotas S.A.S.',creator:'Tribu · Cotizador B2B'});
+  return{blob:pdf.output('blob'),n:paginas.length,nombre:'Lista de precios ASPM '+(cl?cl.nombre.replace(/[^\p{L}\p{N} ._-]/gu,'')+' ':'')+isoDia(new Date())+'.pdf'};
 }
 function lpAll(){lpCargar();lpCliPick();lpParams();lpRender();}
 
