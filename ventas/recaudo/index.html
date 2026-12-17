@@ -157,7 +157,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 </main>
 <div class="sin" id="sin" hidden><b>Sin acceso al recaudo</b><p>Su usuario no tiene permiso para el recaudo de punto de venta. Pídalo al coordinador.</p><a href="../ecommerce/">Volver a Ecommerce</a></div>
 <div id="imp"></div>
-<datalist id="medios"><option value="Bancolombia"><option value="Mercado Pago"><option value="Nequi"><option value="Daviplata"><option value="Wompi"><option value="Addi"><option value="Datáfono"></datalist>
+<datalist id="medios"><option value="Bancolombia"><option value="Mercado Pago"><option value="Nequi"><option value="Daviplata"><option value="Wompi"><option value="Addi"><option value="Datáfono"><option value="Rappi"></datalist>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -175,6 +175,7 @@ const fLarga=f=>new Intl.DateTimeFormat('es-CO',{timeZone:'UTC',weekday:'long',d
 const fCorta=f=>f?f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(2,4):'';
 const pesos=n=>n==null||n===''?'':'$ '+Number(n).toLocaleString('es-CO',{maximumFractionDigits:0});
 const numDe=t=>{const s=String(t||'').replace(/[^\d,.-]/g,'');if(!s)return null;const v=Number(s.replace(/\./g,'').replace(',','.'));return isFinite(v)?v:null;};
+const gramosDe=t=>{const s=String(t||'').trim().replace(/[\s.]/g,'').replace(/g$/i,'');if(!s)return null;return /^\d+$/.test(s)?Number(s):NaN;};   // el peso va en gramos enteros (1.850 o 1850)
 const decDe=t=>{const s=String(t||'').trim().replace(',','.');if(!s)return null;const v=Number(s);return isFinite(v)&&v>=0?v:NaN;};
 const h12=h=>{if(!h)return '';let [a,b]=h.split(':').map(Number);const p=a>=12?'PM':'AM';a=a%12||12;return String(a).padStart(2,'0')+':'+String(b).padStart(2,'0')+' '+p;};
 const errMsg=e=>{const m=String(e&&e.message||e||'');if(/row-level security|permission denied|42501/i.test(m))return 'Su usuario no tiene permiso para hacer este cambio.';if(/Failed to fetch|NetworkError/i.test(m))return 'No hay conexión. Revise el internet e intente de nuevo.';return m;};
@@ -217,12 +218,14 @@ function pvChip(p){const e=R.pv[p.id];if(!e)return '';const ed=editable()&&!R.vc
   const cr=e.estado==='empacado'?{coincide:['pve','Peso coincide'],no_coincide:['pvu','Peso no coincide'],sin_peso_ventas:['pvp','Falta el peso']}[e.cruce]:null;
   const crT=cr?{coincide:'El peso que registró Logística coincide con el tuyo.',no_coincide:'El peso que registraste no coincide con el de Logística. Vuelve a pesar el pedido y corrige el tuyo.',sin_peso_ventas:'Registra el peso del pedido en la columna Peso para cruzarlo con el de Logística.'}[e.cruce]:'';
   return `<span class="pvch" data-pvchip="${p.id}">${e.estado==='pendiente'&&ed?`<button type="button" class="pvb ${c}" data-pvcan="${e.id}" title="${esc(ti)}">${t}</button>`:`<span class="pvb ${c}" title="${esc(ti)}">${t}</span>`}${cr?`<span class="pvb ${cr[0]}" title="${esc(crT)}">${cr[1]}</span>`:''}</span>`;}
-async function pvRefrescar(){if(!R.fecha)return;const r=await sb.rpc('pv_de_recaudo',{p_fecha:R.fecha});if(r.error)return;R.pv=pvMapa(r.data);
-  R.peds.forEach(p=>{const x=document.querySelector(`[data-pvchip="${p.id}"]`),n=pvChip(p);if(x)x.outerHTML=n||'';else if(n){const i=document.querySelector(`[data-id="${p.id}"][data-k="pedido"]`);if(i)i.insertAdjacentHTML('afterend',n);}});}
+async function pvRefrescar(aviso){if(!R.fecha)return;const r=await sb.rpc('pv_de_recaudo',{p_fecha:R.fecha});if(r.error)return;R.pv=pvMapa(r.data);
+  if(aviso){const e=R.pv[aviso];if(e&&e.estado==='empacado')msg(e.cruce==='coincide'?`Pedido ${e.pedido}: el peso coincide con el de Logística.`:e.cruce==='no_coincide'?`Pedido ${e.pedido}: el peso NO coincide con el que registró Logística. Vuelve a pesar el pedido y corrige el peso.`:'',e.cruce==='no_coincide');}
+  R.peds.forEach(p=>{const x=document.querySelector(`[data-pvchip="${p.id}"]`),n=pvChip(p);if(x)x.outerHTML=n||'';else if(n){const i=document.querySelector(`[data-id="${p.id}"][data-k="pedido"]`);if(i)i.insertAdjacentHTML('afterend',n);}});
+  if(document.querySelector('#tabla tbody'))marcarProblemas();}
 window.addEventListener('tribu-alerta',ev=>{if(/^pv_/.test((ev.detail||{}).tipo||''))pvRefrescar();});
 setInterval(()=>{if(!document.hidden&&Object.values(R.pv||{}).some(e=>e.estado==='pendiente'||e.cruce!=='coincide'))pvRefrescar();},30000);
 // Cada vez que se guarda el peso de una fila con empaque, se vuelve a mirar el cruce
-$('tabla').addEventListener('change',ev=>{if(ev.target.dataset.k==='peso'&&R.pv[ev.target.dataset.id])setTimeout(pvRefrescar,900);});
+$('tabla').addEventListener('change',ev=>{const id=ev.target.dataset.id;if(ev.target.dataset.k==='peso'&&R.pv[id])setTimeout(()=>pvRefrescar(Number(id)),1200);});
 const dEmp=document.createElement('dialog');dEmp.className='pvdlg';dEmp.innerHTML=`<form method="dialog"><h3>Pedir empaque a Logística</h3>
   <p class="nota">Para un pedido que el cliente reclama en el punto de venta. Se crea la fila del pedido en el recaudo y Logística recibe una alerta de inmediato.</p>
   <label>Número del pedido<input id="peNum" inputmode="numeric" autocomplete="off" placeholder="40766" required></label>
@@ -265,11 +268,11 @@ const opPersonas=(sel,vacio)=>{const l=[...R.ases];if(sel&&!l.includes(sel))l.pu
 // Pago 1: transferencias y otros medios (con fecha del comprobante). Pago 2: solo efectivo.
 const COLS=[['hora','time'],['cliente','txt'],['pedido','txt'],['factura','txt'],['valor','money'],
   ['pago1_medio','medio','p1'],['pago1_valor','money','p1'],['pago1_fecha','date','p1'],['pago2_valor','money','p2'],
-  ['peso','dec'],['entregado_por','persona'],['recibo','txt']];
+  ['peso','gramos'],['entregado_por','persona'],['recibo','txt']];
 const MEDIOS=[...document.querySelectorAll('#medios option')].map(o=>o.value);
 const colsVista=()=>R.vc?[...COLS,['ok','ok']]:COLS;
 const ETQ={hora:'Hora',ok:'Cruzado',cliente:'Nombre del cliente',pedido:'Pedido',factura:'Factura',valor:'Valor del pedido',pago1_medio:'Pago 1: medio de pago',pago1_valor:'Pago 1: valor',pago1_fecha:'Pago 1: fecha de comprobante',
-  pago2_valor:'Pago 2: efectivo',peso:'Peso',entregado_por:'Entregado por',recibo:'Recibo de caja'};
+  pago2_valor:'Pago 2: efectivo',peso:'Peso (g)',entregado_por:'Entregado por',recibo:'Recibo de caja'};
 const pagado=p=>(Number(p.pago1_valor)||0)+(Number(p.pago2_valor)||0);
 const dif=p=>p.valor==null?0:Math.round((Number(p.valor)||0)-pagado(p));
 
@@ -279,7 +282,7 @@ function celda(p,[k,t,g]){const ed=editable(),dis=k==='ok'?!cruzando():!ed,v=p[k
   else if(t==='date')h=`<input type="date" ${a} value="${esc(v||'')}">`;
   else if(t==='time')h=`<input type="time" ${a} value="${esc((v||'').slice(0,5))}">`;
   else if(t==='money')h=`<input class="n" inputmode="numeric" autocomplete="off" ${a} value="${esc(pesos(v))}">`;
-  else if(t==='dec')h=`<input class="n" inputmode="decimal" autocomplete="off" ${a} value="${v==null?'':esc(String(v).replace('.',','))}">`;
+  else if(t==='gramos')h=`<input class="n" inputmode="numeric" autocomplete="off" placeholder="g" ${a} value="${v==null?'':esc(String(Math.round(v)))}">`;
   else if(t==='medio')h=`<input list="medios" autocomplete="off" ${a} value="${esc(v||'')}">`;
   else if(t==='persona')h=`<select ${a}>${opPersonas(v)}</select>`;
   else h=`<input autocomplete="off" ${a} value="${esc(v||'')}">`;
@@ -299,6 +302,8 @@ function problemas(p){const e={},pon=(k,m)=>{if(!e[k])e[k]=m;},hoy=hoyCO();
   if(p.pago1_fecha&&p.pago1_fecha>hoy)pon('pago1_fecha','La fecha del comprobante no puede ser futura');
   if(p.pago1_fecha&&p.pago1_fecha<addD(R.fecha,-60))pon('pago1_fecha','La fecha del comprobante es de hace más de 60 días');
   if(p.valor!=null&&pagado(p)>p.valor){const m='Los pagos suman '+pesos(pagado(p)-p.valor)+' más que el valor del pedido';if(p.pago1_valor!=null)pon('pago1_valor',m);if(p.pago2_valor!=null)pon('pago2_valor',m);}
+  const ev=R.pv&&R.pv[p.id];if(ev&&ev.estado==='empacado'){if(ev.cruce==='no_coincide')pon('peso','El peso no coincide con el que registró Logística al empacar. Vuelve a pesar el pedido y corrige el peso (en gramos).');
+    else if(ev.cruce==='sin_peso_ventas')pon('peso','Logística ya empacó este pedido: registra su peso en gramos para cruzarlo.');}
   const i=R.peds.indexOf(p);['pedido','factura'].forEach(k=>{if(!p[k])return;const j=R.peds.findIndex((q,n)=>n!==i&&q[k]&&String(q[k]).toUpperCase()===String(p[k]).toUpperCase());
     if(j>=0)pon(k,(k==='pedido'?'Pedido repetido':'Factura repetida')+' en la fila '+(j+1));});
   return e;}
@@ -339,8 +344,8 @@ function pintar(){
     else av+=`<div class="aviso-dia"><span>Este día aún no ha llegado: el recaudo se registra el mismo día.</span></div>`;
   }
   $('avisoDia').innerHTML=av;
-  const W=[100,190,84,90,112,130,112,124,118,68,150,140,R.vc?70:36];
-  const hdr=`<colgroup>${W.map(w=>`<col style="width:${w}px">`).join('')}</colgroup><thead><tr><th rowspan="2" style="width:92px">Hora</th><th rowspan="2" style="min-width:170px">Nombre del cliente</th><th colspan="3">Información del pedido</th><th colspan="3" class="p1">Pago 1<span class="sub">Transferencias y otros medios</span></th><th class="p2">Pago 2</th><th rowspan="2" style="width:64px">Peso</th><th rowspan="2" style="min-width:130px">Entregado por</th><th rowspan="2" style="min-width:150px">Recibo de caja</th><th rowspan="2" style="width:34px">${R.vc?'Cruzado':''}</th></tr>
+  const W=[100,190,84,90,112,130,112,124,118,80,150,140,R.vc?70:36];
+  const hdr=`<colgroup>${W.map(w=>`<col style="width:${w}px">`).join('')}</colgroup><thead><tr><th rowspan="2" style="width:92px">Hora</th><th rowspan="2" style="min-width:170px">Nombre del cliente</th><th colspan="3">Información del pedido</th><th colspan="3" class="p1">Pago 1<span class="sub">Transferencias y otros medios</span></th><th class="p2">Pago 2</th><th rowspan="2" style="width:76px">Peso (g)</th><th rowspan="2" style="min-width:130px">Entregado por</th><th rowspan="2" style="min-width:150px">Recibo de caja</th><th rowspan="2" style="width:34px">${R.vc?'Cruzado':''}</th></tr>
     <tr><th style="width:74px">Pedido</th><th style="width:74px">Factura</th><th style="width:110px">Valor</th><th class="p1" style="width:116px">Medio de pago</th><th class="p1" style="width:108px">Valor</th><th class="p1" style="width:118px">Fecha de comprobante</th><th class="p2" style="width:108px">Efectivo</th></tr></thead>`;
   const filas=R.peds.map(p=>{const df=dif(p);return `<tr class="${df?'dif':''}" title="${df?'Los pagos no suman el valor del pedido: '+(df>0?'faltan ':'sobran ')+pesos(Math.abs(df)):''}">${COLS.map(c=>celda(p,c)).join('')}${R.vc?celda(p,['ok','ok']):`<td>${ed?`<button type="button" class="x" data-del="${p.id}" aria-label="Quitar el pedido de la fila ${R.peds.indexOf(p)+1}" title="Quitar pedido">×</button>`:''}</td>`}</tr>`;}).join('');
   $('tabla').innerHTML=hdr+`<tbody>${filas||`<tr><td colspan="13" class="vacio">${ed?'Sin pedidos. Use «+ Añadir pedido» para registrar el primero.':'Sin pedidos registrados este día.'}</td></tr>`}</tbody>`;
@@ -388,14 +393,14 @@ async function guardarPed(p,c,ctl){const antes=Object.assign({},p);
 $('tabla').addEventListener('change',ev=>{const x=ev.target,k=x.dataset.k;if(!k)return;const p=R.peds.find(q=>String(q.id)===x.dataset.id);if(!p)return;
   if(k==='ok'){guardarPed(p,{ok:x.checked},x);return;}   // Contabilidad marca el cruce del pedido
   const col=COLS.find(c=>c[0]===k),t=col[1];let v;
-  if(t==='money')v=numDe(x.value);else if(t==='dec')v=decDe(x.value);else v=x.value.trim()||null;
+  if(t==='money')v=numDe(x.value);else if(t==='gramos')v=gramosDe(x.value);else v=x.value.trim()||null;
   // Formato: si no es válido no se guarda; la celda queda en rojo con lo escrito para corregirlo
   let mal='';
   if(k==='pedido'&&v){v=v.replace(/^#/,'').trim();if(!/^\d{1,8}$/.test(v))mal='El pedido debe ser solo el número, por ejemplo 40766.';}
   if(k==='factura'&&v){v=v.toUpperCase();if(!/^[A-Z0-9-]{1,20}$/.test(v))mal='La factura solo lleva letras, números o guion, sin espacios.';}
   if(k==='cliente'&&v&&!/[a-záéíóúñü]{2}/i.test(v))mal='Escriba el nombre del cliente.';
   if(t==='money'&&x.value.trim()&&(v==null||v<=0))mal=(ETQ[k])+': debe ser un valor mayor que cero.';
-  if(t==='dec'&&(Number.isNaN(v)||(v!=null&&(v<=0||v>200))))mal='El peso debe ser un número entre 0 y 200, por ejemplo 7,5.';
+  if(t==='gramos'&&(Number.isNaN(v)||(v!=null&&(v<=0||v>200000))))mal='El peso va en gramos, sin decimales: por ejemplo 1850.';
   if(k==='pago1_medio'&&v){if(/efectivo/i.test(v))mal='El efectivo se registra en Pago 2 (columna Efectivo).';else{const m=MEDIOS.find(o=>o.toLowerCase()===v.toLowerCase());if(m)v=m;else mal='Medio de pago no reconocido: elija uno de la lista ('+MEDIOS.join(', ')+').';}}
   if(t==='date'&&v&&v>hoyCO())mal=ETQ[k]+': no puede ser una fecha futura.';
   const td=x.closest('td');
@@ -451,11 +456,11 @@ $('bImp').onclick=()=>window.print();
 window.addEventListener('beforeprint',()=>{const d=R.dia||{},rs=d.responsables||[],c=v=>esc(v==null?'':v),tv=R.peds.reduce((a,p)=>a+(Number(p.valor)||0),0),t1=R.peds.reduce((a,p)=>a+(Number(p.pago1_valor)||0),0),t2=R.peds.reduce((a,p)=>a+(Number(p.pago2_valor)||0),0);
   $('imp').innerHTML=`<div class="lg"><span></span><h1>Formato registro de ventas</h1><img src="../logo.png" alt="Tribu"></div>
   <table><tr><th>Periodo</th><td>${c(fLarga(R.fecha))}</td><th>Responsables</th><td>${c(rs[0]||'')}</td><td>${c(rs[1]||'')}</td></tr></table>
-  <table><thead><tr><th rowspan="2">Hora</th><th rowspan="2">Nombre del cliente</th><th colspan="3">Información del pedido</th><th colspan="3" class="g1">Pago 1 (transferencias y otros medios)</th><th class="g2">Pago 2</th><th rowspan="2">Peso</th><th rowspan="2">Entregado por</th><th rowspan="2">Recibo de caja</th></tr>
+  <table><thead><tr><th rowspan="2">Hora</th><th rowspan="2">Nombre del cliente</th><th colspan="3">Información del pedido</th><th colspan="3" class="g1">Pago 1 (transferencias y otros medios)</th><th class="g2">Pago 2</th><th rowspan="2">Peso (g)</th><th rowspan="2">Entregado por</th><th rowspan="2">Recibo de caja</th></tr>
   <tr><th>Pedido</th><th>Factura</th><th>Valor</th><th class="g1">Medio de pago</th><th class="g1">Valor</th><th class="g1">Fecha de comprobante</th><th class="g2">Efectivo</th></tr></thead><tbody>
   ${R.peds.map(p=>`<tr><td>${h12(p.hora)}</td><td>${c(p.cliente)}</td><td>${c(p.pedido)}</td><td>${c(p.factura)}</td><td class="n">${pesos(p.valor)}</td>
     <td class="g1">${c(p.pago1_medio)}</td><td class="g1 n">${pesos(p.pago1_valor)}</td><td class="g1">${p.pago1_fecha?p.pago1_fecha.split('-').reverse().join('/'):''}</td><td class="g2 n">${pesos(p.pago2_valor)}</td>
-    <td class="n">${p.peso==null?'':String(p.peso).replace('.',',')}</td><td>${c(p.entregado_por)}</td><td>${c(p.recibo)}</td></tr>`).join('')}
+    <td class="n">${p.peso==null?'':Number(p.peso).toLocaleString('es-CO')+' g'}</td><td>${c(p.entregado_por)}</td><td>${c(p.recibo)}</td></tr>`).join('')}
   <tr><td colspan="4"></td><td class="n"><b>${pesos(tv)}</b></td><td></td><td class="n"><b>${pesos(t1)}</b></td><td></td><td class="n"><b>${pesos(t2)}</b></td><td colspan="4"></td></tr></tbody></table>
   <table style="width:auto"><tr><th>Recaudo entregado por:</th><td style="min-width:200px">${c(d.entregado_por)}</td></tr><tr><th>Enviado por:</th><td>${c(d.enviado_por)}</td></tr><tr><th>Cruzado por (Contabilidad):</th><td>${c(d.recibido_por)}</td></tr></table>`;});
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
