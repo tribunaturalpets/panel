@@ -614,7 +614,8 @@
 .pgr.lleno .pgrb i:first-child{background:var(--ok)}.pgr.lleno .pgrt span{color:var(--ok);font-weight:700}.pgr .ico{width:14px;height:14px;vertical-align:-2px}
 .envt td small{display:block;color:var(--gris);font-size:12px;margin-top:2px}.envt td small.tmal{color:var(--mal);font-size:12px}
   .guarch{display:inline-flex;gap:6px;align-items:center;cursor:pointer;border:1px solid var(--borde);border-radius:8px;padding:8px 14px;background:#fff;font-weight:600;margin-top:6px}
-  .guarch:hover{border-color:var(--azul)} small.blq{display:block} .guman{display:inline-flex;gap:6px;align-items:center}
+  .guarch:hover{border-color:var(--azul)} small.blq{display:block} .gav{min-width:170px}.gav .chip.ok{background:#E3F4DF;color:#2E6B12}.gav1{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:2px 0}.gav1 .blq{width:100%}.guav .pri{margin-top:4px}
+.guman{display:inline-flex;gap:6px;align-items:center}
 
 .nuevaver{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#2F3E0F;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center}.nuevaver button{background:#F2C200;color:#2b2b2b;border:0;border-radius:8px;padding:6px 10px;font-weight:600}
 /* Rodamiento */
@@ -756,6 +757,7 @@ const num = v => {
 
 // Íconos (SVG en línea, sin dependencias)
 const ICO = {
+  chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
   tarjeta:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>', flecha:'<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   enlace:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
   copiar:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
@@ -3389,12 +3391,46 @@ function pintarRegGuias(l, arriba) {
       <div class="acc2" style="margin-top:10px"><button data-a="gu-cancelar">Cancelar</button><button class="pri" data-a="gu-guardar" ${guardables ? '' : 'disabled'}>${ico('check')} Guardar ${guardables} guía${guardables === 1 ? '' : 's'}</button></div></div>`;
   }
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('subir')}<span>No hay pedidos nacionales para esta fecha</span></div></div>`;
-  else h += `<div class="caja"><div class="scroll"><table class="vtab"><tr><th>Pedido</th><th>Destino</th><th>Transportadora</th><th>Guía</th></tr>
+  else {
+    const pend = guiasPorAvisar(l);
+    if (gest) h += `<div class="caja noprint guav"><div class="gtt">${ico('chat')} <b>Avisar la guía a los clientes</b></div>
+      <p class="nota">Se envía por WhatsApp (respond.io) con la plantilla de la transportadora: Coordinadora con «log_guia_coordinadora_v2» e Interrapidísimo con «301_envio_guia_interrapidisimo», con el botón «Rastrear mi envío». Otras transportadoras no tienen plantilla. Una guía ya avisada no se vuelve a enviar sola.</p>
+      <button class="pri" data-a="gu-avisar-todas" ${pend.length && !GU.avisando ? '' : 'disabled'}>${ico('chat')} ${GU.avisando ? 'Enviando…' : `Avisar guías pendientes (${pend.length})`}</button></div>`;
+    h += `<div class="caja"><div class="scroll"><table class="vtab"><tr><th>Pedido</th><th>Destino</th><th>Transportadora</th><th>Guía</th><th>Aviso al cliente</th></tr>
     ${l.map(p => { const gs = guiasDe(p.id);
       return `<tr><td><b>${esc(p.numero)}</b><small class="blq">${esc(p.cliente || '')}</small></td><td>${esc(p.ciudad || '')}</td><td>${esc(p.transportadora ? p.transportadora + (p.servicio ? ' ' + p.servicio : '') : '—')}</td>
         <td>${gs.map(g => `<span class="chip pago" title="${esc((g.archivo ? 'Archivo ' + g.archivo + ' · ' : 'A mano · ') + (g.creado_nombre || ''))}">${esc(g.guia)}${gest ? ` <button class="x" data-a="gu-quitar" data-id="${g.id}" aria-label="Quitar la guía ${esc(g.guia)}">×</button>` : ''}</span>`).join(' ')}
-          ${gest ? `<span class="guman"><input id="gu-${p.id}" placeholder="${gs.length ? 'Otra guía' : 'Número de guía'}" aria-label="Guía del pedido ${esc(p.numero)}" style="width:150px"><button class="mini" data-a="gu-agregar" data-id="${p.id}">Agregar</button></span>` : gs.length ? '' : '—'}</td></tr>`; }).join('')}</table></div></div>`;
+          ${gest ? `<span class="guman"><input id="gu-${p.id}" placeholder="${gs.length ? 'Otra guía' : 'Número de guía'}" aria-label="Guía del pedido ${esc(p.numero)}" style="width:150px"><button class="mini" data-a="gu-agregar" data-id="${p.id}">Agregar</button></span>` : gs.length ? '' : '—'}</td>
+        <td class="gav">${gs.length ? gs.map(g => avisoGuia(g, p, gest)).join('') : '<span class="tgris">—</span>'}</td></tr>`; }).join('')}</table></div></div>`;
+  }
   $('#vista').innerHTML = h;
+}
+/* ---------- Aviso de la guía al cliente por WhatsApp (respond.io) ---------- */
+const tplGuia = t => { const x = norm(t || ''); return x.includes('coordinadora') ? 'Coordinadora' : x.includes('interrapid') ? 'Interrapidísimo' : null; };
+const celOk = v => { const d = String(v || '').replace(/\D/g, ''); return (d.length === 10 && d[0] === '3') || (d.length === 12 && d.startsWith('573')); };
+const guiasPorAvisar = l => l.flatMap(p => guiasDe(p.id).filter(g => g.aviso_estado !== 'enviado' && tplGuia(g.transportadora || p.transportadora) && celOk(p.celular)));
+function avisoGuia(g, p, gest) {
+  const cuando = g.aviso_en ? new Date(g.aviso_en).toLocaleString('es-CO', { timeZone:'America/Bogota', day:'2-digit', month:'2-digit', hour:'numeric', minute:'2-digit' }) : '';
+  const tpl = tplGuia(g.transportadora || p.transportadora), btn = (t, cls = 'mini') => gest ? ` <button class="${cls}" data-a="gu-avisar" data-id="${g.id}" ${GU.avisando ? 'disabled' : ''}>${t}</button>` : '';
+  let h;
+  if (g.aviso_estado === 'enviado') h = `<span class="chip ok" title="${esc('Enviado a ' + (g.aviso_a || '') + ' por ' + (g.aviso_nombre || '') + (g.aviso_detalle ? ' · ' + g.aviso_detalle : ''))}">✓ Avisada ${esc(cuando)}</span>${btn('Reenviar', 'mini lnk')}`;
+  else if (!tpl) h = `<span class="tgris" title="Solo hay plantilla para Coordinadora e Interrapidísimo">Sin plantilla</span>`;
+  else if (!celOk(p.celular)) h = `<span class="chip fuera" title="${esc('Celular: ' + (p.celular || 'sin celular'))}">Sin celular válido</span>`;
+  else if (g.aviso_estado === 'error') h = `<span class="chip mal" title="${esc(g.aviso_detalle || '')}">No se envió</span>${btn('Reintentar')}`;
+  else h = `<span class="tgris">Pendiente</span>${btn('Avisar')}`;
+  return `<div class="gav1">${gs1(g)}${h}</div>`;
+}
+const gs1 = g => GU.lista.filter(x => x.pedido_id === g.pedido_id).length > 1 ? `<small class="blq">${esc(g.guia)}</small>` : '';
+async function avisarGuias(ids, reenviar) {
+  if (!ids.length || GU.avisando) return;
+  GU.avisando = true; pintarNacionales();
+  let d = null;
+  try { d = await invocarFn('aviso-guia', { ids, reenviar: !!reenviar }); } catch (e) { aviso('No se pudo enviar: ' + traducir(e), 'mal', 8000); }
+  GU.avisando = false;
+  if (d && d.ok === false) aviso('No se pudo enviar: ' + (d.error || 'error'), 'mal', 8000);
+  else if (d) {
+    aviso(`${d.prueba ? 'PRUEBA (número de prueba): ' : ''}${d.enviados} guía${d.enviados === 1 ? '' : 's'} avisada${d.enviados === 1 ? '' : 's'}${d.errores ? ` · ${d.errores} con error` : ''}${d.omitidos ? ` · ${d.omitidos} omitida${d.omitidos === 1 ? '' : 's'}` : ''}${d.ya_avisadas ? ` · ${d.ya_avisadas} ya estaban avisadas` : ''}.`, d.errores ? 'mal' : 'ok', 8000); }
+  await cargarGuias(); pintarNacionales();
 }
 function pintarGuias(l, arriba) {
   const conTr = l.filter(p => p.transportadora), sinTr = l.length - conTr.length, porTr = new Map();
@@ -3623,6 +3659,16 @@ async function accionNacionales(a, b) {
   else if (a === 'gu-agregar') {
     const i = $('#gu-' + b.dataset.id), g = i ? i.value.trim() : ''; if (!g) return aviso('Escribe el número de guía.', 'mal');
     await intentar(async () => { await rpc('ent_guias_guardar', { p_filas:[{ pedido_id:b.dataset.id, guia:g }], p_archivo:null }); aviso('Guía registrada.', 'ok'); await cargarGuias(); pintarNacionales(); });
+  }
+  else if (a === 'gu-avisar') {
+    const g = GU.lista.find(x => x.id === b.dataset.id); if (!g) return;
+    if (g.aviso_estado === 'enviado' && !(await pedir(`¿Enviar otra vez la guía ${g.guia} al cliente del pedido ${g.numero}?`, [], 'Reenviar'))) return;
+    avisarGuias([g.id], g.aviso_estado === 'enviado');
+  }
+  else if (a === 'gu-avisar-todas') {
+    const ids = guiasPorAvisar(E.nac).map(g => g.id); if (!ids.length) return;
+    if (!(await pedir(`¿Enviar por WhatsApp la guía a ${ids.length} cliente${ids.length === 1 ? '' : 's'}?`, [], 'Enviar'))) return;
+    avisarGuias(ids, false);
   }
   else if (a === 'gu-quitar') {
     if (!(await pedir('¿Quitar esta guía del pedido?', [], 'Quitar'))) return;
