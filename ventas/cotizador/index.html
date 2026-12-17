@@ -1037,8 +1037,8 @@ async function load(){
 const show=id=>{['login','app'].forEach(x=>{$(x).hidden=x!==id;});};
 async function entrar(ses){
   $('lErr').textContent='';
-  /* Abierto desde Ventas B2B (o por alguien sin Ecommerce): Inicio regresa a B2B */
-  try{const va=await sb.rpc('ventas_accesos');if(new URLSearchParams(location.search).get('de')==='b2b'||(va.data&&!va.data.ecommerce))document.getElementById('aInicioV').href='../b2b/';}catch(_){}
+  /* Abierto desde B2B (o por alguien sin Ecommerce): Inicio regresa a B2B */
+  try{const va=await sb.rpc('ventas_accesos');if(new URLSearchParams(location.search).get('de')==='b2b'||(va.data&&!va.data.ecommerce))document.getElementById('aInicioV').href='../../b2b/';}catch(_){}
   const a=await sb.rpc('cot_acceso');
   if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revise la conexión.';show('login');return;}
   if(!a.data){await sb.auth.signOut();$('lErr').textContent='Su usuario no tiene acceso al cotizador. Pídalo al coordinador.';show('login');return;}

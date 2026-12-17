@@ -761,7 +761,7 @@ function tabsDe(m = S.modulo) {
 const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-rod', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-guias', 'e-guiasn', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
 const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
 const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
-// Distribuidores (registro y validación con Onyx) se usa desde Ventas → B2B: esta misma página abierta con ?app=b2b
+// Distribuidores (registro y validación con Onyx) se usa desde B2B: esta misma página abierta con ?app=b2b
 // Recaudo es el módulo Contabilidad: esta misma página abierta con ?app=contabilidad
 const MODO_APP = new URLSearchParams(location.search).get('app') || '';
 const MODO_B2B = MODO_APP === 'b2b', MODO_CONT = MODO_APP === 'contabilidad';
@@ -906,13 +906,13 @@ async function iniciar() {
   }
   S.perfil = perfil; S.fecha = null; S.abierto = null;
   if (MODO_B2B) MODS.distribuidores.titulo = 'Pedidos';
-  if (MODO_B2B && !document.querySelector('.apps a.b2b')) { document.title = 'Tribu · Ventas B2B · Pedidos';
-    const nv = document.querySelector('header nav.apps'); if (nv) nv.insertAdjacentHTML('afterbegin', `<a href="../ventas/b2b/" class="b2b" title="Volver a Ventas B2B">${ico('flecha')} Ventas B2B</a>`); }
+  if (MODO_B2B && !document.querySelector('.apps a.b2b')) { document.title = 'Tribu · B2B · Pedidos';
+    const nv = document.querySelector('header nav.apps'); if (nv) nv.insertAdjacentHTML('afterbegin', `<a href="../b2b/" class="b2b" title="Volver a B2B">${ico('flecha')} B2B</a>`); }
   $('#uNombre').textContent = perfil.nombre || perfil.email; $('#uRol').textContent = NOMBRE_ROL[perfil.rol];
   let mods = [];
   try { S.perm = new Set(await rpc('mis_permisos')); mods = modulosDe(); } catch (e) { S.perm = new Set(); }
   if (!mods.length && !MODO_APP && puede('entregas.recaudo')) { location.replace('?app=contabilidad'); return; }     // Contabilidad: solo el recaudo
-  if (!mods.length && !MODO_B2B && veDist()) { location.replace('?app=b2b'); return; }     // quien solo maneja distribuidores trabaja desde Ventas B2B
+  if (!mods.length && !MODO_B2B && veDist()) { location.replace('?app=b2b'); return; }     // quien solo maneja distribuidores trabaja desde B2B
   if (!mods.length) { $('#nav').innerHTML = ''; $('#hTitulo').textContent = APP_TIT;
     $('#vista').innerHTML = `<div class="caja"><div class="vacio">${ico('candado')}</div><h2 class="centro">Sin permisos</h2><p style="text-align:center">Tu usuario no tiene permisos asignados. Pídele a Coordinación que los revise.</p></div>`; return; }
   if (mods.length === 1) entrar(mods[0]); else verInicio();     // con un solo módulo se entra directo
@@ -1004,7 +1004,7 @@ function ir(tab) {
     const multi = partes.filter(x => x[3].length > 1), solos = partes.filter(x => x[3].length === 1);
     $('#nav').innerHTML = '<div class="lat-in">'
       + (modulosDe().length > 1 ? `<button type="button" class="tb-volver" data-inicio title="Volver al inicio de Logística"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Logística</button>`
-        : MODO_B2B ? `<a class="tb-volver" href="../ventas/b2b/" title="Volver a Ventas B2B"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ventas B2B</a>` : '')
+        : MODO_B2B ? `<a class="tb-volver" href="../b2b/" title="Volver a B2B"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>B2B</a>` : '')
       + (S.modulo !== 'entregas' ? partes.map(([k, l, i, ts]) => `<span class="stit">${l}</span>` + ts.map(t => bt(t)).join('')).join('')
         : multi.map(([k, l, i, ts]) => `<span class="stit">${l}</span>` + ts.map(t => bt(t)).join('')).join('')
           + (solos.length ? `<span class="stit">${multi.length ? 'Otros despachos' : 'Despachos'}</span>` + solos.map(([k, l, i, ts]) => bt(ts[0], l, i)).join('') : ''))

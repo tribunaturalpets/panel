@@ -888,8 +888,8 @@ async function iniciar() {
   }
   S.perfil = perfil; S.fecha = null; S.abierto = null;
   if (MODO_B2B) MODS.distribuidores.titulo = 'Pedidos';
-  if (MODO_B2B && !document.querySelector('.apps a.b2b')) { document.title = 'Tribu · Ventas B2B · Pedidos';
-    const nv = document.querySelector('header nav.apps'); if (nv) nv.insertAdjacentHTML('afterbegin', `<a href="../ventas/b2b/" class="b2b" title="Volver a Ventas B2B">${ico('flecha')} Ventas B2B</a>`); }
+  if (MODO_B2B && !document.querySelector('.apps a.b2b')) { document.title = 'Tribu · B2B · Pedidos';
+    const nv = document.querySelector('header nav.apps'); if (nv) nv.insertAdjacentHTML('afterbegin', `<a href="../b2b/" class="b2b" title="Volver a B2B">${ico('flecha')} B2B</a>`); }
   $('#uNombre').textContent = perfil.nombre || perfil.email; $('#uRol').textContent = NOMBRE_ROL[perfil.rol];
   let mods = [];
   try { S.perm = new Set(await rpc('mis_permisos')); mods = modulosDe(); } catch (e) { S.perm = new Set(); }
@@ -986,7 +986,7 @@ function ir(tab) {
     const multi = partes.filter(x => x[3].length > 1), solos = partes.filter(x => x[3].length === 1);
     $('#nav').innerHTML = '<div class="lat-in">'
       + (modulosDe().length > 1 ? `<button type="button" class="tb-volver" data-inicio title="Volver al inicio de Logística"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Logística</button>`
-        : MODO_B2B ? `<a class="tb-volver" href="../ventas/b2b/" title="Volver a Ventas B2B"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ventas B2B</a>` : '')
+        : MODO_B2B ? `<a class="tb-volver" href="../b2b/" title="Volver a B2B"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>B2B</a>` : '')
       + (S.modulo !== 'entregas' ? partes.map(([k, l, i, ts]) => `<span class="stit">${l}</span>` + ts.map(t => bt(t)).join('')).join('')
         : multi.map(([k, l, i, ts]) => `<span class="stit">${l}</span>` + ts.map(t => bt(t)).join('')).join('')
           + (solos.length ? `<span class="stit">${multi.length ? 'Otros despachos' : 'Despachos'}</span>` + solos.map(([k, l, i, ts]) => bt(ts[0], l, i)).join('') : ''))

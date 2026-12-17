@@ -36,7 +36,7 @@ body{display:flex;flex-direction:row}
 @media (max-height:720px){.rail .mods{padding:6px 6px;gap:0}.rail a,.rail button{padding:4px 2px 3px;font-size:10.5px}.rail .ic{width:32px;height:32px;border-radius:10px}.rail .ic svg{width:18px;height:18px}}
 .rail .camp{--ac:#2F3A1F;--af:#E4E8DC}.rail .camp.urg{--ac:#D92D20;--af:#FEE4E2}.rail .camp.urg .ic{animation:campUrg 1.6s ease-in-out infinite;border-radius:12px}@keyframes campUrg{0%,100%{box-shadow:0 0 0 0 rgba(217,45,32,.5)}50%{box-shadow:0 0 0 8px rgba(217,45,32,0)}}.rail .camp b{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#D92D20;color:#fff;font:700 11px/20px system-ui,sans-serif;box-shadow:0 0 0 2px #F7F8F3}
 .rail a[data-m=apps]{--ac:#25332A;--af:#DEF5C3}.rail a[data-m=usuarios]{--ac:#52525B;--af:#EAEAEC}.rail a[data-m=produccion]{--ac:#B34400;--af:#FFE0CF}
-.rail a[data-m=ventas]{--ac:#106E20;--af:#D6F3D5}.rail a[data-m=logistica]{--ac:#145EC1;--af:#D5EBFF}.rail a[data-m=servicio]{--ac:#985700;--af:#FFE5B5}
+.rail a[data-m=ventas]{--ac:#106E20;--af:#D6F3D5}.rail a[data-m=b2b]{--ac:#0B6E8A;--af:#D2F1F8}.rail a[data-m=logistica]{--ac:#145EC1;--af:#D5EBFF}.rail a[data-m=servicio]{--ac:#985700;--af:#FFE5B5}
 .rail a[data-m=contabilidad]{--ac:#362E7E;--af:#E3E6FF}.rail a[data-m=gestion]{--ac:#7945AB;--af:#F1E2FF}.rail a[data-m=mercadeo]{--ac:#B0288F;--af:#FFDDF4}.rail a[data-m=compras]{--ac:#96173A;--af:#FFDDE1}.rail a[data-m=calidad]{--ac:#007472;--af:#C4F5F2}
 .barra{display:flex;align-items:flex-end;gap:2px;padding:6px 8px 0;background:var(--fondo);border-bottom:1px solid var(--borde);min-height:42px;user-select:none}
 .tabs{display:flex;align-items:flex-end;gap:3px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
@@ -49,7 +49,7 @@ body{display:flex;flex-direction:row}
 .tab .x{flex:none;width:22px;height:22px;border:0;border-radius:6px;background:none;color:#5A5858;font-size:17px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .tab .x:hover{background:#C9D1BA;color:#111}
 .tab[data-m=apps]{--ac:#25332A;--af:#DEF5C3}.tab[data-m=usuarios]{--ac:#52525B;--af:#EAEAEC}.tab[data-m=produccion]{--ac:#B34400;--af:#FFE0CF}
-.tab[data-m=ventas]{--ac:#106E20;--af:#D6F3D5}.tab[data-m=logistica]{--ac:#145EC1;--af:#D5EBFF}.tab[data-m=servicio]{--ac:#985700;--af:#FFE5B5}
+.tab[data-m=ventas]{--ac:#106E20;--af:#D6F3D5}.tab[data-m=b2b]{--ac:#0B6E8A;--af:#D2F1F8}.tab[data-m=logistica]{--ac:#145EC1;--af:#D5EBFF}.tab[data-m=servicio]{--ac:#985700;--af:#FFE5B5}
 .tab[data-m=contabilidad]{--ac:#362E7E;--af:#E3E6FF}.tab[data-m=gestion]{--ac:#7945AB;--af:#F1E2FF}.tab[data-m=mercadeo]{--ac:#B0288F;--af:#FFDDF4}.tab[data-m=compras]{--ac:#96173A;--af:#FFDDE1}.tab[data-m=calidad]{--ac:#007472;--af:#C4F5F2}
 .mas{flex:none;width:32px;height:32px;margin:0 0 2px 4px;border:0;border-radius:8px;background:none;color:var(--azul);font-size:22px;line-height:1;cursor:pointer}
 .mas:hover{background:#E4E8DC}
@@ -78,6 +78,7 @@ body{display:flex;flex-direction:row}
   var ICO = {
     apps: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
     ventas: '<path d="M5 8h14l-1.2 12.2a1 1 0 01-1 .8H7.2a1 1 0 01-1-.8z"/><path d="M9 10V7a3 3 0 016 0v3"/>',
+    b2b: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/>',
     produccion: '<path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/>',
     logistica: '<path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>',
     servicio: '<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a3 3 0 01-3 3h-3"/>',
@@ -94,7 +95,7 @@ body{display:flex;flex-direction:row}
     if (m === 'cotizador') m = 'ventas';
     if (m === 'gestion-humana') m = 'gestion';
     if (m === 'logistica' && /[?&]app=contabilidad\b/.test(x.search)) m = 'contabilidad';
-    if (m === 'logistica' && /[?&]app=b2b\b/.test(x.search)) m = 'ventas';
+    if (m === 'logistica' && /[?&]app=b2b\b/.test(x.search)) m = 'b2b';
     if (m === 'ventas' && /[?&]vista=contabilidad\b/.test(x.search)) m = 'contabilidad';     // recaudos de punto de venta, vista de Contabilidad
     return ICO[m] ? m : 'apps';
   }
@@ -111,7 +112,7 @@ body{display:flex;flex-direction:row}
   }
 
   // ---- Menú lateral: módulos a los que la persona tiene acceso ----
-  var MODS = [['apps', '/', 'Inicio'], ['produccion', '/produccion/', 'Producción'], ['ventas', '/ventas/', 'Ventas'], ['logistica', '/logistica/', 'Logística'],
+  var MODS = [['apps', '/', 'Inicio'], ['produccion', '/produccion/', 'Producción'], ['ventas', '/ventas/', 'Ventas'], ['b2b', '/b2b/', 'B2B'], ['logistica', '/logistica/', 'Logística'],
     ['servicio', '/servicio/', 'Servicio al cliente'], ['contabilidad', '/logistica/?app=contabilidad', 'Contabilidad'], ['compras', '/compras/', 'Compras'], ['calidad', '/calidad/', 'Calidad'], ['mercadeo', '/mercadeo/', 'Mercadeo'], ['gestion', '/gestion/', 'Gestión Humana'], ['usuarios', '/usuarios/', 'Usuarios']];
   var CORTO = { servicio: 'Servicio', gestion: 'Gestión Humana' };
   var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY_SB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';

@@ -87,6 +87,7 @@
   var ICO = {
     apps: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
     ventas: '<path d="M5 8h14l-1.2 12.2a1 1 0 01-1 .8H7.2a1 1 0 01-1-.8z"/><path d="M9 10V7a3 3 0 016 0v3"/>',
+    b2b: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/>',
     produccion: '<path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/>',
     logistica: '<path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>',
     servicio: '<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a3 3 0 01-3 3h-3"/>',
@@ -97,11 +98,12 @@
     mercadeo: '<path d="M3 11v2a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1z"/><path d="M15 9a3 3 0 010 6M18 6a7 7 0 010 12"/>',
     usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0110-5.5"/><path d="M15 14.5l3-1.5 3 1.5v2.5c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4z"/>'
   };
-  // Mismo orden del inicio: Producci\u00f3n, Ventas, Log\u00edstica, Servicio al cliente, Contabilidad; Usuarios al final
+  // Mismo orden del inicio: Producci\u00f3n, Ventas, B2B, Log\u00edstica, Servicio al cliente, Contabilidad; Usuarios al final
   var APPS = [
     ['apps', '', 'Apps', 'Ir a la app principal'],
     ['produccion', 'produccion/', 'Producci\u00f3n', 'Ir a la app de Producci\u00f3n'],
     ['ventas', 'ventas/', 'Ventas', 'Ir a la app de Ventas'],
+    ['b2b', 'b2b/', 'B2B', 'Ir a B2B'],
     ['logistica', 'logistica/', 'Log\u00edstica', 'Ir a la app de Log\u00edstica'],
     ['servicio', 'servicio/', 'Servicio', 'Ir a la app de Servicio al cliente'],
     ['contabilidad', 'logistica/?app=contabilidad', 'Contabilidad', 'Ir a Contabilidad'],
@@ -117,7 +119,7 @@
   var partes = rel.split('/').filter(Boolean);
   var actual = partes[0] || 'inicio';
   var esRaiz = partes.length <= 1;
-  if (actual === 'logistica' && /[?&]app=b2b\b/.test(location.search)) { actual = 'ventas'; esRaiz = false; }
+  if (actual === 'logistica' && /[?&]app=b2b\b/.test(location.search)) { actual = 'b2b'; esRaiz = false; }
   if (actual === 'logistica' && /[?&]app=contabilidad\b/.test(location.search)) actual = 'contabilidad';
 
   // Mientras llegan los permisos no se muestran accesos que la persona quiz\u00e1 no tenga
@@ -126,7 +128,7 @@
     'nav.apps a[data-app]{color:var(--ac)!important;background:var(--af)!important;border-color:transparent!important}' +
     'nav.apps a[data-app]:hover{border-color:var(--ac)!important;background:#fff!important}nav.apps a[data-app] svg{stroke:currentColor}' +
     'nav.apps a[data-app=apps]{--ac:#25332A;--af:#DEF5C3}nav.apps a[data-app=usuarios]{--ac:#52525B;--af:#EAEAEC}nav.apps a[data-app=produccion]{--ac:#B34400;--af:#FFE0CF}' +
-    'nav.apps a[data-app=ventas]{--ac:#106E20;--af:#D6F3D5}nav.apps a[data-app=logistica]{--ac:#145EC1;--af:#D5EBFF}nav.apps a[data-app=servicio]{--ac:#985700;--af:#FFE5B5}nav.apps a[data-app=contabilidad]{--ac:#362E7E;--af:#E3E6FF}nav.apps a[data-app=gestion]{--ac:#7945AB;--af:#F1E2FF}nav.apps a[data-app=mercadeo]{--ac:#B0288F;--af:#FFDDF4}nav.apps a[data-app=compras]{--ac:#96173A;--af:#FFDDE1}nav.apps a[data-app=calidad]{--ac:#007472;--af:#C4F5F2}' +
+    'nav.apps a[data-app=ventas]{--ac:#106E20;--af:#D6F3D5}nav.apps a[data-app=b2b]{--ac:#0B6E8A;--af:#D2F1F8}nav.apps a[data-app=logistica]{--ac:#145EC1;--af:#D5EBFF}nav.apps a[data-app=servicio]{--ac:#985700;--af:#FFE5B5}nav.apps a[data-app=contabilidad]{--ac:#362E7E;--af:#E3E6FF}nav.apps a[data-app=gestion]{--ac:#7945AB;--af:#F1E2FF}nav.apps a[data-app=mercadeo]{--ac:#B0288F;--af:#FFDDF4}nav.apps a[data-app=compras]{--ac:#96173A;--af:#FFDDE1}nav.apps a[data-app=calidad]{--ac:#007472;--af:#C4F5F2}' +
     'nav.apps.apps-ico a{gap:0!important;padding:8px!important}nav.apps.apps-ico a span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
   document.head.appendChild(est);
 

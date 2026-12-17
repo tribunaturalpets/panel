@@ -1,7 +1,7 @@
 /* Menú de Logística: se elige el proceso (Local, Envíos o B2B) y el menú muestra solo sus pasos: Validar, Preparar, Despachar y
    Seguimiento, cada página con su contador de pendientes. Hoy resume los tres procesos. Producto no conforme, Bodega, Informes y
    Configuración son comunes y van en General. Usa las pantallas de index.html; solo cambia cómo se llega a ellas.
-   No aplica cuando la página se abre como Ventas B2B (?app=b2b) ni como Contabilidad (?app=contabilidad). */
+   No aplica cuando la página se abre como B2B (?app=b2b) ni como Contabilidad (?app=contabilidad). */
 (function () {
   if (MODO_APP) return;
   const SVG = d => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
