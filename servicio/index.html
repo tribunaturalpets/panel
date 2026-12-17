@@ -274,6 +274,8 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .ipre{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;background:#E4ECFB;color:#1D3F8A;border:1px solid #B9CBF2;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-weight:600}
 .ipre button{flex:none;background:#fff;padding:6px 16px;font-size:14px}
 .fh .fb{order:9;flex:0 0 100%;background:#FFF1DC;color:#6B3D06;border-radius:8px;padding:7px 10px;font-size:13.5px;font-weight:600}
+.fh .fbr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fh .fbr span{flex:1 1 220px}.fh .fbr button{margin-left:auto}
+.fh .fa select.fresp{max-width:220px}
 .col .rs{grid-auto-rows:minmax(34px,auto)}
 .nota{font-size:12px;color:var(--gris);line-height:1.3;padding:3px 4px;align-self:start}
 /* ---- Parámetros: datos extra de Responsable e Impacto ---- */
@@ -527,7 +529,8 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
             <label>ID alterno<input data-av="alterno" type="search" autocomplete="off" placeholder="Ej.: NL2939"></label>
             <label>Desde<input data-av="desde" type="date"></label>
             <label>Hasta<input data-av="hasta" type="date"></label>
-            <label>Responsable<select data-av="responsable"></select></label>
+            <label>Responsable del ticket<select data-av="asignado"></select></label>
+            <label>Responsable del motivo<select data-av="responsable"></select></label>
             <label>Solución<select data-av="solucion"></select></label>
             <div class="kavf"><span id="kAvR"></span><button type="button" id="kAvL">Limpiar</button></div>
           </div>
@@ -1239,6 +1242,7 @@ function cumpleAv(t){for(const k in AV){const v=AV[k];if(v===''||v==null)continu
     if(k==='desde'&&!(t.fecha_reporte&&t.fecha_reporte>=v))return false;
     if(k==='hasta'&&!(t.fecha_reporte&&t.fecha_reporte<=v))return false;
     if(k==='responsable'&&String(t.responsable_id||'')!==v)return false;
+    if(k==='asignado'&&!(v==='yo'?t.asignado_a===USER.id:v==='sin'?!t.asignado_a:String(t.asignado_a||'')===v))return false;
     if(k==='solucion'&&![1,2,3,4].some(n=>String(t['solucion'+n+'_id']||'')===v))return false;}
   return true;}
 const nAv=()=>Object.values(AV).filter(v=>v!==''&&v!=null).length;
@@ -1251,7 +1255,11 @@ function filtrados(){return ordenados(D.tickets.filter(t=>enArea(t)&&pasaEstado(
 const enOtrosEstados=()=>kEstado&&(norm($('kBuscar').value)||nAv())?D.tickets.filter(t=>enArea(t)&&!pasaEstado(t)&&coincide(t)).length:0;
 function contenidoItem(t){const c=cliDe(t);
   return [el('div',{className:'a'},[el('span',{className:'n',text:String(t.numero)}),el('span',{className:'nom'+(c||t.reporte_punto?'':' sin'),text:c?c.nombre:t.reporte_punto||'Sin cliente'}),...(areaDe(t)==='b2b'?[el('span',{className:'tg',text:'B2B'})]:[]),el('span',{className:'chip '+CHIP[t.estado]+(postergado(t)?' cpost':''),text:postergado(t)?'Postergado al '+fFecha(t.postergado_hasta).slice(0,5):t.estado})]),
-    el('div',{className:'b',text:[fFecha(t.fecha_reporte),t.codigo?'Alt. '+t.codigo:'',nomLista('sac_problemas',t.tipo_id)||(ORIGEN[t.origen]?'Reportada por '+(t.creado_por_nombre||'mercaderista'):'Sin problema registrado')].filter(Boolean).join(' · ')})];}
+    el('div',{className:'b',text:[fFecha(t.fecha_reporte),t.asignado_a?'Resp. '+(t.asignado_a===USER.id?'usted':nomGestor(t.asignado_a).split(' ')[0]):t.estado!=='Preliminar'?'Sin responsable':'',
+      t.codigo?'Alt. '+t.codigo:'',nomLista('sac_problemas',t.tipo_id)||(ORIGEN[t.origen]?'Reportada por '+(t.creado_por_nombre||'mercaderista'):'Sin problema registrado')].filter(Boolean).join(' · ')})];}
+/* Responsable del ticket: el usuario que lo gestiona. Solo él lo edita; él mismo o un administrador lo reasignan */
+const nomGestor=id=>{const g=(D.gestores||[]).find(x=>x.id===id);return g?g.nombre:'otro usuario';};
+const gestoresDe=t=>(D.gestores||[]).filter(g=>areaDe(t)==='b2b'?g.b2b:g.sac);
 function itemTicket(t){const b=el('button',{type:'button',className:'it'},contenidoItem(t));b.setAttribute('role','option');b.setAttribute('aria-selected',String(t.id===kSel));b.dataset.id=t.id;b.tabIndex=t.id===kSel?0:-1;b.onclick=()=>elegir(t.id);return b;}
 const SIN_F={'Postergado':'No hay tickets con revisión postergada.','Preliminar':'No hay novedades por recibir.','En revisión':'No hay tickets abiertos.','Resuelta':'No hay tickets resueltos.','Descartada':'No hay tickets descartados.'};
 function pintaFiltro(){
@@ -1412,10 +1420,11 @@ function cajaEncuesta(t){
 /* ----- Historial del ticket: cada cambio (quién, cuándo, antes → después), registrado por la base de datos ----- */
 const LOG_TABLA={tipo_id:'sac_problemas',categoria_id:'sac_categorias',motivo_id:'sac_motivos',area_id:'sac_areas',responsable_id:'sac_responsables',impacto_id:'sac_impactos',
   solucion1_id:'sac_soluciones',solucion2_id:'sac_soluciones',solucion3_id:'sac_soluciones',solucion4_id:'sac_soluciones',retencion_id:'sac_retenciones'};
-const LOG_NOM={cliente_id:'Cliente',gestiona:'Gestiona',codigo:'Código alterno',origen:'Origen',reporte_punto:'Punto de venta',deduccion_concepto:'Deducción: concepto',deduccion_valor:'Deducción: valor',deduccion_estado:'Deducción: estado',productos:'Productos',postergado_hasta:'Revisión postergada hasta',pedidos_rel:'Pedidos relacionados',retencion_id:'Retención',retencion_nota:'Retención: detalle'};
+const LOG_NOM={asignado_a:'Responsable del ticket',cliente_id:'Cliente',gestiona:'Gestiona',codigo:'Código alterno',origen:'Origen',reporte_punto:'Punto de venta',deduccion_concepto:'Deducción: concepto',deduccion_valor:'Deducción: valor',deduccion_estado:'Deducción: estado',productos:'Productos',postergado_hasta:'Revisión postergada hasta',pedidos_rel:'Pedidos relacionados',retencion_id:'Retención',retencion_nota:'Retención: detalle'};
 function logCampo(k){if(LOG_NOM[k])return LOG_NOM[k];for(const fila of FICHA)for(const b of fila)for(const c of b.campos||[])if(c.k===k)return (b.t&&c.l&&b.t!==c.l?b.t+': ':'')+c.l;return k;}
 function logValor(k,v){if(v==null||v==='')return '—';
   if(v==='true')return 'Sí';if(v==='false')return 'No';
+  if(k==='asignado_a')return nomGestor(v);
   if(LOG_TABLA[k]){const i=(D.listas[LOG_TABLA[k]]||[]).find(x=>String(x.id)===String(v));return i?i.nombre:'#'+v;}
   if(k==='cliente_id'){const c=(D.clientes||[]).find(x=>String(x.id)===String(v));return c?(c.nombre||c.identificacion):'#'+v;}
   if(/valor|saldo_favor/.test(k)&&!isNaN(Number(v)))return '$'+Math.round(Number(v)).toLocaleString('es-CO');
@@ -1446,7 +1455,8 @@ function fichaTicket(t){
   const cer=cond('cerrada_no_editable'),esBloq=e=>!!(cer&&(cer.estados||[]).includes(e)),bloq=esBloq(t.estado); // cerrada: no se edita hasta reabrirla
   const dc=cond('deducciones_por_cargo'),sn=cond('saldo_requiere_nc');
   const pre=t.estado==='Preliminar'; // novedad reportada por una mercaderista: no se edita hasta recibirla
-  const mia=puedeEditar(t),ed=mia&&!bloq&&!pre,R={ded:[]}; // mia: el ticket es de un área que esta persona gestiona
+  const area=puedeEditar(t),esResp=!!t.asignado_a&&t.asignado_a===USER.id; // area: el ticket es de un área que esta persona gestiona
+  const mia=area&&esResp,ed=mia&&!bloq&&!pre,R={ded:[]}; // mia: además es el responsable del ticket, el único que lo edita
   const est=el('span',{className:'fg',text:mia?(pre?'Por recibir':bloq?'Cerrada para edición':'Los cambios se guardan solos'):'Solo consulta'});est.setAttribute('role','status');
   const meta=el('div',{className:'fm'});
   const pintaMeta=()=>{meta.textContent=[t.creado_por_nombre?'Creado por '+t.creado_por_nombre+', '+fMomento(t.creado_en):'',t.actualizado_en&&t.actualizado_en!==t.creado_en&&t.actualizado_por_nombre?'Última edición: '+t.actualizado_por_nombre+', '+fMomento(t.actualizado_en):''].filter(Boolean).join(' · ');};pintaMeta();
@@ -1454,6 +1464,15 @@ function fichaTicket(t){
   const ga=el('select',null,Object.entries(AREAS).map(([v,tx])=>el('option',{value:v,text:tx})));ga.value=areaDe(t);ga.disabled=!ed;ga.setAttribute('aria-label','Gestiona (ticket '+t.numero+')');
   ga.addEventListener('change',async()=>{const bien=await guardar({gestiona:ga.value},ga,()=>{ga.value=areaDe(t);});
     if(bien&&!puedeEditar(t)){pintarFicha();toast('Ticket '+t.numero+' pasó a '+AREAS[areaDe(t)]+': desde ahora lo gestiona esa área.','ok');}});
+  // Responsable del ticket: lo cambia el responsable (para pasárselo a otra persona) o un administrador; sin responsable, quien gestiona el área se lo asigna
+  const asignar=async(v,ctl,msg)=>{const bien=await guardar({asignado_a:v||null},ctl,()=>{if(ctl)ctl.value=t.asignado_a||'';});
+    if(bien){pintarFicha();toast(msg||('Ticket '+t.numero+': '+(t.asignado_a?'responsable '+(t.asignado_a===USER.id?'usted':nomGestor(t.asignado_a)):'quedó sin responsable')+'.'),'ok');}};
+  const gs=gestoresDe(t),rsel=el('select',{className:'fresp'},[el('option',{value:'',text:'Sin responsable'}),...gs.map(g=>el('option',{value:g.id,text:g.nombre+(g.id===USER.id?' (usted)':'')}))]);
+  if(t.asignado_a&&!gs.some(g=>g.id===t.asignado_a))rsel.append(el('option',{value:t.asignado_a,text:nomGestor(t.asignado_a)}));
+  rsel.value=t.asignado_a||'';rsel.disabled=!(USER.admin||esResp);rsel.setAttribute('aria-label','Responsable del ticket '+t.numero);
+  rsel.title=rsel.disabled?'Solo el responsable del ticket o un administrador pueden cambiarlo':'Solo el responsable puede editar el ticket';
+  rsel.addEventListener('change',()=>asignar(rsel.value,rsel));
+  const tomar=()=>{const b=el('button',{type:'button',className:'primary',text:'Asignármelo'});b.onclick=()=>{b.disabled=true;asignar(USER.id,null,'Ticket '+t.numero+': ahora usted es el responsable y puede editarlo.').then(()=>{b.disabled=false;});};return b;};
   const pill=el('span',{className:'fest'});pill.setAttribute('role','status');
   // Consecutivo alterno: el ID que traía el ticket en el Excel u otro sistema. Sirve para buscarlo; se puede corregir aunque el ticket esté cerrado
   const alt=el('input',{type:'text',autocomplete:'off',value:t.codigo||'',placeholder:'—',className:'falt'});alt.disabled=!mia;alt.setAttribute('aria-label','Consecutivo alterno (ticket '+t.numero+')');
@@ -1478,17 +1497,19 @@ function fichaTicket(t){
   const fila2der=el('div',{className:'fhd'});
   const cab=el('header',{className:'fh'},[
     el('div',{className:'fh1'},[el('div',{className:'fhi'},[el('div',{className:'ft'},[el('small',{text:'Ticket'}),String(t.numero)]),pill,postEl]),el('div',{className:'fhd'},[est])]),
-    el('div',{className:'fh2'},[el('div',{className:'fhi'},[el('label',{className:'fa'},[el('span',{text:'Gestiona'}),ga]),...(t.codigo?[el('label',{className:'fa'},[el('span',{text:'Alterno'}),alt])]:[])]),fila2der]),   // el alterno (ID del Excel anterior) solo se muestra si el ticket lo tiene
+    el('div',{className:'fh2'},[el('div',{className:'fhi'},[el('label',{className:'fa'},[el('span',{text:'Gestiona'}),ga]),el('label',{className:'fa'},[el('span',{text:'Responsable'}),rsel]),...(t.codigo?[el('label',{className:'fa'},[el('span',{text:'Alterno'}),alt])]:[])]),fila2der]),   // el alterno (ID del Excel anterior) solo se muestra si el ticket lo tiene
     el('div',{className:'fh3'},[meta])]);
   const pintaEst=()=>{const k=CHIP[t.estado]||'';pill.className='fest '+k;pill.textContent=t.estado==='Preliminar'?'Por recibir':t.estado||'Sin estado';pill.setAttribute('aria-label','Estado del ticket: '+pill.textContent);cab.dataset.est=k;};pintaEst();
-  if(!mia)cab.appendChild(el('div',{className:'fb',text:'Este ticket lo gestiona '+AREAS[areaDe(t)]+'. Usted puede consultarlo, pero no editarlo.'}));
+  if(!area)cab.appendChild(el('div',{className:'fb',text:'Este ticket lo gestiona '+AREAS[areaDe(t)]+'. Usted puede consultarlo, pero no editarlo.'}));
+  else if(!esResp&&!pre){const fb=el('div',{className:'fb fbr'},[el('span',{text:t.asignado_a?'El responsable de este ticket es '+nomGestor(t.asignado_a)+': solo él o ella puede editarlo.'+(USER.admin?' Como administrador, puede reasignarlo en «Responsable».':' Si debe gestionarlo usted, pídale que se lo pase.')
+      :'Este ticket no tiene responsable. Asígneselo para poder editarlo.'})]);if(!t.asignado_a)fb.append(tomar());cab.appendChild(fb);}
   // Procedencia: quién la reportó y desde qué punto de venta. Mientras está en preliminar, aquí se recibe
   if(ORIGEN[t.origen]){
     const fp=el('div',{className:'fp'+(pre?' pre':'')},[el('span',{text:(t.origen==='envios'?'Novedad creada por el seguimiento de envíos de envia.com':'Novedad reportada por '+(t.creado_por_nombre||ORIGEN[t.origen])+' ('+ORIGEN[t.origen].toLowerCase()+')')+(t.reporte_punto?' · Punto de venta: '+t.reporte_punto:'')
       +(pre?'. Está en estado preliminar: recíbala para empezar a gestionarla.':t.recibido_por_nombre?' · Recibida por '+t.recibido_por_nombre+(t.recibido_en?', '+fMomento(t.recibido_en):''):'')})]);
-    if(pre&&mia){const br=el('button',{type:'button',className:'primary',text:'Recibir ticket'});
+    if(pre&&area&&(!t.asignado_a||esResp)){const br=el('button',{type:'button',className:'primary',text:'Recibir ticket'});
       br.onclick=async()=>{br.disabled=true;const bien=await guardar({estado:'En revisión'},null,()=>{br.disabled=false;});
-        if(bien){pintaFiltro();pintarFicha();const pc=primerCampo();if(pc)pc.focus();toast('Ticket '+t.numero+' recibido: ya puede gestionarlo.','ok');}};
+        if(bien){pintaFiltro();pintarFicha();const pc=primerCampo();if(pc)pc.focus();toast('Ticket '+t.numero+' recibido: usted quedó como responsable y ya puede gestionarlo.','ok');}};
       fp.appendChild(br);}
     cab.appendChild(fp);}
   if(bloq)cab.appendChild(el('div',{className:'fb',text:'Novedad en estado '+t.estado+': no se puede editar. Para cambiarla, reábrala pasando el estado a «En revisión».'}));
@@ -1804,7 +1825,9 @@ $('kFicha').addEventListener('keydown',e=>{
 $('kBuscar').addEventListener('input',()=>{kLimite=100;pintarLista();});
 function pintaAv(){const rs=D.listas.sac_responsables||[],so=D.listas.sac_soluciones||[];
   const op=(l,sel,vac)=>`<option value="">${vac}</option>`+l.map(x=>`<option value="${x.id}" ${String(x.id)===sel?'selected':''}>${esc(x.nombre)}</option>`).join('');
-  document.querySelector('[data-av=responsable]').innerHTML=op(rs,AV.responsable||'','Todos');document.querySelector('[data-av=solucion]').innerHTML=op(so,AV.solucion||'','Todas');
+  document.querySelector('[data-av=responsable]').innerHTML=op(rs,AV.responsable||'','Todos');
+  const sa=AV.asignado||'';document.querySelector('[data-av=asignado]').innerHTML=`<option value="">Todos</option><option value="yo" ${sa==='yo'?'selected':''}>Míos</option><option value="sin" ${sa==='sin'?'selected':''}>Sin responsable</option>`
+    +(D.gestores||[]).map(g=>`<option value="${g.id}" ${g.id===sa?'selected':''}>${esc(g.nombre)}</option>`).join('');document.querySelector('[data-av=solucion]').innerHTML=op(so,AV.solucion||'','Todas');
   const n=nAv();$('kAvN').hidden=!n;$('kAvN').textContent=n;$('kAvB').classList.toggle('on',n>0);}
 $('kAvB').onclick=()=>{const ab=$('kAv').hidden;if(ab)pintaAv();$('kAv').hidden=!ab;$('kAvB').setAttribute('aria-expanded',String(ab));if(ab){const i=$('kAv').querySelector('input');if(i)i.focus();}};
 $('kAv').addEventListener('input',ev=>{const x=ev.target;if(!x.dataset.av)return;AV[x.dataset.av]=x.value.trim();kLimite=100;pintarLista();pintaAvN();});
@@ -2048,7 +2071,7 @@ function pintarRecepcion(){
     const br=el('button',{type:'button',className:'primary',text:'Recibir'}),bv=el('button',{type:'button',text:'Ver ticket'});br.hidden=!mia;
     bv.onclick=()=>abrirTicket(t.id);
     br.onclick=async()=>{br.disabled=true;try{const r=ok(await sb.from('sac_novedades').update({estado:'En revisión'}).eq('id',t.id).select().single());Object.assign(t,r);
-        toast('Ticket '+t.numero+' recibido: ya puede gestionarlo.','ok');contarEnRevision();abrirTicket(t.id);}
+        toast('Ticket '+t.numero+' recibido: usted quedó como responsable y ya puede gestionarlo.','ok');contarEnRevision();abrirTicket(t.id);}
       catch(e){br.disabled=false;toast('Ticket '+t.numero+': '+errMsg(e),'err');}};
     return el('article',{className:'rcc'},[
       el('header',null,[el('b',{text:'Ticket '+t.numero}),el('span',{className:'rco '+(t.origen||''),text:ORIGEN[t.origen]||'Otro'}),el('span',{className:'rcm',style:'margin:0',text:'La gestiona '+AREAS[areaDe(t)]}),el('span',{className:'sp'}),bv,br]),
@@ -2137,6 +2160,7 @@ async function iniciar(){
   try{const [c,cn,pr,rf]=await Promise.all([todos('sac_clientes','nombre'),sb.from('sac_condiciones').select('*'),todos('sac_novedad_productos','id'),sb.rpc('sac_referencias'),cargarListas(),cargarTickets()]);D.clientes=c;D.productos=pr;(ok(cn)||[]).forEach(x=>{D.cond[x.clave]=x;});
     if(rf.error)toast('No se pudo cargar el catálogo de productos. '+errMsg(rf.error),'err');else D.refs=rf.data||[];}
   catch(e){toast('No se pudieron cargar los datos. '+errMsg(e),'err');}
+  try{const g=await sb.rpc('sac_gestores');D.gestores=g.error?[]:(g.data||[]);}catch(e){D.gestores=[];}
   if(USER.admin){const pf=await sb.from('perfiles').select('id,nombre,rol,activo').order('nombre');if(!pf.error&&Array.isArray(pf.data))D.perfiles=pf.data.filter(p=>p.activo&&p.nombre);}
   try{const rv=await sb.from('sac_revisiones').select('novedad_id,tipo,resultado,comentario,en').order('en',{ascending:true});(rv.data||[]).forEach(r=>{if(r.resultado==='devuelto')RVdev.set(r.novedad_id,r.comentario);else RVdev.delete(r.novedad_id);});}catch(e){}
   pintarTickets();pintarClientes();pintarParametros();
