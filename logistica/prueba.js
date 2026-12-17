@@ -1,4 +1,4 @@
-/* Logística (prueba): la nueva organización propuesta. Se elige el proceso (Domicilios, Envíos o Distribuidores) y el menú muestra
+/* Logística (prueba): la nueva organización propuesta. Se elige el proceso (Local, Envíos o B2B) y el menú muestra
    solo sus pasos: Validar, Preparar, Despachar y Seguimiento. Hoy resume los tres procesos. Bodega, Informes y Configuración son
    comunes y van plegados al final. Usa las mismas pantallas y datos de Logística; solo cambia cómo se llega a ellas.
    Solo la ve Sebastián (cualquier otro usuario vuelve a Logística). La página normal (index.html) sigue igual. */
@@ -20,7 +20,7 @@
     pend: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), vac: SVG('<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>') };
   // Cada proceso con sus grupos (los mismos de Validación, Preparación y Despachos) y sus pasos
   const PROC = {
-    dom: { n:'Domicilios', g:['manana', 'tarde'], pasos:[
+    dom: { n:'Local', g:['manana', 'tarde'], pasos:[
       ['Validar', [['v-val', 'Pedidos del día'], ['v-inc', 'Inconsistencias'], ['v-env', 'Valor del envío'], ['v-dir', 'Direcciones']]],
       ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
       ['Despachar', [['e-pedidos', 'Rutas y entregas'], ['e-mapa', 'Mapa por zonas']]],
@@ -30,7 +30,7 @@
       ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
       ['Despachar', [['e-nac', 'Asignar transportadora'], ['e-guias', 'Generar guías'], ['e-guiasn', 'Registrar guías y avisar']]],
       ['Seguimiento', [['x-rastreo', 'Seguimiento de envíos ↗'], ['nv-tickets', 'Novedades'], ['nv-reportar', 'Reportar producto no conforme']]]] },
-    b2b: { n:'Distribuidores', g:['distribuidores'], pasos:[
+    b2b: { n:'B2B', g:['distribuidores'], pasos:[
       ['Validar', [['di-pedidos', 'Pedidos de distribuidores'], ['di-val', 'Validación con Onyx'], ['di-inc', 'Inconsistencias']]],
       ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
       ['Despachar', [['e-dist', 'Distribuidores'], ['e-terc', 'Tercerizados']]],
@@ -52,8 +52,8 @@
   .p2nav .p2hoy{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--texto);cursor:pointer}
   .p2nav .p2hoy .ico{width:20px;height:20px}.p2nav .p2hoy:hover{background:var(--azulf)}.p2nav .p2hoy.act{background:var(--azul);color:#fff}
   .p2nav .p2lbl{display:block;margin:16px 6px 8px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gris)}
-  .p2proc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  .p2proc button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:1.5px solid var(--borde);border-radius:12px;background:#fff;font:inherit;font-size:11.5px;font-weight:600;color:var(--gris);cursor:pointer;line-height:1.15;text-align:center}
+  .p2proc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .p2proc button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:1.5px solid var(--borde);border-radius:12px;background:#fff;font:inherit;font-size:11.5px;font-weight:600;color:var(--gris);cursor:pointer;line-height:1.15;text-align:center;justify-content:center;width:100%;min-width:0;height:64px;margin:0}
   .p2proc button .ico{width:24px;height:24px}.p2proc button:hover{border-color:var(--azul);color:var(--azul)}
   .p2proc button.act{border-color:var(--azul);background:var(--azul);color:#fff;box-shadow:0 4px 12px rgba(20,94,193,.25)}
   .p2pasos{margin-top:12px;position:relative}
@@ -224,7 +224,7 @@
     const sub = (k, o) => { const tot = Math.max(o.va, o.pn, o.en); if (!tot) return 'Sin pedidos hoy';
       return `${tot} ${pl(tot, 'pedido', 'pedidos')}` + (k === 'dom' && o.en ? ` · mañana ${o.man} · tarde ${o.tar}` : ''); };
     const filas = Object.entries(PROC).map(([k, p]) => `<section class="p2fila${proc === k ? ' sel' : ''}"><header><span class="pi">${IC[k]}</span><div><b>${p.n}</b><small>${sub(k, c[k])}</small></div>
-      <button type="button" data-hp="${k}">Ver ${p.n.toLowerCase()} →</button></header><div class="p2pipe">${f[k](c[k]).join('')}</div></section>`).join('');
+      <button type="button" data-hp="${k}">Ver ${p.n} →</button></header><div class="p2pipe">${f[k](c[k]).join('')}</div></section>`).join('');
     const al = [[c.dom.vinc + c.env.vinc, 'pedido con inconsistencias', 'pedidos con inconsistencias', c.dom.vinc ? 'val-dom' : 'val-env'],
       [D.alp.length, 'cambio por retirar en Preparación', 'cambios por retirar en Preparación', 'al-prep'],
       [n(e.no_entregados), 'domicilio no entregado sin reprogramar', 'domicilios no entregados sin reprogramar', 'seg-noe'],
