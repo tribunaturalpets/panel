@@ -142,6 +142,40 @@
   .vacio { display:flex; flex-direction:column; align-items:center; gap:6px; color:var(--gris); padding:14px 0; font-size:13px; } .vacio .ico { font-size:28px; }
   .pesoG { font-size:36px; font-weight:600; line-height:1.1; color:var(--azul); }
   .meta { color:var(--gris); font-size:13px; margin:4px 0 10px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  /* Capacidad de bodega */
+  .bdks { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin:4px 0 10px; }
+  .bdk { background:#fff; border:1px solid var(--borde); border-radius:14px; padding:12px 14px; }
+  .bdk h3 { margin:0 0 8px; font-size:15px; }
+  .bdkn { display:grid; grid-template-columns:repeat(auto-fit, minmax(90px, 1fr)); gap:8px 12px; }
+  .bdkn span { display:flex; flex-direction:column; } .bdkn b { font-size:22px; line-height:1.15; } .bdkn small { color:var(--gris); font-size:12.5px; }
+  .bdoc.fuera { color:var(--mal); } .bdoc.sin_pesar { color:#9A7400; } .bdoc.dentro { color:var(--ok); }
+  .bdnota { margin:0 0 10px; }
+  .bdal { display:flex; gap:10px; align-items:flex-start; background:#FFF3CC; border:1px solid var(--amarillo); border-radius:12px; padding:10px 14px; margin:0 0 12px; }
+  .bdal > svg { flex:none; width:20px; height:20px; color:#9A7400; margin-top:2px; } .bdal ul { margin:0; padding-left:18px; } .bdal li { margin:2px 0; }
+  .bdtabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px; }
+  .bdtabs button { border-radius:999px; padding:7px 14px; } .bdtabs button.act { background:var(--azul); color:#fff; border-color:var(--azul); }
+  .bdcanal { margin:0 0 18px; } .bdch { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 8px; }
+  .bdch h3 { margin:0; font-size:17px; } .bdcanal.b2b .bdch h3 { color:#0B6E8A; }
+  .bdz { background:#fff; border:1px solid var(--borde); border-radius:14px; padding:12px; margin:0 0 10px; }
+  .bdzh { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 10px; }
+  .bdzh > span:first-child { display:flex; flex-direction:column; } .bdzh small { color:var(--gris); }
+  .bdza { display:flex; gap:6px; flex-wrap:wrap; }
+  .bdcols { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:8px; }
+  .bdcol { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:1px; padding:7px 9px 7px 12px; border-radius:10px; border:1px solid var(--borde);
+    background:#fff; text-align:left; min-height:64px; box-shadow:inset 4px 0 0 var(--lc, #CBD5E1); }
+  .bdcol:not([disabled]):hover { border-color:var(--azul); } .bdcol[disabled] { opacity:1; cursor:default; color:inherit; }
+  .bdcol.libre { background:#F8FAFC; border-style:dashed; color:var(--gris); }
+  .bdcol .bdcc { font-size:11.5px; color:var(--gris); font-weight:600; } .bdcol b { font-size:14px; } .bdcol small { font-size:11.5px; color:var(--gris); }
+  .bdcol .bdx { position:absolute; top:5px; right:6px; width:16px; height:16px; border-radius:50%; background:#FFF3CC; color:#9A7400; font-style:normal; font-size:11px; font-weight:700; display:grid; place-items:center; }
+  .bdt { width:100%; border-collapse:collapse; min-width:860px; background:#fff; }
+  .bdt th, .bdt td { padding:7px 8px; border-bottom:1px solid var(--borde); text-align:right; white-space:nowrap; font-size:13.5px; }
+  .bdt th:first-child, .bdt td:first-child { text-align:left; white-space:normal; } .bdt thead th { background:#F6F9FD; font-size:12.5px; }
+  .bdt tfoot th { background:#F6F9FD; } .bdt small { color:var(--gris); }
+  .bdalt { min-width:640px; } .bdalt td:nth-child(2) { text-align:left; } .bdalt input { width:90px; text-align:right; }
+  .bdalt tr.bdfalta td { background:#FFF8E1; }
+  .bdref { display:inline-block; padding-left:8px; border-left:4px solid var(--lc, #CBD5E1); } .bdw { display:block; color:#9A7400; }
+  .bdsolo { margin:0 0 8px; }
+  @media (max-width:560px) { .bdcols { grid-template-columns:repeat(auto-fill, minmax(88px, 1fr)); } .bdkn b { font-size:19px; } }
   .lstbloq { display:flex; align-items:center; gap:12px; margin:0 0 14px; padding:12px 14px; border-radius:12px; background:#FFF3CC; border:1px solid var(--amarillo); }
   .lstbloq > svg { width:22px; height:22px; flex:0 0 auto; color:#9A7400; }
   .lstbloq > span { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
@@ -727,7 +761,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                conteo:{ titulo:'Conteo de producto', desc:'Recepción de planta e inventario', ico:'caja' },
                recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', 'e-rod':'Rodamiento', permisos:'Permisos por rol', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'nv-reportar':'Reportar a Servicio al cliente', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', 'e-rod':'Rodamiento', permisos:'Permisos por rol', 'i-bodega':'Capacidad de bodega', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'nv-reportar':'Reportar a Servicio al cliente', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
 // Validación en dos partes: domicilios (mañana y tarde) y envíos nacionales; historial y configuración son comunes
@@ -746,7 +780,8 @@ function tabsDe(m = S.modulo) {
   if (m === 'recaudo') return [puede('entregas.recaudo') && 'e-recaudo', puede('entregas.rodamiento') && 'e-rod'].filter(Boolean);     // Contabilidad (?app=contabilidad)
   if (m === 'novedades') return [(puede('novedades.consultar') || puede('novedades.gestionar')) && 'nv-tickets', puede('servicio.reportar') && 'nv-reportar'].filter(Boolean);   // reportar: crea un ticket que recibe Servicio al cliente
   if (m === 'conteo') return [...new Set([...tabsDe('recepcion'), ...tabsDe('inventario')])];     // Recepción e Inventario juntos
-  if (m === 'inventario') return puede('inventario.consultar') || puede('inventario.registrar') ? ['i-conteos'] : [];
+  if (m === 'inventario') return [(puede('inventario.consultar') || puede('inventario.registrar')) && 'i-conteos',
+    (puede('bodega.configurar') || puede('inventario.consultar') || puede('inventario.registrar')) && 'i-bodega'].filter(Boolean);     // capacidad de la bodega por columnas de canastas
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
     return [ve && 'v-val', ve && 'v-inc', ve && 'v-env', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
@@ -758,7 +793,7 @@ function tabsDe(m = S.modulo) {
   return [];
 }
 // Módulos divididos en partes, cada una con sus secciones
-const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-rod', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-guias', 'e-guiasn', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
+const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos', 'i-bodega']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-rod', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-guias', 'e-guiasn', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
 const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
 const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
 // Distribuidores (registro y validación con Onyx) se usa desde B2B: esta misma página abierta con ?app=b2b
@@ -823,7 +858,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'di-inc':'alerta', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', 'e-rod':'dinero', permisos:'candado', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'nv-reportar':'camara', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', 'e-rod':'dinero', permisos:'candado', 'i-bodega':'caja', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'nv-reportar':'camara', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -1021,7 +1056,7 @@ function ir(tab) {
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'di-inc': verInconsistencias, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
-     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-rod': verRodamiento, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'nv-tickets': verNovedades, 'nv-reportar': verReportarNov, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-rod': verRodamiento, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'i-bodega': verBodega, 'nv-tickets': verNovedades, 'nv-reportar': verReportarNov, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -3788,6 +3823,157 @@ async function accionNacionales(a, b) {
       { id:'contra', type:'checkbox', label:'Lleva pedidos contraentrega', value:s.contraentrega !== false }], 'Guardar');
     if (r) await intentar(async () => { await rpc('desp_servicio_guardar', { p_codigo:s.codigo || r.codigo, p_plataforma:r.plataforma, p_transportadora:r.transportadora, p_servicio:r.servicio || null });
       await rpc('desp_servicio_contraentrega', { p_codigo:s.codigo || r.codigo, p_valor:r.contra }); aviso('Servicio guardado.', 'ok'); await verMatriz(); }); }
+}
+
+// ====================== CAPACIDAD DE BODEGA (columnas de canastas por zona, canal Ecommerce y B2B) ======================
+// La bodega se divide físicamente en Ecommerce y B2B; cada canal tiene zonas y cada zona columnas. Una columna maneja una sola referencia.
+// Capacidad de una columna = alto (canastas) × unidades por canasta. El alto sale de la referencia, salvo que una condición externa
+// lo cambie en esa columna (con su motivo) o que la zona tenga un alto máximo. La ocupación se mide contra el último conteo de inventario.
+const BOD = { d:null, vista:'mapa', soloUsadas:true };
+const BOD_CANAL = { ecommerce:'Ecommerce', b2b:'B2B' };
+const BOD_LINEA = { Natural:'#2F8A3B', Deshidratado:'#B7791F', 'Albóndigas':'#B83280', Maquila:'#5B5BD6' };
+async function verBodega() {
+  $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  await intentar(async () => { BOD.d = await rpc('bod_datos'); if (S.tab === 'i-bodega') pintarBodega(); });
+}
+function bodCalc() {
+  const d = BOD.d, P = new Map(d.productos.map(p => [p.id, p])), Z = new Map(d.zonas.map(z => [z.id, z]));
+  const cols = d.columnas.map(c => {
+    const z = Z.get(c.zona_id), p = c.producto_id ? P.get(c.producto_id) : null, base = c.alto ?? (p ? d.altos[p.id] ?? null : null);
+    const alto = base == null ? null : (z && z.alto_max ? Math.min(base, z.alto_max) : base), uc = p ? p.unidades_canasta : null;
+    return { c, z, canal:z ? z.canal : 'ecommerce', p, alto, recortado:!!(base != null && z && z.alto_max && base > z.alto_max), uc, unidades: alto != null && uc ? alto * uc : null };
+  });
+  const vacio = () => ({ columnas:0, asignadas:0, canastas:0, unidades:0, sinAlto:0, sinUc:0 });
+  const canal = { ecommerce:vacio(), b2b:vacio(), total:vacio() };
+  const refs = new Map();
+  cols.forEach(x => [canal[x.canal], canal.total].forEach(a => { a.columnas++; if (!x.p) return; a.asignadas++;
+    if (x.alto == null) a.sinAlto++; else a.canastas += x.alto; if (x.alto != null && !x.uc) a.sinUc++; if (x.unidades) a.unidades += x.unidades; }));
+  cols.filter(x => x.p).forEach(x => { const r = refs.get(x.p.id) || { p:x.p, ecommerce:{ col:0, can:0, und:0 }, b2b:{ col:0, can:0, und:0 } };
+    const k = r[x.canal]; k.col++; k.can += x.alto || 0; k.und += x.unidades || 0; refs.set(x.p.id, r); });
+  d.productos.forEach(p => { if (!refs.has(p.id) && d.inventario[p.id]) refs.set(p.id, { p, ecommerce:{ col:0, can:0, und:0 }, b2b:{ col:0, can:0, und:0 } }); });
+  let invCan = 0, capCan = 0;
+  const lista = [...refs.values()].map(r => { const inv = Number(d.inventario[r.p.id] || 0), uc = r.p.unidades_canasta, can = r.ecommerce.can + r.b2b.can, und = r.ecommerce.und + r.b2b.und;
+    const canInv = uc ? Math.ceil(inv / uc) : null, ocup = can && canInv != null ? canInv / can : null;
+    if (uc && can) { invCan += Math.min(canInv, can); capCan += can; }
+    return { ...r, inv, uc, can, und, canInv, ocup, col:r.ecommerce.col + r.b2b.col, alto:d.altos[r.p.id] ?? null }; })
+    .sort((a, b) => String(a.p.linea || '').localeCompare(String(b.p.linea || ''), 'es') || String(a.p.nombre).localeCompare(String(b.p.nombre), 'es'));
+  return { cols, canal, lista, ocupTotal: capCan ? invCan / capCan : null };
+}
+const bodN = n => Number(n || 0).toLocaleString('es-CO');
+const bodPct = x => x == null ? '—' : Math.round(x * 100) + ' %';
+const bodEst = x => x == null ? '' : x > 1 ? 'fuera' : x >= .85 ? 'sin_pesar' : 'dentro';
+function pintarBodega() {
+  const d = BOD.d, k = bodCalc(), ed = d.puede_editar;
+  const tile = (titulo, a, ocup) => `<div class="bdk"><h3>${esc(titulo)}</h3><div class="bdkn">
+      <span><b>${bodN(a.asignadas)}</b><small>de ${bodN(a.columnas)} columnas con referencia</small></span>
+      <span><b>${bodN(a.canastas)}</b><small>canastas</small></span>
+      <span><b>${bodN(a.unidades)}</b><small>unidades${a.sinUc || a.sinAlto ? ' <em title="Hay columnas sin alto o referencias sin unidades por canasta: no suman unidades">*</em>' : ''}</small></span>
+      ${ocup !== undefined ? `<span><b class="bdoc ${bodEst(ocup)}">${bodPct(ocup)}</b><small>ocupación</small></span>` : ''}</div></div>`;
+  const sobre = k.lista.filter(r => r.ocup != null && r.ocup > 1), sinCol = k.lista.filter(r => r.inv > 0 && !r.col), sinAlto = k.lista.filter(r => r.col && r.alto == null && k.cols.some(x => x.p && x.p.id === r.p.id && x.c.alto == null)),
+        sinUc = k.lista.filter(r => r.col && !r.uc), libres = k.canal.total.columnas - k.canal.total.asignadas;
+  const alertas = [sobre.length && `<b>${sobre.length}</b> ${sobre.length === 1 ? 'referencia tiene' : 'referencias tienen'} más inventario del que cabe en sus columnas: ${sobre.map(r => esc(r.p.codigo)).join(', ')}`,
+    sinCol.length && `<b>${sinCol.length}</b> con inventario y sin columnas asignadas: ${sinCol.map(r => esc(r.p.codigo)).join(', ')}`,
+    sinAlto.length && `<b>${sinAlto.length}</b> sin alto definido: ${sinAlto.map(r => esc(r.p.codigo)).join(', ')}`,
+    sinUc.length && `<b>${sinUc.length}</b> sin unidades por canasta: ${sinUc.map(r => esc(r.p.codigo)).join(', ')}`,
+    libres > 0 && `<b>${libres}</b> ${libres === 1 ? 'columna libre' : 'columnas libres'} (sin referencia)`].filter(Boolean);
+  let h = `<div class="cabv"><h2>${ico('caja')} Capacidad de bodega</h2><button data-bd="recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div>
+    <div class="bdks">${tile('Total', k.canal.total, k.ocupTotal)}${tile('Ecommerce', k.canal.ecommerce)}${tile('B2B', k.canal.b2b)}</div>
+    <p class="nota bdnota">${d.conteo ? `Ocupación según el conteo de inventario n.º ${esc(d.conteo.numero)} del ${esc(fechaLarga(d.conteo.fecha))}${d.conteo.estado !== 'finalizado' ? ' (aún abierto)' : ''}${d.conteo.observacion ? ' · ' + esc(d.conteo.observacion) : ''}. El inventario no se separa por canal: la ocupación se mide contra la capacidad total de cada referencia.` : 'Todavía no hay un conteo de inventario para medir la ocupación.'}</p>
+    ${alertas.length ? `<div class="bdal" role="status">${ico('alerta')}<ul>${alertas.map(a => `<li>${a}</li>`).join('')}</ul></div>` : ''}
+    <div class="bdtabs" role="group" aria-label="Vista">${[['mapa', 'Distribución'], ['ref', 'Por referencia'], ['altos', 'Alto y canastas por referencia']].map(([v, l]) =>
+      `<button data-bd="vista" data-v="${v}" class="${BOD.vista === v ? 'act' : ''}" aria-pressed="${BOD.vista === v}">${l}</button>`).join('')}</div>`;
+  if (BOD.vista === 'mapa') h += bodMapa(k, ed); else if (BOD.vista === 'ref') h += bodRefs(k); else h += bodAltos(k, ed);
+  $('#vista').innerHTML = h;
+  $('#vista').onclick = bodClick; $('#vista').onchange = bodCambio;
+}
+function bodMapa(k, ed) {
+  const d = BOD.d;
+  return Object.entries(BOD_CANAL).map(([cn, nom]) => {
+    const zs = d.zonas.filter(z => z.canal === cn);
+    return `<section class="bdcanal ${cn}"><div class="bdch"><h3>${nom}</h3>${ed ? `<button data-bd="zona-nueva" data-c="${cn}">${ico('mas')} Zona</button>` : ''}</div>
+      ${zs.length ? zs.map(z => { const cs = k.cols.filter(x => x.c.zona_id === z.id), can = cs.reduce((a, x) => a + (x.p && x.alto ? x.alto : 0), 0), und = cs.reduce((a, x) => a + (x.unidades || 0), 0);
+        return `<div class="bdz"><div class="bdzh"><span><b>${esc(z.nombre)}</b><small>${cs.length} columnas · ${bodN(can)} canastas · ${bodN(und)} unidades${z.alto_max ? ` · alto máximo ${z.alto_max}` : ''}</small></span>
+          ${ed ? `<span class="bdza"><button data-bd="cols-nuevas" data-z="${z.id}">${ico('mas')} Columnas</button><button data-bd="zona-editar" data-z="${z.id}" title="Editar la zona" aria-label="Editar la zona ${esc(z.nombre)}">${ico('lapiz')}</button><button class="pel" data-bd="zona-borrar" data-z="${z.id}" title="Eliminar la zona" aria-label="Eliminar la zona ${esc(z.nombre)}">${ico('basura')}</button></span>` : ''}</div>
+          ${cs.length ? `<div class="bdcols">${cs.map(x => `<button class="bdcol ${x.p ? '' : 'libre'}" data-bd="col" data-id="${x.c.id}" ${ed ? '' : 'disabled'} style="${x.p ? `--lc:${BOD_LINEA[x.p.linea] || '#64748B'}` : ''}"
+              title="${esc(x.c.codigo)}${x.p ? ' · ' + esc(x.p.codigo + ' ' + x.p.nombre) : ' · libre'}${x.c.motivo_alto ? ' · alto ' + x.c.alto + ': ' + esc(x.c.motivo_alto) : ''}${x.recortado ? ' · limitado por el alto máximo de la zona' : ''}">
+              <span class="bdcc">${esc(x.c.codigo)}</span><b>${x.p ? esc(x.p.codigo) : 'Libre'}</b>
+              <small>${x.p ? (x.alto != null ? `${x.alto} can.${x.unidades ? ' · ' + bodN(x.unidades) + ' u' : ''}` : 'sin alto') : '&nbsp;'}</small>${x.c.alto != null || x.recortado ? `<i class="bdx" aria-label="Alto ajustado">!</i>` : ''}</button>`).join('')}</div>`
+            : `<p class="nota">Sin columnas${ed ? ': agrégalas con «+ Columnas»' : ''}.</p>`}</div>`; }).join('')
+      : `<div class="vacio">${ico('caja')}<span>Aún no hay zonas de ${nom}${ed ? '. Crea la primera con «+ Zona».' : '.'}</span></div>`}</section>`; }).join('');
+}
+function bodRefs(k) {
+  const l = k.lista.filter(r => !BOD.soloUsadas || r.col || r.inv), T = { ec:0, bc:0, ecan:0, bcan:0, eu:0, bu:0, inv:0 };
+  l.forEach(r => { T.ec += r.ecommerce.col; T.bc += r.b2b.col; T.ecan += r.ecommerce.can; T.bcan += r.b2b.can; T.eu += r.ecommerce.und; T.bu += r.b2b.und; T.inv += r.inv; });
+  return `<label class="chk bdsolo"><input type="checkbox" data-bdr="solo" ${BOD.soloUsadas ? 'checked' : ''}> Solo referencias con columnas o inventario</label>
+    <div class="scroll"><table class="bdt"><thead><tr><th rowspan="2">Referencia</th><th colspan="3">Ecommerce</th><th colspan="3">B2B</th><th colspan="2">Total</th><th rowspan="2">Inventario</th><th rowspan="2">Ocupación</th></tr>
+      <tr><th>Col.</th><th>Canastas</th><th>Unidades</th><th>Col.</th><th>Canastas</th><th>Unidades</th><th>Canastas</th><th>Unidades</th></tr></thead><tbody>
+      ${l.length ? l.map(r => `<tr><td><span class="bdref" style="--lc:${BOD_LINEA[r.p.linea] || '#64748B'}"><b>${esc(r.p.codigo)}</b> ${esc(r.p.nombre)}</span>${!r.uc && r.col ? '<small class="bdw">Sin unidades por canasta</small>' : ''}</td>
+        <td>${r.ecommerce.col || '—'}</td><td>${r.ecommerce.can ? bodN(r.ecommerce.can) : '—'}</td><td>${r.ecommerce.und ? bodN(r.ecommerce.und) : '—'}</td>
+        <td>${r.b2b.col || '—'}</td><td>${r.b2b.can ? bodN(r.b2b.can) : '—'}</td><td>${r.b2b.und ? bodN(r.b2b.und) : '—'}</td>
+        <td><b>${r.can ? bodN(r.can) : '—'}</b></td><td><b>${r.und ? bodN(r.und) : '—'}</b></td>
+        <td>${r.inv ? bodN(r.inv) + (r.canInv != null ? `<small> · ${bodN(r.canInv)} can.</small>` : '') : '—'}</td>
+        <td>${r.ocup != null ? `<span class="chip ${bodEst(r.ocup)}">${bodPct(r.ocup)}</span>` : r.inv && !r.col ? '<span class="chip fuera">Sin columnas</span>' : '—'}</td></tr>`).join('')
+      : `<tr><td colspan="11" class="nota">No hay referencias para mostrar.</td></tr>`}</tbody>
+      <tfoot><tr><th>Total</th><th>${T.ec}</th><th>${bodN(T.ecan)}</th><th>${bodN(T.eu)}</th><th>${T.bc}</th><th>${bodN(T.bcan)}</th><th>${bodN(T.bu)}</th><th>${bodN(T.ecan + T.bcan)}</th><th>${bodN(T.eu + T.bu)}</th><th>${bodN(T.inv)}</th><th>${bodPct(k.ocupTotal)}</th></tr></tfoot></table></div>`;
+}
+function bodAltos(k, ed) {
+  const d = BOD.d, usadas = new Set(k.cols.filter(x => x.p).map(x => x.p.id));
+  return `<p class="nota">El <b>alto</b> es cuántas canastas de la referencia caben apiladas en una columna. Si una columna no da ese alto por una condición externa (una viga, la puerta, una estiba), cámbialo en esa columna desde «Distribución», con su motivo. Las <b>unidades por canasta</b> son las mismas del catálogo de Productos.</p>
+    <div class="scroll"><table class="bdt bdalt"><thead><tr><th>Referencia</th><th>Línea</th><th>Alto (canastas)</th><th>Unidades por canasta</th><th>Capacidad por columna</th><th>Columnas</th></tr></thead><tbody>
+    ${d.productos.filter(p => p.activo || usadas.has(p.id)).map(p => { const a = d.altos[p.id] ?? '', uc = p.unidades_canasta ?? '', n = k.cols.filter(x => x.p && x.p.id === p.id).length;
+      return `<tr class="${usadas.has(p.id) && (a === '' || uc === '') ? 'bdfalta' : ''}"><td><span class="bdref" style="--lc:${BOD_LINEA[p.linea] || '#64748B'}"><b>${esc(p.codigo)}</b> ${esc(p.nombre)}</span></td><td>${esc(p.linea || '—')}</td>
+        <td><input type="number" min="1" max="100" step="1" inputmode="numeric" value="${a}" data-bdr="alto" data-p="${p.id}" ${ed ? '' : 'disabled'} aria-label="Alto en canastas de ${esc(p.codigo)}" placeholder="—"></td>
+        <td><input type="number" min="1" max="10000" step="1" inputmode="numeric" value="${uc}" data-bdr="uc" data-p="${p.id}" ${ed ? '' : 'disabled'} aria-label="Unidades por canasta de ${esc(p.codigo)}" placeholder="—"></td>
+        <td>${a !== '' && uc !== '' ? bodN(a * uc) + ' unidades' : '—'}</td><td>${n || '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+async function bodClick(ev) {
+  const b = ev.target.closest('[data-bd]'); if (!b || b.disabled) return;
+  const a = b.dataset.bd, d = BOD.d;
+  if (a === 'recargar') return verBodega();
+  if (a === 'vista') { BOD.vista = b.dataset.v; return pintarBodega(); }
+  if (a === 'zona-nueva' || a === 'zona-editar') {
+    const z = a === 'zona-editar' ? d.zonas.find(x => x.id === +b.dataset.z) : { canal:b.dataset.c };
+    const r = await pedir(z.id ? `Zona ${z.nombre}` : `Nueva zona de ${BOD_CANAL[z.canal]}`, [{ id:'nombre', label:'Nombre (por ejemplo: Estantería A, Pasillo 2)', value:z.nombre || '', required:true, attrs:'maxlength="60"' },
+      { id:'canal', type:'select', label:'Canal', value:z.canal, options:Object.entries(BOD_CANAL) },
+      { id:'alto_max', type:'number', label:'Alto máximo de la zona en canastas (opcional: techo, estiba…)', value:z.alto_max ?? '', step:'1' }], 'Guardar');
+    if (!r) return;
+    const fila = { nombre:r.nombre, canal:r.canal, alto_max:r.alto_max === '' ? null : Math.round(+r.alto_max) };
+    return intentar(async () => { const q = z.id ? sb.from('bod_zonas').update(fila).eq('id', z.id) : sb.from('bod_zonas').insert({ ...fila, orden:d.zonas.filter(x => x.canal === r.canal).length + 1 });
+      const { error } = await q; if (error) throw error; aviso('Zona guardada.', 'ok'); await verBodega(); });
+  }
+  if (a === 'zona-borrar') { const z = d.zonas.find(x => x.id === +b.dataset.z), n = d.columnas.filter(c => c.zona_id === z.id).length;
+    const r = await pedir(`¿Eliminar la zona ${z.nombre}?`, [{ id:'ok', type:'checkbox', label:n ? `Sí, eliminar la zona y sus ${n} columnas. No se puede deshacer.` : 'Sí, eliminar la zona. No se puede deshacer.' }], 'Eliminar');
+    if (!r || !r.ok) return;
+    return intentar(async () => { const { error } = await sb.from('bod_zonas').delete().eq('id', z.id); if (error) throw error; aviso('Zona eliminada.', 'ok'); await verBodega(); }); }
+  if (a === 'cols-nuevas') { const z = d.zonas.find(x => x.id === +b.dataset.z);
+    const r = await pedir(`Agregar columnas a ${z.nombre}`, [{ id:'n', type:'number', label:'Cuántas columnas', value:'10', step:'1', required:true },
+      { id:'pre', label:'Prefijo del código (por ejemplo A → A-01, A-02…)', value:(z.nombre.match(/[A-Za-z0-9]+$/) || [''])[0].toUpperCase().slice(0, 4), attrs:'maxlength="8"' }], 'Agregar');
+    if (!r) return;
+    return intentar(async () => { const n = await rpc('bod_columnas_crear', { p_zona:z.id, p_cantidad:Math.round(+r.n), p_prefijo:r.pre || null }); aviso(`${n} ${n === 1 ? 'columna agregada' : 'columnas agregadas'}. Toca cada una para asignarle su referencia.`, 'ok'); await verBodega(); }); }
+  if (a === 'col') { const c = d.columnas.find(x => x.id === +b.dataset.id); if (!c) return;
+    const z = d.zonas.find(x => x.id === c.zona_id), ops = [['', '— Libre (sin referencia) —'], ...d.productos.filter(p => p.activo || p.id === c.producto_id).map(p => [p.id, `${p.codigo} · ${p.nombre}`])];
+    const altoRef = id => id && d.altos[id] != null ? d.altos[id] : null;
+    const r = await pedir(`Columna ${c.codigo} · ${z.nombre} (${BOD_CANAL[z.canal]})`, [{ id:'codigo', label:'Código de la columna', value:c.codigo, required:true, attrs:'maxlength="20"' },
+      { id:'producto', type:'select', label:'Referencia (una sola por columna)', value:c.producto_id || '', options:ops },
+      { id:'alto', type:'number', label:`Alto distinto al de la referencia, en canastas (vacío = el de la referencia${altoRef(c.producto_id) != null ? ': ' + altoRef(c.producto_id) : ''})`, value:c.alto ?? '', step:'1' },
+      { id:'motivo', label:'Motivo del alto distinto (condición externa)', value:c.motivo_alto || '', attrs:'maxlength="200"' },
+      { id:'borrar', type:'checkbox', label:'Eliminar esta columna' }], 'Guardar');
+    if (!r) return;
+    if (r.borrar) return intentar(async () => { const { error } = await sb.from('bod_columnas').delete().eq('id', c.id); if (error) throw error; aviso(`Columna ${c.codigo} eliminada.`, 'ok'); await verBodega(); });
+    const alto = r.alto === '' ? null : Math.round(+r.alto);
+    if (alto != null && !r.motivo) return aviso('Escribe el motivo del alto distinto (la condición externa que lo cambia).', 'mal', 6000);
+    return intentar(async () => { const { error } = await sb.from('bod_columnas').update({ codigo:r.codigo, producto_id:r.producto || null, alto, motivo_alto:alto != null ? r.motivo : null }).eq('id', c.id);
+      if (error) throw error; aviso(`Columna ${r.codigo.toUpperCase()} guardada.`, 'ok'); await verBodega(); });
+  }
+}
+async function bodCambio(ev) {
+  const x = ev.target.closest('[data-bdr]'); if (!x) return;
+  if (x.dataset.bdr === 'solo') { BOD.soloUsadas = x.checked; return pintarBodega(); }
+  const p = BOD.d.productos.find(q => q.id === x.dataset.p); if (!p) return;
+  const fila = x.closest('tr'), val = s => { const v = fila.querySelector(`[data-bdr="${s}"]`).value.trim(); return v === '' ? null : Math.round(+v); };
+  const alto = val('alto'), uc = val('uc');
+  await intentar(async () => { await rpc('bod_ref_guardar', { p_producto:p.id, p_alto:alto, p_unidades:uc });
+    if (alto == null) delete BOD.d.altos[p.id]; else BOD.d.altos[p.id] = alto; p.unidades_canasta = uc; aviso(`${p.codigo}: guardado.`, 'ok', 2000); pintarBodega(); });
 }
 
 // ====================== INVENTARIO DE PRODUCTO (conteo por peso y canastas, cruce con el ERP) ======================

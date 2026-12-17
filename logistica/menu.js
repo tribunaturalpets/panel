@@ -33,7 +33,7 @@
       ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
       ['Despachar', [['e-dist', 'Distribuidores'], ['e-terc', 'Tercerizados']]],
       ['Seguimiento', []]] } };   // B2B: el seguimiento se ve en Despachar
-  const COMUNES = [['bodega', 'Bodega', [['r-docs', 'Recepción de producto'], ['i-conteos', 'Inventario']]],
+  const COMUNES = [['bodega', 'Bodega', [['r-docs', 'Recepción de producto'], ['i-conteos', 'Inventario'], ['i-bodega', 'Capacidad de bodega']]],
     ['informes', 'Informes', [['v-hist', 'Historial de validación'], ['historial', 'Historial de preparación'], ['e-rod', 'Rodamiento']]],
     ['config', 'Configuración', [['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación']]]];
   // Páginas sueltas de General (sin grupo): Producto no conforme crea un ticket que recibe Servicio al cliente
