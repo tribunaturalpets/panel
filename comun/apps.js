@@ -249,6 +249,8 @@
   var esAviso = function (x) { return x.es_aviso != null ? !!x.es_aviso : !!(Array.isArray(x.acciones) && x.acciones[0] && x.acciones[0].id === 'entendido'); };
   var deSec = function (sec) { return LISTA.filter(function (x) { return esAviso(x) === (sec === 'not'); }); };
   var pendDe = function (sec) { return deSec(sec).filter(function (x) { return x.estado === 'pendiente'; }); };
+  // Urgentes: piden atención inmediata (p. ej. un domicilio no entregado). Campana roja, aviso que no se cierra solo y recordatorio cada 10 min.
+  var urgPend = function () { return pend().filter(function (x) { return x.urgente; }); }, ULT_URG = 0;
 
   var css = '.solb{position:fixed;left:16px;bottom:16px;z-index:9998;width:52px;height:52px;border-radius:50%;border:0;background:#2F3A1F;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;justify-content:center}'
     + '.solb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.solb:focus-visible{outline:3px solid #9BC53D;outline-offset:2px}'
@@ -268,11 +270,14 @@
     + '.solsec button[aria-pressed="true"]{color:#2F3A1F;border-bottom-color:#2F3A1F}.solsec i{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#D92D20;color:#fff;font:700 11.5px/20px system-ui,sans-serif}'
     + '.solbar{display:flex;justify-content:flex-end;padding:0 18px}.solbar button{border:0;background:none;color:#2F6F3E;font:600 12.5px system-ui,sans-serif;cursor:pointer;text-decoration:underline;padding:8px 0 0}'
     + '.soli.arch{opacity:.8}.solacc button.arc{margin-left:auto;color:#555;border-color:#E0E3DA;font-weight:500}'
+    + '.soli.urg{border:2px solid #D92D20;background:#FEF3F2}.soli.urg h3{color:#B42318}.solurg{display:inline-block;width:max-content;margin:0 0 4px;padding:2px 8px;border-radius:999px;background:#D92D20;color:#fff;font:700 11px/1.5 system-ui,sans-serif;letter-spacing:.04em}'
+    + '.solb.urg{background:#D92D20;animation:solurg 1.6s ease-in-out infinite}@keyframes solurg{0%,100%{box-shadow:0 6px 18px rgba(0,0,0,.25),0 0 0 0 rgba(217,45,32,.55)}50%{box-shadow:0 6px 18px rgba(0,0,0,.25),0 0 0 12px rgba(217,45,32,0)}}'
+    + '.solav.urg{background:#B42318;border:2px solid #fff}.solsec i.u{background:#B42318;box-shadow:0 0 0 2px #FECDCA}'
     + '.solav b{display:block;margin-bottom:2px}@media print{.solb,.solp,.solav{display:none!important}}';
 
-  function sonar() {   // dos tonos cortos (no necesita archivo de audio)
+  function sonar(urg) {   // dos tonos cortos; urgente: tres tonos repetidos dos veces (no necesita archivo de audio)
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
-      [[880, 0], [1320, 0.16]].forEach(function (n) { var o = audio.createOscillator(), g = audio.createGain(); o.type = 'sine'; o.frequency.value = n[0];
+      (urg ? [[988, 0], [1319, 0.18], [988, 0.36], [988, 0.9], [1319, 1.08], [988, 1.26]] : [[880, 0], [1320, 0.16]]).forEach(function (n) { var o = audio.createOscillator(), g = audio.createGain(); o.type = 'sine'; o.frequency.value = n[0];
         g.gain.setValueAtTime(0.0001, audio.currentTime + n[1]); g.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + n[1] + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + n[1] + 0.35);
         o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + n[1]); o.stop(audio.currentTime + n[1] + 0.4); });
     } catch (e) {}
@@ -302,23 +307,26 @@
     btn.onclick = function () { ABIERTO ? cerrar() : abrir(); };
     document.body.appendChild(btn); return btn;
   }
-  function pintarBoton() { var ns = pendDe('sol').length, nn = pendDe('not').length, n = ns + nn, b = boton().querySelector('b'); b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
-    var partes = []; if (ns) partes.push(ns === 1 ? '1 solicitud pendiente' : ns + ' solicitudes pendientes'); if (nn) partes.push(nn === 1 ? '1 notificación sin leer' : nn + ' notificaciones sin leer');
+  function pintarBoton() { var ns = pendDe('sol').length, nn = pendDe('not').length, n = ns + nn, nu = urgPend().length, b = boton().querySelector('b'); b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
+    btn.classList.toggle('urg', !!nu);
+    var partes = []; if (nu) partes.push(nu === 1 ? '1 urgente' : nu + ' urgentes'); if (ns) partes.push(ns === 1 ? '1 solicitud pendiente' : ns + ' solicitudes pendientes'); if (nn) partes.push(nn === 1 ? '1 notificación sin leer' : nn + ' notificaciones sin leer');
     btn.title = n ? partes.join(' y ') : 'Solicitudes y notificaciones: no tienes pendientes'; btn.setAttribute('aria-label', btn.title); iconoConNumero(n);
-    try { if (window.parent !== window && window.parent.__tribuPestanas) window.parent.postMessage({ tribu: 'sol', n: n, t: btn.title }, location.origin); } catch (e) {} }   // la campana del menú lateral
-  function avisar(nuevas) {
+    try { if (window.parent !== window && window.parent.__tribuPestanas) window.parent.postMessage({ tribu: 'sol', n: n, u: nu, t: btn.title }, location.origin); } catch (e) {} }   // la campana del menú lateral
+  function avisar(nuevas, recordar) {
     if (!nuevas.length) return;
-    sonar(); boton().classList.remove('nueva'); void btn.offsetWidth; btn.classList.add('nueva');
+    var urg = nuevas.filter(function (x) { return x.urgente; }); if (urg.length) { nuevas = urg; ULT_URG = Date.now(); }
+    sonar(!!urg.length); boton().classList.remove('nueva'); void btn.offsetWidth; btn.classList.add('nueva');
     if (ABIERTO) return;   // con el panel abierto basta el sonido: la solicitud ya se ve en la lista
-    if (aviso) aviso.remove(); aviso = document.createElement('div'); aviso.className = 'solav'; aviso.setAttribute('role', 'alert');
+    if (aviso) aviso.remove(); aviso = document.createElement('div'); aviso.className = 'solav' + (urg.length ? ' urg' : ''); aviso.setAttribute('role', 'alert');
     var nA = nuevas.filter(esAviso).length, nS = nuevas.length - nA;
     var qn = nA && nS ? nS + (nS === 1 ? ' solicitud' : ' solicitudes') + ' y ' + nA + (nA === 1 ? ' notificación nueva' : ' notificaciones nuevas')
       : nA ? (nA === 1 ? 'Nueva notificación' : nA + ' notificaciones nuevas') : (nS === 1 ? 'Nueva solicitud' : nS + ' solicitudes nuevas');
+    if (urg.length) qn = (recordar ? 'Sigue pendiente · ' : '') + (urg.length === 1 ? 'Solicitud URGENTE' : urg.length + ' solicitudes URGENTES');
     aviso.innerHTML = '<b>' + qn + '</b>' + esc(nuevas[0].titulo) + '<br><u>Toca para atender</u>';
     aviso.onclick = function () { aviso.remove(); aviso = null; abrir(); }; document.body.appendChild(aviso);
-    setTimeout(function () { if (aviso) { aviso.remove(); aviso = null; } }, 12000);
+    if (!urg.length) { var este = aviso; setTimeout(function () { if (aviso === este) { aviso.remove(); aviso = null; } }, 12000); }   // la urgente queda hasta que la toquen
     try { if (window.Notification && Notification.permission === 'granted' && document.hidden) {
-      var nt = new Notification('Tribu · ' + qn, { body: nuevas[0].titulo, icon: RAIZ + 'comun/icon-192.png', tag: 'tribu-sol' });
+      var nt = new Notification('Tribu · ' + qn, { body: nuevas[0].titulo, icon: RAIZ + 'comun/icon-192.png', tag: urg.length ? 'tribu-urg' : 'tribu-sol', requireInteraction: !!urg.length, renotify: !!urg.length });
       nt.onclick = function () { window.focus(); abrir(); nt.close(); }; } } catch (e) {}
   }
   function cargar() {
@@ -327,6 +335,7 @@
       LISTA = Array.isArray(l) ? l : []; pintarBoton();
       var vs = vistas(), nuevas = pend().filter(function (x) { return vs.indexOf(x.id) < 0; });
       if (nuevas.length) { guardarVistas(vs.concat(nuevas.map(function (x) { return x.id; }))); avisar(nuevas); }
+      else if (urgPend().length && Date.now() - ULT_URG > 10 * 60 * 1000) { if (ULT_URG) avisar(urgPend(), true); else ULT_URG = Date.now(); }   // recordatorio de las urgentes sin atender
       if (ABIERTO) pintarPanel();
     }).catch(function () {});
   }
@@ -345,7 +354,7 @@
     var VACIO = aviso ? { pend: 'No tienes notificaciones sin leer.', at: 'No hay notificaciones leídas sin archivar.', arch: 'No hay notificaciones archivadas en los últimos 30 días.' }
       : { pend: 'No tienes solicitudes pendientes.', at: 'No hay solicitudes atendidas sin archivar.', arch: 'No hay solicitudes archivadas en los últimos 30 días.' };
     panel.innerHTML = '<header><h2>' + (aviso ? 'Notificaciones' : 'Solicitudes') + '</h2><button type="button" aria-label="Cerrar">×</button></header>'
-      + '<div class="solsec" role="group" aria-label="Tipo"><button type="button" data-s="sol" aria-pressed="' + (SEC === 'sol') + '">Solicitudes' + (ns ? '<i>' + ns + '</i>' : '') + '</button>'
+      + '<div class="solsec" role="group" aria-label="Tipo"><button type="button" data-s="sol" aria-pressed="' + (SEC === 'sol') + '">Solicitudes' + (ns ? '<i' + (urgPend().length ? ' class="u" title="Hay urgentes"' : '') + '>' + ns + '</i>' : '') + '</button>'
       + '<button type="button" data-s="not" aria-pressed="' + (SEC === 'not') + '">Notificaciones' + (nn ? '<i>' + nn + '</i>' : '') + '</button></div>'
       + '<div class="solt" role="group">' + ['pend', 'at', 'arch'].map(function (v) { var c = v === 'pend' ? p.length : v === 'at' ? at.length : ar.length;
           return '<button type="button" data-v="' + v + '" aria-pressed="' + (VISTA === v) + '">' + NOMB[v] + ' (' + c + ')</button>'; }).join('') + '</div>'
@@ -356,7 +365,7 @@
         var res = s.estado === 'anulada' ? '<div class="solres">' + (s.respuesta === 'otro' ? esc(s.comentario || 'La atendió otra persona') : s.respuesta === 'no_aplica' ? 'Ya no aplica: ' + esc(s.comentario || '') : 'Ya no aplica (' + esc(s.respuesta === 'reabierto' ? 'el ticket se reabrió' : 'anulada') + ')') + '</div>'
           : s.estado === 'atendida' ? (function () { var a = acc.filter(function (x) { return x.id === s.respuesta; })[0]; return '<div class="solres ' + (s.respuesta === 'desacuerdo' ? 'mal' : 'ok') + '">' + esc(a ? a.t : s.respuesta) + ' · ' + esc(cuando(s.atendida_en, esAviso(s))) + '</div>' + (s.comentario ? '<small>' + esc(s.comentario) + '</small>' : ''); })() : '';
         var arcB = s.estado === 'pendiente' && !esAviso(s) ? '' : '<button type="button" class="arc" data-arc="' + (s.archivada_en ? 0 : 1) + '"' + (s.estado === 'pendiente' ? ' title="Queda como leída y se archiva"' : '') + '>' + (s.archivada_en ? 'Sacar del archivo' : 'Archivar') + '</button>';
-        return '<article class="soli ' + (s.estado === 'pendiente' ? 'pend' : s.archivada_en ? 'arch' : '') + '" data-id="' + s.id + '"><h3>' + esc(s.titulo) + '</h3><small>' + esc(cuando(s.creado_en, esAviso(s))) + (s.creado_por ? ' · enviada por ' + esc(s.creado_por) : '') + '</small>'
+        return '<article class="soli ' + (s.estado === 'pendiente' ? 'pend' + (s.urgente ? ' urg' : '') : s.archivada_en ? 'arch' : '') + '" data-id="' + s.id + '">' + (s.urgente && s.estado === 'pendiente' ? '<span class="solurg">URGENTE</span>' : '') + '<h3>' + esc(s.titulo) + '</h3><small>' + esc(cuando(s.creado_en, esAviso(s))) + (s.creado_por ? ' · enviada por ' + esc(s.creado_por) : '') + '</small>'
           + (s.detalle ? '<pre>' + esc(s.detalle) + '</pre>' : '') + (s.tambien && s.estado === 'pendiente' ? '<small class="soltb">También le llegó a ' + esc(s.tambien) + '. La primera respuesta cierra la solicitud para los demás.</small>' : '') + res
           + (s.estado === 'pendiente' ? '<div class="solacc">' + acc.map(function (a, i) { return '<button type="button" class="' + (i === 0 ? 'pri' : '') + '" data-r="' + esc(a.id) + '" data-c="' + (a.comentario ? 1 : 0) + '">' + esc(a.t) + '</button>'; }).join('') + abrirE + arcB + '</div>'
             : '<div class="solacc">' + abrirE + arcB + '</div>')

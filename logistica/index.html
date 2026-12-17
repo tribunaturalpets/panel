@@ -581,6 +581,31 @@
   .rcfull .pcomp:has(input:focus-visible) { outline:2px solid var(--verde); outline-offset:2px; }
   table.rctab td.n .rcfull input[type=number] { width:96px; }
   table.rctab td.n .pcomp input[type=checkbox] { position:absolute; opacity:0; width:1px; height:1px; margin:0; padding:0; }
+  .rcfull .pcomp { position:relative; }   /* la casilla oculta queda dentro de la tabla (no ensancha la página en el celular) */
+  /* Contabilidad en el celular: cada pedido del recaudo y cada día del rodamiento se ven como una tarjeta, sin desplazar hacia los lados */
+  @media screen and (max-width:700px) {
+    .rcdom .scroll, .scroll:has(> table.roddet) { overflow:visible; }
+    table.rctab, table.rctab tbody, table.roddet, table.roddet tbody { display:block; width:100%; min-width:0; }
+    table.roddet colgroup, table.rctab tr:has(> th), table.roddet tr:has(> th) { display:none; }
+    table.rctab tr, table.roddet tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 12px; padding:12px 14px; border-top:1px solid var(--borde); }
+    table.rctab td, table.roddet td { display:block; padding:0 !important; border:0 !important; text-align:left !important; white-space:normal; min-width:0; background:none; }
+    table.rctab td::before, table.roddet td::before { display:block; margin-bottom:2px; font-size:11px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--gris); }
+    table.rctab td:nth-child(1)::before { content:'Pedido'; } table.rctab td:nth-child(2)::before { content:'Cliente'; } table.rctab td:nth-child(3)::before { content:'Ruta'; }
+    table.rctab td:nth-child(4) { justify-self:end; align-self:start; grid-column:2; grid-row:1; }
+    table.rctab td:nth-child(5)::before { content:'A cobrar'; } table.rctab td:nth-child(5) b { font-size:17px; }
+    table.rctab td:nth-child(6)::before { content:'Cómo pagó'; } table.rctab td:nth-child(7)::before { content:'Recibido'; } table.rctab td:nth-child(8)::before { content:'Referencia'; } table.rctab td:nth-child(9)::before { content:'Verificado en el banco'; }
+    table.rctab td:nth-child(6), table.rctab td:nth-child(7), table.rctab td:nth-child(8) { grid-column:1 / -1; }
+    table.rctab td:nth-child(6) select, table.rctab td:nth-child(8) input { width:100% !important; min-height:40px; font-size:15px; }
+    table.rctab td.n .rcfull { flex-wrap:wrap; } table.rctab td.n input[type=number] { min-height:40px; font-size:15px; }
+    table.rctab td:nth-child(9):not(:has(input, small)) { display:none; }
+    table.roddet td:nth-child(1)::before { content:'Fecha'; } table.roddet td:nth-child(2)::before { content:'Domiciliario'; } table.roddet td:nth-child(3)::before { content:'Entrada'; } table.roddet td:nth-child(4)::before { content:'Salida'; }
+    table.roddet td:nth-child(5)::before { content:'Km recorridos'; } table.roddet td:nth-child(6)::before { content:'Valor base'; } table.roddet td:nth-child(7)::before { content:'Valor km'; } table.roddet td:nth-child(8)::before { content:'Rodamiento'; }
+    table.roddet td:nth-child(9) { grid-column:2; justify-self:end; } table.roddet td:nth-child(9):empty { display:none; }
+    table.rodtab.roddet tr td { background:none; border-top:0; } table.rodtab.roddet tr.rodsin { background:#FFF8EC; } table.rodtab.roddet tr.rodtot { background:#FAFAF7; border-top:2px solid #ccc; }
+    table.roddet tr.rodtot td:nth-child(6) { display:none; } table.rctab td:nth-child(9) input[type=checkbox] { width:22px; height:22px; }
+    table.roddet tr.rodtot td:nth-child(1) { grid-column:1 / -1; } table.roddet tr.rodtot td:nth-child(1)::before { content:none; }
+    table.roddet tr.rodtot td:nth-child(2)::before { content:'Km recorridos'; } table.roddet tr.rodtot td:nth-child(3)::before { content:'Valor base'; } table.roddet tr.rodtot td:nth-child(4)::before { content:'Valor km'; } table.roddet tr.rodtot td:nth-child(5)::before { content:'Rodamiento'; }
+  }
   .rcdia { display:inline-flex; align-items:center; gap:4px; } .rcdia > button { padding:6px 8px; }
   /* Barra lateral (Despachos) */
   body.lat #app:not([hidden]) { display:grid; grid-template-columns:248px minmax(0, 1fr); grid-template-rows:auto 1fr; min-height:100vh; }

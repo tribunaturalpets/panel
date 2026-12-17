@@ -411,6 +411,17 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 .histb{margin-top:8px;max-height:420px;overflow:auto}.histd{margin-bottom:10px}.histf{font-size:12px;font-weight:700;color:var(--gris);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 4px}
 .histb ul{list-style:none;margin:0;padding:0}.histb li{padding:5px 0;border-bottom:1px solid var(--borde);font-size:14px;line-height:1.4}.histh{display:inline-block;min-width:68px;color:var(--gris);font-variant-numeric:tabular-nums}
 .histb s{color:var(--gris)}.histn{font-weight:600}.histb i{font-style:normal;color:var(--azul)}
+.resf{display:grid;grid-template-columns:1fr;gap:6px;outline:none}.resf .resh{grid-column:1/-1;color:#8A4B08;font-size:12px;line-height:1.3}
+.reso{display:flex;align-items:center;gap:9px;text-align:left;padding:8px 10px;width:100%;border:1.5px dashed #CFC6CB;border-radius:12px;background:#fff;color:#4A4848;cursor:pointer;font:inherit;transition:background .15s,border-color .15s,box-shadow .15s}
+.reso .ri{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#F1EFEF;color:#8A8686}.reso .ri svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.reso .rt{display:flex;flex-direction:column;min-width:0}.reso .rt b{font-size:14px;line-height:1.2}.reso .rt small{font-size:11.5px;color:#8A8686;line-height:1.25;margin-top:2px}
+.reso:hover:not(:disabled){border-style:solid}.reso.ok:hover:not(:disabled){border-color:#4CAF6A}.reso.no:hover:not(:disabled){border-color:#E07A86}
+.reso[aria-checked="true"]{border-style:solid;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.reso.ok[aria-checked="true"]{background:#E6F4EA;border-color:#2E8B4A;color:#1D5E31}.reso.ok[aria-checked="true"] .ri{background:#2E8B4A;color:#fff}
+.reso.no[aria-checked="true"]{background:#FDE8EA;border-color:#C9303F;color:#8E1C29}.reso.no[aria-checked="true"] .ri{background:#C9303F;color:#fff}
+.reso[aria-checked="true"] .rt small{color:inherit;opacity:.8}.resf[data-v] .reso[aria-checked="false"]{opacity:.55}.resf[data-v=""] .reso[aria-checked="false"]{opacity:1}
+.reso:disabled{cursor:default}.reso:disabled[aria-checked="false"]{display:none}.resf:has(.reso:disabled) .resh{color:#8A8686}.resf:has(.reso:disabled){grid-template-columns:1fr}
+.resf.okc .reso[aria-checked="true"]{box-shadow:0 0 0 3px rgba(46,139,74,.25)}
 select.rs-ok{background:#E6F4EA;border-color:#9BD1AA}select.rs-par{background:#FFF4DB;border-color:#E9C46A}select.rs-no{background:#FDE8EA;border-color:#F1A7AF}
 .encenv{margin:6px 0}.encman{margin-top:8px}.encman summary{cursor:pointer;font-size:13px;color:var(--gris)}
 .encdif{background:#FDE8EA;color:var(--mal);border-radius:8px;padding:8px 10px;font-weight:600;margin:8px 0}
@@ -1599,6 +1610,20 @@ function fichaTicket(t){
       extra=el('div',{className:'ctw'},[sel,x]);}
     else if(c.tipo==='date'){x=el('input',{type:'date',value:t[c.k]||'',max:hoyCol()});
       x.addEventListener('change',()=>{if(!x.value){x.value=t[c.k]||'';return;}if(x.value>hoyCol()){toast('La fecha no puede ser posterior a hoy.','err');x.value=t[c.k]||'';return;}guardar({[c.k]:x.value},x,()=>{x.value=t[c.k]||'';});});}
+    else if(c.k==='resultado'){ // Resultado final: dos opciones grandes con color e ícono (en vez de una lista)
+      const OPC=[['Solucionado','ok','El cliente quedó con el problema resuelto','<path d="M20 6L9 17l-5-5"/>'],['No se pudo solucionar','no','Explica abajo por qué','<path d="M18 6L6 18M6 6l12 12"/>']];
+      x=el('div',{className:'resf',role:'radiogroup',tabIndex:-1});
+      const pinta=()=>{x.dataset.v=RES_CLS[t.resultado]||'';x.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===(t.resultado||'');b.setAttribute('aria-checked',String(on));b.tabIndex=on||(!t.resultado&&b.dataset.v===OPC[0][0])?0:-1;});
+        hint.hidden=!!t.resultado;};
+      OPC.forEach(([v,cl,sub,ic])=>{const b=el('button',{type:'button',className:'reso '+cl,role:'radio',title:'Toca otra vez la opción elegida para quitarla'});b.dataset.v=v;b.disabled=!ed;
+        b.innerHTML='<span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg></span><span class="rt"><b>'+v+'</b><small>'+sub+'</small></span>';
+        b.onclick=async()=>{if(!ed)return;const nuevo=t.resultado===v?null:v,antes=t.resultado;t.resultado=nuevo;pinta();ajustaNota();
+          if(!await guardar({resultado:nuevo},x,()=>{t.resultado=antes;pinta();ajustaNota();}))return;if(R.enc)R.enc.pinta();};
+        b.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const o=[...x.querySelectorAll('button')].find(z=>z!==b);if(o)o.focus();}};
+        x.appendChild(b);});
+      const hint=el('small',{className:'resh',text:ed?'Sin indicar: elígelo antes de cerrar como Resuelta.':'Sin indicar'});x.appendChild(hint);
+      x.addEventListener('focus',()=>{const b=x.querySelector('button[tabindex="0"]');if(b)b.focus();});
+      Object.defineProperty(x,'value',{get:()=>t.resultado||''});pinta();}
     else if(c.tipo==='sel'){x=el('select',null,(c.k==='estado'&&pre?['Preliminar']:[]).concat(c.opts).map(o=>el('option',{value:o,text:o||(c.k==='resultado'?'Sin indicar':'')})));x.value=t[c.k]||'';if(c.k==='resultado')x.className=RES_CLS[x.value]||'';
       if(c.k==='estado'){x.className=CHIP[x.value]||'';if(bloq)[...x.options].forEach(o=>{o.disabled=o.value!==t.estado&&o.value!=='En revisión';});}
       x.addEventListener('change',async()=>{
@@ -1609,7 +1634,7 @@ function fichaTicket(t){
           if(!t.motivo_id&&!t.sin_motivo)fa.push(['el motivo, o marcar «Sin motivo identificado»',(R.lis||{}).motivo_id]);
           if(![t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean)&&!t.sin_solucion)fa.push(['la solución, o marcar «No existe solución»',(R.lis||{}).solucion1_id]);
           if(fa.length){x.value=t.estado;toast('Para cerrar la novedad falta: '+fa.map(z=>z[0]).join('; ')+'.','err');const c=fa[0][1];if(c&&!c.disabled)c.focus();return;}}
-        if(x.value==='Resuelta'){const fr=art.querySelector('[aria-label="Solución: Resultado final"]'),fn=art.querySelector('[aria-label="Solución: Por qué no se solucionó"]');
+        if(x.value==='Resuelta'){const fr=art.querySelector('[aria-label^="Solución: Resultado final"]'),fn=art.querySelector('[aria-label^="Solución: Por qué no se solucionó"]');
           if(!t.resultado){x.value=t.estado;toast('Para marcarla como resuelta indique el resultado final: si el problema se solucionó o no se pudo solucionar.','err');if(fr)fr.focus();return;}
           if(t.resultado==='No se pudo solucionar'&&!String(t.resultado_nota||'').trim()){x.value=t.estado;toast('Explique por qué no se pudo solucionar el problema.','err');if(fn)fn.focus();return;}}
         if(x.value==='Resuelta'){const f=faltanPorSol(t);if(f.length){x.value=t.estado;
@@ -1703,7 +1728,7 @@ function fichaTicket(t){
     col.campos.forEach(c=>{if(c.soloSiValor&&t[c.k]==null)return; // la solución 4 ya no se usa: solo se ve en los tickets que la tienen
       if(c.tipo==='pedrel'){rs.appendChild(pedidosRel(c,col));return;}
       const [x,extra]=control(c);x.setAttribute('aria-label',col.t+': '+c.l+' (ticket '+t.numero+')');
-      const fr=el(c.tipo==='imp'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);if(c.k==='resultado_nota')R.frNota=fr;});
+      const fr=el(c.tipo==='imp'||c.k==='resultado'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);if(c.k==='resultado_nota')R.frNota=fr;});
     if(col.t==='Deducciones')rs.appendChild(notaDed);
     return el('div',{className:'col'+(col.span?' s'+col.span:'')},[el('h4',{text:col.t}),rs]);}));
     if(bloque.some(col=>col.productos))sec.appendChild(cajaP); // los productos van al pie del mismo bloque, a todo el ancho

@@ -34,7 +34,7 @@ body{display:flex;flex-direction:row}
 .rail a[aria-current="true"]::before{content:"";position:absolute;left:-6px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;background:var(--ac)}
 .rail a[aria-current="true"] .ic{background:var(--ac);color:#fff}
 @media (max-height:720px){.rail .mods{padding:6px 6px;gap:0}.rail a,.rail button{padding:4px 2px 3px;font-size:10.5px}.rail .ic{width:32px;height:32px;border-radius:10px}.rail .ic svg{width:18px;height:18px}}
-.rail .camp{--ac:#2F3A1F;--af:#E4E8DC}.rail .camp b{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#D92D20;color:#fff;font:700 11px/20px system-ui,sans-serif;box-shadow:0 0 0 2px #F7F8F3}
+.rail .camp{--ac:#2F3A1F;--af:#E4E8DC}.rail .camp.urg{--ac:#D92D20;--af:#FEE4E2}.rail .camp.urg .ic{animation:campUrg 1.6s ease-in-out infinite;border-radius:12px}@keyframes campUrg{0%,100%{box-shadow:0 0 0 0 rgba(217,45,32,.5)}50%{box-shadow:0 0 0 8px rgba(217,45,32,0)}}.rail .camp b{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#D92D20;color:#fff;font:700 11px/20px system-ui,sans-serif;box-shadow:0 0 0 2px #F7F8F3}
 .rail a[data-m=apps]{--ac:#25332A;--af:#DEF5C3}.rail a[data-m=usuarios]{--ac:#52525B;--af:#EAEAEC}.rail a[data-m=produccion]{--ac:#B34400;--af:#FFE0CF}
 .rail a[data-m=ventas]{--ac:#106E20;--af:#D6F3D5}.rail a[data-m=logistica]{--ac:#145EC1;--af:#D5EBFF}.rail a[data-m=servicio]{--ac:#985700;--af:#FFE5B5}
 .rail a[data-m=contabilidad]{--ac:#362E7E;--af:#E3E6FF}.rail a[data-m=gestion]{--ac:#7945AB;--af:#F1E2FF}.rail a[data-m=mercadeo]{--ac:#B0288F;--af:#FFDDF4}.rail a[data-m=compras]{--ac:#96173A;--af:#FFDDE1}.rail a[data-m=calidad]{--ac:#007472;--af:#C4F5F2}
@@ -157,7 +157,7 @@ body{display:flex;flex-direction:row}
   }
   setInterval(function () { var x = sesion(), u = x && x.user && x.user.id; if ((u || null) !== (uidRail || null)) { uidRail = u; permisos = null; intentosRail = 0; cargarRail(); } }, 5000);
   $('rCamp').onclick = function () { if (activa) try { activa.fr.contentWindow.postMessage({ tribu: 'sol-abrir' }, location.origin); } catch (e) {} };
-  function campana(n, t) { var c = $('rCamp'), b = c.querySelector('b'); c.hidden = false; b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); c.title = t || 'Solicitudes y notificaciones'; c.setAttribute('aria-label', c.title); }
+  function campana(n, t, u) { var c = $('rCamp'), b = c.querySelector('b'); c.hidden = false; c.classList.toggle('urg', !!u); b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); c.title = t || 'Solicitudes y notificaciones'; c.setAttribute('aria-label', c.title); }
   $('rLogo').addEventListener('click', function (ev) { ev.preventDefault(); irModulo(MODS[0], ev.ctrlKey || ev.metaKey); });
   function nueva(url, activar) {
     var t = { id: ++n, url: mismaRaiz(url || INICIO) || INICIO, tit: 'Cargando…' };
@@ -192,7 +192,7 @@ body{display:flex;flex-direction:row}
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data) return;
     if (e.data.tribu === 'tecla') { tecla({ altKey:true, ctrlKey:false, key:String(e.data.key), preventDefault:function () {} }); return; }
-    if (e.data.tribu === 'sol') { campana(Number(e.data.n) || 0, e.data.t); return; }
+    if (e.data.tribu === 'sol') { campana(Number(e.data.n) || 0, e.data.t, Number(e.data.u) || 0); return; }
     if (e.data.tribu !== 'pestana') return;
     var u = mismaRaiz(e.data.url); if (u) nueva(u, !e.data.fondo);
   });
