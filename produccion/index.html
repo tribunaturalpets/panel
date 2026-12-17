@@ -423,9 +423,17 @@ const grossCell=p=>grossLog(p)!=null?`<span class="glog" title="Tomado de la tab
 let mode='connecting',ready=false,dead=false,me=null,wseq=0,lastJson='',pollT=0;const queue={};
 const VER={};   // fecha de la última modificación conocida de cada documento: antes de guardar se revisa que nadie más lo haya cambiado
 const LS='aspm-programacion-v1';
-function canWrite(){if(!ready){toast('Los datos aún están cargando. Intenta de nuevo en unos segundos.');return false}if(me&&me.edita===false){toast('Tu acceso es de solo consulta.');return false}return true}
-function put(col,id,data){if(!canWrite()){render();return false}D[col][id]=data;persist(col,id);render();return true}
-function del(col,id){if(!canWrite()){render();return false}delete D[col][id];persist(col,id);render();return true}
+// Acceso B2B (produccion.editar_b2b): solo la programación y el plan de ventas del canal B2B ("b", ASPM); la base de datos aplica la misma regla
+const B2B_MSG='Con tu acceso solo puedes editar la programación y el plan de ventas de B2B (ASPM).';
+const fcSinB=x=>{const m={};Object.keys((x&&x.m)||{}).sort().forEach(k=>{const o=Object.assign({},x.m[k]);delete o.b;const ks=Object.keys(o).sort();if(ks.length)m[k]=ks.map(q=>[q,o[q]])});return JSON.stringify(m)};
+function b2bOk(col,id,data,borra){const ant=D[col]&&D[col][id];
+  if(col==='schedule')return (!ant||(ant.ch||'')==='b')&&(borra||(data&&data.ch==='b'));
+  if(col==='forecast')return fcSinB(borra?undefined:data)===fcSinB(ant)||(!!borra&&fcSinB(ant)==='{}');
+  return false}
+function canWrite(col,id,data,borra){if(!ready){toast('Los datos aún están cargando. Intenta de nuevo en unos segundos.');return false}
+  if(me&&me.edita===false){if(me.b2b){if(col&&b2bOk(col,id,data,borra))return true;toast(B2B_MSG);return false}toast('Tu acceso es de solo consulta.');return false}return true}
+function put(col,id,data){if(!canWrite(col,id,data)){render();return false}D[col][id]=data;persist(col,id);render();return true}
+function del(col,id){if(!canWrite(col,id,undefined,true)){render();return false}delete D[col][id];persist(col,id);render();return true}
 function persist(col,id){wseq++;
   if(mode==='local'){try{localStorage.setItem(LS,JSON.stringify(D))}catch(e){toast('No se pudo guardar en este navegador.')}return}
   const k=col+'/'+id,q=queue[k]||(queue[k]={col,id,busy:false,dirty:false});q.dirty=true;q.val=D[col][id];if(!q.busy)flush(q);status()}
@@ -466,8 +474,9 @@ async function entrar(ses){$('#lErr').textContent='';
   if(a.error){$('#lErr').textContent='No se pudo conectar con la base de datos. Revisa la conexión.';show('login');return}
   if(!a.data||!a.data.entra){await sb.auth.signOut();$('#lErr').textContent='Tu usuario no tiene acceso a Producción. Pídelo al coordinador.';show('login');return}
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
-  const ed=await sb.rpc('prod_edita'),tz=await sb.rpc('tz_permisos');
-  me={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,edita:ed.error?true:!!ed.data,tz:tz.error?null:tz.data,solo:!a.data.completo};
+  const ed=await sb.rpc('prod_edita'),tz=await sb.rpc('tz_permisos'),eb=await sb.rpc('prod_edita_b2b');
+  me={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,edita:ed.error?true:!!ed.data,tz:tz.error?null:tz.data,solo:!a.data.completo,b2b:!eb.error&&!!eb.data};
+  if(me.b2b)me.edita=false;
   if(me.solo){me.edita=false;if(!SOLO_PROG.includes(ui.tab))ui.tab='programacion';}
   $('#uNombre').textContent=me.nombre;mode='db';show('app');status();render();
   try{await pull();ready=true;dead=false}catch(e){dead=true}
@@ -485,7 +494,7 @@ $('#bSalir').addEventListener('click',async()=>{if(sb){try{await sb.auth.signOut
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')poll()});
 function status(){const el=$('#status'),t=$('#statusT');let cls='',m;const busy=Object.values(queue).some(q=>q.busy||q.dirty);
   if(mode==='connecting')m='Conectando…';else if(mode==='local'){m='Modo local';cls='warn'}
-  else if(dead){m='Sin conexión';cls='bad'}else if(!ready)m='Cargando…';else if(me&&me.edita===false){m='Solo consulta';cls='warn'}else if(busy)m='Guardando…';else{m='Guardado';cls='ok'}
+  else if(dead){m='Sin conexión';cls='bad'}else if(!ready)m='Cargando…';else if(me&&me.edita===false&&!me.b2b){m='Solo consulta';cls='warn'}else if(me&&me.b2b&&!busy){m='Guardado · edición B2B';cls='ok'}else if(busy)m='Guardando…';else{m='Guardado';cls='ok'}
   el.className=cls;t.textContent=m}
 
 /* ---------- modelo ---------- */
@@ -597,7 +606,7 @@ const delBtn=(key,act,id)=>`<button class="btn x${ui.confirm===key?' sure':''}" 
 
 const sbox=(t,body)=>`<div class="sbox"><div class="sbt">${t}</div>${body}</div>`;
 const tribuId=()=>{const c=cfgChans().find(isTribu);return c?c.id:''};
-const fchV=()=>ui.fch==null?tribuId():(ui.fch&&!CHN[ui.fch]?'':ui.fch);
+const fchV=()=>ui.fch==null?(me&&me.b2b?(chByName('aspm')||tribuId()):tribuId()):(ui.fch&&!CHN[ui.fch]?'':ui.fch);
 const fchSide=()=>sbox('Canal',`<div class="seg vert" role="group" aria-label="Canal">${CH.concat([['','Todos']]).map(c=>`<button data-act="fch" data-v="${c[0]}" id="fch-${c[0]||'t'}" aria-pressed="${fchV()===c[0]}">${esc(c[1])}</button>`).join('')}</div>`);
 const fchSeg=()=>`<div class="seg" role="group" aria-label="Canal">${CH.concat([['','Todos']]).map(c=>`<button data-act="fch" data-v="${c[0]}" id="fch-${c[0]||'t'}" aria-pressed="${fchV()===c[0]}">${c[1]}</button>`).join('')}</div>`;
 const stile=(g,k,ico,num,txt,sub,sel)=>`<button class="tile st ${k==='-'?'neu':k}${sel.includes(k)?' act':''}" data-act="stile" data-g="${g}" data-v="${k}" id="st-${g}-${k==='-'?'none':k}" aria-pressed="${sel.includes(k)}"><span class="tico">${ico}</span><span><b>${num}</b><small>${txt}${sub?' · '+sub:''}</small></span></button>`;
