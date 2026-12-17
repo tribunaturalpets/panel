@@ -795,7 +795,7 @@ function tabsDe(m = S.modulo) {
   if (m === 'recaudo') return [puede('entregas.recaudo') && 'e-recaudo', puede('entregas.rodamiento') && 'e-rod'].filter(Boolean);     // Contabilidad (?app=contabilidad)
   if (m === 'novedades') return [(puede('novedades.consultar') || puede('novedades.gestionar')) && 'nv-tickets', puede('servicio.reportar') && 'nv-reportar'].filter(Boolean);   // reportar: crea un ticket que recibe Servicio al cliente
   if (m === 'conteo') return [...new Set([...tabsDe('recepcion'), ...tabsDe('inventario')])];     // Recepción e Inventario juntos
-  if (m === 'puntoventa') return [(puede('pv.empacar') || puede('pv.configurar')) && 'pv-emp', puede('pv.configurar') && 'pv-conf'].filter(Boolean);     // empaques para reclamar en el punto de venta
+  if (m === 'puntoventa') return [(puede('pv.empacar') || puede('pv.configurar') || puede('pv.consultar')) && 'pv-emp', puede('pv.configurar') && 'pv-conf'].filter(Boolean);     // empaques para reclamar en el punto de venta
   if (m === 'inventario') return [(puede('inventario.consultar') || puede('inventario.registrar')) && 'i-conteos',
     (puede('bodega.configurar') || puede('inventario.consultar') || puede('inventario.registrar')) && 'i-bodega'].filter(Boolean);     // capacidad de la bodega por columnas de canastas
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
@@ -3865,7 +3865,7 @@ function pintarPV() {
   const vis = L.filter(x => x.estado === est);
   let h = `<div class="cabv"><h2>${ico('caja')} Pedidos para punto de venta</h2><span class="fila" style="margin:0"><input type="date" id="pvFecha" value="${esc(d.fecha)}" max="${esc(d.hoy)}" aria-label="Fecha">
       <button data-pv="recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></span></div>
-    <p class="nota">Ventas los pide desde el recaudo de punto de venta. Empaca el pedido, pésalo y registra el peso en gramos: se compara a ciegas con el peso que reporta Ventas (tolerancia ± ${pvG(d.tolerancia_g)}).</p>
+    <p class="nota">Ventas los pide desde el recaudo de punto de venta. Empaca el pedido, pésalo y registra el peso en gramos: se compara a ciegas con el peso que reporta Ventas (tolerancia ± ${pvG(d.tolerancia_g)}).${d.puede_empacar ? '' : ' <b>Solo consulta:</b> el empaque lo registra Logística.'}</p>
     <div class="nfils pvfils">${fil('pend', 'Por empacar', nf.pend ? 'fuera' : '')}${fil('emp', 'Empacados', 'dentro')}${fil('can', 'Cancelados')}</div>`;
   h += vis.length ? `<div class="pvl">${vis.map(e => { const cr = PV_CRUCE[e.cruce], rep = e.estado === 'empacado' && e.cruce === 'no_coincide' && ed;
       return `<article class="pvc ${e.urgente && e.estado === 'pendiente' ? 'urg' : ''} ${e.estado}">
@@ -3874,7 +3874,7 @@ function pintarPV() {
         <p class="pvm">Pidió ${esc(e.solicitado_nombre || 'Ventas')} · ${esc(pvHora(e.solicitado_en))}${e.nota ? ` · <i>«${esc(e.nota)}»</i>` : ''}</p>
         ${e.estado === 'pendiente' ? (ed ? `<div class="pvreg"><label>Peso del pedido empacado<span class="pvin"><input class="pvpeso" type="number" min="1" step="1" inputmode="numeric" placeholder="Gramos" data-id="${e.id}" aria-label="Peso en gramos del pedido ${esc(e.pedido)}"><em>g</em></span></label>
               <button class="pri" data-pv="empacar" data-id="${e.id}">${ico('check')} Empacado</button></div>` : '<p class="nota">Pendiente de empacar.</p>')
-          : e.estado === 'empacado' ? `<div class="pvok"><span>${ico('ok')} Empacado por <b>${esc(e.empacado_nombre || '—')}</b> · ${esc(pvHora(e.empacado_en))} · <b>${pvG(e.peso_g)}</b>${(e.pesajes || []).length > 1 ? ` <small>(${e.pesajes.length} pesajes)</small>` : ''}</span>
+          : e.estado === 'empacado' ? `<div class="pvok"><span>${ico('ok')} Empacado por <b>${esc(e.empacado_nombre || '—')}</b> · ${esc(pvHora(e.empacado_en))}${e.peso_g != null ? ` · <b>${pvG(e.peso_g)}</b>` : ''}${(e.pesajes || []).length > 1 ? ` <small>(${e.pesajes.length} pesajes)</small>` : ''}</span>
               ${cr ? `<span class="chip ${cr[0]}">${cr[1]}</span>` : ''}${d.ve_ventas && e.peso_ventas_g != null ? `<small class="pvadm">Ventas reportó ${pvG(e.peso_ventas_g)}</small>` : ''}</div>
               ${rep ? `<div class="pvreg"><label>Nuevo peso<span class="pvin"><input class="pvpeso" type="number" min="1" step="1" inputmode="numeric" placeholder="Gramos" data-id="${e.id}" aria-label="Nuevo peso en gramos del pedido ${esc(e.pedido)}"><em>g</em></span></label>
                 <button data-pv="empacar" data-id="${e.id}">${ico('balanza')} Volver a pesar</button></div>` : ''}`
