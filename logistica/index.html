@@ -5445,12 +5445,13 @@ iniciar();
   const propio = hashTxt([...document.scripts].filter(x => !x.src).map(x => x.textContent).join('\n'));
   let avisado = false;
   const diaBog = () => new Intl.DateTimeFormat('en-CA', { timeZone:'America/Bogota' }).format(new Date()), diaCarga = diaBog();
+  let vigente = diaCarga;     // día en que esta versión quedó confirmada como la última
   async function revisar() {
     try {
       const r = await fetch(location.pathname, { cache:'no-store' }); if (!r.ok) return;
       const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-      if (hashTxt([...doc.scripts].filter(x => !x.getAttribute('src')).map(x => x.textContent).join('\n')) === propio) return;
-      if (diaBog() === diaCarga) return;     // la versión nueva se aplica al iniciar el día siguiente
+      if (hashTxt([...doc.scripts].filter(x => !x.getAttribute('src')).map(x => x.textContent).join('\n')) === propio) { vigente = diaBog(); return; }
+      if (diaBog() === vigente) return;     // la versión nueva se aplica al iniciar el día siguiente
       const ocupado = document.querySelector('dialog[open]') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
       if (!ocupado) return location.reload();
       if (avisado) return; avisado = true;
