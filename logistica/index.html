@@ -5461,6 +5461,9 @@ iniciar();
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisar(); });
   setInterval(revisar, 10 * 60 * 1000);
+  // Equipo suspendido a medianoche: al despertar, apenas cambia el día (revisión cada 30 s, al volver a la ventana o la conexión) se aplica la versión nueva
+  let revisadoDia = diaCarga; const nuevoDia = () => { if (diaBog() !== revisadoDia) { revisadoDia = diaBog(); revisar(); } };
+  setInterval(nuevoDia, 30 * 1000); window.addEventListener('focus', nuevoDia); window.addEventListener('online', nuevoDia); window.addEventListener('pageshow', nuevoDia);
 })();
 </script>
 <script src="menu.js"></script>
