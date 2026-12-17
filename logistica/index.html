@@ -142,6 +142,20 @@
   .vacio { display:flex; flex-direction:column; align-items:center; gap:6px; color:var(--gris); padding:14px 0; font-size:13px; } .vacio .ico { font-size:28px; }
   .pesoG { font-size:36px; font-weight:600; line-height:1.1; color:var(--azul); }
   .meta { color:var(--gris); font-size:13px; margin:4px 0 10px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  /* Punto de venta */
+  .pvfils { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; } .pvfils .nfil { flex:0 1 auto; width:auto; min-width:150px; margin:0; gap:14px; }
+  .pvl { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px; }
+  .pvc { background:#fff; border:1px solid var(--borde); border-radius:14px; padding:14px; }
+  .pvc.urg { border:2px solid var(--mal); background:#FFF7F6; } .pvc.cancelado { opacity:.75; }
+  .pvc .pvhd { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pvn { display:flex; flex-direction:column; margin-right:auto; } .pvn small { color:var(--gris); font-size:12px; } .pvn b { font-size:26px; line-height:1.1; }
+  .pvm { margin:6px 0 10px; color:var(--gris); font-size:13.5px; }
+  .pvreg { display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap; } .pvreg label { flex:1 1 150px; display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--gris); }
+  .pvin { display:flex; align-items:center; gap:6px; } .pvin input { flex:1; min-width:0; font-size:18px; } .pvin em { font-style:normal; color:var(--gris); }
+  .pvok { display:flex; flex-direction:column; gap:6px; align-items:flex-start; font-size:14px; } .pvok > span:first-child { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .pvadm { color:var(--gris); } .pvcan { display:flex; gap:6px; align-items:center; color:var(--gris); margin:0; }
+  .pvh3 { margin:16px 0 8px; font-size:15px; } .pvus { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:6px 12px; }
+  .pvus small { color:var(--gris); } .pvtol { display:flex; flex-direction:column; gap:6px; max-width:320px; font-size:13.5px; }
   /* Capacidad de bodega */
   .bdks { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin:4px 0 10px; }
   .bdk { background:#fff; border:1px solid var(--borde); border-radius:14px; padding:12px 14px; }
@@ -758,10 +772,11 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                entregas:{ titulo:'Despachos', desc:'Rutas, domiciliarios y evidencias', ico:'camion' },
                inventario:{ titulo:'Inventario de producto', desc:'Conteo por peso y cruce con el ERP', ico:'lista' },
                novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' },
+               puntoventa:{ titulo:'Punto de venta', desc:'Pedidos que se reclaman en el punto de venta', ico:'caja' },
                conteo:{ titulo:'Conteo de producto', desc:'Recepción de planta e inventario', ico:'caja' },
                recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', 'e-rod':'Rodamiento', permisos:'Permisos por rol', 'i-bodega':'Capacidad de bodega', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'nv-reportar':'Reportar a Servicio al cliente', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', 'e-rod':'Rodamiento', permisos:'Permisos por rol', 'pv-emp':'Pedidos para punto de venta', 'pv-conf':'Alertas de punto de venta', 'i-bodega':'Capacidad de bodega', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'nv-reportar':'Reportar a Servicio al cliente', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
 // Validación en dos partes: domicilios (mañana y tarde) y envíos nacionales; historial y configuración son comunes
@@ -780,6 +795,7 @@ function tabsDe(m = S.modulo) {
   if (m === 'recaudo') return [puede('entregas.recaudo') && 'e-recaudo', puede('entregas.rodamiento') && 'e-rod'].filter(Boolean);     // Contabilidad (?app=contabilidad)
   if (m === 'novedades') return [(puede('novedades.consultar') || puede('novedades.gestionar')) && 'nv-tickets', puede('servicio.reportar') && 'nv-reportar'].filter(Boolean);   // reportar: crea un ticket que recibe Servicio al cliente
   if (m === 'conteo') return [...new Set([...tabsDe('recepcion'), ...tabsDe('inventario')])];     // Recepción e Inventario juntos
+  if (m === 'puntoventa') return [(puede('pv.empacar') || puede('pv.configurar')) && 'pv-emp', puede('pv.configurar') && 'pv-conf'].filter(Boolean);     // empaques para reclamar en el punto de venta
   if (m === 'inventario') return [(puede('inventario.consultar') || puede('inventario.registrar')) && 'i-conteos',
     (puede('bodega.configurar') || puede('inventario.consultar') || puede('inventario.registrar')) && 'i-bodega'].filter(Boolean);     // capacidad de la bodega por columnas de canastas
   if (m === 'validacion') { const ve = puede('validacion.consultar') || puede('validacion.gestionar');
@@ -801,7 +817,7 @@ const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)
 const MODO_APP = new URLSearchParams(location.search).get('app') || '';
 const MODO_B2B = MODO_APP === 'b2b', MODO_CONT = MODO_APP === 'contabilidad';
 // Orden del flujo de bodega: entra el producto (recepción), se cuenta (inventario), llegan los pedidos (validación), se preparan, se despachan y se atienden las novedades
-const FLUJO = ['conteo', 'validacion', 'pesos', 'entregas', 'novedades'];
+const FLUJO = ['conteo', 'validacion', 'pesos', 'puntoventa', 'entregas', 'novedades'];
 const modulosDe = () => (MODO_B2B ? ['distribuidores'] : MODO_CONT ? ['recaudo'] : FLUJO).filter(m => tabsDe(m).length);
 const APP_TIT = MODO_CONT ? 'Contabilidad' : 'Logística';
 if (MODO_CONT) { document.title = 'Tribu · Contabilidad'; document.addEventListener('DOMContentLoaded', () => document.body.classList.add('m-cont')); if (document.body) document.body.classList.add('m-cont'); }
@@ -858,7 +874,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'di-inc':'alerta', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', 'e-rod':'dinero', permisos:'candado', 'i-bodega':'caja', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'nv-reportar':'camara', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', 'e-rod':'dinero', permisos:'candado', 'pv-emp':'caja', 'pv-conf':'alerta', 'i-bodega':'caja', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'nv-reportar':'camara', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -951,6 +967,7 @@ async function iniciar() {
   if (!mods.length) { $('#nav').innerHTML = ''; $('#hTitulo').textContent = APP_TIT;
     $('#vista').innerHTML = `<div class="caja"><div class="vacio">${ico('candado')}</div><h2 class="centro">Sin permisos</h2><p style="text-align:center">Tu usuario no tiene permisos asignados. Pídele a Coordinación que los revise.</p></div>`; return; }
   if (mods.length === 1) entrar(mods[0]); else verInicio();     // con un solo módulo se entra directo
+  irHash();
 }
 // Si lo escrito no tiene @, es un usuario de domiciliario: entra sin contraseña
 $('#lEmail').addEventListener('input', () => { const u = $('#lEmail').value.trim() !== '' && !$('#lEmail').value.includes('@'); $('#lUsuNota').hidden = !u; });
@@ -1024,6 +1041,9 @@ async function alertasVal() {
   } catch (e) {}
 }
 function entrar(m) { S.modulo = m; ir(tabsDe()[0]); }
+// Enlace directo a una página (por ejemplo, desde una alerta: /logistica/#pv-emp)
+function irHash() { const t = decodeURIComponent((location.hash || '').slice(1)); if (t && modulosDe().some(m => tabsDe(m).includes(t))) { history.replaceState(null, '', location.pathname + location.search); ir(t); } }
+window.addEventListener('hashchange', () => { if (S.perfil) irHash(); });
 function ir(tab) {
   document.body.classList.remove('en-inicio');
   if (!tabsDe().includes(tab)) { const m = modulosDe().find(x => tabsDe(x).includes(tab)); if (m) S.modulo = m; }     // pestañas de otro módulo (p. ej. la lista de empaque desde Validación)
@@ -1056,7 +1076,7 @@ function ir(tab) {
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'di-inc': verInconsistencias, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
-     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-rod': verRodamiento, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'i-bodega': verBodega, 'nv-tickets': verNovedades, 'nv-reportar': verReportarNov, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-rod': verRodamiento, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'i-bodega': verBodega, 'pv-emp': verPV, 'pv-conf': verPVConf, 'nv-tickets': verNovedades, 'nv-reportar': verReportarNov, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -3823,6 +3843,84 @@ async function accionNacionales(a, b) {
       { id:'contra', type:'checkbox', label:'Lleva pedidos contraentrega', value:s.contraentrega !== false }], 'Guardar');
     if (r) await intentar(async () => { await rpc('desp_servicio_guardar', { p_codigo:s.codigo || r.codigo, p_plataforma:r.plataforma, p_transportadora:r.transportadora, p_servicio:r.servicio || null });
       await rpc('desp_servicio_contraentrega', { p_codigo:s.codigo || r.codigo, p_valor:r.contra }); aviso('Servicio guardado.', 'ok'); await verMatriz(); }); }
+}
+
+// ====================== PUNTO DE VENTA (PV): empaques que pide Ventas para reclamar en el punto de venta ======================
+// Logística solo marca el pedido empacado y registra el peso en gramos. El peso se cruza a ciegas con el que reporta Ventas
+// en el recaudo: aquí no se ve el peso de Ventas (solo un administrador), solo si coincide dentro de la tolerancia.
+const PV = { d:null, fecha:null, filtro:'pend', cfg:null, t:null };
+async function verPV() {
+  if (!PV.d) $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  await intentar(async () => { PV.d = await rpc('pv_lista', { p_fecha:PV.fecha }); PV.fecha = PV.d.fecha; if (S.tab === 'pv-emp') pintarPV(); });
+  clearTimeout(PV.t); PV.t = setTimeout(() => { if (S.tab === 'pv-emp' && !document.querySelector('#vista input.pvpeso:focus')) verPV(); }, 30000);
+}
+window.addEventListener('tribu-alerta', ev => { if (S.tab === 'pv-emp' && /^pv_/.test((ev.detail || {}).tipo || '')) verPV(); });
+const PV_CRUCE = { coincide:['dentro', 'Peso coincide con Ventas'], no_coincide:['fuera', 'No coincide con Ventas: revisa y vuelve a pesar'], sin_peso_ventas:['sin_pesar', 'Ventas aún no registra el peso'] };
+const pvG = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits:1 }) + ' g';
+const pvHora = t => t ? new Date(t).toLocaleTimeString('es-CO', { hour:'numeric', minute:'2-digit', timeZone:'America/Bogota' }) : '';
+function pintarPV() {
+  const d = PV.d, L = d.empaques, n = e => L.filter(x => x.estado === e).length, ed = d.puede_empacar && d.fecha === d.hoy;
+  const nf = { pend:n('pendiente'), emp:n('empacado'), can:n('cancelado') }, est = { pend:'pendiente', emp:'empacado', can:'cancelado' }[PV.filtro];
+  const fil = (k, l, cls) => `<button class="nfil ${cls || ''} ${PV.filtro === k ? 'act' : ''}" data-pv="filtro" data-f="${k}" aria-pressed="${PV.filtro === k}"><span>${l}</span><b>${nf[k]}</b></button>`;
+  const vis = L.filter(x => x.estado === est);
+  let h = `<div class="cabv"><h2>${ico('caja')} Pedidos para punto de venta</h2><span class="fila" style="margin:0"><input type="date" id="pvFecha" value="${esc(d.fecha)}" max="${esc(d.hoy)}" aria-label="Fecha">
+      <button data-pv="recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></span></div>
+    <p class="nota">Ventas los pide desde el recaudo de punto de venta. Empaca el pedido, pésalo y registra el peso en gramos: se compara a ciegas con el peso que reporta Ventas (tolerancia ± ${pvG(d.tolerancia_g)}).</p>
+    <div class="nfils pvfils">${fil('pend', 'Por empacar', nf.pend ? 'fuera' : '')}${fil('emp', 'Empacados', 'dentro')}${fil('can', 'Cancelados')}</div>`;
+  h += vis.length ? `<div class="pvl">${vis.map(e => { const cr = PV_CRUCE[e.cruce], rep = e.estado === 'empacado' && e.cruce === 'no_coincide' && ed;
+      return `<article class="pvc ${e.urgente && e.estado === 'pendiente' ? 'urg' : ''} ${e.estado}">
+        <div class="pvhd"><span class="pvn"><small>Pedido</small><b>${esc(e.pedido)}</b></span>${e.urgente ? '<span class="chip fuera">Urgente</span>' : '<span class="chip">No urgente</span>'}
+          ${e.fecha !== d.fecha ? `<span class="chip sin_pesar">Del ${esc(fechaLarga(e.fecha))}</span>` : ''}</div>
+        <p class="pvm">Pidió ${esc(e.solicitado_nombre || 'Ventas')} · ${esc(pvHora(e.solicitado_en))}${e.nota ? ` · <i>«${esc(e.nota)}»</i>` : ''}</p>
+        ${e.estado === 'pendiente' ? (ed ? `<div class="pvreg"><label>Peso del pedido empacado<span class="pvin"><input class="pvpeso" type="number" min="1" step="1" inputmode="numeric" placeholder="Gramos" data-id="${e.id}" aria-label="Peso en gramos del pedido ${esc(e.pedido)}"><em>g</em></span></label>
+              <button class="pri" data-pv="empacar" data-id="${e.id}">${ico('check')} Empacado</button></div>` : '<p class="nota">Pendiente de empacar.</p>')
+          : e.estado === 'empacado' ? `<div class="pvok"><span>${ico('ok')} Empacado por <b>${esc(e.empacado_nombre || '—')}</b> · ${esc(pvHora(e.empacado_en))} · <b>${pvG(e.peso_g)}</b>${(e.pesajes || []).length > 1 ? ` <small>(${e.pesajes.length} pesajes)</small>` : ''}</span>
+              ${cr ? `<span class="chip ${cr[0]}">${cr[1]}</span>` : ''}${d.ve_ventas && e.peso_ventas_g != null ? `<small class="pvadm">Ventas reportó ${pvG(e.peso_ventas_g)}</small>` : ''}</div>
+              ${rep ? `<div class="pvreg"><label>Nuevo peso<span class="pvin"><input class="pvpeso" type="number" min="1" step="1" inputmode="numeric" placeholder="Gramos" data-id="${e.id}" aria-label="Nuevo peso en gramos del pedido ${esc(e.pedido)}"><em>g</em></span></label>
+                <button data-pv="empacar" data-id="${e.id}">${ico('balanza')} Volver a pesar</button></div>` : ''}`
+          : `<p class="pvcan">${ico('x')} Cancelado por ${esc(e.cancelado_nombre || 'Ventas')}${e.motivo_cancelacion ? ` · ${esc(e.motivo_cancelacion)}` : ''}. No lo empaques.</p>`}
+      </article>`; }).join('')}</div>`
+    : `<div class="caja"><div class="vacio">${ico('caja')}<span>${{ pend:'No hay pedidos por empacar.', emp:'No hay pedidos empacados este día.', can:'No hay solicitudes canceladas este día.' }[PV.filtro]}</span></div></div>`;
+  $('#vista').innerHTML = h;
+  $('#vista').onclick = pvClick; $('#vista').onchange = ev => { if (ev.target.id === 'pvFecha') { PV.fecha = ev.target.value || null; verPV(); } };
+  $('#vista').onkeydown = ev => { if (ev.key === 'Enter' && ev.target.classList.contains('pvpeso')) { const b = ev.target.closest('.pvreg').querySelector('[data-pv="empacar"]'); if (b) b.click(); } };
+}
+async function pvClick(ev) {
+  const b = ev.target.closest('[data-pv]'); if (!b) return;
+  if (b.dataset.pv === 'recargar') return verPV();
+  if (b.dataset.pv === 'filtro') { PV.filtro = b.dataset.f; return pintarPV(); }
+  if (b.dataset.pv === 'empacar') {
+    const e = PV.d.empaques.find(x => x.id === +b.dataset.id), inp = b.closest('.pvreg').querySelector('.pvpeso'), g = Number(inp.value);
+    if (!inp.value || !(g > 0)) { inp.focus(); return aviso('Escribe el peso del pedido en gramos.', 'mal'); }
+    b.disabled = true;
+    await intentar(async () => { const r = await rpc('pv_empaque_registrar', { p_id:e.id, p_peso_g:g });
+      aviso(r.cruce === 'coincide' ? `Pedido ${e.pedido} empacado: el peso coincide con Ventas.` : r.cruce === 'no_coincide' ? `Pedido ${e.pedido}: el peso NO coincide con el de Ventas. Revisa el paquete y vuelve a pesar.`
+        : `Pedido ${e.pedido} empacado. Ventas aún no registra el peso; el cruce se hará cuando lo registre.`, r.cruce === 'no_coincide' ? 'mal' : 'ok', 7000);
+      if (r.cruce !== 'no_coincide') PV.filtro = PV.d.empaques.filter(x => x.estado === 'pendiente').length > 1 ? 'pend' : 'emp'; else PV.filtro = 'emp';
+      await verPV(); });
+    b.disabled = false;
+  }
+}
+// Configuración → Alertas de punto de venta: quién recibe la alerta y la tolerancia del peso
+async function verPVConf() {
+  $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  await intentar(async () => { PV.cfg = await rpc('pv_config'); if (S.tab === 'pv-conf') pintarPVConf(); });
+}
+function pintarPVConf() {
+  const c = PV.cfg, dest = new Set(c.destinatarios || []);
+  $('#vista').innerHTML = `<div class="cabv"><h2>${ico('alerta')} Alertas de punto de venta</h2></div>
+    <div class="caja"><p class="nota" style="margin-top:0">Cuando un asesor pide empacar un pedido para reclamar en el punto de venta, estas personas reciben una alerta inmediata.
+      Si es urgente suena 1 minuto o hasta que la detengan; si no, suena una vez con un sonido leve. La reciben en cualquier página de la app que tengan abierta.</p>
+      <h3 class="pvh3">Quién recibe la alerta</h3>
+      <div class="pvus">${c.usuarios.map(u => `<label class="chk"><input type="checkbox" value="${u.id}" ${dest.has(u.id) ? 'checked' : ''}> ${esc(u.nombre)} <small>${esc(NOMBRE_ROL[u.rol] || u.rol || '')}${u.empaca ? '' : ' · sin permiso para empacar'}</small></label>`).join('')}</div>
+      <h3 class="pvh3">Tolerancia del peso</h3>
+      <label class="pvtol">Diferencia máxima entre el peso de Logística y el de Ventas<span class="pvin"><input id="pvTol" type="number" min="0" max="5000" step="1" value="${esc(c.tolerancia_g)}"><em>g</em></span></label>
+      <div class="fila"><button class="pri" data-pvc="guardar">${ico('check')} Guardar</button></div></div>`;
+  $('#vista').onclick = async ev => { if (!ev.target.closest('[data-pvc="guardar"]')) return;
+    const us = [...document.querySelectorAll('.pvus input:checked')].map(x => x.value), tol = Number($('#pvTol').value);
+    if (!us.length) return aviso('Elige al menos una persona que reciba las alertas.', 'mal');
+    await intentar(async () => { PV.cfg = await rpc('pv_config_guardar', { p_usuarios:us, p_tolerancia_g:tol }); aviso('Configuración guardada.', 'ok'); pintarPVConf(); }); };
+  $('#vista').onchange = null;
 }
 
 // ====================== CAPACIDAD DE BODEGA (columnas de canastas por zona, canal Ecommerce y B2B) ======================

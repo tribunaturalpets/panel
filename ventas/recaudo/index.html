@@ -87,6 +87,16 @@ table.rt{border-collapse:separate;border-spacing:0;width:100%;min-width:1760px;t
 .rt tr.dif td:first-child{box-shadow:inset 3px 0 0 #E8890C}.rt .difm{display:block;font-size:11px;color:#8A4B08;text-align:right;padding:0 6px 2px}
 .rt tfoot td{font-weight:700;background:#FAFBF8;padding:8px 10px;border-top:2px solid var(--borde);font-variant-numeric:tabular-nums}.rt tfoot td.n{text-align:right}
 .rt .x{border:0;background:none;color:var(--gris);font-size:17px;width:28px;height:28px;padding:0;border-radius:6px}.rt .x:hover{color:var(--mal);background:var(--malf)}
+.rmas #bEmp{border-color:var(--azul);color:var(--azul);font-weight:600}
+.pvch{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.pvb{display:inline-block;border:0;border-radius:6px;padding:2px 6px;font:600 11px/1.3 inherit;white-space:nowrap;cursor:default}
+button.pvb{cursor:pointer}.pvu{background:var(--malf);color:var(--mal)}.pvp{background:#FFF1DC;color:#8A4B08}.pve{background:var(--azulf);color:var(--azul2)}.pvx{background:var(--neuf);color:var(--gris)}
+.pvdlg{border:0;border-radius:16px;padding:0;width:min(440px,94vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}.pvdlg::backdrop{background:rgba(20,30,20,.35)}
+.pvdlg form{padding:18px 20px;display:flex;flex-direction:column;gap:10px}.pvdlg h3{margin:0;font-size:18px}.pvdlg .nota{margin:0;color:var(--gris);font-size:13px}
+.pvdlg label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600}.pvdlg input:not([type=radio]){font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--borde);border-radius:8px}
+.peurg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.peurg label{flex-direction:row;align-items:flex-start;gap:8px;border:1px solid var(--borde);border-radius:10px;padding:10px;cursor:pointer;font-weight:400}
+.peurg label:has(input:checked){border-color:var(--azul);background:var(--azulf)}.peurg label:has(input[value="1"]:checked){border-color:var(--mal);background:#FFF1F1}
+.peurg span{display:flex;flex-direction:column;gap:2px}.peurg small{color:var(--gris);font-size:12px}.pvdlg .acc{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:480px){.peurg{grid-template-columns:1fr}}
 .rmas{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rmas .nota{color:var(--gris);font-size:13px}
 .rpie{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px;margin-top:4px}.rpie label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.rpie select,.rpie .val{display:block;width:100%;margin-top:4px;height:38px}.rpie .val{display:flex;align-items:center;font-weight:600;color:var(--texto);padding:0 10px;background:#F7F8F4;border-radius:8px}
 .racc{display:flex;gap:8px;flex-wrap:wrap}.vacio{color:var(--gris);text-align:center;padding:26px}
@@ -136,7 +146,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
   <div class="rkp" id="kpis"></div>
   <div class="rcaja">
     <div class="tw"><table class="rt" id="tabla"></table></div>
-    <div class="rmas"><button type="button" class="primary" id="bMas">+ Añadir pedido</button><span class="nota" id="nota"></span></div>
+    <div class="rmas"><button type="button" class="primary" id="bMas">+ Añadir pedido</button><button type="button" id="bEmp" title="Pide a Logística empacar un pedido que el cliente reclama aquí">Pedir empaque a Logística</button><span class="nota" id="nota"></span></div>
   </div>
   <div class="rcaja"><div class="rpie">
     <div><label for="pEnt">Recaudo entregado por</label><select id="pEnt"></select></div>
@@ -195,9 +205,53 @@ $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').di
   if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
 $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
 
+
+// ---------- Empaque para reclamar en punto de venta: se pide a Logística, que solo marca empacado y registra el peso (cruce a ciegas) ----------
+R.pv={};
+const pvMapa=l=>{const m={};(l||[]).forEach(e=>{if(e.recaudo_id!=null&&(!m[e.recaudo_id]||e.id>m[e.recaudo_id].id))m[e.recaudo_id]=e;});return m;};
+const pvH=t=>t?new Date(t).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit',timeZone:'America/Bogota'}):'';
+function pvChip(p){const e=R.pv[p.id];if(!e)return '';const ed=editable()&&!R.vc;let c,t,ti;
+  if(e.estado==='pendiente'){c=e.urgente?'pvu':'pvp';t=e.urgente?'Urgente · por empacar':'Por empacar';ti=`Pedido a Logística a las ${pvH(e.solicitado_en)}${ed?'. Toque para cancelar la solicitud.':''}`;}
+  else if(e.estado==='empacado'){c='pve';t='Empacado';ti=`Lo empacó ${e.empacado_nombre||'Logística'} a las ${pvH(e.empacado_en)}`;}
+  else {c='pvx';t='Empaque cancelado';ti=`Cancelado por ${e.cancelado_nombre||'—'}${e.motivo_cancelacion?': '+e.motivo_cancelacion:''}`;}
+  const cr=e.estado==='empacado'?{coincide:['pve','Peso coincide'],no_coincide:['pvu','Peso no coincide'],sin_peso_ventas:['pvp','Falta el peso']}[e.cruce]:null;
+  const crT=cr?{coincide:'El peso que registró Logística coincide con el tuyo.',no_coincide:'El peso que registraste no coincide con el de Logística. Vuelve a pesar el pedido y corrige el tuyo.',sin_peso_ventas:'Registra el peso del pedido en la columna Peso para cruzarlo con el de Logística.'}[e.cruce]:'';
+  return `<span class="pvch" data-pvchip="${p.id}">${e.estado==='pendiente'&&ed?`<button type="button" class="pvb ${c}" data-pvcan="${e.id}" title="${esc(ti)}">${t}</button>`:`<span class="pvb ${c}" title="${esc(ti)}">${t}</span>`}${cr?`<span class="pvb ${cr[0]}" title="${esc(crT)}">${cr[1]}</span>`:''}</span>`;}
+async function pvRefrescar(){if(!R.fecha)return;const r=await sb.rpc('pv_de_recaudo',{p_fecha:R.fecha});if(r.error)return;R.pv=pvMapa(r.data);
+  R.peds.forEach(p=>{const x=document.querySelector(`[data-pvchip="${p.id}"]`),n=pvChip(p);if(x)x.outerHTML=n||'';else if(n){const i=document.querySelector(`[data-id="${p.id}"][data-k="pedido"]`);if(i)i.insertAdjacentHTML('afterend',n);}});}
+window.addEventListener('tribu-alerta',ev=>{if(/^pv_/.test((ev.detail||{}).tipo||''))pvRefrescar();});
+setInterval(()=>{if(!document.hidden&&Object.values(R.pv||{}).some(e=>e.estado==='pendiente'||e.cruce!=='coincide'))pvRefrescar();},30000);
+// Cada vez que se guarda el peso de una fila con empaque, se vuelve a mirar el cruce
+$('tabla').addEventListener('change',ev=>{if(ev.target.dataset.k==='peso'&&R.pv[ev.target.dataset.id])setTimeout(pvRefrescar,900);});
+const dEmp=document.createElement('dialog');dEmp.className='pvdlg';dEmp.innerHTML=`<form method="dialog"><h3>Pedir empaque a Logística</h3>
+  <p class="nota">Para un pedido que el cliente reclama en el punto de venta. Se crea la fila del pedido en el recaudo y Logística recibe una alerta de inmediato.</p>
+  <label>Número del pedido<input id="peNum" inputmode="numeric" autocomplete="off" placeholder="40766" required></label>
+  <div class="peurg" role="radiogroup" aria-label="Prioridad"><label><input type="radio" name="peU" value="1"><span><b>Urgente</b><small>Suena una alarma hasta que la detengan (máx. 1 minuto)</small></span></label>
+    <label><input type="radio" name="peU" value="0" checked><span><b>No urgente</b><small>Aviso con un sonido leve</small></span></label></div>
+  <label>Nota para Logística (opcional)<input id="peNota" maxlength="300" autocomplete="off" placeholder="El cliente llega a las 12"></label>
+  <p class="msg err" id="peErr"></p>
+  <div class="acc"><button type="button" id="peNo">Cancelar</button><button type="submit" class="primary" id="peOk">Enviar a Logística</button></div></form>`;
+document.body.appendChild(dEmp);
+$('peNo').onclick=()=>dEmp.close();
+$('bEmp').onclick=()=>{$('peNum').value='';$('peNota').value='';$('peErr').textContent='';dEmp.querySelector('[name=peU][value="0"]').checked=true;dEmp.showModal();$('peNum').focus();};
+dEmp.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const num=$('peNum').value.replace(/[#\s]/g,'');
+  if(!/^\d{1,8}$/.test(num)){$('peErr').textContent='Escribe solo el número del pedido (por ejemplo 40766).';$('peNum').focus();return;}
+  const b=$('peOk');b.disabled=true;$('peErr').textContent='';
+  try{await asegurarDia();const ult=R.peds[R.peds.length-1],rs=(R.dia&&R.dia.responsables)||[];
+    const r=ok(await sb.rpc('pv_empaque_solicitar',{p_fecha:R.fecha,p_pedido:num,p_urgente:dEmp.querySelector('[name=peU]:checked').value==='1',p_nota:$('peNota').value.trim()||null,
+      p_entregado_por:(ult&&ult.entregado_por)||(R.ases.includes(USER.nombre)?USER.nombre:rs[0]||null)}));
+    dEmp.close();R.peds.push(r.recaudo);await pvRefrescar();pintar();
+    msg(r.avisados?`Solicitud enviada a Logística (${r.avisados} ${r.avisados===1?'persona avisada':'personas avisadas'}). Sigue llenando la fila del pedido ${num}.`:'Solicitud registrada, pero no hay nadie configurado para recibir la alerta. Avisa a Coordinación.',!r.avisados);
+    const i=document.querySelector(`[data-id="${r.recaudo.id}"][data-k="cliente"]`);if(i)i.focus();}
+  catch(e){$('peErr').textContent=errMsg(e);}finally{b.disabled=false;}};
+$('tabla').addEventListener('click',async ev=>{const b=ev.target.closest('[data-pvcan]');if(!b)return;const e=Object.values(R.pv).find(x=>x.id===Number(b.dataset.pvcan));if(!e)return;
+  const m=prompt(`¿Cancelar la solicitud de empaque del pedido ${e.pedido}? Logística recibe el aviso.\n\nMotivo (opcional):`,'');if(m==null)return;
+  const r=await sb.rpc('pv_empaque_cancelar',{p_id:e.id,p_motivo:m.trim()||null});if(r.error){msg(errMsg(r.error),true);await pvRefrescar();return;}
+  msg(`Solicitud de empaque del pedido ${e.pedido} cancelada. La fila se conserva: bórrala o úsala si la necesitas.`);await pvRefrescar();});
+
 async function irA(f){R.fecha=f;$('dFecha').value=f;msg('Cargando…');
-  try{const [d,p]=await Promise.all([sb.from('ven_pv_dias').select('*').eq('fecha',f).maybeSingle(),sb.from('ven_pv_pedidos').select('*').eq('fecha',f).order('id')]);
-    R.dia=ok(d);R.peds=ok(p)||[];msg('');}catch(e){R.dia=null;R.peds=[];msg('No se pudo cargar el recaudo. '+errMsg(e),true);}
+  try{const [d,p,e]=await Promise.all([sb.from('ven_pv_dias').select('*').eq('fecha',f).maybeSingle(),sb.from('ven_pv_pedidos').select('*').eq('fecha',f).order('id'),sb.rpc('pv_de_recaudo',{p_fecha:f})]);
+    R.dia=ok(d);R.peds=ok(p)||[];R.pv=pvMapa(e.data);msg('');}catch(e){R.dia=null;R.peds=[];R.pv={};msg('No se pudo cargar el recaudo. '+errMsg(e),true);}
   pintar();}
 const recibido=()=>!!(R.dia&&R.dia.recibido_en);
 const enviado=()=>!!(R.dia&&R.dia.enviado_en);
@@ -229,6 +283,7 @@ function celda(p,[k,t,g]){const ed=editable(),dis=k==='ok'?!cruzando():!ed,v=p[k
   else if(t==='medio')h=`<input list="medios" autocomplete="off" ${a} value="${esc(v||'')}">`;
   else if(t==='persona')h=`<select ${a}>${opPersonas(v)}</select>`;
   else h=`<input autocomplete="off" ${a} value="${esc(v||'')}">`;
+  if(k==='pedido')h+=pvChip(p);   // estado del empaque pedido a Logística
   return `<td class="${g||''}${t==='ok'?' ok':''}">${h}</td>`;}
 
 // Validación de cada fila: datos que faltan o no cuadran (la celda queda en rojo con la explicación)
@@ -272,7 +327,7 @@ function pintar(){
   // Botones: el asesor envía (o retira el envío); Contabilidad cruza, devuelve o deshace el cruce
   $('bEnviar').hidden=R.vc||!(R.reg&&!enviado()&&!recibido()&&diaAbierto()&&R.peds.length);
   $('bRetirar').hidden=R.vc||!(R.hab&&enviado()&&!recibido());   // solo Coordinación; el asesor no retira el envío
-  $('bRecibir').hidden=!cruzando();$('bDevolver').hidden=!cruzando();$('bDeshacer').hidden=!(R.vc&&recibido());$('bMas').hidden=!ed;
+  $('bRecibir').hidden=!cruzando();$('bDevolver').hidden=!cruzando();$('bDeshacer').hidden=!(R.vc&&recibido());$('bMas').hidden=!ed;$('bEmp').hidden=!ed;
   $('nota').textContent=R.vc?(cruzando()?'Marca «Cruzado» en cada pedido que cuadre con lo recibido.':''):recibido()?'Contabilidad ya cruzó este recaudo: no se puede cambiar.':enviado()?'Enviado a Contabilidad: ya no se puede cambiar. Si hay que corregir algo, Contabilidad lo devuelve.':!R.reg?'Solo consulta.':ed?'Los cambios se guardan solos. Al terminar el día, toca «Enviar recaudo».':'';
   // Aviso del día: solo se registra hoy; días anteriores con habilitación de Coordinación; devoluciones de Contabilidad
   let av='';

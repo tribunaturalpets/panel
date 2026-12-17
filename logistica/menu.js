@@ -9,6 +9,7 @@
     dom: SVG('<circle cx="5.5" cy="17" r="3"/><circle cx="18.5" cy="17" r="3"/><path d="M8.5 17h6l-3-7H8M14.5 17l2-7h3M11.5 10l1.5-3h3"/>'),
     env: SVG('<path d="M1 6h13v11H1zM14 9h4l3 3v5h-7"/><circle cx="5.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>'),
     b2b: SVG('<path d="M3 10l1.5-5h15L21 10M4 10v10h16V10M3 10h18M9 20v-6h6v6"/>'),
+    pv: SVG('<path d="M4 10v10h16V10"/><path d="M2 10l2-6h16l2 6"/><path d="M2 10c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M10 20v-4h4v4"/>'),
     hoy: SVG('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
     bodega: SVG('<path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-7h8v7"/>'), informes: SVG('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
     config: SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'),
@@ -32,10 +33,11 @@
       ['Validar', [['di-pedidos', 'Pedidos de distribuidores'], ['di-val', 'Validación con Onyx'], ['di-inc', 'Inconsistencias']]],
       ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
       ['Despachar', [['e-dist', 'Distribuidores'], ['e-terc', 'Tercerizados']]],
-      ['Seguimiento', []]] } };   // B2B: el seguimiento se ve en Despachar
+      ['Seguimiento', []]] },   // B2B: el seguimiento se ve en Despachar
+    pv: { n:'PV', t:'Punto de venta', g:[], pasos:[['Empacar', [['pv-emp', 'Pedidos para punto de venta']]]] } };   // lo pide Ventas desde el recaudo de punto de venta
   const COMUNES = [['bodega', 'Bodega', [['r-docs', 'Recepción de producto'], ['i-conteos', 'Inventario'], ['i-bodega', 'Capacidad de bodega']]],
     ['informes', 'Informes', [['v-hist', 'Historial de validación'], ['historial', 'Historial de preparación'], ['e-rod', 'Rodamiento']]],
-    ['config', 'Configuración', [['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación']]]];
+    ['config', 'Configuración', [['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación'], ['pv-conf', 'Alertas de punto de venta']]]];
   // Páginas sueltas de General (sin grupo): Producto no conforme crea un ticket que recibe Servicio al cliente
   const SUELTOS = [['nv-reportar', 'Producto no conforme', 'pnc']];
   const EXTRA = { 'x-noent':'e-pedidos', 'x-rastreo':null };
@@ -61,7 +63,7 @@
   .p2nav .p2hoy{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:1px solid var(--borde);border-radius:10px;background:#fff;font-size:16.5px;font-weight:600;color:var(--texto)}
   .p2nav .p2hoy .ico{width:21px;height:21px;color:var(--azul)}.p2nav .p2hoy:hover{border-color:var(--azul)}.p2nav .p2hoy.act{background:var(--azul);border-color:var(--azul);color:#fff}.p2nav .p2hoy.act .ico{color:#fff}
   .p2nav .p2lbl{display:block;margin:4px 4px -2px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gris)}
-  .p2proc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .p2proc{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
   .p2proc button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;height:68px;padding:6px 4px;border:1px solid var(--borde);border-radius:10px;background:#fff;font-size:13.5px;font-weight:600;color:var(--gris);line-height:1.15;text-align:center}
   .p2proc button .ico{width:23px;height:23px}.p2proc button:hover{border-color:var(--azul);color:var(--azul)}
   .p2proc button.act{border-color:var(--azul);background:var(--azul);color:#fff;box-shadow:0 4px 12px rgba(20,94,193,.22)}
@@ -135,7 +137,7 @@
     nav.classList.add('p2nav'); nav.classList.toggle('p2corto', !expandido);
     const nProc = Object.keys(PROC).filter(tieneProc).length;
     nav.innerHTML = `${veHoy() ? `<button type="button" class="p2hoy${actual === 'hoy' ? ' act' : ''}" data-p2="hoy">${IC.hoy} Hoy</button>` : ''}
-      <span class="p2lbl"${nProc < 2 ? ' hidden' : ''}>Proceso</span><div class="p2proc"${nProc < 2 ? ' hidden' : ''} role="group" aria-label="Proceso">${Object.entries(PROC).filter(([k]) => tieneProc(k)).map(([k, p]) => `<button type="button" data-p2p="${k}" class="${proc === k ? 'act' : ''}" aria-pressed="${proc === k}">${IC[k]}${p.n}${bd(K.proc[k])}</button>`).join('')}</div>
+      <span class="p2lbl"${nProc < 2 ? ' hidden' : ''}>Proceso</span><div class="p2proc"${nProc < 2 ? ' hidden' : ''} role="group" aria-label="Proceso">${Object.entries(PROC).filter(([k]) => tieneProc(k)).map(([k, p]) => `<button type="button" data-p2p="${k}" class="${proc === k ? 'act' : ''}" aria-pressed="${proc === k}" title="${p.t || p.n}">${IC[k]}${p.n}${bd(K.proc[k])}</button>`).join('')}</div>
       <button type="button" class="p2mas" data-p2="mas" aria-expanded="${expandido}"${todas.length <= 2 ? ' hidden' : ''}>${expandido ? 'Ocultar pasos ▴' : 'Ver todos los pasos y opciones ▾'}</button>
       <div class="p2pasos">${pasos}</div>${sueltos || comunes ? `<span class="p2lbl gen">General</span><div class="p2gens">${sueltos}${comunes}</div>` : ''}`;
     document.body.classList.add('lat'); document.body.classList.remove('en-inicio');
@@ -201,13 +203,14 @@
     return H.cargando = (async () => {
       if (!S.hoy) S.hoy = await rpc('hoy');
       const d = S.hoy, ok = r => (r && !r.error ? r.data : null);
-      const [val, prep, ent, gui, res, alp, alv] = await Promise.all([
+      const [val, prep, ent, gui, res, alp, alv, pv] = await Promise.all([
         sb.from('val_pedidos').select('grupo,estado,aprobado,enviado,dir_ok').eq('fecha', d).then(ok, () => null),
         rpc('obtener_pedidos', { p_fecha:d }).catch(() => null),
         sb.from('ent_pedidos').select('id,estado,ciudad,modo,plataforma,ruta_id,grupo_val,transportadora').eq('fecha', d).limit(3000).then(ok, () => null),
         sb.from('ent_guias').select('pedido_id,aviso_estado,transportadora').eq('fecha', d).then(ok, () => null),
-        rpc('resumen_inicio').catch(() => null), rpc('prep_alertas_pendientes').catch(() => null), rpc('val_alertas').catch(() => null)]);
-      H.d = { val:val || [], prep:(prep && prep.pedidos) || [], ent:ent || [], gui:gui || [], res:res || {}, alp:Array.isArray(alp) ? alp : [], alv:alv || {} }; H.t = Date.now();
+        rpc('resumen_inicio').catch(() => null), rpc('prep_alertas_pendientes').catch(() => null), rpc('val_alertas').catch(() => null),
+        hay('pv-emp') ? rpc('pv_lista', { p_fecha:d }).catch(() => null) : null]);
+      H.d = { val:val || [], prep:(prep && prep.pedidos) || [], ent:ent || [], gui:gui || [], res:res || {}, alp:Array.isArray(alp) ? alp : [], alv:alv || {}, pv:(pv && pv.empaques) || [] }; H.t = Date.now();
     })().finally(() => { H.cargando = null; });
   }
   async function verHoy() {
@@ -229,6 +232,8 @@
       if (x.plataforma && !gs.length && x.estado !== 'entregado') o.sinGuia++; });
     // cambios por retirar en Preparación: al proceso del pedido (si no se encuentra, a Local)
     const grN = new Map(D.prep.map(p => [String(p.numero), p.grupo])); D.alp.forEach(a => c[procGr(grN.get(String(a.numero)))].alp++);
+    // Punto de venta: solicitudes de empaque (las canceladas no cuentan); pf = urgentes por empacar, alp = peso que no coincide con Ventas
+    (D.pv || []).filter(x => x.estado !== 'cancelado').forEach(x => { const o = c.pv; o.pn++; if (x.estado === 'empacado') o.pe++; else if (x.urgente) o.pf++; if (x.cruce === 'no_coincide') o.alp++; });
     return c;
   }
   // Contadores del menú: [cantidad, 'mal' (por resolver) o 'pend' (pendiente), descripción]
@@ -237,7 +242,8 @@
     const D = H.d, n = x => Number(x) || 0, c = contar(D), r = D.res || {}, e = r.entregas || {}, al = D.alv || {};
     // pendientes de las páginas de un proceso (solo las que el usuario puede abrir)
     const pags = k => { const o = c[k], m = {}, pon = (t, x, tipo, txt) => { if (n(x) > 0 && hay(t)) m[t] = [n(x), tipo, txt]; };
-      if (k !== 'b2b') { const v = al[k] || {}; pon('v-val', v.dia, 'mal', 'por revisar'); pon('v-inc', v.inc, 'mal', 'con inconsistencias'); pon('v-dir', v.dir, 'pend', 'direcciones por confirmar'); }
+      if (k === 'dom' || k === 'env') { const v = al[k] || {}; pon('v-val', v.dia, 'mal', 'por revisar'); pon('v-inc', v.inc, 'mal', 'con inconsistencias'); pon('v-dir', v.dir, 'pend', 'direcciones por confirmar'); }
+      if (k === 'pv') { pon('pv-emp', o.pn - o.pe + o.alp, o.pf || o.alp ? 'mal' : 'pend', 'por empacar o con el peso por revisar'); return m; }
       pon('pedidos', o.pn - o.pe + o.alp, o.pf || o.alp ? 'mal' : 'pend', 'por empacar o con cambios por retirar');
       if (k === 'dom') { pon('e-pedidos', o.sin, 'pend', 'sin ruta'); pon('x-noent', e.no_entregados, 'mal', 'no entregados sin reprogramar'); }
       if (k === 'env') { pon('e-nac', o.en - o.trans, 'mal', 'sin transportadora'); pon('e-guias', o.sinGuia, 'pend', 'sin guía'); pon('e-guiasn', o.porav, 'pend', 'guías por avisar al cliente'); }
@@ -254,7 +260,7 @@
 
   const DEST = { 'val-dom':['dom', 'v-val'], 'val-env':['env', 'v-val'], 'val-b2b':['b2b', 'di-pedidos'], 'prep-dom':['dom', 'pedidos'], 'prep-env':['env', 'pedidos'], 'prep-b2b':['b2b', 'pedidos'],
     'desp-dom':['dom', 'e-pedidos'], 'desp-env':['env', 'e-guias'], 'desp-trans':['env', 'e-nac'], 'desp-b2b':['b2b', 'e-dist'], 'seg-noe':['dom', 'x-noent'], 'seg-env':['env', 'e-guiasn'],
-    'al-prep':[null, 'pedidos'], 'al-rec':[null, 'r-docs'] };
+    'al-prep':[null, 'pedidos'], 'al-rec':[null, 'r-docs'], 'pv':['pv', 'pv-emp'] };
   const accede = acc => !acc || (DEST[acc] && hay(DEST[acc][1]));
   function pintarHoy() {
     if (actual !== 'hoy' || !H.d) return;
@@ -277,10 +283,11 @@
       b2b: o => [t('1 Validar', 'val-b2b', 0, 0, 'Pedidos de distribuidores y validación con Onyx', '', false, true),
         t('2 Preparar', 'prep-b2b', o.pe, o.pn, o.pn ? 'empacados' : 'Sin pedidos para preparar', o.pf ? `${o.pf} fuera de tolerancia` : '', o.pf),
         t('3 Despachar', 'desp-b2b', o.asig, o.en, o.en ? 'con despacho asignado' : 'Sin pedidos', o.en - o.asig ? `${o.en - o.asig} sin asignar` : '', false),
-        t('4 Seguimiento', 'desp-b2b', o.ent, o.en, o.en ? 'entregados' : 'Sin pedidos', '', false)] };
+        t('4 Seguimiento', 'desp-b2b', o.ent, o.en, o.en ? 'entregados' : 'Sin pedidos', '', false)],
+      pv: o => [t('1 Empacar', 'pv', o.pe, o.pn, o.pn ? 'empacados' : 'Sin pedidos para punto de venta', [o.pf && `${o.pf} ${pl(o.pf, 'urgente', 'urgentes')} por empacar`, o.alp && `${o.alp} con el peso por revisar`].filter(Boolean).join(' · '), o.pf || o.alp, true)] };
     const sub = (k, o) => { const tot = Math.max(o.va, o.pn, o.en); if (!tot) return 'Sin pedidos hoy';
       return `${tot} ${pl(tot, 'pedido', 'pedidos')}` + (k === 'dom' && o.en ? ` · mañana ${o.man} · tarde ${o.tar}` : ''); };
-    const filas = Object.entries(PROC).filter(([k]) => tieneProc(k)).map(([k, p]) => `<section class="p2fila${proc === k ? ' sel' : ''}"><header><span class="pi">${IC[k]}</span><div><b>${p.n}</b><small>${sub(k, c[k])}</small></div>
+    const filas = Object.entries(PROC).filter(([k]) => tieneProc(k)).map(([k, p]) => `<section class="p2fila${proc === k ? ' sel' : ''}"><header><span class="pi">${IC[k]}</span><div><b>${p.t || p.n}</b><small>${sub(k, c[k])}</small></div>
       <button type="button" data-hp="${k}">Ver ${p.n} →</button></header><div class="p2pipe">${f[k](c[k]).join('')}</div></section>`).join('');
     const al = [[c.dom.vinc + c.env.vinc, 'pedido con inconsistencias', 'pedidos con inconsistencias', c.dom.vinc ? 'val-dom' : 'val-env'],
       [D.alp.length, 'cambio por retirar en Preparación', 'cambios por retirar en Preparación', 'al-prep'],

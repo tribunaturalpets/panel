@@ -403,3 +403,10 @@
   window.TribuSolicitudes = { recargar: cargar };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
+
+/* Alertas inmediatas (comun/alertas.js): se cargan en todas las páginas que usan este archivo */
+(function () {
+  if (window.__tribuAlertas || document.querySelector('script[src*="comun/alertas.js"]')) return;
+  var s = document.querySelector('script[src*="comun/apps.js"]'); if (!s) return;
+  var sc = document.createElement('script'); sc.src = new URL('alertas.js', s.src).href; document.head.appendChild(sc);
+})();
