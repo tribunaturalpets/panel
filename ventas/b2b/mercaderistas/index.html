@@ -326,6 +326,24 @@ tr.tot td{background:#F7F9F2}
 .saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 64%,rgba(255,206,0,.42) 64%,rgba(255,206,0,.42) 92%,transparent 92%)}
 .hero #hola{color:#fff!important}.hero #hola .nom{background:linear-gradient(transparent 64%,rgba(255,206,0,.38) 64%,rgba(255,206,0,.38) 92%,transparent 92%)}
 </style>
+
+<style>
+/* Coordinador: secciones en un menú a la izquierda (en celular siguen como barra arriba) */
+#tabs .stit{display:none}
+#tabs .ico{width:18px;height:18px;flex:none;color:var(--gris);vertical-align:-3px;margin-right:4px}
+#tabs button[aria-selected="true"] .ico{color:var(--azul)}
+@media (min-width:821px){
+  #app:not([hidden]):has(>#tabs:not([hidden])){display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh}
+  #app:has(>#tabs:not([hidden]))>header{grid-column:1/-1}
+  #app:has(>#tabs:not([hidden]))>main,#app:has(>#tabs:not([hidden]))>#sin{grid-column:2;grid-row:2;min-width:0;width:100%}
+  #app>#tabs:not([hidden]){grid-column:1;grid-row:2;align-self:start;position:sticky;top:0;min-height:calc(100vh - 64px);flex-direction:column;overflow:visible;gap:2px;padding:14px 12px 24px;border-bottom:0;border-right:1px solid var(--borde);box-shadow:none}
+  #tabs .stit{display:block;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--gris);padding:4px 12px 6px}
+  #tabs button{flex:none;display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;font-size:14.5px;color:var(--texto,#1F2A16)}
+  #tabs button .ico{margin:0}
+  #tabs button:hover{background:var(--azulf,#EEF5E6);color:var(--azul)}
+  #tabs button[aria-selected="true"]{background:var(--azulf,#EEF5E6);color:var(--azul);font-weight:600;box-shadow:inset 3px 0 0 var(--azul);border-bottom-color:transparent}
+}
+</style>
 </head>
 <body>
 <div id="login" hidden>
@@ -346,12 +364,13 @@ tr.tot td{background:#F7F9F2}
     <a class="mini" id="aVolver" href="../" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> B2B</a>
     <button class="mini" id="bSalir" type="button">Salir</button>
   </header>
-  <nav class="tabs" id="tabs" role="tablist" hidden>
-    <button role="tab" data-t="yo" aria-selected="false">Mis visitas</button>
-    <button role="tab" data-t="equipo" aria-selected="false">Visitas</button>
-    <button role="tab" data-t="reporte" aria-selected="false">Reporte</button>
-    <button role="tab" data-t="despl" aria-selected="false">Desplazamientos</button>
-    <button role="tab" data-t="puntos" aria-selected="false">Configuración</button>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones de Visitas" hidden>
+    <span class="stit">Secciones</span>
+    <button role="tab" data-t="yo" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> Mis visitas</button>
+    <button role="tab" data-t="equipo" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M21.5 20a6.5 6.5 0 00-4-6"/></svg> Visitas</button>
+    <button role="tab" data-t="reporte" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Reporte</button>
+    <button role="tab" data-t="despl" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M9 18h5a4 4 0 000-8h-4a4 4 0 010-8h5"/></svg> Desplazamientos</button>
+    <button role="tab" data-t="puntos" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg> Configuración</button>
   </nav>
 
   <!-- Mercaderista: reportar visita -->

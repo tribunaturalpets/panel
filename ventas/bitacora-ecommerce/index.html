@@ -137,6 +137,30 @@ details.int{margin-top:14px}details.int summary{cursor:pointer;font-weight:600;c
 @media (max-width:560px){.lh .usr{flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:100%}.lh nav.apps{display:none}.reloj{font-size:36px}.marcas{grid-template-columns:1fr}.card{padding:18px 14px}}
 @keyframes gira{to{transform:rotate(360deg)}}.spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:gira .8s linear infinite}
 </style>
+
+<style>
+/* Menú de secciones a la izquierda (en celular va arriba como barra) */
+.blay{display:grid;grid-template-columns:232px minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 62px)}
+.blay>.bside[hidden]+main{grid-column:1/-1}
+.bside{background:#fff;border-right:1px solid var(--borde)}
+.bnav{position:sticky;top:0;display:flex;flex-direction:column;gap:2px;padding:14px 12px 24px}
+.bnav .tb-volver{align-self:flex-start;margin:2px 4px 10px}
+.bnav .stit{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--gris);padding:12px 12px 4px}
+.bnav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--texto);font-size:14.5px;font-weight:500;cursor:pointer}
+.bnav button .ico{width:18px;height:18px;flex:none;color:var(--gris)}
+.bnav button:hover{background:var(--azulf);color:var(--azul)}
+.bnav button[aria-selected="true"]{background:var(--azulf);color:var(--azul);font-weight:600;box-shadow:inset 3px 0 0 var(--azul)}
+.bnav button[aria-selected="true"] .ico,.bnav button:hover .ico{color:var(--azul)}
+.blay .bw{width:100%;min-width:0;padding-top:20px}
+@media (max-width:820px){
+  .blay{grid-template-columns:minmax(0,1fr);min-height:0}
+  .bside{border-right:0;border-bottom:1px solid var(--borde)}
+  .bnav{position:static;flex-direction:row;align-items:center;overflow-x:auto;padding:8px 10px;gap:4px}
+  .bnav .stit{display:none}.bnav .tb-volver{margin:0 6px 0 0;flex:none}
+  .bnav button{width:auto;flex:none;white-space:nowrap;padding:8px 12px}
+  .blay .bw{padding-top:12px}
+}
+</style>
 </head>
 <body>
 <div id="login" hidden>
@@ -152,13 +176,15 @@ details.int{margin-top:14px}details.int summary{cursor:pointer;font-weight:600;c
 <div id="app" hidden>
 <header class="lh"><h1><a href="../../" title="Todas las apps"><img src="../logo.png" alt="Tribu"></a><span>Bitácora</span></h1>
   <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"><a href="../../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg> Apps</a><a href="../../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a><a href="../../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a><a href="../../usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0110-5.5"/><path d="M15 14.5l3-1.5 3 1.5v2.5c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4z"/></svg> Usuarios</a></nav><a id="bCuenta" href="../../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
-<div class="miga"><a class="tb-volver" href="../ecommerce/" title="Volver a Ecommerce"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ecommerce</a></div>
+<div class="blay">
+<aside class="bside"><nav class="bnav" role="tablist" aria-orientation="vertical" aria-label="Secciones de la bitácora" id="tabs">
+  <a class="tb-volver" href="../ecommerce/" title="Volver a Ecommerce"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ecommerce</a>
+  <span class="stit">Secciones</span>
+  <button role="tab" data-t="hoy" id="tHoy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Mi bitácora</button>
+  <button role="tab" data-t="rep" id="tRep"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Reportes</button>
+  <button role="tab" data-t="cfg" id="tCfg" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg> Configuración</button>
+</nav></aside>
 <main class="bw">
-  <div class="btabs" role="tablist" aria-label="Secciones de la bitácora" id="tabs">
-    <button role="tab" data-t="hoy" id="tHoy">Mi bitácora</button>
-    <button role="tab" data-t="rep" id="tRep">Reportes</button>
-    <button role="tab" data-t="cfg" id="tCfg" hidden>Configuración</button>
-  </div>
   <section id="vHoy" role="tabpanel" aria-labelledby="tHoy"></section>
   <section id="vRep" role="tabpanel" aria-labelledby="tRep" hidden>
     <div class="card">
@@ -199,6 +225,7 @@ details.int{margin-top:14px}details.int summary{cursor:pointer;font-weight:600;c
     </div>
   </section>
 </main>
+</div>
 <div class="sin" id="sin" hidden><b>Sin acceso a la bitácora</b><p>Su usuario no tiene la bitácora habilitada. Pídala al coordinador.</p><a href="../ecommerce/">Volver a Ecommerce</a></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -231,7 +258,7 @@ async function entrar(ses){
   if(!(await cargarHoy()))return;
   const P=H.puede||{};
   $('tHoy').hidden=!P.registrar;$('tCfg').hidden=!P.configurar;
-  if(!P.registrar&&!P.reportes&&!P.configurar){$('sin').hidden=false;document.querySelector('main').hidden=true;$('tabs').hidden=true;return;}
+  if(!P.registrar&&!P.reportes&&!P.configurar){$('sin').hidden=false;document.querySelector('main').hidden=true;$('tabs').closest('aside').hidden=true;return;}
   irA(P.registrar?'hoy':'rep');
 }
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
