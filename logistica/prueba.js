@@ -1,83 +1,180 @@
-/* Logística (prueba): la nueva organización propuesta — Hoy, 4 pasos (Validar, Preparar, Despachar, Seguimiento),
-   Bodega, Informes y Configuración en un solo menú. Usa las mismas pantallas y datos de Logística; solo cambia cómo se llega a ellas.
+/* Logística (prueba): la nueva organización propuesta. Se elige el proceso (Domicilios, Envíos o Distribuidores) y el menú muestra
+   solo sus pasos: Validar, Preparar, Despachar y Seguimiento. Hoy resume los tres procesos. Bodega, Informes y Configuración son
+   comunes y van plegados al final. Usa las mismas pantallas y datos de Logística; solo cambia cómo se llega a ellas.
    Solo la ve Sebastián (cualquier otro usuario vuelve a Logística). La página normal (index.html) sigue igual. */
 (function () {
   const SEB = 'aa7868ea-6337-4eb3-8996-4ced5526f05d';
   const esSeb = () => S.perfil && S.perfil.id === SEB;
   const fuera = () => { location.replace('./' + location.hash); };
   document.title = 'Tribu · Logística (prueba)';
-  Object.assign(NOMBRE_TAB, { 'v-val':'Pedidos del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', pedidos:'Pedidos', 'v-emp':'Lista de empaque',
-    'e-pedidos':'Domicilios', 'e-mapa':'Mapa por zonas', 'e-nac':'Transportadora', 'e-guias':'Generar guías', 'e-guiasn':'Registrar y avisar', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados',
-    'nv-tickets':'Novedades', 'nv-reportar':'Reportar producto no conforme', 'r-docs':'Recepción de producto', 'i-conteos':'Inventario',
-    'v-hist':'Historial de validación', historial:'Historial de preparación', 'e-rod':'Rodamiento', productos:'Productos', insumos:'Insumos de empaque',
-    'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-matriz':'Matriz de transporte', 'v-conf':'Configuración de validación' });
-  const CANALES = [['manana', 'Domicilios mañana', 'pin'], ['tarde', 'Domicilios tarde', 'pin'], ['nacional', 'Envíos nacionales', 'camion'], ['b2b', 'B2B', 'lista']];
-  // Secciones del menú: [clave, título, [[pestaña o acción, subtítulo opcional], …]]
-  const SECC = [
-    ['validar', '1 · Validar', [['v-val'], ['v-inc'], ['v-env'], ['v-dir']]],
-    ['preparar', '2 · Preparar', [['pedidos'], ['v-emp']]],
-    ['despachar', '3 · Despachar', [['e-pedidos', 'Domicilios'], ['e-mapa'], ['e-nac', 'Envíos nacionales'], ['e-guias'], ['e-guiasn'], ['e-dist', 'B2B'], ['e-terc']]],
-    ['seguimiento', '4 · Seguimiento', [['x-noent'], ['nv-tickets'], ['nv-reportar'], ['x-rastreo']]],
-    ['bodega', 'Bodega', [['r-docs'], ['i-conteos']]],
-    ['informes', 'Informes', [['v-hist'], ['historial'], ['e-rod']]],
-    ['config', 'Configuración', [['productos'], ['insumos'], ['e-rutas'], ['e-doms'], ['e-matriz'], ['v-conf']]] ];
-  const EXTRA = { 'x-noent':['No entregados', 'alerta'], 'x-rastreo':['Rastreo de envíos', 'camion'] };
-  const seccDe = t => (SECC.find(s => s[2].some(i => i[0] === t)) || [])[0];
+  const SVG = d => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    dom: SVG('<circle cx="5.5" cy="17" r="3"/><circle cx="18.5" cy="17" r="3"/><path d="M8.5 17h6l-3-7H8M14.5 17l2-7h3M11.5 10l1.5-3h3"/>'),
+    env: SVG('<path d="M1 6h13v11H1zM14 9h4l3 3v5h-7"/><circle cx="5.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>'),
+    b2b: SVG('<path d="M3 10l1.5-5h15L21 10M4 10v10h16V10M3 10h18M9 20v-6h6v6"/>'),
+    hoy: SVG('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+    bodega: SVG('<path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-7h8v7"/>'), informes: SVG('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+    config: SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'),
+    volver: SVG('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>'), mas: SVG('<path d="M9 6l6 6-6 6"/>'),
+    ok: SVG('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>'), mal: SVG('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
+    pend: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), vac: SVG('<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>') };
+  // Cada proceso con sus grupos (los mismos de Validación, Preparación y Despachos) y sus pasos
+  const PROC = {
+    dom: { n:'Domicilios', g:['manana', 'tarde'], pasos:[
+      ['Validar', [['v-val', 'Pedidos del día'], ['v-inc', 'Inconsistencias'], ['v-env', 'Valor del envío'], ['v-dir', 'Direcciones']]],
+      ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
+      ['Despachar', [['e-pedidos', 'Rutas y entregas'], ['e-mapa', 'Mapa por zonas']]],
+      ['Seguimiento', [['x-noent', 'No entregados'], ['nv-tickets', 'Novedades'], ['nv-reportar', 'Reportar producto no conforme']]]] },
+    env: { n:'Envíos', g:['nacional'], pasos:[
+      ['Validar', [['v-val', 'Pedidos del día'], ['v-inc', 'Inconsistencias'], ['v-env', 'Valor del envío'], ['v-dir', 'Direcciones']]],
+      ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
+      ['Despachar', [['e-nac', 'Asignar transportadora'], ['e-guias', 'Generar guías'], ['e-guiasn', 'Registrar guías y avisar']]],
+      ['Seguimiento', [['x-rastreo', 'Seguimiento de envíos ↗'], ['nv-tickets', 'Novedades'], ['nv-reportar', 'Reportar producto no conforme']]]] },
+    b2b: { n:'Distribuidores', g:['distribuidores'], pasos:[
+      ['Validar', [['di-pedidos', 'Pedidos de distribuidores'], ['di-val', 'Validación con Onyx'], ['di-inc', 'Inconsistencias']]],
+      ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
+      ['Despachar', [['e-dist', 'Distribuidores'], ['e-terc', 'Tercerizados']]],
+      ['Seguimiento', [['nv-tickets', 'Novedades'], ['nv-reportar', 'Reportar producto no conforme']]]] } };
+  const COMUNES = [['bodega', 'Bodega', [['r-docs', 'Recepción de producto'], ['i-conteos', 'Inventario']]],
+    ['informes', 'Informes', [['v-hist', 'Historial de validación'], ['historial', 'Historial de preparación'], ['e-rod', 'Rodamiento']]],
+    ['config', 'Configuración', [['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación']]]];
+  const EXTRA = { 'x-noent':'e-pedidos', 'x-rastreo':null };
+  const GR_ACC = ['v-grupo', 'v-emp-grupo', 'prep-grupo', 'e-grupo'];   // pestañas de grupo dentro de las pantallas
+  let proc = localStorage.getItem('log2-proc') || 'dom'; if (!PROC[proc]) proc = 'dom';
+  let actual = 'hoy', abiertos = new Set(), expandido = false;   // en el celular el menú muestra solo el paso actual hasta que se despliega
   const disponibles = () => new Set(modulosDe().flatMap(m => tabsDe(m)));
-  let actual = 'hoy';
+  const pasoDe = t => { const i = PROC[proc].pasos.findIndex(p => p[1].some(x => x[0] === t)); return i < 0 ? null : i; };
+  const comunDe = t => (COMUNES.find(c => c[2].some(x => x[0] === t)) || [])[0];
+
   const css = document.createElement('style');
-  css.textContent = `.p2paso{display:inline-flex;align-items:center;gap:6px;margin-left:10px;font-size:12px;font-weight:600;color:var(--gris)}.p2paso b{background:var(--azulf);color:var(--azul);border-radius:999px;padding:2px 9px}
-  .p2seg{display:flex;gap:4px;margin:2px 8px 6px}.p2seg button{flex:1;padding:6px 8px;font-size:12.5px;border-radius:8px;border:1px solid var(--borde);background:#fff;color:var(--gris);font-weight:600}.p2seg button.act{background:var(--azul);color:#fff;border-color:var(--azul)}
-  body.lat #nav button[data-p2]{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--texto);font-size:14.5px;font-weight:500}
-  body.lat #nav button[data-p2] .ico{width:18px;height:18px;color:var(--gris)}body.lat #nav button[data-p2]:hover,body.lat #nav button[data-p2].act{background:var(--azulf);color:var(--azul)}body.lat #nav button[data-p2].act{font-weight:600;box-shadow:inset 3px 0 0 var(--azul)}
-  body.lat #nav .ssub{font-size:11.5px;color:var(--gris);padding:6px 12px 2px 14px;font-weight:600}
+  css.textContent = `
+  body.lat #nav.p2nav{padding:14px 12px 24px}
+  .p2nav .p2hoy{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--texto);cursor:pointer}
+  .p2nav .p2hoy .ico{width:20px;height:20px}.p2nav .p2hoy:hover{background:var(--azulf)}.p2nav .p2hoy.act{background:var(--azul);color:#fff}
+  .p2nav .p2lbl{display:block;margin:16px 6px 8px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gris)}
+  .p2proc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .p2proc button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:1.5px solid var(--borde);border-radius:12px;background:#fff;font:inherit;font-size:11.5px;font-weight:600;color:var(--gris);cursor:pointer;line-height:1.15;text-align:center}
+  .p2proc button .ico{width:24px;height:24px}.p2proc button:hover{border-color:var(--azul);color:var(--azul)}
+  .p2proc button.act{border-color:var(--azul);background:var(--azul);color:#fff;box-shadow:0 4px 12px rgba(20,94,193,.25)}
+  .p2pasos{margin-top:12px;position:relative}
+  .p2paso{position:relative;padding-left:30px;margin-bottom:6px}
+  .p2paso::before{content:'';position:absolute;left:11px;top:24px;bottom:-6px;width:2px;background:var(--borde)}.p2paso:last-child::before{display:none}
+  .p2paso>.n{position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:#EEF0EA;color:var(--gris)}
+  .p2paso.act>.n{background:var(--azul);color:#fff}
+  .p2paso>b{display:block;font-size:13px;font-weight:700;color:var(--texto);padding:5px 6px 3px}
+  .p2nav .p2it{display:block;width:100%;text-align:left;padding:6px 10px;margin:1px 0;border:0;border-radius:8px;background:none;font:inherit;font-size:13.5px;color:#3D4552;cursor:pointer}
+  .p2nav .p2it:hover{background:var(--azulf);color:var(--azul)}.p2nav .p2it.act{background:var(--azulf);color:var(--azul);font-weight:600}
+  .p2nav .p2it .bd{float:right;min-width:20px;text-align:center;font-size:11px;font-weight:700;border-radius:999px;background:#FDECEC;color:#A11D1D;padding:1px 6px}
+  .p2gen{margin-top:4px;border-radius:12px}
+  .p2gen>button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;font:inherit;font-size:14px;font-weight:500;color:var(--texto);cursor:pointer}
+  .p2gen>button .ico{width:18px;height:18px;color:var(--gris)}.p2gen>button .flecha{margin-left:auto;width:14px;height:14px;transition:transform .15s}.p2gen.abierto>button .flecha{transform:rotate(90deg)}
+  .p2gen>button:hover{background:var(--azulf)}.p2gen .sub{display:none;padding:2px 0 6px 28px}.p2gen.abierto .sub{display:block}.p2gen.tiene>button{color:var(--azul);font-weight:600}
+  .p2nav .p2volver{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:9px 10px;border:1px dashed var(--borde);border-radius:10px;background:none;font:inherit;font-size:13px;color:var(--gris);cursor:pointer}
+  .p2nav .p2volver .ico{width:16px;height:16px}.p2nav .p2volver:hover{border-color:var(--azul);color:var(--azul)}
   .p2prueba{display:inline-block;margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.04em;background:#FFF1C2;color:#7A5300;border-radius:999px;padding:2px 8px;vertical-align:2px}
-  .p2hoy{max-width:1180px}.p2hoy h2{margin:0 0 4px}.p2al{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}.p2al button{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px;font-weight:600;font-size:13.5px;border:1px solid #F3C2C2;background:#FDECEC;color:#A11D1D}
-  .p2al button.amb{border-color:#F1D29A;background:#FFF6E6;color:#7A5410}.p2al .ok{color:var(--ok);font-weight:600;font-size:14px}
-  .p2tab{width:100%;border-collapse:separate;border-spacing:8px;table-layout:fixed}.p2tab th:first-child{width:170px}.p2tab th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--gris);text-align:left;padding:0 6px;font-weight:600}
-  .p2tab td.can{font-weight:700;color:var(--azul);white-space:nowrap;padding-right:6px}.p2tab td.can .ico{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
-  .p2c{width:100%;text-align:left;align-items:flex-start;background:#fff;border:1px solid var(--borde);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;box-shadow:0 1px 2px rgba(16,24,40,.05);cursor:pointer;min-height:86px}
-  .p2c:hover{border-color:var(--azul);box-shadow:0 4px 14px rgba(16,24,40,.1)}.p2c b{font-size:20px;color:var(--texto);font-variant-numeric:tabular-nums}.p2c small{color:var(--gris);font-size:12.5px;line-height:1.3}
-  .p2c .bar{height:6px;border-radius:9px;background:#EEF0EA;overflow:hidden}.p2c .bar i{display:block;height:100%;background:var(--azul)}.p2c.ok .bar i{background:var(--ok)}.p2c.mal{border-color:#F3C2C2;background:#FFF8F8}.p2c.vac{opacity:.55;cursor:default}
-  .p2c .tg{font-size:11.5px;font-weight:700;color:#A11D1D}.p2c.ok b{color:var(--ok)}
-  @media (max-width:820px){.p2tab,.p2tab tbody,.p2tab tr,.p2tab td{display:block;width:100%}.p2tab tr:first-child{display:none}.p2tab tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.p2tab td.can{grid-column:1/-1;padding:4px 2px 0}}`;
+  .p2migas{display:inline-flex;align-items:center;gap:6px;margin-left:10px;font-size:12.5px;font-weight:600;color:var(--gris)}.p2migas .ico{width:16px;height:16px;color:var(--azul)}.p2migas b{color:var(--azul)}
+  .p2nav .p2mas{display:none;width:100%;margin-top:10px;padding:8px 10px;border:1px solid var(--borde);border-radius:10px;background:#fff;font:inherit;font-size:13px;font-weight:600;color:var(--azul);cursor:pointer}
+  @media (max-width:900px){body.lat #nav.p2nav{padding:8px}.p2paso::before{display:none}}
+  @media (max-width:700px){.p2nav .p2mas{display:block}.p2nav.p2corto .p2paso:not(.act),.p2nav.p2corto .p2gen:not(.tiene),.p2nav.p2corto .p2lbl.gen,.p2nav.p2corto .p2volver{display:none}}
+  /* Hoy */
+  .p2h{max-width:1200px}.p2h h2{margin:0 0 2px}.p2h>.nota{margin:0 0 14px}
+  .p2al{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.p2al button{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px;font:inherit;font-weight:600;font-size:13.5px;border:1px solid #F3C2C2;background:#FDECEC;color:#A11D1D;cursor:pointer}
+  .p2al button .ico{width:16px;height:16px}.p2al button.amb{border-color:#F1D29A;background:#FFF6E6;color:#7A5410}.p2al .ok{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-weight:600}.p2al .ok .ico{width:18px;height:18px}
+  .p2fila{background:#fff;border:1px solid var(--borde);border-radius:16px;padding:14px 16px 16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .p2fila.sel{border-color:var(--azul);box-shadow:0 0 0 3px rgba(20,94,193,.12)}
+  .p2fila>header{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:0;border:0;background:none;box-shadow:none;position:static;height:auto;min-height:0}
+  .p2fila>header .pi{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--azulf);color:var(--azul)}.p2fila>header .pi .ico{width:24px;height:24px}
+  .p2fila>header div{flex:1;text-align:left;min-width:0}.p2fila>header b{font-size:17px;display:block}.p2fila>header small{color:var(--gris);font-size:13px}
+  .p2fila>header button{margin-left:auto;border:1px solid var(--borde);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;color:var(--azul);cursor:pointer}.p2fila>header button:hover{border-color:var(--azul)}
+  .p2pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;position:relative}
+  .p2t{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;text-align:left;padding:12px 14px;border-radius:12px;border:1.5px solid var(--borde);background:#FBFBF9;font:inherit;cursor:pointer;min-height:118px}
+  .p2t:not(:last-child)::after{content:'';position:absolute;right:-17px;top:50%;width:10px;height:10px;border-top:2px solid #C9CDC4;border-right:2px solid #C9CDC4;transform:translateY(-50%) rotate(45deg)}
+  .p2t:hover:not([disabled]){border-color:var(--azul);box-shadow:0 6px 16px rgba(16,24,40,.08)}
+  .p2t>span{width:100%}.p2t .cab{display:flex;justify-content:flex-start;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gris)}.p2t .cab .ico{width:18px;height:18px;margin-left:auto}
+  .p2t .num{font-size:26px;font-weight:700;line-height:1;color:var(--texto);font-variant-numeric:tabular-nums}.p2t .num span{font-size:15px;font-weight:600;color:var(--gris)}
+  .p2t .lab{font-size:12.5px;color:var(--gris)}
+  .p2t .bar{height:6px;border-radius:9px;background:#E8EBE4;overflow:hidden;margin-top:auto}.p2t .bar i{display:block;height:100%;border-radius:9px;background:#F2B036}
+  .p2t .msg{font-size:12px;font-weight:600;line-height:1.3}
+  .p2t.ok{background:#F2FAF0;border-color:#B9DDB2}.p2t.ok .cab .ico,.p2t.ok .msg{color:var(--ok)}.p2t.ok .bar i{background:var(--ok)}
+  .p2t.pend .cab .ico{color:#C98A10}.p2t.pend .msg{color:#7A5410}
+  .p2t.mal{background:#FFF6F6;border-color:#F3C2C2}.p2t.mal .cab .ico,.p2t.mal .msg{color:#B42318}.p2t.mal .bar i{background:#E0564B}
+  .p2t.vac{opacity:.6;cursor:default}.p2t.vac.ir{opacity:1;cursor:pointer}.p2t.vac .cab .ico{color:#9AA19A}
+  .p2ley{display:flex;flex-wrap:wrap;gap:14px;margin:4px 0 0;font-size:12px;color:var(--gris)}.p2ley span{display:inline-flex;align-items:center;gap:5px}.p2ley .ico{width:15px;height:15px}
+  .p2ley .ok .ico{color:var(--ok)}.p2ley .pend .ico{color:#C98A10}.p2ley .mal .ico{color:#B42318}
+  @media (max-width:820px){.p2pipe{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.p2t:not(:last-child)::after{display:none}.p2fila>header{flex-wrap:wrap}.p2fila>header button{margin-left:0}}`;
   document.head.appendChild(css);
 
   function pintarMenu() {
-    const d = disponibles(), vp = V.parte || 'dom';
-    const it = ([t, sub]) => {
-      if (EXTRA[t]) { if (t === 'x-noent' && !d.has('e-pedidos')) return ''; return (sub ? `<span class="ssub">${sub}</span>` : '') + `<button type="button" data-p2="${t}" class="${actual === t ? 'act' : ''}">${ico(EXTRA[t][1])} ${EXTRA[t][0]}</button>`; }
-      if (!d.has(t)) return '';
-      const act = actual === t, val = TABS_PARTE_VAL.includes(t);
-      return (sub ? `<span class="ssub">${sub}</span>` : '') + `<button data-tab="${t}" ${val ? `data-vp="${vp}"` : ''} class="${act ? 'act' : ''}" ${act ? 'aria-current="page"' : ''}>${ico(ICO_TAB[t] || 'lista')} ${NOMBRE_TAB[t]}</button>`;
-    };
-    $('#nav').innerHTML = '<div class="lat-in">' + `<button type="button" data-p2="hoy" class="${actual === 'hoy' ? 'act' : ''}">${ico('casa')} Hoy</button>`
-      + SECC.map(([k, l, items]) => { const h = items.map(it).join(''); if (!h) return '';
-        const seg = k === 'validar' ? `<div class="p2seg" role="group" aria-label="Canal a validar">${[['dom', 'Domicilios'], ['env', 'Envíos']].map(([p, n]) => `<button type="button" data-p2vp="${p}" class="${vp === p ? 'act' : ''}" aria-pressed="${vp === p}">${n}</button>`).join('')}</div>` : '';
-        return `<span class="stit">${l}</span>${seg}${h}`; }).join('')
-      + `<span class="stit">Logística actual</span><button type="button" data-p2="volver">${ico('flecha')} Volver a la versión actual</button></div>`;
+    const d = disponibles(), P = PROC[proc], hay = t => t.startsWith('di-') ? tabsDe('distribuidores').includes(t) : EXTRA.hasOwnProperty(t) ? (EXTRA[t] ? d.has(EXTRA[t]) : true) : d.has(t);
+    const item = ([t, l]) => hay(t) ? `<button type="button" class="p2it${actual === t ? ' act' : ''}" data-p2t="${t}"${actual === t ? ' aria-current="page"' : ''}>${esc(l)}</button>` : '';
+    const pasos = P.pasos.map(([n, items], i) => { const h = items.map(item).join(''); if (!h) return '';
+      return `<div class="p2paso${pasoDe(actual) === i ? ' act' : ''}"><span class="n">${i + 1}</span><b>${n}</b>${h}</div>`; }).join('');
+    const ca = comunDe(actual);
+    const comunes = COMUNES.map(([k, n, items]) => { const h = items.map(item).join(''); if (!h) return '';
+      return `<div class="p2gen${abiertos.has(k) || ca === k ? ' abierto' : ''}${ca === k ? ' tiene' : ''}"><button type="button" data-p2g="${k}" aria-expanded="${abiertos.has(k) || ca === k}">${IC[k]} ${n}${IC.mas.replace('class="ico"', 'class="ico flecha"')}</button><div class="sub">${h}</div></div>`; }).join('');
+    const nav = $('#nav'); nav.classList.add('p2nav'); nav.classList.toggle('p2corto', !expandido);
+    nav.innerHTML = `<button type="button" class="p2hoy${actual === 'hoy' ? ' act' : ''}" data-p2="hoy">${IC.hoy} Hoy</button>
+      <span class="p2lbl">Proceso</span><div class="p2proc" role="group" aria-label="Proceso">${Object.entries(PROC).map(([k, p]) => `<button type="button" data-p2p="${k}" class="${proc === k ? 'act' : ''}" aria-pressed="${proc === k}">${IC[k]}${p.n}</button>`).join('')}</div>
+      <button type="button" class="p2mas" data-p2="mas" aria-expanded="${expandido}">${expandido ? 'Ocultar pasos ▴' : 'Ver todos los pasos y opciones ▾'}</button>
+      <div class="p2pasos">${pasos}</div><span class="p2lbl gen">General</span>${comunes}
+      <button type="button" class="p2volver" data-p2="volver">${IC.volver} Volver a la versión actual</button>`;
     document.body.classList.add('lat'); document.body.classList.remove('en-inicio');
-    const s = SECC.find(x => x[0] === seccDe(actual));
-    $('#hTitulo').innerHTML = `Logística <span class="p2prueba">PRUEBA</span>${s ? `<span class="p2paso"><b>${esc(s[1])}</b></span>` : ''}`;
-    if (S.modulo === 'validacion') alertasVal();
+    const pi = pasoDe(actual), cn = ca && COMUNES.find(c => c[0] === ca);
+    insignias();
+    $('#hTitulo').innerHTML = `Logística <span class="p2prueba">PRUEBA</span>${actual === 'hoy' ? '' : `<span class="p2migas">${cn ? IC[ca] + ' <b>' + cn[1] + '</b>' : IC[proc] + ` ${P.n} · <b>${pi != null ? (pi + 1) + ' ' + P.pasos[pi][0] : ''}</b>`}</span>`}`;
+  }
+  // Pendientes de Validación (los mismos números del menú actual) en Pedidos del día, Inconsistencias y Direcciones
+  let ALV = null, ALV_T = 0;
+  async function insignias() {
+    if (proc === 'b2b') return;
+    if (!ALV || Date.now() - ALV_T > 60000) { try { ALV = await rpc('val_alertas'); ALV_T = Date.now(); } catch (e) { return; } }
+    const x = ALV[proc] || ALV;
+    [['v-val', x.dia], ['v-inc', x.inc], ['v-dir', x.dir]].forEach(([t, n]) => { const b = document.querySelector(`#nav [data-p2t="${t}"]`); if (!b || !Number(n)) return;
+      if (!b.querySelector('.bd')) b.insertAdjacentHTML('beforeend', `<span class="bd" aria-label="${n} por atender">${Number(n) > 99 ? '99+' : n}</span>`); });
+  }
+  // Deja en cada pantalla solo los grupos del proceso elegido (p. ej. en Domicilios no aparece «Envíos nacionales»)
+  function filtrarGrupos() {
+    if (comunDe(actual) || actual === 'hoy') return;
+    const ok = new Set([...PROC[proc].g, '', 'hist']);
+    document.querySelectorAll('#vista .ptabs button[data-a]').forEach(b => { if (GR_ACC.includes(b.dataset.a)) b.hidden = !ok.has(b.dataset.e); });
+  }
+  new MutationObserver(() => filtrarGrupos()).observe($('#vista'), { childList:true, subtree:true });
+  // Antes de abrir una pantalla, se ajustan sus filtros al proceso
+  function contexto(t) {
+    const g = PROC[proc].g;
+    if (t.startsWith('di-')) S.modulo = 'distribuidores';
+    if (TABS_PARTE_VAL.includes(t)) { cambiarParteVal(proc === 'env' ? 'env' : 'dom'); if (!g.includes(V.grupo)) V.grupo = g[0]; V.grupoElegido = true; }
+    if (t === 'v-emp') { if (!g.includes(V.empGrupo)) V.empGrupo = g[0]; V.empElegido = true; }
+    if (t === 'pedidos') { if (!g.includes(S.grupoP)) S.grupoP = g[0]; S.grupoElegido = true; S.vistaP = ''; }
+    if (t === 'e-pedidos' || t === 'e-mapa') { E.verAtrasados = false; if (E.grupo && !g.includes(E.grupo)) E.grupo = ''; E.grupoElegido = true; }
+  }
+  function abrir(t) {
+    if (t === 'x-noent') return verNoEnt();
+    if (t === 'x-rastreo') { location.href = '../servicio/#envios'; return; }
+    contexto(t); ir(t);
   }
 
   const irOrig = ir;
-  ir = function (tab) { if (!esSeb()) return fuera(); irOrig(tab); actual = tab; pintarMenu(); };
+  ir = function (tab) { if (!esSeb()) return fuera(); irOrig(tab); actual = tab; pintarMenu(); filtrarGrupos(); };
   verInicio = function () { if (!esSeb()) return fuera(); actual = 'hoy'; S.modulo = 'inicio'; S.tab = ''; pintarMenu(); verHoy(); };
+  function verNoEnt() { proc = 'dom'; E.verAtrasados = false; E.fecha = S.hoy; E.grupo = ''; E.grupoElegido = true; E.filtro = 'no_entregado'; E.vista = ''; E.abierto = null; ir('e-pedidos'); actual = 'x-noent'; pintarMenu(); }
 
   $('#nav').addEventListener('click', ev => {
-    const v = ev.target.closest('[data-p2vp]'); if (v) { ev.stopPropagation(); cambiarParteVal(v.dataset.p2vp); return ir(TABS_PARTE_VAL.includes(S.tab) ? S.tab : 'v-val'); }
-    const b = ev.target.closest('[data-p2]'); if (!b) return; ev.stopPropagation(); const a = b.dataset.p2;
-    if (a === 'hoy') verInicio(); else if (a === 'volver') location.href = './'; else if (a === 'x-rastreo') location.href = '../servicio/';
-    else if (a === 'x-noent') verNoEnt();
+    const b = ev.target.closest('[data-p2],[data-p2t],[data-p2p],[data-p2g]'); if (!b) return; ev.stopPropagation(); ev.preventDefault();
+    if (b.dataset.p2t) { expandido = false; return abrir(b.dataset.p2t); }
+    if (b.dataset.p2g) { const k = b.dataset.p2g; abiertos.has(k) ? abiertos.delete(k) : abiertos.add(k); return pintarMenu(); }
+    if (b.dataset.p2p) { const ant = pasoDe(actual); proc = b.dataset.p2p; localStorage.setItem('log2-proc', proc);
+      if (actual === 'hoy' || comunDe(actual)) { pintarMenu(); if (actual === 'hoy') pintarHoy(); return; }
+      const paso = PROC[proc].pasos[ant != null ? ant : 0], prim = paso[1].find(([t]) => t !== 'x-rastreo');
+      return prim ? abrir(prim[0]) : verInicio(); }
+    const a = b.dataset.p2; if (a === 'mas') { expandido = !expandido; return pintarMenu(); }
+    expandido = false; if (a === 'hoy') verInicio(); else if (a === 'volver') location.href = './';
   }, true);
-  function verNoEnt() { E.verAtrasados = false; E.fecha = S.hoy; E.grupo = ''; E.grupoElegido = true; E.filtro = 'no_entregado'; E.vista = ''; E.abierto = null; ir('e-pedidos'); actual = 'x-noent'; pintarMenu(); }
 
-  /* ---------- Hoy: cada canal con sus 4 pasos y las alertas del día ---------- */
+  /* ---------- Hoy: los tres procesos, cada uno con sus 4 pasos ---------- */
   const H = { d:null };
-  const canalEnt = x => x.grupo_val === 'distribuidores' || x.modo === 'tercerizado' ? 'b2b' : (x.modo === 'envio' || (!x.modo && !esLocal(x.ciudad))) ? 'nacional' : x.grupo_val === 'tarde' ? 'tarde' : 'manana';
-  const canalGr = g => g === 'distribuidores' ? 'b2b' : ['manana', 'tarde', 'nacional'].includes(g) ? g : 'manana';
+  const procEnt = x => x.grupo_val === 'distribuidores' || x.modo === 'tercerizado' ? 'b2b' : (x.modo === 'envio' || (!x.modo && !esLocal(x.ciudad))) ? 'env' : 'dom';
+  const procGr = g => g === 'distribuidores' ? 'b2b' : g === 'nacional' ? 'env' : 'dom';
   const tplGuiaOk = t => /coordinadora|interrapid/i.test(norm(t || ''));
   async function verHoy() {
     $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
@@ -97,56 +194,56 @@
   function pintarHoy() {
     if (actual !== 'hoy' || !H.d) return;
     const D = H.d, n = x => Number(x) || 0, c = {};
-    CANALES.forEach(([k]) => c[k] = { va:0, vok:0, vinc:0, vdir:0, pn:0, pe:0, pf:0, en:0, ent:0, ruta:0, sin:0, noe:0, trans:0, guia:0, avis:0, porav:0, asig:0 });
-    D.val.filter(x => !['eliminado', 'ignorado'].includes(x.estado)).forEach(x => { const o = c[canalGr(x.grupo)]; o.va++; if (x.estado === 'ok' || x.aprobado) o.vok++; else o.vinc++; if (!x.enviado && !x.dir_ok) o.vdir++; });
-    D.prep.forEach(p => { const o = c[canalGr(p.grupo)], k = p.calculo || {}; o.pn++; if (Number(k.n_pesajes) > 0) { o.pe++; if (k.estado === 'fuera') o.pf++; } });
+    Object.keys(PROC).forEach(k => c[k] = { va:0, vok:0, vinc:0, vdir:0, pn:0, pe:0, pf:0, en:0, ent:0, ruta:0, sin:0, noe:0, trans:0, guia:0, avis:0, porav:0, asig:0, man:0, tar:0 });
+    D.val.filter(x => !['eliminado', 'ignorado'].includes(x.estado)).forEach(x => { const o = c[procGr(x.grupo)]; o.va++; if (x.estado === 'ok' || x.aprobado) o.vok++; else o.vinc++; if (!x.enviado && !x.dir_ok) o.vdir++; });
+    D.prep.forEach(p => { const o = c[procGr(p.grupo)], k = p.calculo || {}; o.pn++; if (Number(k.n_pesajes) > 0) { o.pe++; if (k.estado === 'fuera') o.pf++; } });
     const gp = new Map(); D.gui.forEach(g => { const l = gp.get(g.pedido_id) || []; l.push(g); gp.set(g.pedido_id, l); });
-    D.ent.forEach(x => { const o = c[canalEnt(x)]; o.en++; if (x.estado === 'entregado') o.ent++; else if (x.estado === 'no_entregado') o.noe++; else if (x.ruta_id) o.ruta++; else o.sin++;
+    D.ent.forEach(x => { const o = c[procEnt(x)]; o.en++; if (x.grupo_val === 'tarde') o.tar++; else o.man++;
+      if (x.estado === 'entregado') o.ent++; else if (x.estado === 'no_entregado') o.noe++; else if (x.ruta_id) o.ruta++; else o.sin++;
       if (x.plataforma || x.modo) o.asig++; if (x.plataforma) o.trans++; const gs = gp.get(x.id) || []; if (gs.length) o.guia++;
       if (gs.some(g => g.aviso_estado === 'enviado')) o.avis++; else if (gs.some(g => tplGuiaOk(g.transportadora || x.transportadora))) o.porav++; });
-    const r = D.res || {}, e = r.entregas || {}, tot = k => Object.values(c).reduce((a, o) => a + o[k], 0);
-    const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
-    const cel = (acc, num, txt, prog, est, tag) => `<button type="button" class="p2c ${est || ''}" ${acc ? `data-h="${acc}"` : 'disabled'}><b>${num}</b><small>${txt}</small>${prog != null ? `<span class="bar"><i style="width:${prog}%"></i></span>` : ''}${tag ? `<span class="tg">${tag}</span>` : ''}</button>`;
-    const filas = CANALES.map(([k, l, i]) => { const o = c[k], dom = k === 'manana' || k === 'tarde', nac = k === 'nacional';
-      const v = k === 'b2b' ? cel('val-b2b', '—', 'Se valida en Ventas → B2B', null, 'vac')
-        : cel(o.va ? 'val-' + k : '', o.va ? `${o.vok} de ${o.va}` : '0', o.va ? 'validados' : 'Sin pedidos para validar', o.va ? pct(o.vok, o.va) : null, !o.va ? 'vac' : o.vinc || o.vdir ? 'mal' : 'ok',
-          [o.vinc ? `${o.vinc} con inconsistencias` : '', o.vdir ? `${o.vdir} direcciones` : ''].filter(Boolean).join(' · '));
-      const p = cel(o.pn ? 'prep-' + k : '', o.pn ? `${o.pe} de ${o.pn}` : '0', o.pn ? 'empacados' : 'Sin pedidos en preparación', o.pn ? pct(o.pe, o.pn) : null, !o.pn ? 'vac' : o.pf ? 'mal' : o.pe === o.pn ? 'ok' : '', o.pf ? `${o.pf} fuera de tolerancia` : '');
-      const ds = dom ? cel(o.en ? 'desp-' + k : '', o.en ? `${o.ruta + o.ent + o.noe} de ${o.en}` : '0', o.en ? 'en ruta o entregados' : 'Sin domicilios', o.en ? pct(o.ruta + o.ent + o.noe, o.en) : null, !o.en ? 'vac' : o.sin ? '' : 'ok', o.sin ? `${o.sin} sin ruta` : '')
-        : nac ? cel(o.en ? 'desp-nacional' : '', o.en ? `${o.guia} de ${o.en}` : '0', o.en ? 'con guía' : 'Sin envíos', o.en ? pct(o.guia, o.en) : null, !o.en ? 'vac' : o.en - o.trans ? 'mal' : o.guia === o.en ? 'ok' : '', o.en - o.trans ? `${o.en - o.trans} sin transportadora` : '')
-        : cel(o.en ? 'desp-b2b' : '', o.en ? `${o.asig} de ${o.en}` : '0', o.en ? 'con despacho asignado' : 'Sin pedidos B2B', o.en ? pct(o.asig, o.en) : null, !o.en ? 'vac' : o.asig === o.en ? 'ok' : '');
-      const sg = dom ? cel(o.en ? 'seg-' + k : '', o.en ? `${o.ent} de ${o.en}` : '0', o.en ? 'entregados' : 'Sin domicilios', o.en ? pct(o.ent, o.en) : null, !o.en ? 'vac' : o.noe ? 'mal' : o.ent === o.en ? 'ok' : '', o.noe ? `${o.noe} no entregado${o.noe === 1 ? '' : 's'}` : '')
-        : nac ? cel(o.guia ? 'seg-nacional' : '', o.guia ? `${o.avis} de ${o.guia}` : '0', o.guia ? 'guías avisadas al cliente' : 'Sin guías todavía', o.guia ? pct(o.avis, o.guia) : null, !o.guia ? 'vac' : o.porav ? 'mal' : 'ok', o.porav ? `${o.porav} por avisar` : '')
-        : cel(o.en ? 'seg-b2b' : '', o.en ? `${o.ent} de ${o.en}` : '0', o.en ? 'entregados' : 'Sin pedidos B2B', o.en ? pct(o.ent, o.en) : null, !o.en ? 'vac' : o.ent === o.en ? 'ok' : '');
-      return `<tr><td class="can">${ico(i)}${l}</td><td>${v}</td><td>${p}</td><td>${ds}</td><td>${sg}</td></tr>`; }).join('');
-    const pl = (k, a, b) => k === 1 ? a : b;
-    const al = [[tot('vinc'), pl(tot('vinc'), 'pedido con inconsistencias en Validación', 'pedidos con inconsistencias en Validación'), 'al-inc'], [tot('vdir'), pl(tot('vdir'), 'dirección por confirmar', 'direcciones por confirmar'), 'al-dir'],
-      [D.alp.length, pl(D.alp.length, 'cambio por retirar en Preparación', 'cambios por retirar en Preparación'), 'al-prep'], [n(e.no_entregados), pl(n(e.no_entregados), 'no entregado sin reprogramar', 'no entregados sin reprogramar'), 'al-noe'],
-      [c.nacional.en - c.nacional.trans, pl(c.nacional.en - c.nacional.trans, 'envío sin transportadora', 'envíos sin transportadora'), 'al-trans'], [c.nacional.porav, pl(c.nacional.porav, 'guía por avisar al cliente', 'guías por avisar al cliente'), 'al-avis'],
-      [n(r.novedades), pl(n(r.novedades), 'novedad abierta', 'novedades abiertas'), 'al-nov', 'amb'], [n(r.recepcion), pl(n(r.recepcion), 'recepción de producto abierta', 'recepciones de producto abiertas'), 'al-rec', 'amb']].filter(x => x[0] > 0);
+    const r = D.res || {}, e = r.entregas || {}, pl = (k, a, b) => k === 1 ? a : b;
+    // casilla: [acción, hechos, total, texto, mensaje si hay algo por resolver, ¿es un problema?]
+    const t = (paso, acc, hechos, total, txt, msg, malo, siempre) => { const est = !total ? 'vac' : malo ? 'mal' : hechos >= total ? 'ok' : 'pend';
+      return `<button type="button" class="p2t ${est}${siempre ? ' ir' : ''}" ${(total || siempre) && acc ? `data-h="${acc}"` : 'disabled'}><span class="cab">${paso}${IC[est]}</span>
+        ${total ? `<span class="num">${hechos}<span> de ${total}</span></span><span class="lab">${txt}</span>` : `<span class="lab">${txt}</span>`}
+        ${total ? `<span class="bar"><i style="width:${Math.round(100 * hechos / total)}%"></i></span>` : ''}${msg ? `<span class="msg">${msg}</span>` : est === 'ok' ? '<span class="msg">Listo</span>' : ''}</button>`; };
+    const f = {
+      dom: o => [t('1 Validar', 'val-dom', o.vok, o.va, o.va ? 'validados' : 'Sin pedidos para validar', [o.vinc && `${o.vinc} con inconsistencias`, o.vdir && `${o.vdir} ${pl(o.vdir, 'dirección', 'direcciones')} por confirmar`].filter(Boolean).join(' · '), o.vinc || o.vdir),
+        t('2 Preparar', 'prep-dom', o.pe, o.pn, o.pn ? 'empacados' : 'Sin pedidos para preparar', o.pf ? `${o.pf} fuera de tolerancia` : '', o.pf),
+        t('3 Despachar', 'desp-dom', o.ruta + o.ent + o.noe, o.en, o.en ? 'en ruta o entregados' : 'Sin domicilios', o.sin ? `${o.sin} sin ruta` : '', false),
+        t('4 Seguimiento', o.noe ? 'seg-noe' : 'desp-dom', o.ent, o.en, o.en ? 'entregados' : 'Sin domicilios', o.noe ? `${o.noe} no ${pl(o.noe, 'entregado', 'entregados')}` : '', o.noe)],
+      env: o => [t('1 Validar', 'val-env', o.vok, o.va, o.va ? 'validados' : 'Sin pedidos para validar', [o.vinc && `${o.vinc} con inconsistencias`, o.vdir && `${o.vdir} ${pl(o.vdir, 'dirección', 'direcciones')} por confirmar`].filter(Boolean).join(' · '), o.vinc || o.vdir),
+        t('2 Preparar', 'prep-env', o.pe, o.pn, o.pn ? 'empacados' : 'Sin pedidos para preparar', o.pf ? `${o.pf} fuera de tolerancia` : '', o.pf),
+        t('3 Despachar', o.en - o.trans ? 'desp-trans' : 'desp-env', o.guia, o.en, o.en ? 'con guía' : 'Sin envíos', o.en - o.trans ? `${o.en - o.trans} sin transportadora` : '', o.en - o.trans),
+        t('4 Seguimiento', 'seg-env', o.avis, o.guia, o.guia ? 'guías avisadas al cliente' : 'Sin guías todavía', o.porav ? `${o.porav} por avisar` : '', o.porav)],
+      b2b: o => [t('1 Validar', 'val-b2b', 0, 0, 'Pedidos de distribuidores y validación con Onyx', '', false, true),
+        t('2 Preparar', 'prep-b2b', o.pe, o.pn, o.pn ? 'empacados' : 'Sin pedidos para preparar', o.pf ? `${o.pf} fuera de tolerancia` : '', o.pf),
+        t('3 Despachar', 'desp-b2b', o.asig, o.en, o.en ? 'con despacho asignado' : 'Sin pedidos', o.en - o.asig ? `${o.en - o.asig} sin asignar` : '', false),
+        t('4 Seguimiento', 'desp-b2b', o.ent, o.en, o.en ? 'entregados' : 'Sin pedidos', '', false)] };
+    const sub = (k, o) => { const tot = Math.max(o.va, o.pn, o.en); if (!tot) return 'Sin pedidos hoy';
+      return `${tot} ${pl(tot, 'pedido', 'pedidos')}` + (k === 'dom' && o.en ? ` · mañana ${o.man} · tarde ${o.tar}` : ''); };
+    const filas = Object.entries(PROC).map(([k, p]) => `<section class="p2fila${proc === k ? ' sel' : ''}"><header><span class="pi">${IC[k]}</span><div><b>${p.n}</b><small>${sub(k, c[k])}</small></div>
+      <button type="button" data-hp="${k}">Ver ${p.n.toLowerCase()} →</button></header><div class="p2pipe">${f[k](c[k]).join('')}</div></section>`).join('');
+    const al = [[c.dom.vinc + c.env.vinc, 'pedido con inconsistencias', 'pedidos con inconsistencias', c.dom.vinc ? 'val-dom' : 'val-env'],
+      [D.alp.length, 'cambio por retirar en Preparación', 'cambios por retirar en Preparación', 'al-prep'],
+      [n(e.no_entregados), 'domicilio no entregado sin reprogramar', 'domicilios no entregados sin reprogramar', 'seg-noe'],
+      [c.env.en - c.env.trans, 'envío sin transportadora', 'envíos sin transportadora', 'desp-trans'], [c.env.porav, 'guía por avisar al cliente', 'guías por avisar al cliente', 'seg-env'],
+      [n(r.novedades), 'novedad abierta', 'novedades abiertas', 'al-nov', 'amb'], [n(r.recepcion), 'recepción de producto abierta', 'recepciones de producto abiertas', 'al-rec', 'amb']].filter(x => x[0] > 0);
     const hoyTxt = new Date().toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long', timeZone:'America/Bogota' });
-    $('#vista').innerHTML = `<div class="p2hoy"><h2>Hoy · ${esc(hoyTxt)}</h2><p class="nota" style="margin:0">Cada fila es un canal y cada casilla un paso. Toca una casilla para ir a ese paso, ya filtrado por el canal.</p>
-      <div class="p2al">${al.length ? al.map(([k, t, a, cl]) => `<button type="button" class="${cl || ''}" data-h="${a}">${ico('alerta')} ${k} ${t}</button>`).join('') : `<span class="ok">${ico('ok')} Sin pendientes urgentes</span>`}</div>
-      <div class="caja" style="padding:8px"><table class="p2tab"><tr><th>Canal</th><th>1 · Validar</th><th>2 · Preparar</th><th>3 · Despachar</th><th>4 · Seguimiento</th></tr>${filas}</table></div></div>`;
+    $('#vista').innerHTML = `<div class="p2h"><h2>Hoy · ${esc(hoyTxt)}</h2><p class="nota">Cómo va cada proceso, paso por paso. Toca una casilla para ir a ese paso.</p>
+      <div class="p2al">${al.length ? al.map(([k, a, b, acc, cl]) => `<button type="button" class="${cl || ''}" data-h="${acc}">${IC.mal} ${k} ${pl(k, a, b)}</button>`).join('') : `<span class="ok">${IC.ok} Sin pendientes urgentes</span>`}</div>
+      ${filas}<div class="p2ley"><span class="ok">${IC.ok} Listo</span><span class="pend">${IC.pend} En curso</span><span class="mal">${IC.mal} Hay algo por resolver</span><span>${IC.vac} Sin pedidos</span></div></div>`;
   }
   $('#vista').addEventListener('click', ev => {
-    const b = ev.target.closest('[data-h]'); if (!b || actual !== 'hoy') return; ev.stopPropagation();
-    const [paso, k] = b.dataset.h.split('-');
-    const val = g => { cambiarParteVal(g === 'nacional' ? 'env' : 'dom'); V.grupo = g; V.grupoElegido = true; ir('v-val'); };
-    const prep = g => { S.grupoP = g === 'b2b' ? 'distribuidores' : g; S.grupoElegido = true; ir('pedidos'); };
-    const dom = g => { E.verAtrasados = false; E.grupo = g; E.grupoElegido = true; E.filtro = ''; ir('e-pedidos'); };
-    if (paso === 'val') { if (k === 'b2b') location.href = '../ventas/b2b/'; else val(k); }
-    else if (paso === 'prep') prep(k);
-    else if (paso === 'desp') { if (k === 'nacional') ir('e-guias'); else if (k === 'b2b') ir('e-dist'); else dom(k); }
-    else if (paso === 'seg') { if (k === 'nacional') ir('e-guiasn'); else if (k === 'b2b') ir('e-dist'); else dom(k); }
-    else if (paso === 'al') ({ inc:() => { cambiarParteVal(c0('vinc')); ir('v-inc'); }, dir:() => { cambiarParteVal(c0('vdir')); ir('v-dir'); }, prep:() => ir('pedidos'), noe:verNoEnt,
-      trans:() => ir('e-nac'), avis:() => ir('e-guiasn'), nov:() => ir('nv-tickets'), rec:() => ir('r-docs') })[k]();
+    if (actual !== 'hoy') return;
+    const hp = ev.target.closest('[data-hp]'); if (hp) { ev.stopPropagation(); proc = hp.dataset.hp; localStorage.setItem('log2-proc', proc); return abrir(PROC[proc].pasos[0][1][0][0]); }
+    const b = ev.target.closest('[data-h]'); if (!b) return; ev.stopPropagation();
+    const a = b.dataset.h, P = (p, t) => { proc = p; localStorage.setItem('log2-proc', p); abrir(t); };
+    ({ 'val-dom':() => P('dom', 'v-val'), 'val-env':() => P('env', 'v-val'), 'val-b2b':() => P('b2b', 'di-pedidos'), 'prep-dom':() => P('dom', 'pedidos'), 'prep-env':() => P('env', 'pedidos'), 'prep-b2b':() => P('b2b', 'pedidos'),
+       'desp-dom':() => P('dom', 'e-pedidos'), 'desp-env':() => P('env', 'e-guias'), 'desp-trans':() => P('env', 'e-nac'), 'desp-b2b':() => P('b2b', 'e-dist'),
+       'seg-noe':() => P('dom', 'x-noent'), 'seg-env':() => P('env', 'e-guiasn'), 'al-prep':() => abrir('pedidos'), 'al-nov':() => abrir('nv-tickets'), 'al-rec':() => abrir('r-docs') })[a]();
   }, true);
-  const c0 = campo => { const D = H.d; if (!D) return 'dom'; const nac = D.val.filter(x => x.grupo === 'nacional' && !['eliminado', 'ignorado'].includes(x.estado));
-    const n = campo === 'vinc' ? nac.filter(x => !(x.estado === 'ok' || x.aprobado)).length : nac.filter(x => !x.enviado && !x.dir_ok).length;
-    const t = D.val.filter(x => x.grupo !== 'nacional' && !['eliminado', 'ignorado'].includes(x.estado));
-    const m = campo === 'vinc' ? t.filter(x => !(x.estado === 'ok' || x.aprobado)).length : t.filter(x => !x.enviado && !x.dir_ok).length;
-    return m ? 'dom' : n ? 'env' : 'dom'; };
   // Si la página ya alcanzó a pintarse con el menú anterior (la sesión responde antes de cargar este archivo), se pinta de nuevo
   if (S.perfil) { if (!esSeb()) fuera(); else if (S.modulo === 'inicio' || !S.tab) verInicio(); else ir(S.tab); }
 })();

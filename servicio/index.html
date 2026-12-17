@@ -2142,6 +2142,8 @@ async function iniciar(){
   pintarTickets();pintarClientes();pintarParametros();
   $('tRevision').hidden=!USER.revisa;if(USER.revisa)contarRevision();
   iHora=fHoraAhora();irA('inicio');iListo=true; // quien gestiona tickets entra por el resumen
+  // Enlace directo a una sección (#envios = Seguimiento de envíos), por ejemplo desde Logística
+  {const h=location.hash.slice(1);const b=h&&$('t'+h[0].toUpperCase()+h.slice(1));if(b&&!b.hidden&&b.dataset.v===h)irA(h);}
   // Enlace directo a un ticket (?ticket=ID), por ejemplo desde el panel de solicitudes
   const tq=Number(new URLSearchParams(location.search).get('ticket'));
   if(tq){if(D.tickets.some(x=>x.id===tq))abrirTicket(tq);else toast('Ese ticket no existe o no está en las áreas que usted ve.','err');}
