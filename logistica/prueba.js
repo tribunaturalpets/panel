@@ -69,10 +69,12 @@
   .p2paso .n{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:#fff;border:1px solid var(--borde);color:var(--gris)}
   .p2paso.act .n{background:var(--azul);border-color:var(--azul);color:#fff}
   .p2nav .p2it{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 12px;border:1px solid var(--borde);border-radius:8px;background:#fff;font-size:15px;color:var(--texto);line-height:1.25}
-  .p2nav .p2it .ch{width:15px;height:15px;margin-left:auto;color:var(--gris)}
-  .p2nav .p2it:hover{border-color:var(--azul);color:var(--azul)}.p2nav .p2it:hover .ch{color:var(--azul)}
-  .p2nav .p2it.act{border:1.5px solid var(--azul);padding:8.5px 11.5px;color:var(--azul);font-weight:600}.p2nav .p2it.act .ch{color:var(--azul)}
-  .p2nav .p2it .bd{margin-left:auto;min-width:20px;text-align:center;font-size:11px;font-weight:700;border-radius:999px;background:#FDECEC;color:#A11D1D;padding:1px 6px}.p2nav .p2it .bd+.ch{margin-left:0}
+  .p2nav .p2it:hover{border-color:var(--azul);color:var(--azul)}.p2nav .tx{flex:1;min-width:0}
+  .p2nav .p2it.act{border:1.5px solid var(--azul);padding:8.5px 11.5px;color:var(--azul);font-weight:600}
+  .p2nav .bd{flex:none;min-width:24px;height:22px;display:inline-grid;place-items:center;padding:0 7px;border-radius:999px;font-size:12.5px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  .p2nav .bd.pend{background:#FFF1D6;color:#7A5410}.p2nav .bd.mal{background:#FDE3E1;color:#A11D1D}
+  .p2proc button{position:relative}.p2proc .bd{position:absolute;top:-7px;right:-5px;min-width:22px;height:20px;font-size:11.5px;padding:0 6px;box-shadow:0 0 0 2px #fff}
+  .p2gen>button .bd+.flecha{margin-left:0}
   .p2gens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .p2gen{grid-column:1/-1;min-width:0}.p2gen.p2med:not(.abierto){grid-column:auto}
   .p2gen>button{display:flex;align-items:center;gap:8px;width:100%;padding:10px;border:1px solid var(--borde);border-radius:10px;background:#fff;font-size:14.5px;font-weight:500;color:var(--texto);text-align:left}
@@ -87,7 +89,8 @@
   .p2migas{display:inline-flex;align-items:center;gap:6px;margin-left:10px;font-size:12.5px;font-weight:600;color:var(--gris)}.p2migas .ico{width:16px;height:16px;color:var(--azul)}.p2migas b{color:var(--azul)}
   .p2nav .p2mas{display:none;width:100%;padding:9px 10px;border:1px solid var(--borde);border-radius:10px;background:#fff;font-size:14px;font-weight:600;color:var(--azul)}
   @media (max-width:820px){body.lat #nav.p2nav{padding:10px}}
-  @media (max-width:700px){.p2nav .p2mas{display:block}.p2nav.p2corto .p2paso:not(.act),.p2nav.p2corto .p2gen:not(.tiene),.p2nav.p2corto .p2lbl.gen,.p2nav.p2corto .p2volver{display:none}}
+  .rlay>*{min-width:0}   /* en el celular la tabla se desplaza dentro de su caja en vez de ensanchar la página */
+  @media (max-width:820px){.p2nav .p2mas{display:block}.p2nav.p2corto .p2paso:not(.act),.p2nav.p2corto .p2gen:not(.tiene),.p2nav.p2corto .p2lbl.gen,.p2nav.p2corto .p2volver{display:none}}
   /* Hoy */
   .p2h{max-width:1200px}.p2h h2{margin:0 0 2px}.p2h>.nota{margin:0 0 14px}
   .p2al{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.p2al button{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px;font:inherit;font-weight:600;font-size:13.5px;border:1px solid #F3C2C2;background:#FDECEC;color:#A11D1D;cursor:pointer}
@@ -113,37 +116,30 @@
   .p2t.vac{opacity:.6;cursor:default}.p2t.vac.ir{opacity:1;cursor:pointer}.p2t.vac .cab .ico{color:#9AA19A}
   .p2ley{display:flex;flex-wrap:wrap;gap:14px;margin:4px 0 0;font-size:12px;color:var(--gris)}.p2ley span{display:inline-flex;align-items:center;gap:5px}.p2ley .ico{width:15px;height:15px}
   .p2ley .ok .ico{color:var(--ok)}.p2ley .pend .ico{color:#C98A10}.p2ley .mal .ico{color:#B42318}
-  @media (max-width:820px){.p2pipe{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.p2t:not(:last-child)::after{display:none}.p2fila>header{flex-wrap:wrap}.p2fila>header button{margin-left:0}}`;
+  @media (max-width:1180px){.p2pipe{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.p2t:not(:last-child)::after{display:none}}
+  @media (max-width:520px){.p2fila>header{flex-wrap:wrap}.p2fila>header button{margin-left:0}}`;
   document.head.appendChild(css);
 
   function pintarMenu() {
     const d = disponibles(), P = PROC[proc], hay = t => t.startsWith('di-') ? tabsDe('distribuidores').includes(t) : EXTRA.hasOwnProperty(t) ? (EXTRA[t] ? d.has(EXTRA[t]) : true) : d.has(t);
-    const item = ([t, l]) => hay(t) ? `<button type="button" class="p2it${actual === t ? ' act' : ''}" data-p2t="${t}"${actual === t ? ' aria-current="page"' : ''}>${esc(l)}${IC.mas.replace('class="ico"', 'class="ico ch"')}</button>` : '';
+    const K = cuentas(), bd = x => x && x[0] > 0 ? `<span class="bd ${x[1]}" title="${esc(x[2])}" aria-label="${x[0]} ${esc(x[2])}">${x[0] > 99 ? '99+' : x[0]}</span>` : '';
+    const item = ([t, l]) => hay(t) ? `<button type="button" class="p2it${actual === t ? ' act' : ''}" data-p2t="${t}"${actual === t ? ' aria-current="page"' : ''}><span class="tx">${esc(l)}</span>${bd(K.pag[t])}</button>` : '';
     const pasos = P.pasos.map(([n, items], i) => { const h = items.map(item).join(''); if (!h) return '';
       return `<div class="p2paso${pasoDe(actual) === i ? ' act' : ''}"><div class="ph"><span class="n">${i + 1}</span>${n}</div>${h}</div>`; }).join('');
     const ca = comunDe(actual);
     const comunes = COMUNES.map(([k, n, items]) => { const h = items.map(item).join(''); if (!h) return '';
-      return `<div class="p2gen${k !== 'config' ? ' p2med' : ''}${abiertos.has(k) || ca === k ? ' abierto' : ''}${ca === k ? ' tiene' : ''}"><button type="button" data-p2g="${k}" aria-expanded="${abiertos.has(k) || ca === k}">${IC[k]} ${n}${IC.mas.replace('class="ico"', 'class="ico flecha"')}</button><div class="sub">${h}</div></div>`; }).join('');
+      return `<div class="p2gen${k !== 'config' ? ' p2med' : ''}${abiertos.has(k) || ca === k ? ' abierto' : ''}${ca === k ? ' tiene' : ''}"><button type="button" data-p2g="${k}" aria-expanded="${abiertos.has(k) || ca === k}">${IC[k]} <span class="tx">${n}</span>${abiertos.has(k) || ca === k ? '' : bd(K.gen[k])}${IC.mas.replace('class="ico"', 'class="ico flecha"')}</button><div class="sub">${h}</div></div>`; }).join('');
     const sueltos = SUELTOS.filter(([t]) => d.has(t)).map(([t, l, i]) => `<div class="p2gen solo${actual === t ? ' act tiene' : ''}"><button type="button" data-p2t="${t}"${actual === t ? ' aria-current="page"' : ''}>${IC[i]} ${esc(l)}</button></div>`).join('');
     const nav = $('#nav'); nav.classList.add('p2nav'); nav.classList.toggle('p2corto', !expandido);
     nav.innerHTML = `<button type="button" class="p2hoy${actual === 'hoy' ? ' act' : ''}" data-p2="hoy">${IC.hoy} Hoy</button>
-      <span class="p2lbl">Proceso</span><div class="p2proc" role="group" aria-label="Proceso">${Object.entries(PROC).map(([k, p]) => `<button type="button" data-p2p="${k}" class="${proc === k ? 'act' : ''}" aria-pressed="${proc === k}">${IC[k]}${p.n}</button>`).join('')}</div>
+      <span class="p2lbl">Proceso</span><div class="p2proc" role="group" aria-label="Proceso">${Object.entries(PROC).map(([k, p]) => `<button type="button" data-p2p="${k}" class="${proc === k ? 'act' : ''}" aria-pressed="${proc === k}">${IC[k]}${p.n}${bd(K.proc[k])}</button>`).join('')}</div>
       <button type="button" class="p2mas" data-p2="mas" aria-expanded="${expandido}">${expandido ? 'Ocultar pasos ▴' : 'Ver todos los pasos y opciones ▾'}</button>
       <div class="p2pasos">${pasos}</div><span class="p2lbl gen">General</span><div class="p2gens">${sueltos}${comunes}</div>
       <button type="button" class="p2volver" data-p2="volver">${IC.volver} Volver a la versión actual</button>`;
     document.body.classList.add('lat'); document.body.classList.remove('en-inicio');
     const pi = pasoDe(actual), su = SUELTOS.find(x => x[0] === actual), cn = su ? [su[2], su[1]] : ca && COMUNES.find(c => c[0] === ca);
-    insignias();
+    if (!H.cargando && (!H.d || Date.now() - H.t > 60000)) cargar().then(() => pintarMenu(), () => {});
     $('#hTitulo').innerHTML = `Logística <span class="p2prueba">PRUEBA</span>${actual === 'hoy' ? '' : `<span class="p2migas">${cn ? IC[cn[0]] + ' <b>' + cn[1] + '</b>' : IC[proc] + ` ${P.n} · <b>${pi != null ? (pi + 1) + ' ' + P.pasos[pi][0] : ''}</b>`}</span>`}`;
-  }
-  // Pendientes de Validación (los mismos números del menú actual) en Pedidos del día, Inconsistencias y Direcciones
-  let ALV = null, ALV_T = 0;
-  async function insignias() {
-    if (proc === 'b2b') return;
-    if (!ALV || Date.now() - ALV_T > 60000) { try { ALV = await rpc('val_alertas'); ALV_T = Date.now(); } catch (e) { return; } }
-    const x = ALV[proc] || ALV;
-    [['v-val', x.dia], ['v-inc', x.inc], ['v-dir', x.dir]].forEach(([t, n]) => { const b = document.querySelector(`#nav [data-p2t="${t}"]`); if (!b || !Number(n)) return;
-      if (!b.querySelector('.bd')) b.querySelector('.ch').insertAdjacentHTML('beforebegin', `<span class="bd" aria-label="${n} por atender">${Number(n) > 99 ? '99+' : n}</span>`); });
   }
   // Deja en cada pantalla solo los grupos del proceso elegido (p. ej. en Domicilios no aparece «Envíos nacionales»)
   function filtrarGrupos() {
@@ -191,33 +187,63 @@
   const procEnt = x => x.grupo_val === 'distribuidores' || x.modo === 'tercerizado' ? 'b2b' : (x.modo === 'envio' || (!x.modo && !esLocal(x.ciudad))) ? 'env' : 'dom';
   const procGr = g => g === 'distribuidores' ? 'b2b' : g === 'nacional' ? 'env' : 'dom';
   const tplGuiaOk = t => /coordinadora|interrapid/i.test(norm(t || ''));
-  async function verHoy() {
-    $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
-    try {
+  // Datos del día: los usan Hoy y los contadores del menú (se recargan si tienen más de un minuto)
+  function cargar() {
+    if (H.cargando) return H.cargando;
+    return H.cargando = (async () => {
       if (!S.hoy) S.hoy = await rpc('hoy');
       const d = S.hoy, ok = r => (r && !r.error ? r.data : null);
-      const [val, prep, ent, gui, res, alp] = await Promise.all([
+      const [val, prep, ent, gui, res, alp, alv] = await Promise.all([
         sb.from('val_pedidos').select('grupo,estado,aprobado,enviado,dir_ok').eq('fecha', d).then(ok, () => null),
         rpc('obtener_pedidos', { p_fecha:d }).catch(() => null),
         sb.from('ent_pedidos').select('id,estado,ciudad,modo,plataforma,ruta_id,grupo_val,transportadora').eq('fecha', d).limit(3000).then(ok, () => null),
         sb.from('ent_guias').select('pedido_id,aviso_estado,transportadora').eq('fecha', d).then(ok, () => null),
-        rpc('resumen_inicio').catch(() => null), rpc('prep_alertas_pendientes').catch(() => null)]);
-      H.d = { val:val || [], prep:(prep && prep.pedidos) || [], ent:ent || [], gui:gui || [], res:res || {}, alp:Array.isArray(alp) ? alp : [] };
-    } catch (e) { $('#vista').innerHTML = `<div class="caja"><div class="vacio">${ico('alerta')}<span>No se pudo cargar el resumen del día: ${esc(traducir(e))}</span></div></div>`; return; }
-    pintarHoy();
+        rpc('resumen_inicio').catch(() => null), rpc('prep_alertas_pendientes').catch(() => null), rpc('val_alertas').catch(() => null)]);
+      H.d = { val:val || [], prep:(prep && prep.pedidos) || [], ent:ent || [], gui:gui || [], res:res || {}, alp:Array.isArray(alp) ? alp : [], alv:alv || {} }; H.t = Date.now();
+    })().finally(() => { H.cargando = null; });
   }
-  function pintarHoy() {
-    if (actual !== 'hoy' || !H.d) return;
-    const D = H.d, n = x => Number(x) || 0, c = {};
-    Object.keys(PROC).forEach(k => c[k] = { va:0, vok:0, vinc:0, vdir:0, pn:0, pe:0, pf:0, en:0, ent:0, ruta:0, sin:0, noe:0, trans:0, guia:0, avis:0, porav:0, asig:0, man:0, tar:0 });
+  async function verHoy() {
+    $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+    try { await cargar(); } catch (e) { $('#vista').innerHTML = `<div class="caja"><div class="vacio">${ico('alerta')}<span>No se pudo cargar el resumen del día: ${esc(traducir(e))}</span></div></div>`; return; }
+    pintarHoy(); pintarMenu();
+  }
+  // Conteo por proceso (lo usan Hoy y el menú)
+  function contar(D) {
+    const c = {};
+    Object.keys(PROC).forEach(k => c[k] = { va:0, vok:0, vinc:0, vdir:0, pn:0, pe:0, pf:0, en:0, ent:0, ruta:0, sin:0, noe:0, trans:0, guia:0, avis:0, porav:0, asig:0, man:0, tar:0, sinGuia:0, alp:0 });
     D.val.filter(x => !['eliminado', 'ignorado'].includes(x.estado)).forEach(x => { const o = c[procGr(x.grupo)]; o.va++; if (x.estado === 'ok' || x.aprobado) o.vok++; else o.vinc++; if (!x.enviado && !x.dir_ok) o.vdir++; });
     D.prep.forEach(p => { const o = c[procGr(p.grupo)], k = p.calculo || {}; o.pn++; if (Number(k.n_pesajes) > 0) { o.pe++; if (k.estado === 'fuera') o.pf++; } });
     const gp = new Map(); D.gui.forEach(g => { const l = gp.get(g.pedido_id) || []; l.push(g); gp.set(g.pedido_id, l); });
     D.ent.forEach(x => { const o = c[procEnt(x)]; o.en++; if (x.grupo_val === 'tarde') o.tar++; else o.man++;
       if (x.estado === 'entregado') o.ent++; else if (x.estado === 'no_entregado') o.noe++; else if (x.ruta_id) o.ruta++; else o.sin++;
       if (x.plataforma || x.modo) o.asig++; if (x.plataforma) o.trans++; const gs = gp.get(x.id) || []; if (gs.length) o.guia++;
-      if (gs.some(g => g.aviso_estado === 'enviado')) o.avis++; else if (gs.some(g => tplGuiaOk(g.transportadora || x.transportadora))) o.porav++; });
-    const r = D.res || {}, e = r.entregas || {}, pl = (k, a, b) => k === 1 ? a : b;
+      if (gs.some(g => g.aviso_estado === 'enviado')) o.avis++; else if (gs.some(g => tplGuiaOk(g.transportadora || x.transportadora))) o.porav++;
+      if (x.plataforma && !gs.length && x.estado !== 'entregado') o.sinGuia++; });
+    // cambios por retirar en Preparación: al proceso del pedido (si no se encuentra, a Local)
+    const grN = new Map(D.prep.map(p => [String(p.numero), p.grupo])); D.alp.forEach(a => c[procGr(grN.get(String(a.numero)))].alp++);
+    return c;
+  }
+  // Contadores del menú: [cantidad, 'mal' (por resolver) o 'pend' (pendiente), descripción]
+  function cuentas() {
+    const K = { pag:{}, gen:{}, proc:{} }; if (!H.d) return K;
+    const D = H.d, n = x => Number(x) || 0, c = contar(D), r = D.res || {}, e = r.entregas || {}, al = D.alv || {}, P = PROC[proc], o = c[proc];
+    const pon = (t, k, tipo, txt) => { if (n(k) > 0) K.pag[t] = [n(k), tipo, txt]; };
+    if (proc !== 'b2b') { const v = al[proc] || {}; pon('v-val', v.dia, 'mal', 'por revisar'); pon('v-inc', v.inc, 'mal', 'con inconsistencias'); pon('v-dir', v.dir, 'pend', 'direcciones por confirmar'); }
+    pon('pedidos', o.pn - o.pe + o.alp, o.pf || o.alp ? 'mal' : 'pend', 'por empacar o con cambios por retirar');
+    if (proc === 'dom') { pon('e-pedidos', o.sin, 'pend', 'sin ruta'); pon('x-noent', e.no_entregados, 'mal', 'no entregados sin reprogramar'); }
+    if (proc === 'env') { pon('e-nac', o.en - o.trans, 'mal', 'sin transportadora'); pon('e-guias', o.sinGuia, 'pend', 'sin guía'); pon('e-guiasn', o.porav, 'pend', 'guías por avisar al cliente'); }
+    if (proc === 'b2b') pon('e-dist', o.en - o.asig, 'pend', 'sin asignar');
+    pon('nv-tickets', r.novedades, 'pend', 'novedades abiertas'); pon('r-docs', r.recepcion, 'pend', 'recepciones abiertas'); pon('i-conteos', r.inventario, 'pend', 'conteos abiertos');
+    COMUNES.forEach(([k, , items]) => { const l = items.map(([t]) => K.pag[t]).filter(Boolean); if (l.length) K.gen[k] = [l.reduce((a, x) => a + x[0], 0), l.some(x => x[1] === 'mal') ? 'mal' : 'pend', 'pendientes'];});
+    // total de cada proceso (sin Novedades, que son comunes): lo que está por resolver en sus pasos
+    Object.keys(PROC).forEach(k => { const x = c[k], v = (al[k] || {}).dia || 0;
+      const t = n(v) + Math.max(0, x.pn - x.pe) + x.alp + (k === 'dom' ? x.sin + n(e.no_entregados) : k === 'env' ? (x.en - x.trans) + x.sinGuia + x.porav : x.en - x.asig);
+      if (t > 0) K.proc[k] = [t, 'pend', 'pendientes en ' + PROC[k].n]; });
+    return K;
+  }
+  function pintarHoy() {
+    if (actual !== 'hoy' || !H.d) return;
+    const D = H.d, n = x => Number(x) || 0, c = contar(D);    const r = D.res || {}, e = r.entregas || {}, pl = (k, a, b) => k === 1 ? a : b;
     // casilla: [acción, hechos, total, texto, mensaje si hay algo por resolver, ¿es un problema?]
     const t = (paso, acc, hechos, total, txt, msg, malo, siempre) => { const est = !total ? 'vac' : malo ? 'mal' : hechos >= total ? 'ok' : 'pend';
       return `<button type="button" class="p2t ${est}${siempre ? ' ir' : ''}" ${(total || siempre) && acc ? `data-h="${acc}"` : 'disabled'}><span class="cab">${paso}${IC[est]}</span>
@@ -259,6 +285,8 @@
        'desp-dom':() => P('dom', 'e-pedidos'), 'desp-env':() => P('env', 'e-guias'), 'desp-trans':() => P('env', 'e-nac'), 'desp-b2b':() => P('b2b', 'e-dist'),
        'seg-noe':() => P('dom', 'x-noent'), 'seg-env':() => P('env', 'e-guiasn'), 'al-prep':() => abrir('pedidos'), 'al-nov':() => abrir('nv-tickets'), 'al-rec':() => abrir('r-docs') })[a]();
   }, true);
+  // Los contadores se actualizan solos cada 2 minutos mientras la página está a la vista
+  setInterval(() => { if (document.hidden || !esSeb()) return; H.t = 0; cargar().then(() => { if (actual === 'hoy') pintarHoy(); pintarMenu(); }, () => {}); }, 120000);
   // Si la página ya alcanzó a pintarse con el menú anterior (la sesión responde antes de cargar este archivo), se pinta de nuevo
   if (S.perfil) { if (!esSeb()) fuera(); else if (S.modulo === 'inicio' || !S.tab) verInicio(); else ir(S.tab); }
 })();
