@@ -5438,16 +5438,19 @@ async function accionDistDesp(a, b) {
 
 iniciar();
 
-// ---------- Actualización automática: si se publicó una versión nueva de la app, se recarga sola (o avisa si hay un formulario abierto) ----------
+// ---------- Actualización: una vez al día, al iniciar el día. Durante el día la app no se recarga sola aunque se publique una versión nueva;
+// en la primera revisión de un día nuevo se recarga (o avisa si hay un formulario abierto). Abrir o recargar la página trae siempre la última versión ----------
 (() => {
   const hashTxt = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return h; };
   const propio = hashTxt([...document.scripts].filter(x => !x.src).map(x => x.textContent).join('\n'));
   let avisado = false;
+  const diaBog = () => new Intl.DateTimeFormat('en-CA', { timeZone:'America/Bogota' }).format(new Date()), diaCarga = diaBog();
   async function revisar() {
     try {
       const r = await fetch(location.pathname, { cache:'no-store' }); if (!r.ok) return;
       const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
       if (hashTxt([...doc.scripts].filter(x => !x.getAttribute('src')).map(x => x.textContent).join('\n')) === propio) return;
+      if (diaBog() === diaCarga) return;     // la versión nueva se aplica al iniciar el día siguiente
       const ocupado = document.querySelector('dialog[open]') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
       if (!ocupado) return location.reload();
       if (avisado) return; avisado = true;

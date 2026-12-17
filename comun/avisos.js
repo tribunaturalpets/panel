@@ -88,6 +88,7 @@
 
   // ---------- Versi\u00f3n nueva ----------
   function mostrarVersion() {
+    if (/\/logistica\//.test(location.pathname)) return;     // Log\u00edstica se actualiza sola una vez al d\u00eda, al iniciar el d\u00eda
     if (elVer || Date.now() < pospuesto) return;
     listo(function () {
       estilos();
