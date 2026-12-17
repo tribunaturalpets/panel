@@ -142,6 +142,8 @@
   .vacio { display:flex; flex-direction:column; align-items:center; gap:6px; color:var(--gris); padding:14px 0; font-size:13px; } .vacio .ico { font-size:28px; }
   .pesoG { font-size:36px; font-weight:600; line-height:1.1; color:var(--azul); }
   .meta { color:var(--gris); font-size:13px; margin:4px 0 10px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  /* Reporte de ruta y recaudo: casilla en blanco para que el domiciliario escriba a mano el orden de la ruta */
+  .rrtab th.rrord, .rrtab td.rrord { text-align:center; } .rrtab td.rrord { border:1.5px solid #333 !important; background:#fff !important; min-height:26px; }
   /* Punto de venta */
   .pvfils { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; } .pvfils .nfil { flex:0 1 auto; width:auto; min-width:150px; margin:0; gap:14px; }
   .pvl { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px; }
@@ -2900,13 +2902,13 @@ function htmlRecaudo(grupos, fecha, idT) {
           <div class="rrblank"><small>Total recaudado (lo llena el domiciliario)</small><span>$</span></div></div></div>
       <div class="rrley"><span><i class="rrbadge cob">COBRAR</i> se cobra al entregar</span><span><i class="rrbadge pag">PAGADO</i> no se cobra</span>
         <span><i class="rrciu d">D</i> Dosquebradas</span><span><i class="rrciu p">P</i> Pereira</span><span><i class="rrnota">✎</i> tiene nota del cliente</span></div>
-      <table class="rrtab" id="${idT}-${gi}"><colgroup><col style="width:6.5%"><col style="width:7.5%"><col style="width:11%"><col style="width:7.5%"><col style="width:19.5%"><col style="width:10.5%"><col style="width:4.5%"><col style="width:7%"><col style="width:9.5%"><col style="width:7%"><col style="width:9.5%"></colgroup><thead><tr><th>Pedido</th><th>Documento o NIT</th><th>Nombre del cliente</th><th>Celular</th><th>Dirección</th><th>Ciudad</th><th class="n">Peso</th><th>Zona</th><th>Nota del cliente</th><th>Forma de pago</th><th class="n">Valor a cobrar</th></tr></thead><tbody>
+      <table class="rrtab" id="${idT}-${gi}"><colgroup><col style="width:4.5%"><col style="width:6.5%"><col style="width:7.5%"><col style="width:10%"><col style="width:7.5%"><col style="width:17%"><col style="width:10.5%"><col style="width:4.5%"><col style="width:7%"><col style="width:8.5%"><col style="width:7%"><col style="width:9.5%"></colgroup><thead><tr><th class="rrord" title="El domiciliario escribe el orden en que hará las entregas">Orden</th><th>Pedido</th><th>Documento o NIT</th><th>Nombre del cliente</th><th>Celular</th><th>Dirección</th><th>Ciudad</th><th class="n">Peso</th><th>Zona</th><th>Nota del cliente</th><th>Forma de pago</th><th class="n">Valor a cobrar</th></tr></thead><tbody>
       ${lista.map(p => { const dq = norm(ciuCorta(p.ciudad)) === 'dosquebradas', c = cobra(p) && Number(p.valor) > 0, kgp = kgPed(p);
-        return `<tr class="${c ? 'cob' : ''}"><td class="rrnum">${esc(p.numero)}${p.observacion || p.obs_onyx ? ' <i class="rrnota">✎</i>' : ''}</td><td>${esc(p.documento || '')}</td><td>${esc(nomPropio(p.cliente))}</td><td class="nw">${esc(p.celular || '')}</td>
+        return `<tr class="${c ? 'cob' : ''}"><td class="rrord"></td><td class="rrnum">${esc(p.numero)}${p.observacion || p.obs_onyx ? ' <i class="rrnota">✎</i>' : ''}</td><td>${esc(p.documento || '')}</td><td>${esc(nomPropio(p.cliente))}</td><td class="nw">${esc(p.celular || '')}</td>
           <td>${esc(p.direccion || '')}</td><td class="nw"><i class="rrciu ${dq ? 'd' : 'p'}">${dq ? 'D' : 'P'}</i> ${esc(ciuCorta(p.ciudad))}</td><td class="n nw">${kgp ? kgp + ' kg' : '—'}</td><td>${esc(zonaN(p))}</td>
           <td>${p.observacion ? `<span class="rrobs"><i class="rrnota">✎</i> ${esc(p.observacion)}</span>` : ''}${p.obs_onyx ? `<span class="rrobs"><b>Onyx:</b> ${esc(p.obs_onyx)}</span>` : ''}</td><td>${esc(p.forma_pago || '—')}</td>
           <td class="n nw">${c ? `<i class="rrbadge cob">COBRAR</i><b class="rrval rrv">${cop(aCobrar(p))}</b>${pagoAnt(p) ? `<small class="rrv">Abonó ${cop(pagoAnt(p))}</small>` : ''}` : `<i class="rrbadge pag">PAGADO</i>`}</td></tr>`; }).join('')}</tbody>
-      <tfoot><tr><td colspan="6"><b>Totales</b></td><td class="n nw"><b>${kg} kg</b></td><td colspan="3"></td><td class="n nw"><b class="rrval">${cop(totC)}</b></td></tr></tfoot></table>
+      <tfoot><tr><td colspan="7"><b>Totales</b></td><td class="n nw"><b>${kg} kg</b></td><td colspan="3"></td><td class="n nw"><b class="rrval">${cop(totC)}</b></td></tr></tfoot></table>
       <div class="rrfir"><div><span></span>Entrega: ${esc(g.dom || 'Domiciliario')}</div><div><span></span>Recibe: Contabilidad</div><div><span></span>Observaciones del recaudo</div></div></section>`;
   });
   if (grupos.length > 1) h += `<div class="rrgran noprint">Total a cobrar de todas las rutas <b>${cop(tot)}</b></div>`;
