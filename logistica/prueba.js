@@ -15,6 +15,7 @@
     hoy: SVG('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
     bodega: SVG('<path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-7h8v7"/>'), informes: SVG('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
     config: SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'),
+    pnc: SVG('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M12 8v5M12 16.5h.01"/>'),
     volver: SVG('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>'), mas: SVG('<path d="M9 6l6 6-6 6"/>'),
     ok: SVG('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>'), mal: SVG('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
     pend: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), vac: SVG('<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>') };
@@ -24,27 +25,29 @@
       ['Validar', [['v-val', 'Pedidos del día'], ['v-inc', 'Inconsistencias'], ['v-env', 'Valor del envío'], ['v-dir', 'Direcciones']]],
       ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
       ['Despachar', [['e-pedidos', 'Rutas y entregas'], ['e-mapa', 'Mapa por zonas']]],
-      ['Seguimiento', [['x-noent', 'No entregados'], ['nv-tickets', 'Novedades'], ['nv-reportar', 'Reportar producto no conforme']]]] },
+      ['Seguimiento', [['x-noent', 'No entregados'], ['nv-tickets', 'Novedades']]]] },
     env: { n:'Envíos', g:['nacional'], pasos:[
       ['Validar', [['v-val', 'Pedidos del día'], ['v-inc', 'Inconsistencias'], ['v-env', 'Valor del envío'], ['v-dir', 'Direcciones']]],
       ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
       ['Despachar', [['e-nac', 'Asignar transportadora'], ['e-guias', 'Generar guías'], ['e-guiasn', 'Registrar guías y avisar']]],
-      ['Seguimiento', [['x-rastreo', 'Seguimiento de envíos ↗'], ['nv-tickets', 'Novedades'], ['nv-reportar', 'Reportar producto no conforme']]]] },
+      ['Seguimiento', [['x-rastreo', 'Seguimiento de envíos ↗'], ['nv-tickets', 'Novedades']]]] },
     b2b: { n:'B2B', g:['distribuidores'], pasos:[
       ['Validar', [['di-pedidos', 'Pedidos de distribuidores'], ['di-val', 'Validación con Onyx'], ['di-inc', 'Inconsistencias']]],
       ['Preparar', [['v-emp', 'Lista de empaque'], ['pedidos', 'Pedidos']]],
       ['Despachar', [['e-dist', 'Distribuidores'], ['e-terc', 'Tercerizados']]],
-      ['Seguimiento', [['nv-tickets', 'Novedades'], ['nv-reportar', 'Reportar producto no conforme']]]] } };
+      ['Seguimiento', [['nv-tickets', 'Novedades']]]] } };
   const COMUNES = [['bodega', 'Bodega', [['r-docs', 'Recepción de producto'], ['i-conteos', 'Inventario']]],
     ['informes', 'Informes', [['v-hist', 'Historial de validación'], ['historial', 'Historial de preparación'], ['e-rod', 'Rodamiento']]],
     ['config', 'Configuración', [['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación']]]];
+  // Páginas sueltas de General (sin grupo): Producto no conforme crea un ticket que recibe Servicio al cliente
+  const SUELTOS = [['nv-reportar', 'Producto no conforme', 'pnc']];
   const EXTRA = { 'x-noent':'e-pedidos', 'x-rastreo':null };
   const GR_ACC = ['v-grupo', 'v-emp-grupo', 'prep-grupo', 'e-grupo'];   // pestañas de grupo dentro de las pantallas
   let proc = localStorage.getItem('log2-proc') || 'dom'; if (!PROC[proc]) proc = 'dom';
   let actual = 'hoy', abiertos = new Set(), expandido = false;   // en el celular el menú muestra solo el paso actual hasta que se despliega
   const disponibles = () => new Set(modulosDe().flatMap(m => tabsDe(m)));
   const pasoDe = t => { const i = PROC[proc].pasos.findIndex(p => p[1].some(x => x[0] === t)); return i < 0 ? null : i; };
-  const comunDe = t => (COMUNES.find(c => c[2].some(x => x[0] === t)) || [])[0];
+  const comunDe = t => SUELTOS.some(x => x[0] === t) ? 'suelto' : (COMUNES.find(c => c[2].some(x => x[0] === t)) || [])[0];
 
   const css = document.createElement('style');
   css.textContent = `
@@ -68,7 +71,7 @@
   .p2gen{margin-top:4px;border-radius:12px}
   .p2gen>button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;font:inherit;font-size:14px;font-weight:500;color:var(--texto);cursor:pointer}
   .p2gen>button .ico{width:18px;height:18px;color:var(--gris)}.p2gen>button .flecha{margin-left:auto;width:14px;height:14px;transition:transform .15s}.p2gen.abierto>button .flecha{transform:rotate(90deg)}
-  .p2gen>button:hover{background:var(--azulf)}.p2gen .sub{display:none;padding:2px 0 6px 28px}.p2gen.abierto .sub{display:block}.p2gen.tiene>button{color:var(--azul);font-weight:600}
+  .p2gen>button:hover{background:var(--azulf)}.p2gen.solo.act>button{background:var(--azulf);color:var(--azul);font-weight:600}.p2gen.solo.act>button .ico{color:var(--azul)}.p2gen .sub{display:none;padding:2px 0 6px 28px}.p2gen.abierto .sub{display:block}.p2gen.tiene>button{color:var(--azul);font-weight:600}
   .p2nav .p2volver{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:9px 10px;border:1px dashed var(--borde);border-radius:10px;background:none;font:inherit;font-size:13px;color:var(--gris);cursor:pointer}
   .p2nav .p2volver .ico{width:16px;height:16px}.p2nav .p2volver:hover{border-color:var(--azul);color:var(--azul)}
   .p2prueba{display:inline-block;margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.04em;background:#FFF1C2;color:#7A5300;border-radius:999px;padding:2px 8px;vertical-align:2px}
@@ -112,16 +115,17 @@
     const ca = comunDe(actual);
     const comunes = COMUNES.map(([k, n, items]) => { const h = items.map(item).join(''); if (!h) return '';
       return `<div class="p2gen${abiertos.has(k) || ca === k ? ' abierto' : ''}${ca === k ? ' tiene' : ''}"><button type="button" data-p2g="${k}" aria-expanded="${abiertos.has(k) || ca === k}">${IC[k]} ${n}${IC.mas.replace('class="ico"', 'class="ico flecha"')}</button><div class="sub">${h}</div></div>`; }).join('');
+    const sueltos = SUELTOS.filter(([t]) => d.has(t)).map(([t, l, i]) => `<div class="p2gen solo${actual === t ? ' act tiene' : ''}"><button type="button" data-p2t="${t}"${actual === t ? ' aria-current="page"' : ''}>${IC[i]} ${esc(l)}</button></div>`).join('');
     const nav = $('#nav'); nav.classList.add('p2nav'); nav.classList.toggle('p2corto', !expandido);
     nav.innerHTML = `<button type="button" class="p2hoy${actual === 'hoy' ? ' act' : ''}" data-p2="hoy">${IC.hoy} Hoy</button>
       <span class="p2lbl">Proceso</span><div class="p2proc" role="group" aria-label="Proceso">${Object.entries(PROC).map(([k, p]) => `<button type="button" data-p2p="${k}" class="${proc === k ? 'act' : ''}" aria-pressed="${proc === k}">${IC[k]}${p.n}</button>`).join('')}</div>
       <button type="button" class="p2mas" data-p2="mas" aria-expanded="${expandido}">${expandido ? 'Ocultar pasos ▴' : 'Ver todos los pasos y opciones ▾'}</button>
-      <div class="p2pasos">${pasos}</div><span class="p2lbl gen">General</span>${comunes}
+      <div class="p2pasos">${pasos}</div><span class="p2lbl gen">General</span>${sueltos}${comunes}
       <button type="button" class="p2volver" data-p2="volver">${IC.volver} Volver a la versión actual</button>`;
     document.body.classList.add('lat'); document.body.classList.remove('en-inicio');
-    const pi = pasoDe(actual), cn = ca && COMUNES.find(c => c[0] === ca);
+    const pi = pasoDe(actual), su = SUELTOS.find(x => x[0] === actual), cn = su ? [su[2], su[1]] : ca && COMUNES.find(c => c[0] === ca);
     insignias();
-    $('#hTitulo').innerHTML = `Logística <span class="p2prueba">PRUEBA</span>${actual === 'hoy' ? '' : `<span class="p2migas">${cn ? IC[ca] + ' <b>' + cn[1] + '</b>' : IC[proc] + ` ${P.n} · <b>${pi != null ? (pi + 1) + ' ' + P.pasos[pi][0] : ''}</b>`}</span>`}`;
+    $('#hTitulo').innerHTML = `Logística <span class="p2prueba">PRUEBA</span>${actual === 'hoy' ? '' : `<span class="p2migas">${cn ? IC[cn[0]] + ' <b>' + cn[1] + '</b>' : IC[proc] + ` ${P.n} · <b>${pi != null ? (pi + 1) + ' ' + P.pasos[pi][0] : ''}</b>`}</span>`}`;
   }
   // Pendientes de Validación (los mismos números del menú actual) en Pedidos del día, Inconsistencias y Direcciones
   let ALV = null, ALV_T = 0;
@@ -134,6 +138,8 @@
   }
   // Deja en cada pantalla solo los grupos del proceso elegido (p. ej. en Domicilios no aparece «Envíos nacionales»)
   function filtrarGrupos() {
+    if (actual === 'nv-reportar') document.querySelectorAll('#vista h2').forEach(h => {     // el formulario es compartido; aquí se llama Producto no conforme
+      const t = h.textContent.trim(); if (t === 'Reportar una novedad a Servicio al cliente') h.textContent = 'Producto no conforme'; else if (t === 'Reportar novedad') h.textContent = 'Reportar producto no conforme'; });
     if (comunDe(actual) || actual === 'hoy') return;
     const ok = new Set([...PROC[proc].g, '', 'hist']);
     document.querySelectorAll('#vista .ptabs button[data-a]').forEach(b => { if (GR_ACC.includes(b.dataset.a)) b.hidden = !ok.has(b.dataset.e); });
