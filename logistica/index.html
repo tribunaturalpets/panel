@@ -142,6 +142,13 @@
   .vacio { display:flex; flex-direction:column; align-items:center; gap:6px; color:var(--gris); padding:14px 0; font-size:13px; } .vacio .ico { font-size:28px; }
   .pesoG { font-size:36px; font-weight:600; line-height:1.1; color:var(--azul); }
   .meta { color:var(--gris); font-size:13px; margin:4px 0 10px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .lstbloq { display:flex; align-items:center; gap:12px; margin:0 0 14px; padding:12px 14px; border-radius:12px; background:#FFF3CC; border:1px solid var(--amarillo); }
+  .lstbloq > svg { width:22px; height:22px; flex:0 0 auto; color:#9A7400; }
+  .lstbloq > span { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+  .lstbloq small { font-size:13px; color:var(--gris); }
+  .lstbloq > button { flex:0 0 auto; }
+  .lstbloq.cmp { margin:0 0 12px; }
+  @media (max-width:560px) { .lstbloq { flex-wrap:wrap; } .lstbloq > button { width:100%; justify-content:center; } }
   .candado { display:flex; align-items:center; gap:7px; margin-top:10px; color:var(--gris); font-size:13px; background:var(--neuf); border-radius:8px; padding:8px 10px; }
   .fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
   .fila input[type=number] { width:170px; } .fila select { flex:1; min-width:150px; }
@@ -1063,9 +1070,20 @@ function bannerAlertasPrep() {
       ${a.tipo === 'modificado' ? alertaModificado(a) : `<div class="paits">${a.items.map(i => `<span class="pai">${cuadroProd(i, 'sm')}<b>${a.tipo === 'eliminado' ? '−' : '+'}${und(Math.abs(Number(i.cantidad)))}</b> ${esc(nomProd(i.nombre))}</span>`).join('')}</div>`}</div>`).join('');
   return h + `</div>`;
 }
+// Lista de empaque del grupo sin completar: no se puede empacar (registrar empaque ni peso)
+function listaPend(grupo) { const l = (S.listas || {})[grupo]; return l && !l.completa ? l : null; }
+function avisoLista(grupo, hayPorEmpacar, compacto) {
+  const l = listaPend(grupo); if (!l || !hayPorEmpacar) return '';
+  const txt = !l.habilitada ? `La lista de empaque de ${esc(GRUPOS[grupo].toLowerCase())} aún no está habilitada: falta terminar la validación del día`
+    : `Faltan ${l.total - l.hechos} de ${l.total} productos por marcar en la lista de empaque de ${esc(GRUPOS[grupo].toLowerCase())}`;
+  return `<div class="lstbloq ${compacto ? 'cmp' : ''}" role="status">${ico('candado')}<span><b>No se puede empacar todavía</b><small>${txt}</small></span>
+    ${tabsDe().includes('v-emp') && l.habilitada ? `<button data-a="prep-emp-g" data-g="${esc(grupo)}">${ico('caja')} Ir a la lista</button>` : ''}</div>`;
+}
 async function cargarPedidos() {
   const d = await rpc('obtener_pedidos', { p_fecha: S.fecha });
   S.fecha = d.fecha; S.hoy = d.hoy; S.pedidos = d.pedidos;
+  // Avance de la lista de empaque por grupo: no se empaca hasta que esté completa
+  try { S.listas = await rpc('prep_listas_estado', { p_fecha: S.fecha }) || {}; } catch (e) { S.listas = {}; }
   await cargarAlertasPrep(S.fecha);
   if (S.tab === 'pedidos') pintarPedidos();
 }
@@ -1093,7 +1111,7 @@ function pintarPedidos() {
           <option value="">${nac ? 'Todas las transportadoras' : 'Todas las rutas'}</option>${ord.map(([kk, x]) => `<option value="${esc(kk)}" ${S.fDesp === kk ? 'selected' : ''}>${esc(x.l[1])} · ${x.n}${x.s ? ` (${x.s} por empacar)` : ''}</option>`).join('')}</select></label>`; })()}</div>
     ${S.pedidos.length ? `<div class="panel"><div class="racc"><button class="pri" data-a="rotulos-todos">${ico('etiqueta')} Imprimir rótulos</button>
       ${tabsDe().includes('v-emp') ? `<button data-a="prep-emp">${ico('caja')} Lista de empaque${S.grupoP ? ' · ' + esc(GRUPOS[S.grupoP].toLowerCase()) : ''}</button>` : ''}</div></div>` : ''}</aside>`;
-  const html = [pestanasPrep(nG), `<div class="rlay nlay play"><div class="rmain">`, bannerAlertasPrep()];
+  const html = [pestanasPrep(nG), `<div class="rlay nlay play"><div class="rmain">`, bannerAlertasPrep(), avisoLista(S.grupoP, enG.some(p => !p.pesajes.length))];
   if (!enG.length) html.push(`<div class="caja"><div class="vacio">${ico('lista')}<span>No hay pedidos de ${esc(GRUPOS[S.grupoP].toLowerCase())} para esta fecha</span>
     ${tabsDe().includes('importar') ? `<button class="pri" data-a="ir-importar">${ico('subir')} Importar Excel</button>` : ''}</div></div>`);
   html.push(`<div class="lpe ${S.pedidos.some(p => p.id === S.abierto) ? 'conab' : ''}">${S.pedidos.map(tarjeta).join('')}</div><div class="caja" id="lpeVacio" hidden><div class="vacio">${ico('ok')}<span>No hay pedidos en este estado</span></div></div>`);
@@ -1220,14 +1238,14 @@ const cuadroProd = (x, cls = '') => `<span class="pkc ${cls} pk-${colorProd(x.no
 const tolU = x => x.tolerancia_unit_g != null && x.tolerancia_unit_g !== '' ? Number(x.tolerancia_unit_g) : null;     // tolerancia por unidad de la referencia
 const totalPesos = () => S.pesos.reduce((a, v) => a + (parseFloat(v) > 0 ? parseFloat(v) : 0), 0);
 function detalle(p) {
-  const k = p.calculo, ed = puedeEditar(), full = veTodo(), w = p.pesajes[0], listo = p.insumos.length > 0;
+  const k = p.calculo, w = p.pesajes[0], bloq = !w && puedeEditar() && !!listaPend(p.grupo), ed = puedeEditar() && !bloq, full = veTodo(), listo = p.insumos.length > 0;
   const und = p.productos.reduce((a, x) => a + x.cantidad, 0), dato = (l, v) => `<div>${l}<b>${v}</b></div>`;
   const sub = { dentro:'El peso coincide con lo esperado', fuera:'Revisa el peso y el empaque registrado',
                 sin_pesar: listo ? 'Falta registrar el peso' : 'Falta registrar el empaque usado' }[k.estado];
   // Paso 1: qué empacar
   // Fuera de tolerancia: se muestra el peso por unidad de cada producto para encontrar la diferencia
   const verPU = k.estado === 'fuera' && p.productos.some(x => x.peso_unit_g != null);
-  let h = `<div class="det"><div class="panel">
+  let h = `<div class="det">${bloq ? avisoLista(p.grupo, true, true) : ''}<div class="panel">
     ${verPU ? `<div class="pualerta">${ico('alerta')} Fuera de tolerancia: revisa cada producto con su peso por unidad</div>` : ''}
     <ul class="pk">${[...p.productos].sort(ordenProd).map(x => `<li>${cuadroProd(x)}<span class="pkq">${x.cantidad} ×</span><span class="pkn"><b>${esc(nomProd(x.nombre))}</b></span>
       ${verPU && x.peso_unit_g != null ? `<span class="pkpu"><b>${g(x.peso_unit_g)}</b> c/u${tolU(x) != null ? ` <em class="pktol">± ${g(tolU(x))} c/u</em>` : ''}<small>${x.cantidad} × ${g(x.peso_unit_g)} = ${g(x.cantidad * x.peso_unit_g)}${tolU(x) != null ? ` · ± ${g(x.cantidad * tolU(x))}` : ''}</small>
@@ -1478,6 +1496,7 @@ $('#vista').addEventListener('click', async ev => {
   if (a === 'prep-hist-abrir') { const r = (S.hist || []).find(x => x.id === b.dataset.id); if (!r) return;
     S.vistaP = ''; S.grupoP = r.grupo; S.grupoElegido = true; S.fecha = r.fecha; S.abierto = r.id; S.filtro = ''; S.buscar = '';
     return intentar(async () => { await cargarPedidos(); const el = document.querySelector(`.pedido[data-id="${r.id}"]`); if (el) el.scrollIntoView({ block:'center' }); }); }
+  if (a === 'prep-emp-g') { V.empGrupo = b.dataset.g; V.empElegido = true; return ir('v-emp'); }
   if (a === 'prep-emp') { if (S.grupoP) { V.empGrupo = S.grupoP; V.empElegido = true; } return ir('v-emp'); }
   if (a === 'abrir') { S.abierto = S.abierto === id ? null : id; S.pesos = []; S.editPeso = false; pintarPedidos(); const n = $('#nPeso'); if (n && !n.disabled) n.focus(); }
   else if (a === 'recargar') intentar(cargarPedidos);
