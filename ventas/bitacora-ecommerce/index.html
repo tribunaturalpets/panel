@@ -128,6 +128,19 @@ table.bt{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;min
 .bt td{padding:9px 10px;border-bottom:1px solid #EEF0EA;vertical-align:top}.bt td small{display:block;color:var(--gris);font-size:12px;margin-top:2px}
 .bt td.h{font-variant-numeric:tabular-nums;white-space:nowrap}.bt tr.desc td{color:var(--gris);background:#FBFCF9}
 .vacio{color:var(--gris);text-align:center;padding:26px}
+.h2a{margin:0 0 4px;color:var(--azul);font-size:20px}
+.act{margin-top:16px}.act h3{margin:0;font-size:17px;color:var(--azul)}.act .sub2{color:var(--gris);font-size:13px;margin:2px 0 10px}
+.alist{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.alist label{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--borde);border-radius:12px;cursor:pointer;background:#fff}
+.alist label.ok{background:var(--azulf);border-color:transparent}.alist input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--azul)}
+.alist .an{display:flex;flex-direction:column;gap:2px;flex:1}.alist .an b{font-weight:600}.alist label.ok .an b{text-decoration:line-through;color:var(--gris)}.alist small{color:var(--gris);font-size:12.5px}
+.aprog{height:8px;border-radius:99px;background:#EEF0EA;overflow:hidden;margin:4px 0 12px}.aprog i{display:block;height:100%;background:var(--azul)}
+.actcfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.acg{border:1px solid var(--borde);border-radius:14px;padding:12px}.acg h3{margin:0 0 8px;font-size:15px}.acg h3 small{color:var(--gris);font-weight:500}
+.acrow{display:grid;grid-template-columns:1fr 120px auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid #EEF0EA}.acrow:first-of-type{border-top:0}
+.acrow input{height:34px;min-width:0}.acrow .det{grid-column:1/-1}.acrow .bb{display:flex;gap:4px}.acrow .bb button{height:34px;width:34px;padding:0}
+.acnew{display:grid;grid-template-columns:1fr 96px auto;gap:6px;margin-top:8px}.acnew input{height:34px;min-width:0}
+@media(max-width:520px){.acrow{grid-template-columns:1fr auto}.acrow [data-k=nombre]{grid-column:1/-1}.acnew{grid-template-columns:1fr 110px}.acnew button{grid-column:1/-1}}
 .msg{font-size:13px;color:var(--gris);margin:8px 0}.msg.err{color:var(--mal)}
 .cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px}.cfg label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.cfg input{display:block;width:100%;margin-top:4px;height:38px}
 .cfg .ayuda{font-weight:400;font-size:12px;color:var(--gris)}
@@ -204,6 +217,9 @@ details.int{margin-top:14px}details.int summary{cursor:pointer;font-weight:600;c
       <p class="msg" id="rMsg"></p>
       <details class="int" id="rIntD"><summary>Intentos rechazados</summary><div class="tw" style="margin-top:8px"><table class="bt" id="rInt"></table></div></details>
     </div>
+    <div class="card" style="margin-top:16px"><h2 class="h2a">Cumplimiento de actividades</h2>
+      <p class="msg" style="margin:0 0 10px">Actividades del día según el rol de la semana y el turno programados en Gestión Humana.</p>
+      <div class="kp" id="aKp"></div><div class="tw"><table class="bt" id="aTab"></table></div></div>
   </section>
   <section id="vCfg" role="tabpanel" aria-labelledby="tCfg" hidden>
     <div class="card">
@@ -223,6 +239,9 @@ details.int{margin-top:14px}details.int summary{cursor:pointer;font-weight:600;c
         <span style="flex:1"></span><button type="button" class="primary" id="cGuardar">Guardar</button></div>
       <p class="msg" id="cMsg"></p>
     </div>
+    <div class="card" style="margin-top:16px"><h2 class="h2a">Actividades por rol y turno</h2>
+      <p class="msg" style="margin:0 0 14px">Lo que cada asesor debe hacer cada día. El rol (clientes o leads) y el turno salen de la programación semanal de Gestión Humana. La hora es opcional: «antes de las…».</p>
+      <div class="actcfg" id="aCfg"></div><p class="msg" id="aMsg"></p></div>
   </section>
 </main>
 </div>
@@ -247,7 +266,8 @@ const fCorta=f=>new Intl.DateTimeFormat('es-CO',{timeZone:'UTC',weekday:'short',
 // Momento (ms) de una hora del turno en Colombia (UTC−5, sin horario de verano). La salida menor que la entrada es del día siguiente
 const tsCO=(f,h,ent)=>{const [y,mo,d]=f.split('-').map(Number),[hh,mm]=String(h).split(':').map(Number);let ms=Date.UTC(y,mo-1,d,hh+5,mm);if(ent&&String(h)<=String(ent))ms+=864e5;return ms;};
 const durTxt=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60);return h?`${h} h ${m%60} min`:`${m} min`;};
-let USER=null,OFF=0,H=null,TICK=0,ocupado=false,RES=null;
+let USER=null,OFF=0,H=null,TICK=0,ocupado=false,RES=null,ACT=null;
+const ROL_N={clientes:'Clientes',leads:'Leads'},TUR_N={manana_tarde:'Turno 1 · mañana-tarde',tarde_noche:'Turno 2 · tarde-noche'};
 
 async function entrar(ses){
   $('lErr').textContent='';
@@ -275,7 +295,9 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]'
 async function cargarHoy(){
   const r=await sb.rpc('bit_hoy');
   if(r.error){$('vHoy').innerHTML=`<div class="card hoy"><div class="res mal">${ICO.mal}<span>No se pudo cargar la bitácora. ${esc(errMsg(r.error))}</span></div></div>`;return false;}
-  H=r.data;OFF=Date.parse(H.ahora)-Date.now();return true;
+  H=r.data;OFF=Date.parse(H.ahora)-Date.now();
+  if(H.puede&&H.puede.registrar){const a=await sb.rpc('bit_mis_actividades');ACT=a.error?null:a.data;}
+  return true;
 }
 const ahora=()=>Date.now()+OFF;
 function estadoHoy(){
@@ -307,7 +329,7 @@ function pintarHoy(){
   $('vHoy').innerHTML=`<div class="card hoy"><div class="fecha">${esc(fLarga(H.fecha))}</div><div class="reloj" id="reloj" aria-live="off">${horaS(n)}</div>
     ${e.k!=='libre'?`<span class="turno">Tu turno: ${horaT(j?j.entrada_prog:h.entrada)} – ${horaT(j?j.salida_prog:h.salida)} <small>· ${esc(j?j.horario_fuente||'':h.fuente||'')}</small></span>`:''}
     ${marcas}${accion}${pista?`<p class="pista">${esc(pista)}</p>`:''}<div id="res" aria-live="polite">${RES||''}</div>
-    <p class="pista" style="font-size:12.5px">${ICO.pin} Para marcar debes estar en ${esc(c.oficina)} (radio de ${c.radio_m} m). El navegador te pedirá permiso de ubicación.</p></div>`;
+    <p class="pista" style="font-size:12.5px">${ICO.pin} Para marcar debes estar en ${esc(c.oficina)} (radio de ${c.radio_m} m). El navegador te pedirá permiso de ubicación.</p></div>${htmlAct()}`;
   const b=$('bMarcar');if(b)b.onclick=()=>marcar(b.dataset.tipo);
   // Reloj y habilitación de botones según la hora del servidor
   let ult=e.k;TICK=setInterval(()=>{const r=$('reloj');if(!r||$('vHoy').hidden)return;r.textContent=horaS(ahora());
@@ -345,7 +367,7 @@ async function cargarRep(){
   R.filas=a.data.filas||[];R.todo=!!a.data.todo;R.inicio=a.data.inicio;R.ints=(b.data||[]).filter(x=>!$('rAse').value||x.usuario_id===$('rAse').value);
   $('lAse').hidden=!R.todo;
   if(R.todo&&$('rAse').options.length<=1)$('rAse').innerHTML='<option value="">Todos</option>'+(a.data.asesores||[]).map(x=>`<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
-  $('rMsg').textContent=R.inicio&&d<R.inicio?`La bitácora empezó el ${fCorta(R.inicio)}: antes de esa fecha no hay registros.`:'';pintarRep();
+  $('rMsg').textContent=R.inicio&&d<R.inicio?`La bitácora empezó el ${fCorta(R.inicio)}: antes de esa fecha no hay registros.`:'';pintarRep();cargarActRep(d,h);
 }
 const EST={completa:['ok','Completa'],en_turno:['info','En turno'],sin_salida:['aviso','Sin salida'],sin_entrada:['mal','Sin entrada'],pendiente:['neu','Pendiente'],descanso:['neu','Descanso']};
 const pasa=(x,e)=>!e||(e==='a_tiempo'?x.entrada_estado==='a_tiempo':e==='tarde'?x.entrada_estado==='tarde':x.estado===e);
@@ -377,8 +399,58 @@ $('rCsv').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`Bitácora ${$('rDesde').value} a ${$('rHasta').value}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
 
+
+/* ---------- Actividades del día (según rol y turno de la programación de Gestión Humana) ---------- */
+function htmlAct(){
+  if(!ACT)return '';const L=ACT.actividades||[],hechas=L.filter(a=>a.hecha_en).length;
+  if(!ACT.rol||!ACT.turno)return `<div class="card act"><h3>Actividades del día</h3><div class="res info" style="margin-top:8px">${ICO.mal}<span>${!ACT.turno?'Hoy no tienes turno programado':'Esta semana no tienes rol asignado'} en Gestión Humana, así que no hay actividades. Si es un error, avisa a tu coordinador.</span></div></div>`;
+  return `<div class="card act"><h3>Actividades del día</h3><p class="sub2">${esc(ROL_N[ACT.rol]||ACT.rol)} · ${esc(TUR_N[ACT.turno]||ACT.turno)}${L.length?` · <b>${hechas} de ${L.length}</b> hechas`:''}</p>
+    ${L.length?`<div class="aprog"><i style="width:${Math.round(hechas*100/L.length)}%"></i></div><ul class="alist">${L.map(a=>`<li><label class="${a.hecha_en?'ok':''}"><input type="checkbox" data-act="${a.id}" ${a.hecha_en?'checked':''}>
+      <span class="an"><b>${esc(a.nombre)}</b>${a.detalle?`<small>${esc(a.detalle)}</small>`:''}<small>${a.hecha_en?'Hecha a las '+hora(a.hecha_en):a.hora?'Antes de las '+horaT(a.hora):''}</small></span></label></li>`).join('')}</ul>`
+      :'<p class="msg">No hay actividades configuradas para tu rol y turno.</p>'}</div>`;}
+$('vHoy').addEventListener('change',async ev=>{const x=ev.target.closest('[data-act]');if(!x)return;x.disabled=true;
+  const r=await sb.rpc('bit_actividad_marcar',{p_actividad:Number(x.dataset.act),p_hecha:x.checked});
+  if(r.error){x.checked=!x.checked;x.disabled=false;RES=`<div class="res mal">${ICO.mal}<span>${esc(errMsg(r.error))}</span></div>`;pintarHoy();return;}
+  const a=(ACT.actividades||[]).find(y=>y.id===Number(x.dataset.act));if(a)a.hecha_en=r.data&&r.data.hecha_en;pintarHoy();});
+
+/* ---------- Configuración de actividades ---------- */
+const AC={l:[]};
+async function cargarActCfg(){const r=await sb.from('bit_actividades').select('*').eq('activa',true).order('orden').order('id');
+  if(r.error){$('aMsg').textContent='No se pudieron cargar las actividades. '+errMsg(r.error);$('aMsg').className='msg err';return;}AC.l=r.data||[];pintarActCfg();}
+function pintarActCfg(){const g=[];Object.keys(ROL_N).forEach(ro=>Object.keys(TUR_N).forEach(tu=>g.push([ro,tu])));
+  $('aCfg').innerHTML=g.map(([ro,tu])=>{const l=AC.l.filter(a=>a.rol===ro&&a.turno===tu);
+    return `<div class="acg" data-ro="${ro}" data-tu="${tu}"><h3>${ROL_N[ro]} <small>· ${TUR_N[tu]}</small></h3>
+      ${l.map((a,i)=>`<div class="acrow" data-id="${a.id}"><input data-k="nombre" value="${esc(a.nombre)}" maxlength="120" aria-label="Actividad"><input type="time" data-k="hora" value="${a.hora?String(a.hora).slice(0,5):''}" aria-label="Antes de las">
+        <span class="bb"><button type="button" data-m="-1" ${i?'':'disabled'} title="Subir" aria-label="Subir">↑</button><button type="button" data-m="1" ${i<l.length-1?'':'disabled'} title="Bajar" aria-label="Bajar">↓</button><button type="button" data-del title="Quitar" aria-label="Quitar">×</button></span>
+        <input class="det" data-k="detalle" value="${esc(a.detalle||'')}" maxlength="400" placeholder="Detalle (opcional)" aria-label="Detalle"></div>`).join('')||'<p class="msg" style="margin:0">Sin actividades.</p>'}
+      <div class="acnew"><input placeholder="Nueva actividad" maxlength="120" aria-label="Nueva actividad"><input type="time" aria-label="Antes de las (opcional)"><button type="button" data-add>Añadir</button></div></div>`;}).join('');}
+const aMsg=(t,err)=>{$('aMsg').textContent=t;$('aMsg').className='msg'+(err?' err':'');};
+$('aCfg').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const g=b.closest('.acg'),row=b.closest('.acrow');
+  if(b.hasAttribute('data-add')){const [n,h]=g.querySelectorAll('.acnew input');if(!n.value.trim()){n.focus();return aMsg('Escribe la actividad.',true);}
+    const ord=Math.max(0,...AC.l.filter(a=>a.rol===g.dataset.ro&&a.turno===g.dataset.tu).map(a=>a.orden))+1;
+    const r=await sb.from('bit_actividades').insert({rol:g.dataset.ro,turno:g.dataset.tu,nombre:n.value.trim(),hora:h.value||null,orden:ord});if(r.error)return aMsg(errMsg(r.error),true);aMsg('Actividad añadida.');return cargarActCfg();}
+  const id=Number(row&&row.dataset.id);if(!id)return;
+  if(b.hasAttribute('data-del')){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿?';b.title='Toca otra vez para quitar';setTimeout(()=>{if(b.isConnected){b.dataset.ok='';b.textContent='×';}},3500);return;}
+    const r=await sb.from('bit_actividades').update({activa:false}).eq('id',id);if(r.error)return aMsg(errMsg(r.error),true);aMsg('Actividad quitada.');return cargarActCfg();}
+  if(b.dataset.m){const a=AC.l.find(x=>x.id===id),l=AC.l.filter(x=>x.rol===a.rol&&x.turno===a.turno),i=l.indexOf(a),o=l[i+Number(b.dataset.m)];if(!o)return;
+    l.splice(i,1);l.splice(l.indexOf(o)+(Number(b.dataset.m)>0?1:0),0,a);
+    const r=await Promise.all(l.map((x,k)=>sb.from('bit_actividades').update({orden:k+1}).eq('id',x.id)));if(r.some(x=>x.error))aMsg('No se pudo cambiar el orden.',true);return cargarActCfg();}});
+$('aCfg').addEventListener('change',async ev=>{const x=ev.target.closest('[data-k]'),row=ev.target.closest('.acrow');if(!x||!row)return;let v=x.value.trim();
+  if(x.dataset.k==='nombre'&&!v){aMsg('La actividad no puede quedar vacía.',true);return cargarActCfg();}
+  const r=await sb.from('bit_actividades').update({[x.dataset.k]:v||null}).eq('id',Number(row.dataset.id));if(r.error){aMsg(errMsg(r.error),true);return cargarActCfg();}
+  aMsg('Guardado.');const a=AC.l.find(y=>y.id===Number(row.dataset.id));if(a)a[x.dataset.k]=v||null;});
+
+/* ---------- Reporte de cumplimiento de actividades ---------- */
+async function cargarActRep(d,h){const r=await sb.rpc('bit_actividades_reporte',{p_desde:d,p_hasta:h,p_usuario:$('rAse').value||null});
+  if(r.error){$('aTab').innerHTML=`<tr><td class="vacio">No se pudo cargar: ${esc(errMsg(r.error))}</td></tr>`;$('aKp').innerHTML='';return;}
+  const F=(r.data||[]).filter(x=>(x.actividades||[]).length),tot=F.reduce((a,x)=>a+x.actividades.length,0),hec=F.reduce((a,x)=>a+x.actividades.filter(y=>y.hecha_en).length,0),comp=F.filter(x=>x.actividades.every(y=>y.hecha_en)).length;
+  $('aKp').innerHTML=`<div><small>Turnos con actividades</small><b>${F.length}</b></div><div><small>Actividades hechas</small><b>${hec} de ${tot}</b>${tot?`<small>${Math.round(hec*100/tot)} %</small>`:''}</div><div><small>Turnos con todo hecho</small><b>${comp}</b></div><div><small>Turnos incompletos</small><b class="${F.length-comp?'mal':''}">${F.length-comp}</b></div>`;
+  $('aTab').innerHTML=!F.length?`<tr><td class="vacio">No hay turnos con actividades en ese rango.</td></tr>`:`<thead><tr><th>Fecha</th>${R.todo?'<th>Asesor</th>':''}<th>Rol · turno</th><th>Cumplimiento</th><th>Pendientes</th></tr></thead><tbody>${F.map(x=>{const L=x.actividades,n=L.filter(y=>y.hecha_en).length,p=Math.round(n*100/L.length),fal=L.filter(y=>!y.hecha_en);
+    return `<tr><td class="h">${esc(fCorta(x.fecha))}</td>${R.todo?`<td>${esc(x.nombre)}</td>`:''}<td>${esc(ROL_N[x.rol]||x.rol||'Sin rol')}<small>${esc(TUR_N[x.turno]||x.turno||'')}</small></td>
+      <td class="h"><span class="chip ${p===100?'ok':p>=50?'aviso':'mal'}">${n} de ${L.length} · ${p} %</span></td><td>${fal.length?fal.map(y=>esc(y.nombre)).join(' · '):'—'}</td></tr>`;}).join('')}</tbody>`;}
+
 /* ---------- Configuración ---------- */
-function pintarCfg(){const c=H.config;$('cOfi').value=c.oficina;$('cLat').value=c.lat;$('cLng').value=c.lng;$('cRad').value=c.radio_m;$('cPre').value=c.precision_max_m;$('cEsp').value=c.espera_entrada_min;$('cSal').value=c.antes_salida_min;$('cAnt').value=c.antes_entrada_min;mapa();}
+function pintarCfg(){cargarActCfg();const c=H.config;$('cOfi').value=c.oficina;$('cLat').value=c.lat;$('cLng').value=c.lng;$('cRad').value=c.radio_m;$('cPre').value=c.precision_max_m;$('cEsp').value=c.espera_entrada_min;$('cSal').value=c.antes_salida_min;$('cAnt').value=c.antes_entrada_min;mapa();}
 const mapa=()=>{$('cMapa').href=`https://www.google.com/maps?q=${encodeURIComponent($('cLat').value+','+$('cLng').value)}`;};
 ['cLat','cLng'].forEach(id=>$(id).addEventListener('input',mapa));
 $('cAqui').onclick=async()=>{$('cMsg').textContent='Leyendo tu ubicación…';$('cMsg').className='msg';
