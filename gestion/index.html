@@ -116,6 +116,10 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .vtbl td small{display:block;color:var(--gris);font-size:12px}.vtbl tr.clic{cursor:pointer}.vtbl tr.clic:hover td{background:var(--zebra,#F6F8F2)}.vtbl .grande{font-size:16px;font-weight:700}
 .vprox{display:flex;flex-wrap:wrap;gap:8px}.vprox span{border-radius:10px;padding:6px 10px;font-size:13.5px;background:#E3F4E1;color:#25632A}.vprox span.fut{background:var(--azulf);color:var(--azul)}
 .vdlg{border:0;border-radius:16px;padding:18px 20px;width:min(480px,94vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}.vdlg::backdrop{background:rgba(20,30,20,.35)}.vdlg h3{margin:0 0 10px}.vdlg form{display:flex;flex-direction:column;gap:10px}
+.vdlg{max-height:94vh;overflow:auto}.vent{display:flex;flex-direction:column;gap:6px}.vent .ve{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"t c x";gap:8px;align-items:center}.vent .ve [data-et]{grid-area:t}.vent .ve label{grid-area:c}.vent .ve [data-eq]{grid-area:x}@media (max-width:520px){.vent .ve{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t t" "c x";padding-bottom:6px;border-bottom:1px dashed #E2E8DC}}.vtbl2 small,.tbl td small.vlim{display:block}
+.vent .ve input[type=text]{width:100%}.vent .ve label{flex-direction:row;align-items:center;font-weight:400}.vdlg fieldset{border:1px solid #E2E8DC;border-radius:12px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:8px}.vdlg legend{font-size:13px;font-weight:700;color:var(--texto,#313030);padding:0 4px}
+.vcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.vcard{border:1px solid #E2E8DC;border-radius:14px;padding:12px 14px;background:#fff}.vcard h4{margin:0 0 4px;font-size:15px}.vcard .vmeta{font-size:13.5px;color:var(--gris);margin-bottom:8px;line-height:1.5}
+.vchk{list-style:none;margin:0;padding:0}.vchk li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px solid #F0F2EC;font-size:14px}.vchk li label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;flex:1}.vchk li.ok span{text-decoration:line-through;color:var(--gris)}.vchk small{display:block;color:var(--gris);font-size:12px;text-decoration:none}
 .vdlg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--gris);font-weight:600}.vdlg .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vdlg .info{background:#F3F7EE;border-radius:10px;padding:8px 12px;font-size:13.5px;color:var(--texto,#313030)}.vdlg .err{color:#9B1C1C;font-size:13.5px;min-height:18px;margin:0}
 .vfil{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.vfil select{width:auto}
 .frm{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-items:end}
@@ -527,6 +531,10 @@ const sumD=(f,n)=>{const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+
 /* días hábiles de vacaciones: lunes a sábado, sin domingos ni festivos */
 function habilesVac(a,b){let n=0;for(let f=a;f<=b;f=sumD(f,1))if(esHabil(f))n++;return n;}
 function regreso(b){let f=sumD(b,1);while(!esHabil(f))f=sumD(f,1);return f;}
+/* último día hábil antes de salir: hasta ese día debe dejar entregado lo pendiente */
+function ultimoAntes(a){let f=sumD(a,-1);while(!esHabil(f))f=sumD(f,-1);return f;}
+const entDe=v=>Array.isArray(v.entregables)?v.entregables:[];
+const entResumen=v=>{const l=entDe(v),ok=l.filter(x=>x.ok).length;return {n:l.length,ok,falta:l.length-ok,lim:v.desde?ultimoAntes(v.desde):null};};
 const masAnio=(f,n)=>{const y=+f.slice(0,4)+n;let r=`${y}${f.slice(4)}`;if(f.slice(5)==='02-29'&&!(y%4===0&&(y%100!==0||y%400===0)))r=`${y}-02-28`;return r;};
 const fLarga=f=>new Date(f+'T12:00:00Z').toLocaleDateString('es-CO',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
 G.vf='mio';G.vsel=null;G.vac=[];
@@ -557,10 +565,10 @@ function vVacaciones(){if(!G.vacOk){$('vista').innerHTML='<p class="n">Cargando�
       <button type="button" data-v="exportar">Exportar a Excel</button></div></div>
     <p class="n">Por cada año de servicio corresponden 15 días hábiles de vacaciones (lunes a sábado, sin domingos ni festivos). Los días disfrutados quedan también como novedad de nómina en la quincena.</p></div>
     <div class="vkp"><div><small>Personas</small><b>${L.length}</b></div><div><small>Días pendientes de periodos cumplidos</small><b>${hN(totPend)}</b></div><div><small>De vacaciones hoy</small><b>${enVac.length}</b></div><div><small>Próximas (60 días)</small><b>${prox.length}</b></div><div><small>Acumulan 2 o más periodos</small><b class="${acum.length?'mal':''}">${acum.length}</b></div></div>
-    ${enVac.length||prox.length?`<div class="panel"><h3>De vacaciones y próximas</h3><div class="vprox">${enVac.map(x=>`<span>${esc(nombreDe(x.e.usuario_id))}: de vacaciones hasta el ${fLarga(x.r.ahora.hasta)} · regresa el ${fLarga(regreso(x.r.ahora.hasta))}</span>`).join('')}${prox.map(x=>`<span class="fut">${esc(nombreDe(x.e.usuario_id))}: del ${fLarga(x.r.prox.desde)} al ${fLarga(x.r.prox.hasta)} (${hN(x.r.prox.dias)} días)</span>`).join('')}</div></div>`:''}
+    ${enVac.length||prox.length?`<div class="panel"><h3>De vacaciones y próximas</h3><div class="vprox">${enVac.map(x=>`<span>${esc(nombreDe(x.e.usuario_id))}: de vacaciones hasta el ${fLarga(x.r.ahora.hasta)} · regresa el ${fLarga(regreso(x.r.ahora.hasta))}${x.r.ahora.reemplazo_id?` · lo reemplaza ${esc(nombreDe(x.r.ahora.reemplazo_id))}`:''}</span>`).join('')}${prox.map(x=>{const er=entResumen(x.r.prox);return `<span class="fut">${esc(nombreDe(x.e.usuario_id))}: del ${fLarga(x.r.prox.desde)} al ${fLarga(x.r.prox.hasta)} (${hN(x.r.prox.dias)} días)${x.r.prox.reemplazo_id?` · lo reemplaza ${esc(nombreDe(x.r.prox.reemplazo_id))}`:' · <b>sin reemplazo</b>'}${er.n?` · entregas ${er.ok}/${er.n} a más tardar el ${fCorta(er.lim)}`:' · <b>sin entregas definidas</b>'}</span>`;}).join('')}</div></div>`:''}
     <div class="panel"><div class="scroll"><table class="tbl vtbl"><thead><tr><th>Colaborador</th><th>Periodo en curso</th><th class="num">Pendientes<br>(periodos cumplidos)</th><th class="num">Causados<br>periodo en curso</th><th class="num">Disponibles<br>hoy</th><th>Estado</th></tr></thead><tbody>
     ${R.length?R.map(({e,r})=>{const c=cargoDe(e.cargo_id);
-      const est=!e.vac_inicio?'<span class="chip pen">Falta el inicio del periodo</span>':r.ahora?`<span class="chip ok">De vacaciones hasta ${fCorta(r.ahora.hasta)}</span>`:r.prox?`<span class="chip vi">Próximas: ${fCorta(r.prox.desde)}</span>`:'';
+      const est=!e.vac_inicio?'<span class="chip pen">Falta el inicio del periodo</span>':r.ahora?`<span class="chip ok">De vacaciones hasta ${fCorta(r.ahora.hasta)}</span>`:r.prox?`<span class="chip vi">Próximas: ${fCorta(r.prox.desde)}</span>${(()=>{const er=entResumen(r.prox);return er.falta&&er.lim<=hoy?' <span class="chip mal">Entregas vencidas</span>':er.falta&&er.lim<=sumD(hoy,7)?` <span class="chip pen">Entregas pendientes (${er.falta})</span>`:'';})()}`:'';
       return `<tr class="clic" data-v="ver" data-id="${e.usuario_id}"><td><b>${esc(nombreDe(e.usuario_id))}</b><small>${esc(c?c.nombre:'Sin cargo')}</small></td>
         <td>${r.cur?`${fCorta(r.cur.ini)} – ${fCorta(r.cur.fin)}`:'—'}</td><td class="num"><span class="grande">${e.vac_inicio?hN(r.pend):'—'}</span>${r.acum>=2?'<small style="color:#9B1C1C">Acumula '+r.acum+' periodos</small>':''}</td>
         <td class="num">${r.cur?`${hN(r.cur.caus)}${r.cur.usados?`<small>usados ${hN(r.cur.usados)}</small>`:''}`:'—'}</td><td class="num">${e.vac_inicio?hN(r.disp):'—'}</td><td>${est}</td></tr>`;}).join(''):'<tr><td colspan="6" class="vacio">No hay personas en esta vista.</td></tr>'}</tbody></table></div>
@@ -574,8 +582,14 @@ function vVacPersona(){const e=empDe(G.vsel);if(!e){G.vsel=null;vVacaciones();re
     <div class="panel"><h3>Periodos</h3><div class="scroll"><table class="tbl"><thead><tr><th>Periodo</th><th class="num">Días</th><th class="num">Disfrutados</th><th class="num">Compensados en dinero</th><th class="num">Pendientes</th><th>Estado</th></tr></thead><tbody>
     ${r.P.slice().reverse().map(p=>`<tr><td>${fCorta(p.ini)} – ${fCorta(p.fin)}</td><td class="num">${hN(p.der)}</td><td class="num">${hN(p.dis)}</td><td class="num">${hN(p.com)}${p.com>p.der/2?' <span class="chip mal" title="Por ley se puede compensar en dinero hasta la mitad de las vacaciones">Más de la mitad</span>':''}</td>
       <td class="num"><b>${hN(p.pend)}</b></td><td>${p.cumplido?(p.pend>0?'<span class="chip pen">Cumplido con días pendientes</span>':p.pend<0?'<span class="chip mal">Usó más días de los del periodo</span>':'<span class="chip ok">Cumplido y disfrutado</span>'):p.enCurso?`<span class="chip vi">En curso · causados ${hN(p.caus)} a hoy</span>`:'<span class="chip">Futuro (vacaciones anticipadas)</span>'}</td></tr>`).join('')}</tbody></table></div></div>
-    <div class="panel"><h3>Vacaciones registradas</h3>${T.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Periodo</th><th>Tipo</th><th>Fechas</th><th class="num">Días hábiles</th><th>Regresa</th><th>Nota</th><th>Registró</th><th></th></tr></thead><tbody>
-    ${T.map(v=>`<tr><td>${fCorta(v.periodo_inicio)}</td><td>${v.tipo==='disfrute'?'<span class="chip vi">Disfrute</span>':'<span class="chip pen">Compensadas en dinero</span>'}</td><td>${v.desde?`${fCorta(v.desde)} – ${fCorta(v.hasta)}`:'—'}</td><td class="num">${hN(v.dias)}</td><td>${v.hasta?fCorta(regreso(v.hasta)):''}</td><td>${esc(v.nota||'')}</td><td>${esc(v.creado_nombre||'')}</td>
+    ${(()=>{const hoy=hoyCO(),V=T.filter(v=>v.tipo==='disfrute'&&v.hasta>=hoy).sort((a,b)=>a.desde<b.desde?-1:1);if(!V.length)return '';
+      return `<div class="panel"><h3>Reemplazo y entregas antes de salir</h3><div class="vcards">${V.map(v=>{const er=entResumen(v),venc=er.falta&&er.lim<=hoy&&v.desde>hoy,salio=v.desde<=hoy;
+        return `<div class="vcard"><h4>Del ${fLarga(v.desde)} al ${fLarga(v.hasta)}</h4><div class="vmeta">Reemplazo: <b>${v.reemplazo_id?esc(nombreDe(v.reemplazo_id)):'Sin definir'}</b><br>
+          Entregar a más tardar el <b>${fLarga(er.lim)}</b> ${er.n?(er.falta?(venc?'<span class="chip mal">Vencido · faltan '+er.falta+'</span>':salio?'<span class="chip mal">Salió con '+er.falta+' sin entregar</span>':'<span class="chip pen">Faltan '+er.falta+' de '+er.n+'</span>'):'<span class="chip ok">Todo entregado</span>'):'<span class="chip pen">Sin entregas definidas</span>'}</div>
+          ${er.n?`<ul class="vchk">${entDe(v).map((x,i)=>`<li class="${x.ok?'ok':''}"><label><input type="checkbox" data-v="ent" data-id="${v.id}" data-i="${i}"${x.ok?' checked':''}><span>${esc(x.t)}${x.ok&&x.por?`<small>Entregado · ${esc(x.por)}${x.en?' · '+fCorta(x.en.slice(0,10)):''}</small>`:''}</span></label></li>`).join('')}</ul>`:''}
+          <div style="margin-top:8px"><button type="button" data-v="editar" data-id="${v.id}">Editar reemplazo y entregas</button></div></div>`;}).join('')}</div></div>`;})()}
+    <div class="panel"><h3>Vacaciones registradas</h3>${T.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Periodo</th><th>Tipo</th><th>Fechas</th><th class="num">Días hábiles</th><th>Regresa</th><th>Reemplazo</th><th>Entregas</th><th>Nota</th><th>Registró</th><th></th></tr></thead><tbody>
+    ${T.map(v=>`<tr><td>${fCorta(v.periodo_inicio)}</td><td>${v.tipo==='disfrute'?'<span class="chip vi">Disfrute</span>':'<span class="chip pen">Compensadas en dinero</span>'}</td><td>${v.desde?`${fCorta(v.desde)} – ${fCorta(v.hasta)}`:'—'}</td><td class="num">${hN(v.dias)}</td><td>${v.hasta?fCorta(regreso(v.hasta)):''}</td><td>${v.reemplazo_id?esc(nombreDe(v.reemplazo_id)):(v.tipo==='disfrute'?'—':'')}</td><td>${(()=>{const er=entResumen(v);return v.tipo!=='disfrute'?'':er.n?`${er.ok}/${er.n}<small class="vlim">a más tardar ${fCorta(er.lim)}</small>`:'—';})()}</td><td>${esc(v.nota||'')}</td><td>${esc(v.creado_nombre||'')}</td>
       <td style="white-space:nowrap"><button type="button" data-v="editar" data-id="${v.id}">Editar</button> <button type="button" data-v="borrar" data-id="${v.id}" title="Eliminar">×</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin vacaciones registradas.</div>'}</div>`:''}`;}
 function dlgVac(v){const e=empDe(G.vsel),P=periodosDe(e),hoy=hoyCO();let d=$('dVac');if(!d){d=document.createElement('dialog');d.id='dVac';d.className='vdlg';document.body.appendChild(d);}
   const sig=P.length?masAnio(P[P.length-1].ini,1):e.vac_inicio,ops=P.map(p=>p.ini).concat(P.some(p=>p.ini===sig)?[]:[sig]);
@@ -586,26 +600,44 @@ function dlgVac(v){const e=empDe(G.vsel),P=periodosDe(e),hoy=hoyCO();let d=$('dV
     <div class="dos" id="dvF"><label>Desde<input type="date" id="dvD" value="${v&&v.desde||''}"></label><label>Hasta<input type="date" id="dvH" value="${v&&v.hasta||''}"></label></div>
     <label>Días hábiles<input type="number" id="dvN" min="0.5" max="60" step="0.5" value="${v?Number(v.dias):''}"></label>
     <p class="info" id="dvI">Lunes a sábado, sin domingos ni festivos. Se calcula solo con las fechas; puedes ajustarlo.</p>
+    <fieldset id="dvRE"><legend>Mientras está de vacaciones</legend>
+      <label>Reemplazo<select id="dvR"><option value="">Elige quién lo reemplaza…</option>${activos().filter(x=>x.usuario_id!==G.vsel).map(x=>`<option value="${x.usuario_id}"${v&&v.reemplazo_id===x.usuario_id?' selected':''}>${esc(nombreDe(x.usuario_id))}</option>`).join('')}</select></label>
+      <div><b style="font-size:13px">Lo que debe entregar antes de salir</b> <span class="n" id="dvLim" style="font-size:13px"></span></div>
+      <div class="vent" id="dvEnt"></div><div><button type="button" id="dvEntMas">+ Agregar entrega</button></div></fieldset>
     <label>Nota (opcional)<input id="dvO" maxlength="500" value="${esc(v&&v.nota||'')}"></label>
     <p class="err" id="dvE"></p><div class="bar" style="justify-content:flex-end"><button type="button" id="dvNo">Cancelar</button><button type="submit" class="primary">Guardar</button></div></form>`;
-  const tipo=()=>{const dis=$('dvT').value==='disfrute';$('dvF').hidden=!dis;calc();};
+  let ent=(v?entDe(v):[]).map(x=>Object.assign({},x));if(!ent.length)ent=[{t:'',ok:false}];
+  const leerEnt=()=>d.querySelectorAll('#dvEnt .ve').forEach((r,i)=>{ent[i].t=r.querySelector('[data-et]').value;const ok=r.querySelector('[data-eo]').checked;if(ok&&!ent[i].ok){ent[i].en=new Date().toISOString();ent[i].por=G.yo.nombre;}if(!ok){delete ent[i].en;delete ent[i].por;}ent[i].ok=ok;});
+  const pintaEnt=()=>{$('dvEnt').innerHTML=ent.map((x,i)=>`<div class="ve"><label title="Ya lo entregó"><input type="checkbox" data-eo${x.ok?' checked':''}> Entregado</label><input type="text" data-et maxlength="300" value="${esc(x.t||'')}" placeholder="Ej. Informe de cierre de mes, claves del correo…" aria-label="Entrega ${i+1}"><button type="button" data-eq="${i}" title="Quitar" aria-label="Quitar entrega ${i+1}">×</button></div>`).join('');
+    d.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{leerEnt();ent.splice(+b.dataset.eq,1);if(!ent.length)ent=[{t:'',ok:false}];pintaEnt();});};
+  const lim=()=>{const a=$('dvD').value;$('dvLim').textContent=a?`· a más tardar el ${fLarga(ultimoAntes(a))} (último día hábil antes de salir)`:'';};
+  const tipo=()=>{const dis=$('dvT').value==='disfrute';$('dvF').hidden=!dis;$('dvRE').hidden=!dis;calc();};
   const calc=()=>{const a=$('dvD').value,b=$('dvH').value,i=$('dvI');if($('dvT').value!=='disfrute'){i.textContent='Días que se pagan en dinero en lugar de disfrutarlos (máximo la mitad del periodo).';return;}
     if(a&&b&&b>=a){const n=habilesVac(a,b),fs=[];for(let f=a;f<=b;f=sumD(f,1)){const x=festivos(+f.slice(0,4))[f];if(x)fs.push(`${fCorta(f)} ${x}`);}$('dvN').value=n;
-      i.textContent=`${n} días hábiles${fs.length?' (sin festivos: '+fs.join(', ')+')':''}. Regresa a trabajar el ${fLarga(regreso(b))}.`;}else i.textContent='Lunes a sábado, sin domingos ni festivos. Se calcula solo con las fechas; puedes ajustarlo.';};
+      i.textContent=`${n} días hábiles${fs.length?' (sin festivos: '+fs.join(', ')+')':''}. Regresa a trabajar el ${fLarga(regreso(b))}.`;}else i.textContent='Lunes a sábado, sin domingos ni festivos. Se calcula solo con las fechas; puedes ajustarlo.';lim();};
+  $('dvEntMas').onclick=()=>{leerEnt();ent.push({t:'',ok:false});pintaEnt();const l=d.querySelectorAll('#dvEnt [data-et]');l[l.length-1].focus();};
   $('dvT').onchange=tipo;$('dvD').onchange=()=>{if(!$('dvH').value||$('dvH').value<$('dvD').value)$('dvH').value=$('dvD').value;calc();};$('dvH').onchange=calc;$('dvNo').onclick=()=>d.close();
   d.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=$('dvT').value,n=Number($('dvN').value),err=$('dvE');err.textContent='';
-    const row={usuario_id:G.vsel,periodo_inicio:$('dvP').value,tipo:t,desde:t==='disfrute'?$('dvD').value||null:null,hasta:t==='disfrute'?$('dvH').value||null:null,dias:n,nota:$('dvO').value.trim()||null};
+    leerEnt();const ents=ent.map(x=>Object.assign({},x,{t:(x.t||'').trim()})).filter(x=>x.t);
+    const row={usuario_id:G.vsel,periodo_inicio:$('dvP').value,tipo:t,desde:t==='disfrute'?$('dvD').value||null:null,hasta:t==='disfrute'?$('dvH').value||null:null,dias:n,nota:$('dvO').value.trim()||null,
+      reemplazo_id:t==='disfrute'?$('dvR').value||null:null,entregables:t==='disfrute'?ents:[]};
     if(t==='disfrute'&&(!row.desde||!row.hasta||row.hasta<row.desde)){err.textContent='Revisa las fechas.';return;}
+    /* para vacaciones que aún no terminan, el reemplazo y las entregas son obligatorios (las ya pasadas se pueden dejar sin ellos) */
+    if(t==='disfrute'&&row.hasta>=hoy){if(!row.reemplazo_id){err.textContent='Elige quién lo reemplaza durante las vacaciones.';$('dvR').focus();return;}
+      if(!ents.length){err.textContent='Escribe lo que debe entregar antes de salir (al menos una cosa).';const x=d.querySelector('#dvEnt [data-et]');if(x)x.focus();return;}}
     if(!(n>0)){err.textContent='Escribe los días.';return;}
     const cruce=G.vac.find(x=>x.usuario_id===G.vsel&&x.tipo==='disfrute'&&t==='disfrute'&&(!v||x.id!==v.id)&&x.desde<=row.hasta&&x.hasta>=row.desde);if(cruce){err.textContent=`Se cruza con las vacaciones del ${fCorta(cruce.desde)} al ${fCorta(cruce.hasta)}.`;return;}
     const p=periodosDe(empDe(G.vsel)).find(x=>x.ini===row.periodo_inicio),usados=(p?p.usados:0)-(v&&v.periodo_inicio===row.periodo_inicio?Number(v.dias):0),der=p?p.der:(Number(empDe(G.vsel).vac_dias_anio)||15);
     if(usados+n>der&&!(await confirmar('Supera los días del periodo',`El periodo tiene ${hN(der)} días y quedarían usados ${hN(usados+n)}. ¿Guardar de todas formas?`,'Guardar')))return;
     try{if(v)await q(sb.from('gh_vacaciones').update(row).eq('id',v.id));else await q(sb.from('gh_vacaciones').insert(Object.assign(row,{creado_nombre:G.yo.nombre})));
       d.close();aviso(t==='disfrute'?'Vacaciones guardadas. También quedaron como novedad de nómina.':'Días compensados guardados.');await cargarVac();vVacPersona();}catch(e){}};
-  tipo();d.showModal();}
+  pintaEnt();tipo();d.showModal();}
 $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-v]');if(!b||G.tab!=='vacaciones')return;const a=b.dataset.v;
   if(a==='ver'){G.vsel=b.dataset.id;vVacaciones();window.scrollTo(0,0);}
   else if(a==='volver'){G.vsel=null;vVacaciones();}
+  else if(a==='ent'){const v=G.vac.find(x=>x.id===Number(b.dataset.id));if(!v)return;const l=entDe(v).map(x=>Object.assign({},x)),i=+b.dataset.i,ok=b.checked;
+    l[i].ok=ok;if(ok){l[i].en=new Date().toISOString();l[i].por=G.yo.nombre;}else{delete l[i].en;delete l[i].por;}
+    try{await q(sb.from('gh_vacaciones').update({entregables:l}).eq('id',v.id));v.entregables=l;aviso(ok?'Marcado como entregado.':'Marcado como pendiente.');vVacPersona();}catch(e){b.checked=!ok;}}
   else if(a==='nueva')dlgVac(null);
   else if(a==='editar')dlgVac(G.vac.find(v=>v.id===Number(b.dataset.id)));
   else if(a==='borrar'){const v=G.vac.find(x=>x.id===Number(b.dataset.id));if(!v)return;if(!(await confirmar('Eliminar vacaciones',`¿Eliminar ${v.tipo==='disfrute'?'las vacaciones del '+fCorta(v.desde)+' al '+fCorta(v.hasta):'los '+hN(v.dias)+' días compensados'}? ${v.tipo==='disfrute'?'También se quita su novedad de nómina.':''}`,'Eliminar')))return;
@@ -615,8 +647,9 @@ $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-
   else if(a==='exportar'){if(!window.XLSX){aviso('No se cargó el lector de Excel. Recargue la página.',true);return;}
     const filas=[];vacPersonas().forEach(e=>{const r=resumenVac(e);if(!r.P.length)filas.push({'Colaborador':nombreDe(e.usuario_id),'Periodo inicio':'','Periodo fin':'','Días':'','Disfrutados':'','Compensados':'','Pendientes':'','Estado':'Sin inicio de periodo'});
       r.P.forEach(p=>filas.push({'Colaborador':nombreDe(e.usuario_id),'Periodo inicio':p.ini,'Periodo fin':p.fin,'Días':p.der,'Disfrutados':p.dis,'Compensados':p.com,'Pendientes':p.pend,'Estado':p.cumplido?'Cumplido':p.enCurso?`En curso (causados ${p.caus})`:'Futuro',
-        'Fechas disfrutadas':p.mias.filter(v=>v.tipo==='disfrute').map(v=>`${fCorta(v.desde)}-${fCorta(v.hasta)} (${v.dias})`).join('; ')}));});
-    const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(filas);ws['!cols']=[{wch:24},{wch:13},{wch:13},{wch:7},{wch:11},{wch:12},{wch:11},{wch:22},{wch:44}];XLSX.utils.book_append_sheet(wb,ws,'Vacaciones');XLSX.writeFile(wb,`Control de vacaciones ${hoyCO()}.xlsx`);}
+        'Fechas disfrutadas':p.mias.filter(v=>v.tipo==='disfrute').map(v=>`${fCorta(v.desde)}-${fCorta(v.hasta)} (${v.dias})${v.reemplazo_id?' reemplazo '+nombreDe(v.reemplazo_id):''}`).join('; '),
+        'Entregas':p.mias.filter(v=>v.tipo==='disfrute'&&entDe(v).length).map(v=>{const er=entResumen(v);return `${fCorta(v.desde)}: ${er.ok}/${er.n} entregadas (a más tardar ${fCorta(er.lim)})`;}).join('; ')}));});
+    const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(filas);ws['!cols']=[{wch:24},{wch:13},{wch:13},{wch:7},{wch:11},{wch:12},{wch:11},{wch:22},{wch:56},{wch:44}];XLSX.utils.book_append_sheet(wb,ws,'Vacaciones');XLSX.writeFile(wb,`Control de vacaciones ${hoyCO()}.xlsx`);}
 });
 $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
   try{
