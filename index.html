@@ -148,6 +148,12 @@ body.en-pestanas .home{margin-top:24px}
 .nov .mchip{border-radius:99px;padding:2px 9px;font-weight:600;font-size:11.5px;background:var(--af,#EEF0F3);color:var(--ac,#374151)}
 .mchip[data-m=produccion]{--ac:#B34400;--af:#FFE0CF}.mchip[data-m=ventas]{--ac:#106E20;--af:#D6F3D5}.mchip[data-m=b2b]{--ac:#0B6E8A;--af:#D2F1F8}.mchip[data-m=logistica]{--ac:#145EC1;--af:#D5EBFF}.mchip[data-m=servicio]{--ac:#985700;--af:#FFE5B5}
 .mchip[data-m=contabilidad]{--ac:#362E7E;--af:#E3E6FF}.mchip[data-m=gestion]{--ac:#7945AB;--af:#F1E2FF}.mchip[data-m=mercadeo]{--ac:#B0288F;--af:#FFDDF4}.mchip[data-m=compras]{--ac:#96173A;--af:#FFDDE1}.mchip[data-m=calidad]{--ac:#007472;--af:#C4F5F2}
+.nov article.bor{border:1.5px dashed #E0A23B;background:#FFFBF2}.nov .est{border-radius:99px;padding:2px 9px;font-weight:700;font-size:11.5px;background:#FFE5B5;color:#985700}.nov .est.des{background:#EEF0F3;color:#6B7280}
+.nov .txt ul{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5;color:#3A3939}.nov .txt li{margin:2px 0}.nov .txt b{color:#26292D}
+.nov .txt .sec{margin:10px 0 2px;font-size:12.5px;font-weight:700;color:var(--azul);text-transform:uppercase;letter-spacing:.3px}
+.nov figure{margin:10px 0 0}.nov figure img{display:block;max-width:100%;border:1px solid #E3E7DC;border-radius:10px;cursor:zoom-in}.nov figure figcaption{font-size:12px;color:var(--gris);margin-top:4px}
+.nov .decide{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.nov .decide small{color:#985700;font-size:12.5px;flex:1 1 200px}
+.nov .decide button{border-radius:10px;padding:7px 12px;font:600 13px inherit;cursor:pointer;border:1px solid #CFD6C4;background:#fff;color:#374151}.nov .decide button.pub{background:var(--azul);border-color:var(--azul);color:#fff}
 .nov .mas{border:1px solid #CFD6C4;background:#fff;border-radius:10px;padding:8px 14px;font-family:inherit;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--azul)}.nov .vacio{color:var(--gris);text-align:center;padding:30px 10px}
 </style>
 <main class="home"><h2 id="hola">Hola</h2><p class="sub">¿A qué app quiere entrar?</p>
@@ -161,7 +167,7 @@ body.en-pestanas .home{margin-top:24px}
  <div class="pcol">
   <section class="pc avi" aria-labelledby="tAvi"><h3 id="tAvi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3.5H7L10 9z"/><path d="M12 12.5V21"/></svg> Avisos importantes <span class="acc" id="aviAcc"></span></h3><div id="aviV"><div class="vacio">Cargando…</div></div></section>
   <section class="pc rap" aria-labelledby="tRap"><h3 id="tRap"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg> Accesos rápidos</h3><div id="rapV"></div></section>
-  <section class="pc nov" aria-labelledby="tNov"><h3 id="tNov"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.4 7.2 17.9l.9-5.4L4.2 8.7l5.4-.8z"/></svg> Novedades de la app</h3>
+  <section class="pc nov" id="novedades" aria-labelledby="tNov"><h3 id="tNov"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.4 7.2 17.9l.9-5.4L4.2 8.7l5.4-.8z"/></svg> Novedades de la app</h3>
     <p class="nota">Resumen de los cambios en los módulos que usas.</p><div id="novLista"><div class="vacio">Cargando…</div></div></section>
  </div>
 </div>
@@ -218,14 +224,30 @@ async function pendientes(){try{const r=await sb.rpc('sol_mias');if(r.error)retu
   e.querySelectorAll('button').forEach(b=>b.onclick=()=>window.postMessage({tribu:'sol-abrir'},location.origin));}catch(e){}}
 function cuandoDia(f){const tz={timeZone:'America/Bogota'},k=d=>new Intl.DateTimeFormat('en-CA',tz).format(d),hoy=k(new Date()),ay=k(new Date(Date.now()-864e5)),x=k(new Date(f));
   return x===hoy?'Hoy':x===ay?'Ayer':new Intl.DateTimeFormat('es-CO',{...tz,weekday:'long',day:'numeric',month:'long'}).format(new Date(f));}
+// Texto de una novedad: «## Título» = subtítulo, «- algo» = viñeta, **negrita**; lo demás, párrafos
+function novTexto(t){const b=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');let h='',ul=false;
+  String(t||'').split('\n').forEach(l=>{const v=l.trim();const li=/^[-•]\s+/.test(v);
+    if(ul&&!li){h+='</ul>';ul=false;}
+    if(!v)return;if(li){if(!ul){h+='<ul>';ul=true;}h+='<li>'+b(v.replace(/^[-•]\s+/,''))+'</li>';}
+    else if(/^##\s+/.test(v))h+='<div class="sec">'+b(v.replace(/^##\s+/,''))+'</div>';else h+='<p>'+b(v)+'</p>';});
+  return h+(ul?'</ul>':'');}
 async function novedades(){const el=$('novLista');
-  try{const n=await sb.from('app_novedades').select('id,creado_en,modulos,titulo,detalle').order('creado_en',{ascending:false}).limit(150);
-    if(n.error)throw n.error;const ok=PN.apps||{};const l=(n.data||[]).filter(x=>x.modulos.includes('todos')||x.modulos.some(m=>ok[m]));
+  try{const n=await sb.from('app_novedades').select('id,creado_en,modulos,titulo,detalle,imagen,estado').order('creado_en',{ascending:false}).limit(150);
+    if(n.error)throw n.error;const ok=PN.apps||{};const l=(n.data||[]).filter(x=>x.estado!=='publicada'||x.modulos.includes('todos')||x.modulos.some(m=>ok[m]));
     if(!l.length){el.innerHTML='<div class="vacio">Aún no hay novedades.</div>';return;}
-    // Solo las 5 más recientes, sin fecha
-    let h='';l.slice(0,5).forEach(x=>{
-      h+=`<article><div class="meta">${x.modulos.filter(m=>m!=='todos').map(m=>`<span class="mchip" data-m="${esc(m)}">${esc(NOMB[m]||m)}</span>`).join('')||'<span class="mchip">Toda la app</span>'}</div><h4>${esc(x.titulo)}</h4><p>${esc(x.detalle)}</p></article>`;});
+    // Las sin publicar (solo las ve quien las revisa) primero; luego las 5 publicadas más recientes
+    const bor=l.filter(x=>x.estado==='borrador'),pub=l.filter(x=>x.estado!=='borrador').slice(0,5);
+    let h='';bor.concat(pub).forEach(x=>{
+      const est=x.estado==='borrador'?'<span class="est">Sin publicar · solo tú la ves</span>':x.estado==='descartada'?'<span class="est des">Solo para ti</span>':'';
+      const img=x.imagen?`<figure><a href="${esc(x.imagen)}" target="_blank" rel="noopener"><img src="${esc(x.imagen)}" alt="Cómo se ve: ${esc(x.titulo)}" loading="lazy"></a><figcaption>Toca la imagen para verla en grande.</figcaption></figure>`:'';
+      const dec=x.estado==='borrador'?`<div class="decide"><small>Solo te llegó a ti. ¿La publico a quienes usan ${esc(x.modulos.map(m=>NOMB[m]||m).join(', '))}?</small><button type="button" class="pub" data-novpub="${x.id}">Publicar a todos</button><button type="button" data-novno="${x.id}">Dejar solo para mí</button></div>`:'';
+      h+=`<article class="${x.estado==='borrador'?'bor':''}"><div class="meta">${est}${x.modulos.filter(m=>m!=='todos').map(m=>`<span class="mchip" data-m="${esc(m)}">${esc(NOMB[m]||m)}</span>`).join('')||'<span class="mchip">Toda la app</span>'}</div><h4>${esc(x.titulo)}</h4><div class="txt">${novTexto(x.detalle)}</div>${img}${dec}</article>`;});
     el.innerHTML=h;
+    el.querySelectorAll('[data-novpub],[data-novno]').forEach(b=>b.onclick=async()=>{const pub=!!b.dataset.novpub,id=Number(b.dataset.novpub||b.dataset.novno);
+      if(pub&&!confirm('¿Publicar esta novedad a todos los que usan esos módulos? Les llega a la campana.'))return;
+      b.disabled=true;const r=await sb.rpc('app_novedad_decidir',{p_id:id,p_publicar:pub});
+      if(r.error){alert('No se pudo: '+r.error.message);b.disabled=false;return;}
+      novedades();if(typeof pendientes==='function')pendientes();});
   }catch(e){el.innerHTML='<div class="vacio">No se pudieron cargar las novedades. Revise la conexión.</div>';}}
 // ---- Festivos de Colombia (Ley 51 de 1983: varios se trasladan al lunes siguiente) ----
 function pascua(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;return new Date(Date.UTC(y,mes-1,dia));}
