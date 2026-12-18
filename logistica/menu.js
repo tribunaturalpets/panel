@@ -37,7 +37,7 @@
     pv: { n:'PV', t:'Punto de venta', g:[], pasos:[['Empacar', [['pv-emp', 'Pedidos para punto de venta']]]] } };   // lo pide Ventas desde el recaudo de punto de venta
   const COMUNES = [['bodega', 'Bodega', [['r-docs', 'Recepción de producto'], ['i-conteos', 'Inventario'], ['i-bodega', 'Capacidad de bodega']]],
     ['informes', 'Informes', [['v-hist', 'Historial de validación'], ['historial', 'Historial de preparación'], ['e-rod', 'Rodamiento']]],
-    ['config', 'Configuración', [['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación'], ['pv-conf', 'Alertas de punto de venta']]]];
+    ['config', 'Configuración', [['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-medios', 'Medios de pago'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación'], ['pv-conf', 'Alertas de punto de venta']]]];
   // Páginas sueltas de General (sin grupo): Producto no conforme crea un ticket que recibe Servicio al cliente
   const SUELTOS = [['nv-reportar', 'Producto no conforme', 'pnc']];
   const EXTRA = { 'x-noent':'e-pedidos', 'x-rastreo':null };

@@ -729,6 +729,10 @@
 @media print{body.imp-rod #nav,body.imp-rod header,body.imp-rod .noprint,body.imp-rod nav,body.imp-rod aside{display:none!important}
   body.imp-rod .rodhd{display:flex;align-items:center;gap:12px;margin-bottom:8px}body.imp-rod .rodhd img{height:34px}body.imp-rod .rodhd b{display:block;font-size:16px}body.imp-rod .rodhd .rodgen{margin-left:auto}
   body.imp-rod .rodfir{display:grid}body.imp-rod .scroll{overflow:visible;max-height:none}body.imp-rod .rodtab td,body.imp-rod .rodtab th{font-size:10.5px;padding:3px 5px}}
+.mcl{list-style:none;margin:0;padding:0}.mcl li{display:grid;grid-template-columns:34px 150px minmax(0,1fr) auto auto;grid-template-areas:"ic sel nom act ord" ". nt nt nt nt";align-items:center;gap:6px 10px;padding:10px 4px;border-bottom:1px solid #eee}
+.mcl li.off{opacity:.6}.mcl .mci{grid-area:ic;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:#f1f5f2}
+.mcl select{grid-area:sel}.mcl input[type=text]{grid-area:nom;width:100%}.mcl .mcact{grid-area:act;white-space:nowrap}.mcl .mcord{grid-area:ord;display:flex;gap:4px}.mcl small{grid-area:nt;color:#666;margin-top:-2px}
+@media (max-width:700px){.mcl li{grid-template-columns:34px minmax(0,1fr) auto auto;grid-template-areas:"ic nom nom nom" ". sel act ord" ". nt nt nt"}}
 .rrol{list-style:none;margin:8px 0 12px;padding:0;max-height:60vh;overflow:auto}.rrol li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #EEF0EA}.rrol li button{min-width:36px;margin-left:4px}
 </style>
 </head>
@@ -779,7 +783,7 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                conteo:{ titulo:'Conteo de producto', desc:'Recepción de planta e inventario', ico:'caja' },
                recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' } };
 const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
-                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-mias':'Mis entregas', 'e-rod':'Rodamiento', permisos:'Permisos por rol', 'pv-emp':'Pedidos para punto de venta', 'pv-conf':'Alertas de punto de venta', 'i-bodega':'Capacidad de bodega', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'nv-reportar':'Reportar a Servicio al cliente', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
+                     'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-medios':'Medios de pago', 'e-mias':'Mis entregas', 'e-rod':'Rodamiento', permisos:'Permisos por rol', 'pv-emp':'Pedidos para punto de venta', 'pv-conf':'Alertas de punto de venta', 'i-bodega':'Capacidad de bodega', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'nv-reportar':'Reportar a Servicio al cliente', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
 // Validación en dos partes: domicilios (mañana y tarde) y envíos nacionales; historial y configuración son comunes
@@ -805,14 +809,14 @@ function tabsDe(m = S.modulo) {
     return [ve && 'v-val', ve && 'v-inc', ve && 'v-env', ve && 'v-dir', ve && 'v-hist', puede('validacion.configurar') && 'v-conf'].filter(Boolean); }
   if (m === 'pesos') return [(puede('pesos.consultar_hoy') || puede('pesos.consultar_todo')) && 'pedidos',     // los pedidos llegan desde Validación
     (puede('validacion.empaque') || puede('pesos.consultar_hoy') || puede('pesos.consultar_todo') || puede('pesos.registrar')) && 'v-emp', puede('pesos.consultar_todo') && 'historial', puede('pesos.catalogos') && 'productos', puede('pesos.catalogos') && 'insumos'].filter(Boolean);
-  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-guias', (gest || puede('entregas.consultar')) && 'e-guiasn', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', (gest || puede('entregas.rodamiento')) && 'e-rod', (gest || puede('entregas.consultar')) && 'e-matriz',
+  if (m === 'entregas') return [(gest || puede('entregas.consultar')) && 'e-pedidos', (gest || puede('entregas.consultar')) && 'e-mapa', (gest || puede('entregas.consultar')) && 'e-nac', (gest || puede('entregas.consultar')) && 'e-guias', (gest || puede('entregas.consultar')) && 'e-guiasn', (gest || puede('entregas.consultar')) && 'e-dist', (gest || puede('entregas.consultar')) && 'e-terc', gest && 'e-rutas', gest && 'e-doms', gest && 'e-medios', (gest || puede('entregas.rodamiento')) && 'e-rod', (gest || puede('entregas.consultar')) && 'e-matriz',
     puede('entregas.repartir') && S.perfil.rol !== 'coordinador' && 'e-mias'].filter(Boolean);     // "Mis entregas" es para quien reparte; el recaudo está en Contabilidad
   if (m === 'recepcion') return [(puede('recepcion.consultar') || puede('recepcion.registrar')) && 'r-docs', puede('pesos.catalogos') && 'productos'].filter(Boolean)
     .filter((t, i, l) => t !== 'productos' || l.includes('r-docs'));     // el catálogo solo acompaña a quien entra al módulo
   return [];
 }
 // Módulos divididos en partes, cada una con sus secciones
-const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos', 'i-bodega']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-rod', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-guias', 'e-guiasn', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
+const PARTES = { conteo:[['rec', 'Recepción', 'caja', ['r-docs', 'productos']], ['inv', 'Inventario', 'lista', ['i-conteos', 'i-bodega']]], entregas:[['dom', 'Domicilios', 'camion', ['e-pedidos', 'e-mapa', 'e-rutas', 'e-doms', 'e-medios', 'e-rod', 'e-mias']], ['env', 'Envíos', 'caja', ['e-nac', 'e-guias', 'e-guiasn', 'e-matriz']], ['dis', 'Distribuidores', 'lista', ['e-dist']], ['ter', 'Tercerizados', 'persona', ['e-terc']]] };
 const partesDe = (m = S.modulo) => (PARTES[m] || []).map(([k, l, i, ts]) => [k, l, i, ts.filter(t => tabsDe(m).includes(t))]).filter(x => x[3].length);
 const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)) || [])[0];
 // Distribuidores (registro y validación con Onyx) se usa desde B2B: esta misma página abierta con ?app=b2b
@@ -877,7 +881,7 @@ const ICO = {
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'di-inc':'alerta', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
-                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-mias':'camion', 'e-rod':'dinero', permisos:'candado', 'pv-emp':'caja', 'pv-conf':'alerta', 'i-bodega':'caja', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'nv-reportar':'camara', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
+                  'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-medios':'tarjeta', 'e-mias':'camion', 'e-rod':'dinero', permisos:'candado', 'pv-emp':'caja', 'pv-conf':'alerta', 'i-bodega':'caja', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'nv-reportar':'camara', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
 function aviso(texto, tipo = '', ms = 4000) {
@@ -966,6 +970,7 @@ async function iniciar() {
   let mods = [];
   try { S.perm = new Set(await rpc('mis_permisos')); mods = modulosDe(); } catch (e) { S.perm = new Set(); }
   cargarOrdenRR();   // orden de columnas del reporte de ruta y recaudo
+  cargarMediosCobro();   // medios con que el cliente paga al domiciliario (Configuración → Medios de pago)
   if (!mods.length && !MODO_APP && puede('entregas.recaudo')) { location.replace('?app=contabilidad'); return; }     // Contabilidad: solo el recaudo
   if (!mods.length && !MODO_B2B && veDist()) { location.replace('?app=b2b'); return; }     // quien solo maneja distribuidores trabaja desde B2B
   if (!mods.length) { $('#nav').innerHTML = ''; $('#hTitulo').textContent = APP_TIT;
@@ -1080,7 +1085,7 @@ function ir(tab) {
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'di-inc': verInconsistencias, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
-     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-mias': verMias, 'e-rod': verRodamiento, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'i-bodega': verBodega, 'pv-emp': verPV, 'pv-conf': verPVConf, 'nv-tickets': verNovedades, 'nv-reportar': verReportarNov, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-medios': verMediosCobro, 'e-mias': verMias, 'e-rod': verRodamiento, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'i-bodega': verBodega, 'pv-emp': verPV, 'pv-conf': verPVConf, 'nv-tickets': verNovedades, 'nv-reportar': verReportarNov, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();
@@ -2247,7 +2252,7 @@ async function accionEntregas(a, b) {
   else if (a === 'e-limpiar') { E.sel.clear(); E.selRuta = E.selDom = ''; pintarEntregas(); }
   else if (a === 'e-recaudo-cols') { if (await ordenarColumnasRR()) { const bb = document.createElement('button'); bb.dataset.a = 'e-recaudo'; if (b.dataset.g) bb.dataset.g = b.dataset.g; bb.style.display = 'none'; $('#vista').appendChild(bb); bb.click(); } }
   else if (a === 'e-recaudo') {
-    await cargarOrdenRR();
+    await Promise.all([cargarOrdenRR(), cargarMediosCobro()]);
     const rs = E.rutas.filter(r => (b.dataset.g ? r.id === b.dataset.g : true) && E.pedidos.some(p => p.ruta_id === r.id));
     const grupos = rs.map(r => ({ ruta:r.nombre, dom:E.rutaDia[r.id] ? nomDom(E.rutaDia[r.id]) : '', lista:E.pedidos.filter(p => p.ruta_id === r.id) }));
     $('#vista').innerHTML = `<div class="barra noprint"><button data-a="e-recaudo-volver">${ico('x')} Volver a Despachos</button>
@@ -2402,8 +2407,18 @@ async function subirFoto(file, pedidoId) {
 }
 // entregado = true: entrega con foto obligatoria. false: no entregado con motivo (foto opcional).
 // Cómo pagó el cliente al recibir (lo cruza Contabilidad en la pestaña Recaudo)
-const MEDIOS_COBRO = [['efectivo', 'Efectivo', 'dinero'], ['datafono', 'Datáfono', 'tarjeta'], ['transferencia', 'Transferencia', 'flecha'], ['pasarela', 'Pasarela de pago', 'enlace']];
-const nomMedio = m => m === 'mixto' ? 'Varios medios' : (MEDIOS_COBRO.find(x => x[0] === m) || [, '—'])[1];
+// Los medios se configuran en Configuración → Medios de pago (app_config «cobro_medios»); estos son los de siempre si no carga
+let MEDIOS_TODOS = [{ k:'efectivo', n:'Efectivo', i:'dinero', activo:true }, { k:'datafono', n:'Datáfono', i:'tarjeta', activo:true }, { k:'transferencia', n:'Transferencia', i:'flecha', activo:true }, { k:'pasarela', n:'Pasarela de pago', i:'enlace', activo:true }];
+let MEDIOS_COBRO = MEDIOS_TODOS.map(x => [x.k, x.n, x.i]);
+async function cargarMediosCobro() { try { const { data } = await sb.from('app_config').select('valor').eq('clave', 'cobro_medios').maybeSingle();
+  if (data && Array.isArray(data.valor) && data.valor.length) { MEDIOS_TODOS = data.valor; MEDIOS_COBRO = MEDIOS_TODOS.filter(x => x.activo !== false).map(x => [x.k, x.n, x.i]); } } catch (e) {} }
+// Al editar un cobro también salen los medios ya desactivados que el pedido tenga, para no perderlos
+const mediosCon = (pagos = []) => MEDIOS_TODOS.filter(x => x.activo !== false || pagos.some(y => y.m === x.k)).map(x => [x.k, x.n, x.i]);
+const nomMedio = m => m === 'mixto' ? 'Varios medios' : (MEDIOS_TODOS.find(x => x.k === m) || { n: m || '—' }).n;
+// Medios que se verifican en el banco (todo menos efectivo): los activos y los inactivos que aún tengan cobros en la lista
+const mediosBanco = (lista = []) => MEDIOS_TODOS.filter(x => x.k !== 'efectivo' && (x.activo !== false || lista.some(p => pagosDe(p).some(y => y.m === x.k))));
+const textoBanco = () => { const l = MEDIOS_COBRO.filter(x => x[0] !== 'efectivo').map(x => x[1]); return l.length > 1 ? l.slice(0, -1).join(', ') + ' o ' + l[l.length - 1] : (l[0] || 'Otros medios'); };
+const nomCorto = x => x.k === 'pasarela' && x.n === 'Pasarela de pago' ? 'Pasarela' : x.n;
 // Un cobro puede tener varios medios (cobro_detalle: [{m, v, r}]); los pedidos de antes solo traen cobro_medio y cobro_valor
 const pagosDe = p => Array.isArray(p.cobro_detalle) && p.cobro_detalle.length ? p.cobro_detalle.map(x => ({ m:x.m, v:Number(x.v) || 0, r:x.r || '' }))
   : p.cobro_medio && p.cobro_medio !== 'mixto' ? [{ m:p.cobro_medio, v:Number(p.cobro_valor || 0), r:p.cobro_ref || '' }] : [];
@@ -2416,7 +2431,7 @@ const textoCobro = (p, conValor) => { const l = pagosDe(p); if (!l.length) retur
 const camposCobro = (p, pagos = []) => { const sel = new Map(pagos.map(x => [x.m, x]));
   return `<fieldset class="cobro" id="cCobro"><legend>¿Cómo pagó el cliente? · cobrar <b>${cop(porCobrar(p))}</b></legend>
     <p class="nota" style="margin:0 0 6px">Marca uno o varios medios y escribe cuánto pagó con cada uno.</p>
-    <div class="cpagos">${MEDIOS_COBRO.map(([k, l, i]) => { const x = sel.get(k);
+    <div class="cpagos">${mediosCon(pagos).map(([k, l, i]) => { const x = sel.get(k);
       return `<div class="cpago${x ? ' on' : ''}" data-m="${k}"><label class="cpm"><input type="checkbox" name="cMedio" value="${k}" ${x ? 'checked' : ''}> ${ico(i)} ${l}</label>
         <input type="number" class="cv" min="1" step="1" inputmode="numeric" placeholder="Valor" value="${x ? x.v : ''}" aria-label="Valor pagado con ${l}" ${x ? '' : 'hidden'}>
         ${k === 'efectivo' ? '' : `<input class="cr" placeholder="Referencia (opcional)" value="${esc(x ? x.r : '')}" aria-label="Referencia de ${l}" ${x ? '' : 'hidden'}>`}</div>`; }).join('')}</div>
@@ -2541,14 +2556,14 @@ function pintarRecaudo() {
       <select id="rcDom" aria-label="Domiciliario"><option value="">Todos los domiciliarios</option>${doms.map(([k, n]) => `<option value="${k}" ${RC.fDom === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
       <button data-a="rc-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button><button data-a="rc-copiar">${ico('copiar')} Copiar tabla</button><button data-a="rc-reporte">${ico('lista')} Reporte de ruta y recaudo</button></div>
     <div class="tiles et">${tileR(cop(tot(ped)), 'Por recaudar (entregados)', 'dinero')}${tileR(cop(suma(entAll, 'efectivo')), 'En efectivo', 'dinero')}
-      ${tileR(cop(suma(entAll, 'banco')), 'Datáfono, transferencia o pasarela', 'tarjeta')}${tileR(sinRep, 'Sin reportar cómo pagó', 'alerta', sinRep ? 'fuera' : '')}${tileR(porVer, 'Por verificar en el banco', 'check', porVer ? 'sin_pesar' : '')}</div>`;
+      ${tileR(cop(suma(entAll, 'banco')), textoBanco(), 'tarjeta')}${tileR(sinRep, 'Sin reportar cómo pagó', 'alerta', sinRep ? 'fuera' : '')}${tileR(porVer, 'Por verificar en el banco', 'check', porVer ? 'sin_pesar' : '')}</div>`;
   if (!ped.length) h += `<div class="caja"><div class="vacio">${ico('dinero')}<span>No hay domicilios por cobrar en esta fecha</span><small>Aquí aparecen los domicilios con valor a cobrar al entregar (efectivo, mixto…).</small></div></div>`;
   doms.filter(([k]) => !RC.fDom || RC.fDom === k).forEach(([k, n]) => {
     const l = ped.filter(p => (p.domiciliario_id || '-') === k), le = l.filter(ent), c = cua.find(x => x.domiciliario_id === k);
     const ef = suma(le, 'efectivo'), med = m => suma(le, m), pend = l.filter(p => !ent(p)).length;
     const dif = c ? Number(c.efectivo_recibido) - ef : null, cambio = c && Number(c.efectivo_esperado) !== ef;
     h += `<div class="caja sin rcdom"><div class="rccab"><h3>${ico('persona')} ${esc(n)} <small>${[...new Set(l.map(p => p.ruta).filter(Boolean))].map(esc).join(', ')} · ${le.length} entregado${le.length === 1 ? '' : 's'}${pend ? ` · ${pend} sin entregar` : ''}</small></h3>
-      <div class="rcmet"><span>Por recaudar<b>${cop(tot(l))}</b></span><span class="ef">Efectivo a entregar<b>${cop(ef)}</b></span><span>Datáfono<b>${cop(med('datafono'))}</b></span><span>Transferencia<b>${cop(med('transferencia'))}</b></span><span>Pasarela<b>${cop(med('pasarela'))}</b></span></div></div>
+      <div class="rcmet"><span>Por recaudar<b>${cop(tot(l))}</b></span><span class="ef">Efectivo a entregar<b>${cop(ef)}</b></span>${mediosBanco(l).map(x => `<span>${esc(nomCorto(x))}<b>${cop(med(x.k))}</b></span>`).join('')}</div></div>
       <div class="rccua">${c ? `${ico('check')} Efectivo recibido <b>${cop(Number(c.efectivo_recibido))}</b> <span class="chip ${dif === 0 ? 'dentro' : 'fuera'}">${dif === 0 ? 'Cuadra' : (dif > 0 ? 'Sobran ' : 'Faltan ') + cop(Math.abs(dif))}</span>
           <small class="nota" style="margin:0">${esc(c.registrado_nombre || '')} · ${esc(hora(c.registrado_en))}${c.nota ? ' · ' + esc(c.nota) : ''}</small>`
         : `<span class="nota" style="margin:0">${ico('reloj')} Pendiente recibir el efectivo de ${esc(n)}</span>`}
@@ -2556,7 +2571,7 @@ function pintarRecaudo() {
       <div class="scroll"><table class="vtab rctab" data-rc="${k}"><tr><th>Pedido</th><th>Cliente</th><th>Ruta</th><th>Estado</th><th class="n">A cobrar</th><th>Cómo pagó</th><th class="n">Recibido</th><th>Referencia</th><th class="c">Verificado</th></tr>
       ${l.map(p => { const ed = gest && ent(p), vm = variosMedios(p); return `<tr><td><b>${esc(p.numero)}</b><small class="sub">${esc(p.forma_pago || '')}${Number(p.pago_valor) ? ' · abonó ' + cop(Number(p.pago_valor)) : ''}</small></td>
         <td>${esc(nomPropio(p.cliente))}</td><td>${esc(p.ruta || '')}</td><td><span class="chip ${CHIP_ENT[p.estado]}">${EST_ENT[p.estado]}</span></td><td class="n"><b>${cop(Number(p.por_cobrar || 0))}</b></td>
-        <td>${ed ? `<select data-rcm="${p.id}" aria-label="Cómo pagó el pedido ${esc(p.numero)}"><option value="">${p.cobro_medio ? 'Quitar (sin reportar)' : 'Sin reportar'}</option>${MEDIOS_COBRO.map(([m, t]) => `<option value="${m}" ${!vm && p.cobro_medio === m ? 'selected' : ''}>${t}</option>`).join('')}<option value="varios" ${vm ? 'selected' : ''}>Varios medios…</option></select>${vm ? `<small class="sub">${esc(textoCobro(p, true))}</small>` : ''}`
+        <td>${ed ? `<select data-rcm="${p.id}" aria-label="Cómo pagó el pedido ${esc(p.numero)}"><option value="">${p.cobro_medio ? 'Quitar (sin reportar)' : 'Sin reportar'}</option>${mediosCon(pagosDe(p)).map(([m, t]) => `<option value="${m}" ${!vm && p.cobro_medio === m ? 'selected' : ''}>${t}</option>`).join('')}<option value="varios" ${vm ? 'selected' : ''}>Varios medios…</option></select>${vm ? `<small class="sub">${esc(textoCobro(p, true))}</small>` : ''}`
           : p.cobro_medio ? esc(textoCobro(p, vm)) : ent(p) ? '<span class="chip fuera">Sin reportar</span>' : '—'}${p.cobro_nombre ? `<small class="sub">${esc(p.cobro_nombre)}</small>` : ''}</td>
         <td class="n">${ed && vm ? `<b>${cop(Number(p.cobro_valor || 0))}</b>` : ed ? (() => { const full = p.cobro_valor != null && Number(p.cobro_valor) === Number(p.por_cobrar);
             return `<span class="rcfull"><label class="pcomp" title="El cliente pagó lo que debía pagar (${cop(Number(p.por_cobrar || 0))})"><input type="checkbox" data-rcc="${p.id}" ${full ? 'checked' : ''} aria-label="Pago completo del pedido ${esc(p.numero)}">${ico('check')} Completo</label>
@@ -2565,7 +2580,7 @@ function pintarRecaudo() {
         <td>${ed && !vm ? `<input data-rcr="${p.id}" value="${esc(p.cobro_ref || '')}" placeholder="Referencia" aria-label="Referencia del pedido ${esc(p.numero)}" style="width:130px">` : esc(p.cobro_ref || '')}</td>
         <td class="c">${soloEfectivo(p) ? `<small class="nota" style="margin:0">${c ? 'En el cuadre' : 'Al cuadrar'}</small>` : p.cobro_medio ? (gest ? `<input type="checkbox" data-rck="${p.id}" ${p.cobro_ok ? 'checked' : ''} aria-label="Verificado en el banco">` : p.cobro_ok ? '✓' : '—') : ''}
           ${p.cobro_ok && p.cobro_ok_nombre ? `<small class="sub">${esc(p.cobro_ok_nombre)}</small>` : ''}</td></tr>`; }).join('')}</table></div></div>`; });
-  $('#vista').innerHTML = h + `<p class="nota">El domiciliario reporta cómo pagó cada cliente al entregar (puede ser con varios medios). El efectivo se cuadra con lo que entrega a Contabilidad; datáfono, transferencia y pasarela se marcan como verificados al confirmarlos en el banco.</p>`;
+  $('#vista').innerHTML = h + `<p class="nota">El domiciliario reporta cómo pagó cada cliente al entregar (puede ser con varios medios). El efectivo se cuadra con lo que entrega a Contabilidad; los demás medios (${esc(textoBanco())}) se marcan como verificados al confirmarlos en el banco.</p>`;
 }
 // Resalta en la tabla de Recaudo los pedidos entregados que aún no tienen el pago registrado
 function marcarFaltaCobro(falta) {
@@ -2864,7 +2879,7 @@ function htmlRecaudoConta(grupos, fecha, idT) {
           <div class="rrefx2"><small>${varias ? `Efectivo recibido de ${esc(g.dom)} (sus ${d.rutas.size} rutas)` : 'Efectivo recibido por Contabilidad'}</small><b>${recibido == null ? '$ ____________' : cop(recibido)}</b>
             ${varias ? `<span>Debe entregar en total ${cop(efDom)}</span>` : ''}</div>
           <div class="rrefx3 ${recibido == null ? '' : dif === 0 ? 'ok' : 'mal'}"><small>¿Entregó todo el efectivo?</small><b>${recibido == null ? 'Sin registrar' : dif === 0 ? 'Sí, completo' : dif > 0 ? `Entregó ${cop(dif)} de más` : `No, faltan ${cop(-dif)}`}</b><span>${recibido == null ? 'Contabilidad aún no registra lo recibido' : varias ? `Cuenta el efectivo de sus ${d.rutas.size} rutas` : 'Recibido comparado con lo recaudado'}</span></div></div></div>
-      <div class="rrley rrotros"><span>Otros medios (se verifican en el banco):</span><span>Datáfono ${cop(sumaCobro(le, 'datafono'))}</span><span>Transferencia ${cop(sumaCobro(le, 'transferencia'))}</span><span>Pasarela ${cop(sumaCobro(le, 'pasarela'))}</span>
+      <div class="rrley rrotros"><span>Otros medios (se verifican en el banco):</span>${mediosBanco(le).map(x => `<span>${esc(nomCorto(x))} ${cop(sumaCobro(le, x.k))}</span>`).join('')}
         ${porVer ? `<span>${porVer} por verificar</span>` : ''}<span>· Total recaudado ${cop(totR)}</span><span>· Por recaudar (entregados) ${cop(totE)}</span><span>· Total a cobrar de la ruta ${cop(totC)}</span>${sinRep ? `<span><b>${sinRep} sin reportar cómo pagó</b></span>` : ''}</div>
       <table class="rrtab rctab2" id="${idT}-${gi}"><colgroup><col style="width:7%"><col style="width:17%"><col style="width:9%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:10%"><col style="width:9%"><col style="width:7%"></colgroup>
       <thead><tr><th>Pedido</th><th>Cliente</th><th>Estado</th><th>Forma de pago</th><th class="n">A cobrar</th><th>Cómo pagó</th><th class="n">Recibido</th><th>Referencia</th><th>Registró</th><th class="c">Verificado</th></tr></thead><tbody>
@@ -2880,13 +2895,13 @@ function htmlRecaudoConta(grupos, fecha, idT) {
       <div class="rrfirmas"><div><span></span><small>Entregó (domiciliario)</small></div><div><span></span><small>Recibió (Contabilidad)</small></div></div></section>`;
   });
   // Resumen por domiciliario: el efectivo se entrega y se cuadra una vez por domiciliario, sumando todas sus rutas
-  const ds = [...doms.values()].filter(d => d.ped.some(ent));
+  const ds = [...doms.values()].filter(d => d.ped.some(ent)), MB = mediosBanco(ds.flatMap(d => d.ped));
   if (ds.length) h += `<section class="rrec" data-ruta="Resumen por domiciliario"><div class="rrhead"><div class="rrtit"><img src="${$('header h1 img').src}" alt="Tribu"><b>RESUMEN DEL RECAUDO · ${esc(fechaLarga(fecha).toUpperCase())}</b></div></div>
-    <table class="rrtab rctab2"><thead><tr><th>Domiciliario</th><th>Rutas</th><th class="n">Efectivo recaudado</th><th class="n">Efectivo recibido</th><th class="n">¿Entregó todo?</th><th class="n rrsecc">Datáfono</th><th class="n rrsecc">Transferencia</th><th class="n rrsecc">Pasarela</th><th class="n rrsecc">Total recaudado</th></tr></thead><tbody>
+    <table class="rrtab rctab2"><thead><tr><th>Domiciliario</th><th>Rutas</th><th class="n">Efectivo recaudado</th><th class="n">Efectivo recibido</th><th class="n">¿Entregó todo?</th>${MB.map(x => `<th class="n rrsecc">${esc(nomCorto(x))}</th>`).join('')}<th class="n rrsecc">Total recaudado</th></tr></thead><tbody>
     ${ds.map(d => { const c = cuadreDe(d), ef = sumaCobro(d.ped, 'efectivo'), r = c ? Number(c.efectivo_recibido || 0) : null, df = r == null ? null : r - ef;
       return `<tr><td><b>${esc(d.nombre)}</b></td><td>${esc([...d.rutas].join(', '))}</td><td class="n"><b class="rrval">${cop(ef)}</b></td><td class="n"><b>${r == null ? 'Pendiente' : cop(r)}</b></td><td class="n"><b>${df == null ? 'Sin registrar' : df === 0 ? 'Sí, completo' : df > 0 ? 'Entregó ' + cop(df) + ' de más' : 'No, faltan ' + cop(-df)}</b></td>
-        <td class="n rrsecc">${cop(sumaCobro(d.ped, 'datafono'))}</td><td class="n rrsecc">${cop(sumaCobro(d.ped, 'transferencia'))}</td><td class="n rrsecc">${cop(sumaCobro(d.ped, 'pasarela'))}</td><td class="n rrsecc">${cop(sumaCobro(d.ped))}</td></tr>`; }).join('')}
-    <tr class="rrtef"><td colspan="2"><b>Total efectivo del día</b></td><td class="n"><b class="rrval">${cop(ds.reduce((a, d) => a + sumaCobro(d.ped, 'efectivo'), 0))}</b></td><td class="n"><b>${ds.every(d => cuadreDe(d)) ? cop(ds.reduce((a, d) => a + Number(cuadreDe(d).efectivo_recibido || 0), 0)) : 'Pendiente'}</b></td><td colspan="5"></td></tr></tbody></table>
+        ${MB.map(x => `<td class="n rrsecc">${cop(sumaCobro(d.ped, x.k))}</td>`).join('')}<td class="n rrsecc">${cop(sumaCobro(d.ped))}</td></tr>`; }).join('')}
+    <tr class="rrtef"><td colspan="2"><b>Total efectivo del día</b></td><td class="n"><b class="rrval">${cop(ds.reduce((a, d) => a + sumaCobro(d.ped, 'efectivo'), 0))}</b></td><td class="n"><b>${ds.every(d => cuadreDe(d)) ? cop(ds.reduce((a, d) => a + Number(cuadreDe(d).efectivo_recibido || 0), 0)) : 'Pendiente'}</b></td><td colspan="${MB.length + 2}"></td></tr></tbody></table>
     <div class="rrfirmas"><div><span></span><small>Entregó</small></div><div><span></span><small>Recibió (Contabilidad)</small></div></div></section>`;
   return h;
 }
@@ -3151,6 +3166,52 @@ async function fichaRuta(id) {
     aviso('Ruta guardada.', 'ok'); verRutas();
   });
 }
+// ---------- Medios de pago al entregar (Configuración) ----------
+// Quien gestiona entregas define con qué medios puede pagar el cliente al domiciliario. El efectivo no se quita (es lo que se entrega a Contabilidad);
+// un medio que ya existe no se borra porque los pedidos lo guardan: se desactiva y deja de salir al entregar.
+const MC_ICONOS = [['dinero', 'Billetes'], ['tarjeta', 'Tarjeta'], ['flecha', 'Transferencia'], ['enlace', 'Enlace'], ['telefono', 'Celular'], ['etiqueta', 'Etiqueta'], ['casa', 'Casa'], ['chat', 'Mensaje']];
+const MC = { l:null, orig:null };
+async function verMediosCobro() {
+  $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  await intentar(async () => { await cargarMediosCobro(); MC.l = MEDIOS_TODOS.map(x => ({ ...x, activo:x.activo !== false })); MC.orig = new Set(MC.l.map(x => x.k)); pintarMediosCobro(); });
+}
+const mcClave = n => { let b = n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 26) || 'medio';
+  if (b.length < 2) b = 'medio_' + b; let k = b, i = 2; while (MC.l.some(x => x.k === k)) k = b + '_' + i++; return k; };
+function pintarMediosCobro() {
+  const l = MC.l, act = l.filter(x => x.activo).length;
+  $('#vista').innerHTML = `<div class="cabv"><h2>${ico('tarjeta')} Medios de pago al entregar <span class="chip sin_pesar">${act} activo${act === 1 ? '' : 's'}</span></h2>
+      <button data-mc="nuevo">${ico('mas')} Agregar medio</button></div>
+    <div class="caja"><p class="nota" style="margin-top:0">Son los medios que el domiciliario puede marcar al entregar un pedido con cobro, en el orden en que salen.
+      El <b>efectivo</b> siempre está (es lo que entrega a Contabilidad); los demás se verifican en el banco y salen como columna en el recaudo y en el reporte de ruta.
+      Un medio que ya existe no se borra: se desactiva y deja de salir al entregar, pero los pedidos que lo usaron lo conservan.</p>
+      <ul class="mcl">${l.map((x, i) => `<li class="${x.activo ? '' : 'off'}" data-i="${i}">
+        <span class="mci">${ico(x.i)}</span>
+        <select data-mcf="i" aria-label="Ícono de ${esc(x.n)}">${MC_ICONOS.map(([k, t]) => `<option value="${k}" ${x.i === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <input type="text" data-mcf="n" maxlength="40" value="${esc(x.n)}" aria-label="Nombre del medio" placeholder="Nombre (ej. Nequi)">
+        <label class="chk mcact"><input type="checkbox" data-mcf="activo" ${x.activo ? 'checked' : ''} ${x.k === 'efectivo' ? 'disabled' : ''}> Activo</label>
+        <span class="mcord"><button type="button" class="icb" data-mc="sube" ${i ? '' : 'disabled'} title="Subir" aria-label="Subir ${esc(x.n)}">↑</button><button type="button" class="icb" data-mc="baja" ${i < l.length - 1 ? '' : 'disabled'} title="Bajar" aria-label="Bajar ${esc(x.n)}">↓</button>${MC.orig.has(x.k) ? '' : `<button type="button" class="icb" data-mc="quitar" title="Quitar" aria-label="Quitar ${esc(x.n)}">${ico('basura')}</button>`}</span>
+        ${x.k === 'efectivo' ? '<small>Siempre activo</small>' : MC.orig.has(x.k) ? '' : '<small>Nuevo · se crea al guardar</small>'}</li>`).join('')}</ul>
+      <div class="fila"><button class="pri" data-mc="guardar">${ico('check')} Guardar</button><button data-mc="deshacer">Deshacer cambios</button></div></div>`;
+  const leer = () => document.querySelectorAll('.mcl li').forEach(li => { const x = MC.l[+li.dataset.i];
+    x.n = li.querySelector('[data-mcf="n"]').value; x.i = li.querySelector('[data-mcf="i"]').value; if (x.k !== 'efectivo') x.activo = li.querySelector('[data-mcf="activo"]').checked; });
+  $('#vista').onchange = ev => { if (ev.target.matches('[data-mcf="i"], [data-mcf="activo"]')) { leer(); pintarMediosCobro(); } };
+  $('#vista').onclick = async ev => { const b = ev.target.closest('[data-mc]'); if (!b) return; leer();
+    const a = b.dataset.mc, i = b.closest('li') ? +b.closest('li').dataset.i : -1;
+    if (a === 'nuevo') { MC.l.push({ k:null, n:'', i:'telefono', activo:true }); pintarMediosCobro(); const ins = document.querySelectorAll('.mcl [data-mcf="n"]'); ins[ins.length - 1].focus(); return; }
+    if (a === 'sube' || a === 'baja') { const j = a === 'sube' ? i - 1 : i + 1; [MC.l[i], MC.l[j]] = [MC.l[j], MC.l[i]]; return pintarMediosCobro(); }
+    if (a === 'quitar') { MC.l.splice(i, 1); return pintarMediosCobro(); }
+    if (a === 'deshacer') return verMediosCobro();
+    if (a === 'guardar') {
+      MC.l.forEach(x => x.n = x.n.trim());
+      if (MC.l.some(x => x.n.length < 2)) return aviso('Escribe el nombre de cada medio (mínimo 2 letras).', 'mal');
+      const nombres = MC.l.map(x => x.n.toLowerCase()); if (new Set(nombres).size !== nombres.length) return aviso('Hay dos medios con el mismo nombre.', 'mal');
+      MC.l.forEach(x => { if (!x.k) x.k = mcClave(x.n); });
+      b.disabled = true;
+      await intentar(async () => { await rpc('cobro_medios_guardar', { p_medios:MC.l.map(x => ({ k:x.k, n:x.n, i:x.i, activo:x.activo })) }); aviso('Medios de pago guardados. Los domiciliarios los ven al volver a abrir la app.', 'ok'); await verMediosCobro(); });
+      b.disabled = false;
+    } };
+}
+
 async function verDomiciliarios() {
   await intentar(async () => {
     E.doms = await rpc('lista_domiciliarios');
