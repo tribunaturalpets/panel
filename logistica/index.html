@@ -729,6 +729,7 @@
 @media print{body.imp-rod #nav,body.imp-rod header,body.imp-rod .noprint,body.imp-rod nav,body.imp-rod aside{display:none!important}
   body.imp-rod .rodhd{display:flex;align-items:center;gap:12px;margin-bottom:8px}body.imp-rod .rodhd img{height:34px}body.imp-rod .rodhd b{display:block;font-size:16px}body.imp-rod .rodhd .rodgen{margin-left:auto}
   body.imp-rod .rodfir{display:grid}body.imp-rod .scroll{overflow:visible;max-height:none}body.imp-rod .rodtab td,body.imp-rod .rodtab th{font-size:10.5px;padding:3px 5px}}
+.rrol{list-style:none;margin:8px 0 12px;padding:0;max-height:60vh;overflow:auto}.rrol li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #EEF0EA}.rrol li button{min-width:36px;margin-left:4px}
 </style>
 </head>
 <body>
@@ -964,6 +965,7 @@ async function iniciar() {
   $('#uNombre').textContent = perfil.nombre || perfil.email; $('#uRol').textContent = NOMBRE_ROL[perfil.rol];
   let mods = [];
   try { S.perm = new Set(await rpc('mis_permisos')); mods = modulosDe(); } catch (e) { S.perm = new Set(); }
+  cargarOrdenRR();   // orden de columnas del reporte de ruta y recaudo
   if (!mods.length && !MODO_APP && puede('entregas.recaudo')) { location.replace('?app=contabilidad'); return; }     // Contabilidad: solo el recaudo
   if (!mods.length && !MODO_B2B && veDist()) { location.replace('?app=b2b'); return; }     // quien solo maneja distribuidores trabaja desde B2B
   if (!mods.length) { $('#nav').innerHTML = ''; $('#hTitulo').textContent = APP_TIT;
@@ -2243,12 +2245,14 @@ async function accionEntregas(a, b) {
   else if (a === 'e-orden') { E.orden = { c:b.dataset.c, d:E.orden.c === b.dataset.c ? -E.orden.d : 1 }; pintarEntregas(); }
   else if (a === 'e-atrasados') { E.verAtrasados = !E.verAtrasados; E.sel.clear(); E.abierto = null; E.filtro = ''; verEntregas(); }
   else if (a === 'e-limpiar') { E.sel.clear(); E.selRuta = E.selDom = ''; pintarEntregas(); }
+  else if (a === 'e-recaudo-cols') { if (await ordenarColumnasRR()) { const bb = document.createElement('button'); bb.dataset.a = 'e-recaudo'; if (b.dataset.g) bb.dataset.g = b.dataset.g; bb.style.display = 'none'; $('#vista').appendChild(bb); bb.click(); } }
   else if (a === 'e-recaudo') {
+    await cargarOrdenRR();
     const rs = E.rutas.filter(r => (b.dataset.g ? r.id === b.dataset.g : true) && E.pedidos.some(p => p.ruta_id === r.id));
     const grupos = rs.map(r => ({ ruta:r.nombre, dom:E.rutaDia[r.id] ? nomDom(E.rutaDia[r.id]) : '', lista:E.pedidos.filter(p => p.ruta_id === r.id) }));
     $('#vista').innerHTML = `<div class="barra noprint"><button data-a="e-recaudo-volver">${ico('x')} Volver a Despachos</button>
         <button class="pri" data-a="e-recaudo-imp">${ico('descargar')} Imprimir o guardar PDF</button>
-        ${grupos.length ? `<button data-a="e-recaudo-copiar">${ico('lista')} Copiar tablas</button>` : ''}</div>
+        ${grupos.length ? `<button data-a="e-recaudo-copiar">${ico('lista')} Copiar tablas</button>` : ''}${puede('logistica.formatos') ? `<button data-a="e-recaudo-cols" data-g="${esc(b.dataset.g || '')}">${ico('lista')} Orden de columnas</button>` : ''}</div>
       <div class="caja rrcaja"><h2 class="noprint">${ico('lista')} Reporte de ruta y recaudo</h2><p class="nota noprint">Una hoja por ruta, en horizontal y lista para imprimir a blanco y negro. Los pedidos con pago anticipado no se cobran.</p>
       ${grupos.length ? htmlRecaudo(grupos, E.fecha, 'tRec') : '<div class="vacio">No hay pedidos en ruta.</div>'}</div>`;
     window.scrollTo({ top:0 }); }
@@ -2886,6 +2890,52 @@ function htmlRecaudoConta(grupos, fecha, idT) {
     <div class="rrfirmas"><div><span></span><small>Entregó</small></div><div><span></span><small>Recibió (Contabilidad)</small></div></div></section>`;
   return h;
 }
+/* Columnas del reporte de ruta y recaudo. El orden lo define Logística (o Coordinación) para todos y se guarda en app_config «rr_columnas» */
+const RR_COLS = [
+  { id:'orden', t:'Orden', w:4.5, th:'class="rrord" title="El domiciliario escribe el orden en que hará las entregas"', td:() => ['rrord', ''] },
+  { id:'pedido', t:'Pedido', w:6.5, td:p => ['rrnum', `${esc(p.numero)}${p.observacion || p.obs_onyx ? ' <i class="rrnota">✎</i>' : ''}`] },
+  { id:'documento', t:'Documento o NIT', w:7.5, td:p => ['', esc(p.documento || '')] },
+  { id:'cliente', t:'Nombre del cliente', w:10, td:p => ['', esc(nomPropio(p.cliente))] },
+  { id:'celular', t:'Celular', w:7.5, td:p => ['nw', esc(p.celular || '')] },
+  { id:'direccion', t:'Dirección', w:17, td:p => ['', esc(p.direccion || '')] },
+  { id:'ciudad', t:'Ciudad', w:10.5, td:p => { const dq = norm(ciuCorta(p.ciudad)) === 'dosquebradas'; return ['nw', `<i class="rrciu ${dq ? 'd' : 'p'}">${dq ? 'D' : 'P'}</i> ${esc(ciuCorta(p.ciudad))}`]; } },
+  { id:'peso', t:'Peso', w:4.5, th:'class="n"', td:p => { const k = kgPed(p); return ['n nw', k ? k + ' kg' : '—']; }, pie:x => `<b>${x.kg} kg</b>`, pieCls:'n nw' },
+  { id:'zona', t:'Zona', w:7, td:(p, x) => ['', esc(x.zonaN(p))] },
+  { id:'nota', t:'Nota del cliente', w:8.5, td:p => ['', `${p.observacion ? `<span class="rrobs"><i class="rrnota">✎</i> ${esc(p.observacion)}</span>` : ''}${p.obs_onyx ? `<span class="rrobs"><b>Onyx:</b> ${esc(p.obs_onyx)}</span>` : ''}`] },
+  { id:'pago', t:'Forma de pago', w:7, td:p => ['', esc(p.forma_pago || '—')] },
+  { id:'valor', t:'Valor a cobrar', w:9.5, th:'class="n"', td:(p, x) => { const c = x.cobra(p) && Number(p.valor) > 0; return ['n nw', c ? `<i class="rrbadge cob">COBRAR</i><b class="rrval rrv">${cop(x.aCobrar(p))}</b>${pagoAnt(p) ? `<small class="rrv">Abonó ${cop(pagoAnt(p))}</small>` : ''}` : `<i class="rrbadge pag">PAGADO</i>`]; }, pie:x => `<b class="rrval">${cop(x.totC)}</b>`, pieCls:'n nw' } ];
+let RR_ORDEN = null;   // ids en el orden guardado (null = orden original)
+const rrCols = () => { if (!RR_ORDEN) return RR_COLS; const m = new Map(RR_COLS.map(c => [c.id, c])), out = RR_ORDEN.map(id => m.get(id)).filter(Boolean); RR_COLS.forEach(c => { if (!out.includes(c)) out.push(c); }); return out; };
+async function cargarOrdenRR() { try { const { data } = await sb.from('app_config').select('valor').eq('clave', 'rr_columnas').maybeSingle(); RR_ORDEN = data && Array.isArray(data.valor) ? data.valor : null; } catch (e) {} }
+function tablaRR(lista, id, x) {
+  const C = rrCols();
+  // pie: «Totales» ocupa las columnas sin total que van antes del primer total; luego peso y valor bajo su columna
+  let pie = '', vacias = 0, rotulo = false;
+  C.forEach(c => { if (c.pie) { if (vacias) { pie += `<td colspan="${vacias}">${rotulo ? '' : '<b>Totales</b>'}</td>`; rotulo = true; vacias = 0; } pie += `<td class="${c.pieCls}">${c.pie(x)}</td>`; } else vacias++; });
+  if (vacias) pie += `<td colspan="${vacias}">${rotulo ? '' : '<b>Totales</b>'}</td>`;
+  return `<table class="rrtab" id="${id}"><colgroup>${C.map(c => `<col style="width:${c.w}%">`).join('')}</colgroup><thead><tr>${C.map(c => `<th ${c.th || ''}>${c.t}</th>`).join('')}</tr></thead>
+      ${lista.map(p => `<tr class="${x.cobra(p) && Number(p.valor) > 0 ? 'cob' : ''}">${C.map(c => { const [k, v] = c.td(p, x); return `<td${k ? ` class="${k}"` : ''}>${v}</td>`; }).join('')}</tr>`).join('')}</tbody>
+      <tfoot><tr>${pie}</tr></tfoot></table>`;
+}
+async function ordenarColumnasRR() {
+  let L = rrCols().map(c => c.id);
+  const d = $('#dlg'), nom = id => RR_COLS.find(c => c.id === id).t;
+  const pinta = () => {
+    d.innerHTML = `<form method="dialog"><h3>Orden de las columnas</h3><p class="nota">Así queda el reporte de ruta y recaudo para todos. Usa las flechas para mover cada columna.</p>
+      <ol class="rrol">${L.map((id, i) => `<li><span>${i + 1}. ${esc(nom(id))}</span><span><button type="button" data-m="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir ${esc(nom(id))}">↑</button><button type="button" data-m="${i}" data-d="1" ${i === L.length - 1 ? 'disabled' : ''} aria-label="Bajar ${esc(nom(id))}">↓</button></span></li>`).join('')}</ol>
+      <div class="acc"><button type="button" id="rrRes">Orden original</button><span style="flex:1"></span><button type="button" id="dlgNo">Cancelar</button><button class="pri" value="ok">Guardar para todos</button></div></form>`;
+    d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const i = +b.dataset.m, j = i + +b.dataset.d; [L[i], L[j]] = [L[j], L[i]]; pinta(); const f = d.querySelector(`[data-m="${j}"][data-d="${b.dataset.d}"]`) || d.querySelector(`[data-m="${j}"]`); if (f && !f.disabled) f.focus(); });
+    $('#rrRes').onclick = () => { L = RR_COLS.map(c => c.id); pinta(); };
+    $('#dlgNo').onclick = () => d.close('');
+  };
+  pinta(); d.returnValue = '';
+  const ok = await new Promise(res => { d.onclose = () => res(d.returnValue === 'ok'); d.showModal(); });
+  d.onclose = null;
+  if (!ok) return false;
+  const orig = L.every((id, i) => id === RR_COLS[i].id);
+  try { await rpc('rr_columnas_guardar', { p_orden: orig ? null : L }); RR_ORDEN = orig ? null : L; aviso('Orden de columnas guardado: así lo ven todos.', 'ok'); return true; }
+  catch (e) { aviso(traducir(e), 'mal', 6000); return false; }
+}
 function htmlRecaudo(grupos, fecha, idT) {
   const zonaN = p => p.zona || (zonaDe(p) || {}).nombre || '';
   const aCobrar = p => porCobrar(p), cobra = p => aCobrar(p) > 0;
@@ -2902,13 +2952,7 @@ function htmlRecaudo(grupos, fecha, idT) {
           <div class="rrblank"><small>Total recaudado (lo llena el domiciliario)</small><span>$</span></div></div></div>
       <div class="rrley"><span><i class="rrbadge cob">COBRAR</i> se cobra al entregar</span><span><i class="rrbadge pag">PAGADO</i> no se cobra</span>
         <span><i class="rrciu d">D</i> Dosquebradas</span><span><i class="rrciu p">P</i> Pereira</span><span><i class="rrnota">✎</i> tiene nota del cliente</span></div>
-      <table class="rrtab" id="${idT}-${gi}"><colgroup><col style="width:4.5%"><col style="width:6.5%"><col style="width:7.5%"><col style="width:10%"><col style="width:7.5%"><col style="width:17%"><col style="width:10.5%"><col style="width:4.5%"><col style="width:7%"><col style="width:8.5%"><col style="width:7%"><col style="width:9.5%"></colgroup><thead><tr><th class="rrord" title="El domiciliario escribe el orden en que hará las entregas">Orden</th><th>Pedido</th><th>Documento o NIT</th><th>Nombre del cliente</th><th>Celular</th><th>Dirección</th><th>Ciudad</th><th class="n">Peso</th><th>Zona</th><th>Nota del cliente</th><th>Forma de pago</th><th class="n">Valor a cobrar</th></tr></thead><tbody>
-      ${lista.map(p => { const dq = norm(ciuCorta(p.ciudad)) === 'dosquebradas', c = cobra(p) && Number(p.valor) > 0, kgp = kgPed(p);
-        return `<tr class="${c ? 'cob' : ''}"><td class="rrord"></td><td class="rrnum">${esc(p.numero)}${p.observacion || p.obs_onyx ? ' <i class="rrnota">✎</i>' : ''}</td><td>${esc(p.documento || '')}</td><td>${esc(nomPropio(p.cliente))}</td><td class="nw">${esc(p.celular || '')}</td>
-          <td>${esc(p.direccion || '')}</td><td class="nw"><i class="rrciu ${dq ? 'd' : 'p'}">${dq ? 'D' : 'P'}</i> ${esc(ciuCorta(p.ciudad))}</td><td class="n nw">${kgp ? kgp + ' kg' : '—'}</td><td>${esc(zonaN(p))}</td>
-          <td>${p.observacion ? `<span class="rrobs"><i class="rrnota">✎</i> ${esc(p.observacion)}</span>` : ''}${p.obs_onyx ? `<span class="rrobs"><b>Onyx:</b> ${esc(p.obs_onyx)}</span>` : ''}</td><td>${esc(p.forma_pago || '—')}</td>
-          <td class="n nw">${c ? `<i class="rrbadge cob">COBRAR</i><b class="rrval rrv">${cop(aCobrar(p))}</b>${pagoAnt(p) ? `<small class="rrv">Abonó ${cop(pagoAnt(p))}</small>` : ''}` : `<i class="rrbadge pag">PAGADO</i>`}</td></tr>`; }).join('')}</tbody>
-      <tfoot><tr><td colspan="7"><b>Totales</b></td><td class="n nw"><b>${kg} kg</b></td><td colspan="3"></td><td class="n nw"><b class="rrval">${cop(totC)}</b></td></tr></tfoot></table>
+      ${tablaRR(lista, `${idT}-${gi}`, { kg, totC, aCobrar, cobra, zonaN })}
       <div class="rrfir"><div><span></span>Entrega: ${esc(g.dom || 'Domiciliario')}</div><div><span></span>Recibe: Contabilidad</div><div><span></span>Observaciones del recaudo</div></div></section>`;
   });
   if (grupos.length > 1) h += `<div class="rrgran noprint">Total a cobrar de todas las rutas <b>${cop(tot)}</b></div>`;
