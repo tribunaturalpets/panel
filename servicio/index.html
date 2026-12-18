@@ -454,6 +454,9 @@ select.rs-ok{background:#E6F4EA;border-color:#9BD1AA}select.rs-par{background:#F
 .impb:not(:disabled):hover{transform:translateY(-1px);border-color:currentColor}.impb:disabled{cursor:default;opacity:.85}.impb:disabled:not(.on){opacity:.45}
 input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a5c00)}
 .crmrev{margin:6px 0 0;font-size:13px;font-weight:600}.crmrev.pend{color:#8A5A00}.crmrev.ok{color:#1B7F3B}.crmrev.mal{color:#B42318}
+.fanota{margin-top:6px;font-size:13px;background:#FFF7E0;border:1px solid #F2D27A;border-radius:10px;padding:6px 10px;color:#5E4A12;white-space:pre-wrap}
+.dasig{border:0;border-radius:16px;padding:18px 20px;width:min(480px,94vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}.dasig::backdrop{background:rgba(20,30,20,.35)}.dasig h3{margin:0 0 6px;font-size:17px}.dasig p.n{margin:0 0 10px;font-size:13.5px;color:#676565}
+.dasig label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.dasig textarea{font:inherit;font-size:15px;padding:8px 10px;border:1px solid #E3E6DD;border-radius:8px;resize:vertical}.dasig .dab{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -529,7 +532,7 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
             <label>ID alterno<input data-av="alterno" type="search" autocomplete="off" placeholder="Ej.: NL2939"></label>
             <label>Desde<input data-av="desde" type="date"></label>
             <label>Hasta<input data-av="hasta" type="date"></label>
-            <label>Responsable del ticket<select data-av="asignado"></select></label>
+            <label>Asignado a<select data-av="asignado"></select></label>
             <label>Responsable del motivo<select data-av="responsable"></select></label>
             <label>Solución<select data-av="solucion"></select></label>
             <div class="kavf"><span id="kAvR"></span><button type="button" id="kAvL">Limpiar</button></div>
@@ -666,6 +669,14 @@ const CARGOS=['Asesor comercial','Asesor de servicio al cliente','Auxiliar logí
 const CARGO_ROL={asesor:'Asesor comercial',servicio:'Asesor de servicio al cliente',logistica:'Auxiliar logístico',despachos:'Auxiliar de empaque',domiciliario:'Domiciliario',coordinador:'Coordinador'};
 const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 const limpio=v=>String(v==null?'':v).replace(/\s+/g,' ').trim();
+/* Al asignar el ticket a otra persona: comentario opcional con el contexto (le llega con la notificación). Devuelve el texto, '' o null si cancela */
+function notaAsignar(t,nombre){return new Promise(res=>{let d=document.getElementById('dAsig');
+  if(!d){d=document.createElement('dialog');d.id='dAsig';d.className='dasig';d.innerHTML='<form method="dialog"><h3></h3><p class="n"></p><label>Comentario para dar contexto (opcional)<textarea rows="4" maxlength="1000" placeholder="Qué se ha hecho, qué falta, qué debe tener en cuenta…"></textarea></label><div class="dab"><button type="button" data-r="0">Cancelar</button><button type="submit" class="primary" data-r="1">Asignar</button></div></form>';document.body.appendChild(d);}
+  d.querySelector('h3').textContent='Asignar el ticket '+t.numero+' a '+nombre;d.querySelector('p').textContent='Desde ese momento solo '+nombre+' podrá editarlo. Le llega una notificación con tu comentario, que también queda en el historial del ticket.';
+  const ta=d.querySelector('textarea');ta.value='';
+  const fin=v=>{d.onclick=null;d.oncancel=null;d.querySelector('form').onsubmit=null;d.close();res(v);};
+  d.onclick=ev=>{const b=ev.target.closest('[data-r="0"]');if(b)fin(null);};d.oncancel=ev=>{ev.preventDefault();fin(null);};
+  d.querySelector('form').onsubmit=ev=>{ev.preventDefault();fin(ta.value.trim());};d.showModal();ta.focus();});}
 function toast(msg,tipo){const t=el('div',{className:'toast '+(tipo||''),text:msg});t.setAttribute('role','status');$('toasts').appendChild(t);setTimeout(()=>t.remove(),tipo==='err'?8000:4000);}
 function errMsg(e){const m=String((e&&e.message)||e);
   if(/sac_novedades_codigo|duplicate key.*codigo/i.test(m))return 'Ese consecutivo alterno ya lo tiene otro ticket.';
@@ -1255,9 +1266,9 @@ function filtrados(){return ordenados(D.tickets.filter(t=>enArea(t)&&pasaEstado(
 const enOtrosEstados=()=>kEstado&&(norm($('kBuscar').value)||nAv())?D.tickets.filter(t=>enArea(t)&&!pasaEstado(t)&&coincide(t)).length:0;
 function contenidoItem(t){const c=cliDe(t);
   return [el('div',{className:'a'},[el('span',{className:'n',text:String(t.numero)}),el('span',{className:'nom'+(c||t.reporte_punto?'':' sin'),text:c?c.nombre:t.reporte_punto||'Sin cliente'}),...(areaDe(t)==='b2b'?[el('span',{className:'tg',text:'B2B'})]:[]),el('span',{className:'chip '+CHIP[t.estado]+(postergado(t)?' cpost':''),text:postergado(t)?'Postergado al '+fFecha(t.postergado_hasta).slice(0,5):t.estado})]),
-    el('div',{className:'b',text:[fFecha(t.fecha_reporte),t.asignado_a?'Resp. '+(t.asignado_a===USER.id?'usted':nomGestor(t.asignado_a).split(' ')[0]):t.estado!=='Preliminar'?'Sin responsable':'',
+    el('div',{className:'b',text:[fFecha(t.fecha_reporte),t.asignado_a?'Asignado: '+(t.asignado_a===USER.id?'usted':nomGestor(t.asignado_a).split(' ')[0]):t.estado!=='Preliminar'?'Sin asignar':'',
       t.codigo?'Alt. '+t.codigo:'',nomLista('sac_problemas',t.tipo_id)||(ORIGEN[t.origen]?'Reportada por '+(t.creado_por_nombre||'mercaderista'):'Sin problema registrado')].filter(Boolean).join(' · ')})];}
-/* Responsable del ticket: el usuario que lo gestiona. Solo él lo edita; él mismo o un administrador lo reasignan */
+/* Persona asignada al ticket: el usuario que lo gestiona. Solo ella lo edita; ella misma o un administrador lo reasignan */
 const nomGestor=id=>{const g=(D.gestores||[]).find(x=>x.id===id);return g?g.nombre:'otro usuario';};
 const gestoresDe=t=>(D.gestores||[]).filter(g=>areaDe(t)==='b2b'?g.b2b:g.sac);
 function itemTicket(t){const b=el('button',{type:'button',className:'it'},contenidoItem(t));b.setAttribute('role','option');b.setAttribute('aria-selected',String(t.id===kSel));b.dataset.id=t.id;b.tabIndex=t.id===kSel?0:-1;b.onclick=()=>elegir(t.id);return b;}
@@ -1420,7 +1431,7 @@ function cajaEncuesta(t){
 /* ----- Historial del ticket: cada cambio (quién, cuándo, antes → después), registrado por la base de datos ----- */
 const LOG_TABLA={tipo_id:'sac_problemas',categoria_id:'sac_categorias',motivo_id:'sac_motivos',area_id:'sac_areas',responsable_id:'sac_responsables',impacto_id:'sac_impactos',
   solucion1_id:'sac_soluciones',solucion2_id:'sac_soluciones',solucion3_id:'sac_soluciones',solucion4_id:'sac_soluciones',retencion_id:'sac_retenciones'};
-const LOG_NOM={asignado_a:'Responsable del ticket',cliente_id:'Cliente',gestiona:'Gestiona',codigo:'Código alterno',origen:'Origen',reporte_punto:'Punto de venta',deduccion_concepto:'Deducción: concepto',deduccion_valor:'Deducción: valor',deduccion_estado:'Deducción: estado',productos:'Productos',postergado_hasta:'Revisión postergada hasta',pedidos_rel:'Pedidos relacionados',retencion_id:'Retención',retencion_nota:'Retención: detalle'};
+const LOG_NOM={asignado_a:'Asignado a',asignado_nota:'Comentario de la asignación',cliente_id:'Cliente',gestiona:'Gestiona',codigo:'Código alterno',origen:'Origen',reporte_punto:'Punto de venta',deduccion_concepto:'Deducción: concepto',deduccion_valor:'Deducción: valor',deduccion_estado:'Deducción: estado',productos:'Productos',postergado_hasta:'Revisión postergada hasta',pedidos_rel:'Pedidos relacionados',retencion_id:'Retención',retencion_nota:'Retención: detalle'};
 function logCampo(k){if(LOG_NOM[k])return LOG_NOM[k];for(const fila of FICHA)for(const b of fila)for(const c of b.campos||[])if(c.k===k)return (b.t&&c.l&&b.t!==c.l?b.t+': ':'')+c.l;return k;}
 function logValor(k,v){if(v==null||v==='')return '—';
   if(v==='true')return 'Sí';if(v==='false')return 'No';
@@ -1456,7 +1467,7 @@ function fichaTicket(t){
   const dc=cond('deducciones_por_cargo'),sn=cond('saldo_requiere_nc');
   const pre=t.estado==='Preliminar'; // novedad reportada por una mercaderista: no se edita hasta recibirla
   const area=puedeEditar(t),esResp=!!t.asignado_a&&t.asignado_a===USER.id; // area: el ticket es de un área que esta persona gestiona
-  const mia=area&&esResp,ed=mia&&!bloq&&!pre,R={ded:[]}; // mia: además es el responsable del ticket, el único que lo edita
+  const mia=area&&esResp,ed=mia&&!bloq&&!pre,R={ded:[]}; // mia: además es la persona asignada al ticket, la única que lo edita
   const est=el('span',{className:'fg',text:mia?(pre?'Por recibir':bloq?'Cerrada para edición':'Los cambios se guardan solos'):'Solo consulta'});est.setAttribute('role','status');
   const meta=el('div',{className:'fm'});
   const pintaMeta=()=>{meta.textContent=[t.creado_por_nombre?'Creado por '+t.creado_por_nombre+', '+fMomento(t.creado_en):'',t.actualizado_en&&t.actualizado_en!==t.creado_en&&t.actualizado_por_nombre?'Última edición: '+t.actualizado_por_nombre+', '+fMomento(t.actualizado_en):''].filter(Boolean).join(' · ');};pintaMeta();
@@ -1464,15 +1475,15 @@ function fichaTicket(t){
   const ga=el('select',null,Object.entries(AREAS).map(([v,tx])=>el('option',{value:v,text:tx})));ga.value=areaDe(t);ga.disabled=!ed;ga.setAttribute('aria-label','Gestiona (ticket '+t.numero+')');
   ga.addEventListener('change',async()=>{const bien=await guardar({gestiona:ga.value},ga,()=>{ga.value=areaDe(t);});
     if(bien&&!puedeEditar(t)){pintarFicha();toast('Ticket '+t.numero+' pasó a '+AREAS[areaDe(t)]+': desde ahora lo gestiona esa área.','ok');}});
-  // Responsable del ticket: lo cambia el responsable (para pasárselo a otra persona) o un administrador; sin responsable, quien gestiona el área se lo asigna
-  const asignar=async(v,ctl,msg)=>{const bien=await guardar({asignado_a:v||null},ctl,()=>{if(ctl)ctl.value=t.asignado_a||'';});
-    if(bien){pintarFicha();toast(msg||('Ticket '+t.numero+': '+(t.asignado_a?'responsable '+(t.asignado_a===USER.id?'usted':nomGestor(t.asignado_a)):'quedó sin responsable')+'.'),'ok');}};
-  const gs=gestoresDe(t),rsel=el('select',{className:'fresp'},[el('option',{value:'',text:'Sin responsable'}),...gs.map(g=>el('option',{value:g.id,text:g.nombre+(g.id===USER.id?' (usted)':'')}))]);
+  // Persona asignada: la cambia quien lo tiene asignado (para pasárselo a otra persona, con un comentario de contexto) o un administrador; sin asignar, quien gestiona el área se lo asigna
+  const asignar=async(v,ctl,msg,nota)=>{const bien=await guardar({asignado_a:v||null,asignado_nota:nota||null},ctl,()=>{if(ctl)ctl.value=t.asignado_a||'';});
+    if(bien){pintarFicha();toast(msg||('Ticket '+t.numero+': '+(t.asignado_a?'asignado a '+(t.asignado_a===USER.id?'usted':nomGestor(t.asignado_a)):'quedó sin asignar')+'.'),'ok');}};
+  const gs=gestoresDe(t),rsel=el('select',{className:'fresp'},[el('option',{value:'',text:'Sin asignar'}),...gs.map(g=>el('option',{value:g.id,text:g.nombre+(g.id===USER.id?' (usted)':'')}))]);
   if(t.asignado_a&&!gs.some(g=>g.id===t.asignado_a))rsel.append(el('option',{value:t.asignado_a,text:nomGestor(t.asignado_a)}));
-  rsel.value=t.asignado_a||'';rsel.disabled=!(USER.admin||esResp);rsel.setAttribute('aria-label','Responsable del ticket '+t.numero);
-  rsel.title=rsel.disabled?'Solo el responsable del ticket o un administrador pueden cambiarlo':'Solo el responsable puede editar el ticket';
-  rsel.addEventListener('change',()=>asignar(rsel.value,rsel));
-  const tomar=()=>{const b=el('button',{type:'button',className:'primary',text:'Asignármelo'});b.onclick=()=>{b.disabled=true;asignar(USER.id,null,'Ticket '+t.numero+': ahora usted es el responsable y puede editarlo.').then(()=>{b.disabled=false;});};return b;};
+  rsel.value=t.asignado_a||'';rsel.disabled=!(USER.admin||esResp);rsel.setAttribute('aria-label','Asignado a (ticket '+t.numero+')');
+  rsel.title=rsel.disabled?'Solo la persona asignada o un administrador pueden asignarlo a otra persona':'Solo la persona asignada puede editar el ticket';
+  rsel.addEventListener('change',async()=>{const v=rsel.value;if(v&&v!==USER.id){const r=await notaAsignar(t,nomGestor(v));if(r===null){rsel.value=t.asignado_a||'';return;}asignar(v,rsel,null,r);}else asignar(v,rsel);});
+  const tomar=()=>{const b=el('button',{type:'button',className:'primary',text:'Asignármelo'});b.onclick=()=>{b.disabled=true;asignar(USER.id,null,'Ticket '+t.numero+': ahora está asignado a usted y puede editarlo.').then(()=>{b.disabled=false;});};return b;};
   const pill=el('span',{className:'fest'});pill.setAttribute('role','status');
   // Consecutivo alterno: el ID que traía el ticket en el Excel u otro sistema. Sirve para buscarlo; se puede corregir aunque el ticket esté cerrado
   const alt=el('input',{type:'text',autocomplete:'off',value:t.codigo||'',placeholder:'—',className:'falt'});alt.disabled=!mia;alt.setAttribute('aria-label','Consecutivo alterno (ticket '+t.numero+')');
@@ -1497,19 +1508,19 @@ function fichaTicket(t){
   const fila2der=el('div',{className:'fhd'});
   const cab=el('header',{className:'fh'},[
     el('div',{className:'fh1'},[el('div',{className:'fhi'},[el('div',{className:'ft'},[el('small',{text:'Ticket'}),String(t.numero)]),pill,postEl]),el('div',{className:'fhd'},[est])]),
-    el('div',{className:'fh2'},[el('div',{className:'fhi'},[el('label',{className:'fa'},[el('span',{text:'Gestiona'}),ga]),el('label',{className:'fa'},[el('span',{text:'Responsable'}),rsel]),...(t.codigo?[el('label',{className:'fa'},[el('span',{text:'Alterno'}),alt])]:[])]),fila2der]),   // el alterno (ID del Excel anterior) solo se muestra si el ticket lo tiene
-    el('div',{className:'fh3'},[meta])]);
+    el('div',{className:'fh2'},[el('div',{className:'fhi'},[el('label',{className:'fa'},[el('span',{text:'Gestiona'}),ga]),el('label',{className:'fa'},[el('span',{text:'Asignado a'}),rsel]),...(t.codigo?[el('label',{className:'fa'},[el('span',{text:'Alterno'}),alt])]:[])]),fila2der]),   // el alterno (ID del Excel anterior) solo se muestra si el ticket lo tiene
+    el('div',{className:'fh3'},[meta]),...(t.asignado_nota&&t.asignado_a?[el('div',{className:'fanota',text:'Comentario al asignarlo'+(t.asignado_en?' ('+fMomento(t.asignado_en)+')':'')+': '+t.asignado_nota})]:[])]);
   const pintaEst=()=>{const k=CHIP[t.estado]||'';pill.className='fest '+k;pill.textContent=t.estado==='Preliminar'?'Por recibir':t.estado||'Sin estado';pill.setAttribute('aria-label','Estado del ticket: '+pill.textContent);cab.dataset.est=k;};pintaEst();
   if(!area)cab.appendChild(el('div',{className:'fb',text:'Este ticket lo gestiona '+AREAS[areaDe(t)]+'. Usted puede consultarlo, pero no editarlo.'}));
-  else if(!esResp&&!pre){const fb=el('div',{className:'fb fbr'},[el('span',{text:t.asignado_a?'El responsable de este ticket es '+nomGestor(t.asignado_a)+': solo él o ella puede editarlo.'+(USER.admin?' Como administrador, puede reasignarlo en «Responsable».':' Si debe gestionarlo usted, pídale que se lo pase.')
-      :'Este ticket no tiene responsable. Asígneselo para poder editarlo.'})]);if(!t.asignado_a)fb.append(tomar());cab.appendChild(fb);}
+  else if(!esResp&&!pre){const fb=el('div',{className:'fb fbr'},[el('span',{text:t.asignado_a?'Este ticket está asignado a '+nomGestor(t.asignado_a)+': solo él o ella puede editarlo.'+(USER.admin?' Como administrador, puede asignarlo a otra persona en «Asignado a».':' Si debe gestionarlo usted, pídale que se lo asigne.')
+      :'Este ticket no está asignado a nadie. Asígneselo para poder editarlo.'})]);if(!t.asignado_a)fb.append(tomar());cab.appendChild(fb);}
   // Procedencia: quién la reportó y desde qué punto de venta. Mientras está en preliminar, aquí se recibe
   if(ORIGEN[t.origen]){
     const fp=el('div',{className:'fp'+(pre?' pre':'')},[el('span',{text:(t.origen==='envios'?'Novedad creada por el seguimiento de envíos de envia.com':'Novedad reportada por '+(t.creado_por_nombre||ORIGEN[t.origen])+' ('+ORIGEN[t.origen].toLowerCase()+')')+(t.reporte_punto?' · Punto de venta: '+t.reporte_punto:'')
       +(pre?'. Está en estado preliminar: recíbala para empezar a gestionarla.':t.recibido_por_nombre?' · Recibida por '+t.recibido_por_nombre+(t.recibido_en?', '+fMomento(t.recibido_en):''):'')})]);
     if(pre&&area&&(!t.asignado_a||esResp)){const br=el('button',{type:'button',className:'primary',text:'Recibir ticket'});
       br.onclick=async()=>{br.disabled=true;const bien=await guardar({estado:'En revisión'},null,()=>{br.disabled=false;});
-        if(bien){pintaFiltro();pintarFicha();const pc=primerCampo();if(pc)pc.focus();toast('Ticket '+t.numero+' recibido: usted quedó como responsable y ya puede gestionarlo.','ok');}};
+        if(bien){pintaFiltro();pintarFicha();const pc=primerCampo();if(pc)pc.focus();toast('Ticket '+t.numero+' recibido: quedó asignado a usted y ya puede gestionarlo.','ok');}};
       fp.appendChild(br);}
     cab.appendChild(fp);}
   if(bloq)cab.appendChild(el('div',{className:'fb',text:'Novedad en estado '+t.estado+': no se puede editar. Para cambiarla, reábrala pasando el estado a «En revisión».'}));
@@ -1826,7 +1837,7 @@ $('kBuscar').addEventListener('input',()=>{kLimite=100;pintarLista();});
 function pintaAv(){const rs=D.listas.sac_responsables||[],so=D.listas.sac_soluciones||[];
   const op=(l,sel,vac)=>`<option value="">${vac}</option>`+l.map(x=>`<option value="${x.id}" ${String(x.id)===sel?'selected':''}>${esc(x.nombre)}</option>`).join('');
   document.querySelector('[data-av=responsable]').innerHTML=op(rs,AV.responsable||'','Todos');
-  const sa=AV.asignado||'';document.querySelector('[data-av=asignado]').innerHTML=`<option value="">Todos</option><option value="yo" ${sa==='yo'?'selected':''}>Míos</option><option value="sin" ${sa==='sin'?'selected':''}>Sin responsable</option>`
+  const sa=AV.asignado||'';document.querySelector('[data-av=asignado]').innerHTML=`<option value="">Todos</option><option value="yo" ${sa==='yo'?'selected':''}>Míos</option><option value="sin" ${sa==='sin'?'selected':''}>Sin asignar</option>`
     +(D.gestores||[]).map(g=>`<option value="${g.id}" ${g.id===sa?'selected':''}>${esc(g.nombre)}</option>`).join('');document.querySelector('[data-av=solucion]').innerHTML=op(so,AV.solucion||'','Todas');
   const n=nAv();$('kAvN').hidden=!n;$('kAvN').textContent=n;$('kAvB').classList.toggle('on',n>0);}
 $('kAvB').onclick=()=>{const ab=$('kAv').hidden;if(ab)pintaAv();$('kAv').hidden=!ab;$('kAvB').setAttribute('aria-expanded',String(ab));if(ab){const i=$('kAv').querySelector('input');if(i)i.focus();}};
@@ -2071,7 +2082,7 @@ function pintarRecepcion(){
     const br=el('button',{type:'button',className:'primary',text:'Recibir'}),bv=el('button',{type:'button',text:'Ver ticket'});br.hidden=!mia;
     bv.onclick=()=>abrirTicket(t.id);
     br.onclick=async()=>{br.disabled=true;try{const r=ok(await sb.from('sac_novedades').update({estado:'En revisión'}).eq('id',t.id).select().single());Object.assign(t,r);
-        toast('Ticket '+t.numero+' recibido: usted quedó como responsable y ya puede gestionarlo.','ok');contarEnRevision();abrirTicket(t.id);}
+        toast('Ticket '+t.numero+' recibido: quedó asignado a usted y ya puede gestionarlo.','ok');contarEnRevision();abrirTicket(t.id);}
       catch(e){br.disabled=false;toast('Ticket '+t.numero+': '+errMsg(e),'err');}};
     return el('article',{className:'rcc'},[
       el('header',null,[el('b',{text:'Ticket '+t.numero}),el('span',{className:'rco '+(t.origen||''),text:ORIGEN[t.origen]||'Otro'}),el('span',{className:'rcm',style:'margin:0',text:'La gestiona '+AREAS[areaDe(t)]}),el('span',{className:'sp'}),bv,br]),
