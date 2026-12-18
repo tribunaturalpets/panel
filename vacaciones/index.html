@@ -112,7 +112,7 @@ const M={d:null};
 function periodos(){const d=M.d,y=d.yo,hoy=d.hoy||hoyCO(),T=d.vacaciones||[];if(!y.vac_inicio)return [];
   const out=[];let ini=y.vac_inicio;const tope=T.reduce((m,v)=>v.periodo_inicio>m?v.periodo_inicio:m,hoy);
   while(ini<=tope){const fin=sumD(masAnio(ini,1),-1),der=Number(y.vac_dias_anio)||15,cumplido=fin<hoy,enCurso=ini<=hoy&&!cumplido;
-    const tr=diasEntre(ini,hoy<fin?hoy:fin),caus=cumplido?der:enCurso?Math.floor(der*tr/365*10)/10:0;
+    const tr=diasEntre(ini,hoy<fin?hoy:fin),caus=cumplido?der:0;   /* los días se habilitan completos al terminar el periodo */
     const mias=T.filter(v=>v.periodo_inicio===ini),dis=mias.filter(v=>v.tipo==='disfrute').reduce((a,v)=>a+Number(v.dias),0),com=mias.filter(v=>v.tipo==='compensadas').reduce((a,v)=>a+Number(v.dias),0);
     out.push({ini,fin,der,cumplido,enCurso,caus,dis,com,usados:dis+com,pend:der-dis-com});ini=masAnio(ini,1);}
   return out;}
@@ -136,7 +136,7 @@ function pintar(){const d=M.d,y=d.yo,v=$('vista');
   const r=resumen(),hoy=d.hoy,mias=(d.vacaciones||[]).filter(x=>x.tipo==='disfrute'&&x.hasta>=hoy).sort((a,b)=>a.desde<b.desde?-1:1);
   const sols=d.solicitudes||[],pend=sols.filter(s=>s.estado==='pendiente');
   v.innerHTML=`<div class="vkp"><div><small>Disponibles hoy</small><b>${hN(r.disp)}</b><small>días hábiles</small></div><div><small>De periodos cumplidos</small><b>${hN(r.pend)}</b><small>pendientes por disfrutar</small></div>
-      <div><small>Del periodo en curso</small><b>${r.cur?hN(r.cur.caus-r.cur.usados):'—'}</b><small>${r.cur?`causados a hoy (${fCorta(r.cur.ini)} – ${fCorta(r.cur.fin)})`:''}</small></div>
+      <div><small>Periodo en curso</small><b>${r.cur?hN(r.cur.der):'—'}</b><small>${r.cur?`se habilitan el ${fMedia(sumD(r.cur.fin,1))}${r.cur.usados?` (ya usaste ${hN(r.cur.usados)} por anticipado)`:''}`:''}</small></div>
       <div><small>Estado</small><b class="t">${r.ahora?'De vacaciones hasta el '+fMedia(r.ahora.hasta):r.prox?'Próximas: '+fMedia(r.prox.desde):pend.length?'Solicitud en espera':'Trabajando'}</b><small>${y.jefe_nombre?'Aprueba: '+esc(y.jefe_nombre):'Aprueba: Gestión Humana'}</small></div></div>
     <div class="panel"><div class="bar"><h3 style="margin:0">Solicitar vacaciones</h3><span class="sp"></span><button type="button" class="primary" data-a="solicitar">Solicitar vacaciones</button></div>
       <p class="n" style="margin:8px 0 0">Elige las fechas, quién te reemplaza y lo que vas a dejar entregado. Le llega a ${y.jefe_nombre?'<b>'+esc(y.jefe_nombre)+'</b>':'<b>Gestión Humana</b>'} para aprobarla; cuando la aprueben, te avisamos a ti y a tu reemplazo.${r.solPend?` Tienes ${hN(r.solPend)} días en solicitudes pendientes.`:''}</p></div>
@@ -150,9 +150,9 @@ function pintar(){const d=M.d,y=d.yo,v=$('vista');
         <td>${s.estado==='pendiente'?`<button type="button" data-a="cancelar" data-id="${s.id}">Cancelar</button>`:''}</td></tr>`;}).join('')}</tbody></table></div></div>`:''}
     ${mias.length?`<div class="panel"><h3>Antes de salir</h3><p class="n">Marca cada cosa cuando la entregues. Tu reemplazo y tu jefe también la ven.</p><div class="vcards">${mias.map(x=>tarjeta(x,x.desde<=hoy?'Estás de vacaciones':'Tus próximas vacaciones',`Reemplazo: <b>${esc(x.reemplazo_nombre||'Sin definir')}</b><br>`)).join('')}</div></div>`:''}
     ${extras()}
-    <div class="panel"><h3>Mis periodos</h3><p class="n">Por cada año de servicio corresponden ${hN(Number(y.vac_dias_anio)||15)} días hábiles (lunes a sábado, sin domingos ni festivos).</p><div class="scroll"><table class="tbl"><thead><tr><th>Periodo</th><th class="num">Días</th><th class="num">Disfrutados</th><th class="num">Compensados</th><th class="num">Pendientes</th><th>Estado</th></tr></thead><tbody>
+    <div class="panel"><h3>Mis periodos</h3><p class="n">Por cada año de servicio corresponden ${hN(Number(y.vac_dias_anio)||15)} días hábiles (lunes a sábado, sin domingos ni festivos), que se habilitan al terminar el periodo.</p><div class="scroll"><table class="tbl"><thead><tr><th>Periodo</th><th class="num">Días</th><th class="num">Disfrutados</th><th class="num">Compensados</th><th class="num">Pendientes</th><th>Estado</th></tr></thead><tbody>
       ${r.P.slice().reverse().map(p=>`<tr><td>${fCorta(p.ini)} – ${fCorta(p.fin)}</td><td class="num">${hN(p.der)}</td><td class="num">${hN(p.dis)}</td><td class="num">${hN(p.com)}</td><td class="num"><b>${hN(p.pend)}</b></td>
-        <td>${p.cumplido?(p.pend>0?'<span class="chip pen">Cumplido con días pendientes</span>':'<span class="chip ok">Cumplido</span>'):p.enCurso?`<span class="chip vi">En curso · causados ${hN(p.caus)}</span>`:'<span class="chip">Futuro</span>'}</td></tr>`).join('')}</tbody></table></div>
+        <td>${p.cumplido?(p.pend>0?'<span class="chip pen">Cumplido con días pendientes</span>':'<span class="chip ok">Cumplido</span>'):p.enCurso?`<span class="chip vi">En curso · se habilitan el ${fCorta(sumD(p.fin,1))}</span>`:'<span class="chip">Futuro</span>'}</td></tr>`).join('')}</tbody></table></div>
       ${(d.vacaciones||[]).length?`<h3 style="margin-top:16px">Historial</h3><div class="scroll"><table class="tbl"><thead><tr><th>Fechas</th><th>Tipo</th><th class="num">Días</th><th>Regresó / regresa</th><th>Reemplazo</th></tr></thead><tbody>
       ${d.vacaciones.slice().sort((a,b)=>(b.desde||b.periodo_inicio)<(a.desde||a.periodo_inicio)?-1:1).map(x=>`<tr><td>${x.desde?fCorta(x.desde)+' – '+fCorta(x.hasta):'—'}</td><td>${x.tipo==='disfrute'?'<span class="chip vi">Disfrute</span>':'<span class="chip pen">Compensadas en dinero</span>'}</td><td class="num">${hN(x.dias)}</td><td>${x.hasta?fCorta(regreso(x.hasta)):''}</td><td>${esc(x.reemplazo_nombre||'')}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`;}
 /* lo que no depende de tener periodo: reemplazos y equipo */
@@ -165,7 +165,7 @@ function dlgSolicitar(){const d=M.d,y=d.yo,P=periodos(),hoy=d.hoy;let g=$('dSol'
   const sig=P.length?masAnio(P[P.length-1].ini,1):d.yo.vac_inicio,ops=P.filter(p=>p.cumplido||p.enCurso).map(p=>p.ini).concat([sig]);
   const pDef=(P.find(p=>p.cumplido&&p.pend>0)||P.find(p=>p.enCurso)||{ini:sig}).ini;
   g.innerHTML=`<form><h3>Solicitar vacaciones</h3>
-    <label>Periodo<select id="sP">${ops.map(i=>{const p=P.find(x=>x.ini===i);return `<option value="${i}"${i===pDef?' selected':''}>${fCorta(i)} – ${fCorta(sumD(masAnio(i,1),-1))}${p?(p.cumplido?` · pendientes ${hN(p.pend)}`:` · en curso, causados ${hN(p.caus-p.usados)}`):' · siguiente (anticipadas)'}</option>`;}).join('')}</select></label>
+    <label>Periodo<select id="sP">${ops.map(i=>{const p=P.find(x=>x.ini===i);return `<option value="${i}"${i===pDef?' selected':''}>${fCorta(i)} – ${fCorta(sumD(masAnio(i,1),-1))}${p?(p.cumplido?` · pendientes ${hN(p.pend)}`:` · en curso (se habilita el ${fCorta(sumD(p.fin,1))}, anticipadas)`):' · siguiente (anticipadas)'}</option>`;}).join('')}</select></label>
     <div class="dos"><label>Desde<input type="date" id="sD" min="${sumD(hoy,1)}"></label><label>Hasta<input type="date" id="sH" min="${sumD(hoy,1)}"></label></div>
     <p class="info" id="sI">Elige las fechas: los días hábiles se calculan solos (lunes a sábado, sin domingos ni festivos).</p>
     <label>¿Quién te reemplaza?<select id="sR"><option value="">Elige a tu reemplazo…</option>${(d.personas||[]).map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select></label>
