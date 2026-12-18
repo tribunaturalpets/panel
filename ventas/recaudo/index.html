@@ -9,7 +9,7 @@
 <script src="../../comun/calendario.js" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tribu · Ventas · Recaudo punto de venta</title>
+<title>Tribu · Ventas · Punto de venta</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -104,6 +104,20 @@ button.pvb{cursor:pointer}.pvu{background:var(--malf);color:var(--mal)}.pvp{back
 @media(max-width:480px){.peurg{grid-template-columns:1fr}}
 .rmas{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rmas .nota{color:var(--gris);font-size:13px}
 .rcaja.tab{padding:14px 14px 12px}
+.cajaest{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:stretch;margin-bottom:12px}
+.cajaest .quien{flex:1 1 260px;border-radius:12px;padding:12px 14px;background:#F3F7EE;font-size:14px;line-height:1.45}.cajaest .quien b{color:var(--azul2)}.cajaest .quien.esp{background:#FFF7E0}.cajaest .quien.sin{background:var(--neuf)}
+.cajaest .cta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ckp{display:flex;flex-wrap:wrap;gap:8px;flex:2 1 420px}.ckp div{flex:1 1 110px;border:1px solid var(--borde);border-radius:12px;padding:8px 12px}.ckp small{display:block;color:var(--gris);font-size:12px}.ckp b{font-size:17px;font-variant-numeric:tabular-nums}.ckp .tot{background:var(--azulf);border-color:var(--azulf)}.ckp .tot b{color:var(--azul2)}
+table.ct{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:13.5px}.ct th{background:#F3F5EF;color:var(--gris);font-size:12px;text-align:left;padding:8px 10px;white-space:nowrap}.ct td{padding:8px 10px;border-top:1px solid var(--borde);vertical-align:top}.ct .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ct .neg{color:#8A4B08}.ct .mal{color:var(--mal);font-weight:600}.ct small{color:var(--gris);display:block}.ct tr.anu td{opacity:.5;text-decoration:line-through}.ct button{padding:3px 8px;font-size:12.5px}
+.chip{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:600;white-space:nowrap}.chip.pc{background:#FFF1DC;color:#8A4B08}.chip.ok{background:var(--azulf);color:var(--azul2)}.chip.no{background:var(--neuf);color:var(--gris)}
+.cpend{border:1px solid #F2D27A;background:#FFFBEF;border-radius:12px;padding:10px 14px;margin-bottom:12px}.cpend h4{margin:0 0 6px;font-size:14px;color:#8A4B08}.cpend div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid #F5E3B5;font-size:13.5px}.cpend div:first-of-type{border-top:0}
+.cbase{font-size:12.5px;color:var(--gris)}.cbase button{padding:2px 8px;font-size:12px;margin-left:4px}
+.pvdlg .info{background:#F3F7EE;border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:400}.pvdlg select,.pvdlg textarea{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--borde);border-radius:8px;background:#fff}
+.pvdlg .tipos{display:flex;gap:8px}.pvdlg .tipos label{flex:1;flex-direction:row;align-items:center;gap:8px;border:1px solid var(--borde);border-radius:10px;padding:8px 10px;cursor:pointer}.pvdlg .tipos label:has(input:checked){border-color:var(--azul);background:var(--azulf)}
+.rt tr.rz th{background:#FFF7E0;padding:4px 0;position:relative;font-size:11px;color:#8A4B08;font-weight:600;top:auto}.rt tr.rz .rzh{position:absolute;right:-4px;top:0;bottom:0;width:9px;cursor:col-resize;z-index:5;border-right:3px solid #E0A23B}
+#colBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#FFF7E0;border:1px solid #F2D27A;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13.5px}
+#bCols{display:inline-flex;align-items:center;gap:6px}
 .rpie{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px;margin-top:4px}.rpie label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.rpie select,.rpie .val{display:block;width:100%;margin-top:4px;height:38px}.rpie .val{display:flex;align-items:center;font-weight:600;color:var(--texto);padding:0 10px;background:#F7F8F4;border-radius:8px}
 .racc{display:flex;gap:8px;flex-wrap:wrap}.rpie .racc{justify-content:flex-end}.vacio{color:var(--gris);text-align:center;padding:26px}
 .msg{font-size:13px;color:var(--gris)}.msg.err{color:var(--mal)}
@@ -118,7 +132,7 @@ button.pvb{cursor:pointer}.pvu{background:var(--malf);color:var(--mal)}.pvp{back
 <body class="en-inicio">
 <div id="login" hidden>
   <img class="logo" src="../logo.png" alt="Tribu">
-  <h1>Recaudo punto de venta</h1>
+  <h1>Punto de venta</h1>
   <form id="lForm">
     <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" required></label>
     <label for="lPass">Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
@@ -127,7 +141,7 @@ button.pvb{cursor:pointer}.pvu{background:var(--malf);color:var(--mal)}.pvp{back
   <div class="error" id="lErr" role="alert"></div>
 </div>
 <div id="app" hidden>
-<header class="lh"><h1><a href="../../" title="Todas las apps"><img src="../logo.png" alt="Tribu"></a><span>Recaudo punto de venta</span></h1>
+<header class="lh"><h1><a href="../../" title="Todas las apps"><img src="../logo.png" alt="Tribu"></a><span>Punto de venta</span></h1>
   <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"><a href="../../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg> Apps</a><a href="../../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a><a href="../../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a><a href="../../usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0110-5.5"/><path d="M15 14.5l3-1.5 3 1.5v2.5c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4z"/></svg> Usuarios</a></nav><a id="bCuenta" href="../../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
 <style>
 body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63,98,18,.09) 1.1px,transparent 1.4px),radial-gradient(rgba(63,98,18,.05) 1.1px,transparent 1.4px);background-size:22px 22px,22px 22px;background-position:0 0,11px 11px;background-attachment:fixed}
@@ -141,7 +155,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 <style>.sin{max-width:420px;margin:8vh auto;background:#fff;border-radius:16px;padding:28px;box-shadow:var(--sombra);text-align:center}.sin b{display:block;font-size:18px;color:var(--azul);margin-bottom:6px}.sin p{color:var(--gris);margin:0 0 16px}.sin a{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:10px 16px;text-decoration:none;font-weight:600}
 .miga{max-width:1840px;margin:14px auto 0;padding:0 16px;text-align:left}</style><div class="miga"><a class="tb-volver" href="../ecommerce/" title="Volver a Ecommerce"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ecommerce</a></div>
 <main class="rv" id="home">
-  <div class="rcab"><div><h2>Recaudo de punto de venta</h2><p class="rsub">Formato de registro de ventas del día: pedidos, pagos y entrega del recaudo.</p></div>
+  <div class="rcab"><div><h2>Punto de venta</h2><p class="rsub">Ventas del día, pagos, empaque, caja y entrega del recaudo.</p></div>
     <div class="rnav"><button type="button" class="flecha" id="dAnt" aria-label="Día anterior">‹</button><input type="date" id="dFecha" aria-label="Fecha del recaudo"><button type="button" class="flecha" id="dSig" aria-label="Día siguiente">›</button><button type="button" id="dHoy">Hoy</button><span class="est nada" id="dEst">Sin registrar</span></div></div>
   <div class="rcaja"><div class="rper">
     <div><label>Periodo</label><div class="val" id="pFecha"></div></div>
@@ -153,19 +167,26 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
   <div class="rkp" id="kpis"></div>
   <div class="rcaja tab">
     <div class="rbar"><h3>Pedidos del día<span class="sub" id="rSub">Los cambios se guardan solos.</span></h3>
-      <div class="racc"><button type="button" id="bEmp" title="Añade el pedido al recaudo y pide a Logística que lo empaque para que el cliente lo recoja aquí"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Pedido para recoger</button><button type="button" class="primary" id="bMas">+ Añadir pedido</button></div></div>
+      <div class="racc"><button type="button" id="bCols" hidden title="Solo tú: el ancho que definas lo ven todos">Ajustar columnas</button><button type="button" id="bEmp" title="Añade el pedido al recaudo y pide a Logística que lo empaque para que el cliente lo recoja aquí"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Pedido para recoger</button><button type="button" class="primary" id="bMas">+ Añadir pedido</button></div></div>
+    <div id="colBar" hidden><span>Arrastra el borde derecho de cada columna. El ancho que guardes lo ven todos.</span><span class="racc"><button type="button" id="cRes">Restablecer</button><button type="button" id="cCan">Cancelar</button><button type="button" class="primary" id="cOk">Guardar para todos</button></span></div>
     <div class="tw"><table class="rt" id="tabla"></table></div>
     <div class="rmas"><span class="nota" id="nota"></span></div>
+  </div>
+  <div class="rcaja" id="cajaCard" hidden>
+    <div class="rbar"><h3>Caja<span class="sub" id="cajaSub">Quién responde por el efectivo, retiros y entregas de turno.</span></h3><div class="racc" id="cajaAcc"></div></div>
+    <div id="cajaPend"></div>
+    <div class="cajaest" id="cajaEst"></div>
+    <div class="tw"><table class="ct" id="cajaTab"></table></div>
   </div>
   <div class="rcaja"><div class="rpie">
     <div><label for="pEnt">Recaudo entregado por</label><select id="pEnt"></select></div>
     <div><label>Cruce de Contabilidad</label><div class="val" id="pRec">—</div></div>
     <div class="racc" style="align-self:end"><button type="button" class="primary" id="bEnviar" hidden>Enviar recaudo</button><button type="button" id="bRetirar" hidden>Retirar envío</button>
-      <button type="button" class="primary" id="bRecibir" hidden>Cruce terminado</button><button type="button" id="bDevolver" hidden>Devolver al asesor</button><button type="button" id="bDeshacer" hidden>Deshacer cruce</button><button type="button" id="bImp">Imprimir</button></div>
+      <button type="button" class="primary" id="bRecibir" hidden>Cruce terminado</button><button type="button" id="bDevolver" hidden>Devolver al asesor</button><button type="button" id="bDeshacer" hidden>Deshacer cruce</button><button type="button" id="bSlack" title="Copia el reporte del día con formato para pegarlo en Slack">Copiar reporte para Slack</button><button type="button" id="bImp">Imprimir</button></div>
   </div></div>
 <p class="msg" id="msg" role="status" aria-live="polite"></p>
 </main>
-<div class="sin" id="sin" hidden><b>Sin acceso al recaudo</b><p>Su usuario no tiene permiso para el recaudo de punto de venta. Pídalo al coordinador.</p><a href="../ecommerce/">Volver a Ecommerce</a></div>
+<div class="sin" id="sin" hidden><b>Sin acceso al punto de venta</b><p>Su usuario no tiene permiso para el punto de venta. Pídalo al coordinador.</p><a href="../ecommerce/">Volver a Ecommerce</a></div>
 <div id="imp"></div>
 <datalist id="medios"><option value="Bancolombia"><option value="Mercado Pago"><option value="Nequi"><option value="Daviplata"><option value="Wompi"><option value="Addi"><option value="Datáfono"><option value="Rappi"></datalist>
 </div>
@@ -206,7 +227,8 @@ async function entrar(ses){
   if(new URLSearchParams(location.search).get('embebido'))document.body.classList.add('embebido');
   $('uNombre').textContent=USER.nombre;$('uRol').textContent=USER.rol==='coordinador'?'coordinador de procesos':(USER.rol||'');$('uRol').hidden=!USER.rol;
   show('app');const okA=R.reg||R.rec;$('home').hidden=!okA;$('sin').hidden=okA;if(!okA)return;
-  const r=await sb.rpc('ven_pv_asesores');R.ases=(r.data||[]).map(x=>x.nombre);
+  const [r,cf,cp]=await Promise.all([sb.rpc('ven_pv_asesores'),sb.from('app_config').select('valor').eq('clave','pv_columnas').maybeSingle(),sb.rpc('pv_caja_personas')]);R.ases=(r.data||[]).map(x=>x.nombre);
+  R.cols=cf.data&&Array.isArray(cf.data.valor)&&cf.data.valor.length===12?cf.data.valor:null;R.cper=cp.data||[];
   let f0=new URLSearchParams(location.search).get('fecha');
   if(R.vc){const por=await bandeja();if(!f0&&por.length)f0=por[por.length-1].fecha;}
   irA(f0||hoyCO());
@@ -264,7 +286,7 @@ $('tabla').addEventListener('click',async ev=>{const b=ev.target.closest('[data-
 async function irA(f){R.fecha=f;$('dFecha').value=f;msg('Cargando…');
   try{const [d,p,e]=await Promise.all([sb.from('ven_pv_dias').select('*').eq('fecha',f).maybeSingle(),sb.from('ven_pv_pedidos').select('*').eq('fecha',f).order('id'),sb.rpc('pv_de_recaudo',{p_fecha:f})]);
     R.dia=ok(d);R.peds=ok(p)||[];R.pv=pvMapa(e.data);msg('');}catch(e){R.dia=null;R.peds=[];R.pv={};msg('No se pudo cargar el recaudo. '+errMsg(e),true);}
-  pintar();}
+  await cargarCaja(true);pintar();}
 const recibido=()=>!!(R.dia&&R.dia.recibido_en);
 const enviado=()=>!!(R.dia&&R.dia.enviado_en);
 // El asesor registra el recaudo de hoy; otro día solo si Coordinación lo habilitó (o es Coordinación). Enviado o cruzado: ya no se edita
@@ -341,7 +363,7 @@ function pintar(){
   // Botones: el asesor envía (o retira el envío); Contabilidad cruza, devuelve o deshace el cruce
   $('bEnviar').hidden=R.vc||!(R.reg&&!enviado()&&!recibido()&&diaAbierto()&&R.peds.length);
   $('bRetirar').hidden=R.vc||!(R.hab&&enviado()&&!recibido());   // solo Coordinación; el asesor no retira el envío
-  $('bRecibir').hidden=!cruzando();$('bDevolver').hidden=!cruzando();$('bDeshacer').hidden=!(R.vc&&recibido());$('bMas').hidden=!ed;$('bEmp').hidden=!ed;$('rSub').hidden=!ed;
+  $('bRecibir').hidden=!cruzando();$('bDevolver').hidden=!cruzando();$('bDeshacer').hidden=!(R.vc&&recibido());$('bMas').hidden=!ed;$('bEmp').hidden=!ed;$('rSub').hidden=!ed;$('bCols').hidden=!R.dis||R.ajC;$('colBar').hidden=!R.ajC;
   $('nota').textContent=R.vc?(cruzando()?'Marca «Cruzado» en cada pedido que cuadre con lo recibido.':''):recibido()?'Contabilidad ya cruzó este recaudo: no se puede cambiar.':enviado()?'Enviado a Contabilidad: ya no se puede cambiar. Si hay que corregir algo, Contabilidad lo devuelve.':!R.reg?'Solo consulta.':ed?'Al terminar el día, toca «Enviar recaudo».':'';
   // Aviso del día: solo se registra hoy; días anteriores con habilitación de Coordinación; devoluciones de Contabilidad
   let av='';
@@ -353,11 +375,12 @@ function pintar(){
     else av+=`<div class="aviso-dia"><span>Este día aún no ha llegado: el recaudo se registra el mismo día.</span></div>`;
   }
   $('avisoDia').innerHTML=av;
-  const W=[118,null,110,76,96,108,96,132,96,70,112,92,R.vc?72:34];
-  const hdr=`<colgroup>${W.map(w=>w?`<col style="width:${w}px">`:'<col>').join('')}</colgroup><thead><tr><th rowspan="2">Hora</th><th rowspan="2">Nombre del cliente</th><th colspan="3">Información del pedido</th><th colspan="3" class="p1">Pago 1<span class="sub">Transferencias y otros medios</span></th><th class="p2">Pago 2</th><th rowspan="2">Peso (g)</th><th rowspan="2">Entregado por</th><th rowspan="2">Recibo de caja</th><th rowspan="2">${R.vc?'Cruzado':''}</th></tr>
+  const W=anchos();
+  const hdr=`<colgroup>${W.map((w,i)=>w&&(i!==1||R.ajC)?`<col style="width:${w}px">`:'<col>').join('')}</colgroup><thead>${R.ajC?filaAjuste(W):''}<tr><th rowspan="2">Hora</th><th rowspan="2">Nombre del cliente</th><th colspan="3">Información del pedido</th><th colspan="3" class="p1">Pago 1<span class="sub">Transferencias y otros medios</span></th><th class="p2">Pago 2</th><th rowspan="2">Peso (g)</th><th rowspan="2">Entregado por</th><th rowspan="2">Recibo de caja</th><th rowspan="2">${R.vc?'Cruzado':''}</th></tr>
     <tr><th>Pedido</th><th>Factura</th><th>Valor</th><th class="p1">Medio de pago</th><th class="p1">Valor</th><th class="p1">Fecha de comprobante</th><th class="p2">Efectivo</th></tr></thead>`;
   const filas=R.peds.map(p=>{const df=dif(p);return `<tr class="${df?'dif':''}" title="${df?'Los pagos no suman el valor del pedido: '+(df>0?'faltan ':'sobran ')+pesos(Math.abs(df)):''}">${COLS.map(c=>celda(p,c)).join('')}${R.vc?celda(p,['ok','ok']):`<td>${ed?`<button type="button" class="x" data-del="${p.id}" aria-label="Quitar el pedido de la fila ${R.peds.indexOf(p)+1}" title="Quitar pedido">×</button>`:''}</td>`}</tr>`;}).join('');
   $('tabla').innerHTML=hdr+`<tbody>${filas||`<tr><td colspan="13" class="vacio">${ed?'Sin pedidos. Use «+ Añadir pedido» o «Pedido para recoger» para registrar el primero.':'Sin pedidos registrados este día.'}</td></tr>`}</tbody>`;
+  const tb=$('tabla'),sumW=W.reduce((a,w)=>a+(w||0),0);tb.style.minWidth=R.cols||R.ajC?sumW+'px':'';tb.style.width=R.ajC?sumW+'px':'';
   pie();
   resumen();marcarProblemas();
 }
@@ -398,7 +421,7 @@ $('bMas').onclick=async()=>{const b=$('bMas');b.disabled=true;
 async function guardarPed(p,c,ctl){const antes=Object.assign({},p);
   try{const r=ok(await sb.from('ven_pv_pedidos').update(c).eq('id',p.id).select().single());Object.assign(p,r);msg('Guardado a las '+horaCO()+'.');}
   catch(e){msg(errMsg(e),true);}
-  refrescarFila(p,antes);}
+  refrescarFila(p,antes);if('pago2_valor' in c)cargarCaja();}
 $('tabla').addEventListener('change',ev=>{const x=ev.target,k=x.dataset.k;if(!k)return;const p=R.peds.find(q=>String(q.id)===x.dataset.id);if(!p)return;
   if(k==='ok'){guardarPed(p,{ok:x.checked},x);return;}   // Contabilidad marca el cruce del pedido
   const col=COLS.find(c=>c[0]===k),t=col[1];let v;
@@ -471,7 +494,125 @@ window.addEventListener('beforeprint',()=>{const d=R.dia||{},rs=d.responsables||
     <td class="g1">${c(p.pago1_medio)}</td><td class="g1 n">${pesos(p.pago1_valor)}</td><td class="g1">${p.pago1_fecha?p.pago1_fecha.split('-').reverse().join('/'):''}</td><td class="g2 n">${pesos(p.pago2_valor)}</td>
     <td class="n">${p.peso==null?'':Number(p.peso).toLocaleString('es-CO')+' g'}</td><td>${c(p.entregado_por)}</td><td>${c(p.recibo)}</td></tr>`).join('')}
   <tr><td colspan="4"></td><td class="n"><b>${pesos(tv)}</b></td><td></td><td class="n"><b>${pesos(t1)}</b></td><td></td><td class="n"><b>${pesos(t2)}</b></td><td colspan="4"></td></tr></tbody></table>
-  <table style="width:auto"><tr><th>Recaudo entregado por:</th><td style="min-width:200px">${c(d.entregado_por)}</td></tr><tr><th>Enviado por:</th><td>${c(d.enviado_por)}</td></tr><tr><th>Cruzado por (Contabilidad):</th><td>${c(d.recibido_por)}</td></tr></table>`;});
+  <table style="width:auto"><tr><th>Recaudo entregado por:</th><td style="min-width:200px">${c(d.entregado_por)}</td></tr><tr><th>Enviado por:</th><td>${c(d.enviado_por)}</td></tr><tr><th>Cruzado por (Contabilidad):</th><td>${c(d.recibido_por)}</td></tr></table>`+(R.caja&&movimientos().length?`<table><thead><tr><th colspan="7">Movimientos de caja</th></tr><tr><th>Hora</th><th>Movimiento</th><th>Quién</th><th>Debería haber</th><th>Contado / valor</th><th>Diferencia</th><th>Detalle</th></tr></thead><tbody>${movimientos().map(e=>`<tr><td>${e.h}</td><td>${e.mov.replace(/<[^>]+>/g,'')}</td><td>${c(e.quien)}</td><td class="n">${e.esp==null?'':pesos(e.esp)}</td><td class="n">${(e.neg?'− ':'')+pesos(e.val)}</td><td class="n">${e.dif?pesos(e.dif):''}</td><td>${(e.det||'').replace(/<[^>]+>/g,' ')}</td></tr>`).join('')}</tbody></table>`:'');});
+
+/* ===== Ancho de columnas: lo define un solo usuario (permiso pv.disenar) y lo ven todos ===== */
+const W0=[118,170,110,76,96,108,96,132,96,70,112,92];
+function anchos(){const b=R.ajC?R.wTmp:(R.cols||W0.map((w,i)=>i===1?null:w));return b.slice(0,12).concat([R.vc?72:34]);}
+function filaAjuste(W){return '<tr class="rz">'+W.map((w,i)=>`<th>${i<12?`<span data-rzv="${i}">${w}px</span><i class="rzh" data-rz="${i}" title="Arrastra para cambiar el ancho"></i>`:''}</th>`).join('')+'</tr>';}
+$('bCols').onclick=()=>{const cols=[...$('tabla').querySelectorAll('col')];R.wTmp=cols.slice(0,12).map(c=>Math.round(c.getBoundingClientRect().width)||W0[0]);
+  R.wTmp=R.wTmp.map((w,i)=>Math.max(40,Math.min(600,w||W0[i])));R.ajC=true;pintar();};
+$('cCan').onclick=()=>{R.ajC=false;pintar();};
+$('cRes').onclick=async()=>{if(!confirm('¿Volver a los anchos originales para todos?'))return;const r=await sb.rpc('pv_columnas_guardar',{p_anchos:null});if(r.error){msg(errMsg(r.error),true);return;}R.cols=null;R.ajC=false;pintar();msg('Anchos restablecidos para todos.');};
+$('cOk').onclick=async()=>{const r=await sb.rpc('pv_columnas_guardar',{p_anchos:R.wTmp.slice(0,12)});if(r.error){msg(errMsg(r.error),true);return;}R.cols=R.wTmp.slice(0,12);R.ajC=false;pintar();msg('Anchos guardados: así los ven todos.');};
+$('tabla').addEventListener('pointerdown',ev=>{const h=ev.target.closest('[data-rz]');if(!h)return;ev.preventDefault();const i=Number(h.dataset.rz),x0=ev.clientX,w0=R.wTmp[i],tb=$('tabla'),col=tb.querySelectorAll('col')[i],lab=tb.querySelector(`[data-rzv="${i}"]`);
+  const mv=e=>{const w=Math.max(40,Math.min(600,Math.round(w0+e.clientX-x0)));R.wTmp[i]=w;col.style.width=w+'px';lab.textContent=w+'px';const s=R.wTmp.reduce((a,b)=>a+b,0)+(R.vc?72:34);tb.style.width=tb.style.minWidth=s+'px';};
+  const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);};
+  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);});
+
+/* ===== Caja: responsable por turno, retiros y entregas ===== */
+const numP=v=>{const t=String(v==null?'':v).replace(/[^\d]/g,'');return t?Number(t):NaN;};
+const hCO=t=>t?new Date(t).toLocaleTimeString('es-CO',{timeZone:'America/Bogota',hour:'numeric',minute:'2-digit'}):'';
+const dCO=t=>t?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date(t)):'';
+const p0=n=>pesos(n)||'$ 0';
+async function cargarCaja(silencio){const r=await sb.rpc('pv_caja_estado',{p_fecha:R.fecha});
+  if(r.error){R.caja=null;R.dis=false;$('cajaCard').hidden=true;if(!silencio)msg(errMsg(r.error),true);return;}
+  R.caja=r.data;R.dis=!!(R.caja.puede&&R.caja.puede.disenar);pintarCaja();if(!silencio){$('bCols').hidden=!R.dis||R.ajC;}}
+function pintarCaja(){const C=R.caja;if(!C){$('cajaCard').hidden=true;return;}$('cajaCard').hidden=false;
+  const a=C.actual,yo=C.yo,pu=C.puede||{},b=[];let est='';
+  if(!a){est=`<div class="quien sin">La caja <b>no se ha abierto</b>. Quien empiece el turno la abre contando la base de ${p0(C.base)}.</div>`;if(pu.caja&&!R.vc)b.push('<button type="button" class="primary" data-cj="recibir">Abrir caja</button>');}
+  else if(a.estado==='abierta'){const mia=a.responsable_id===yo;
+    est=`<div class="quien">${mia?'<b>Tienes la caja</b>':`La caja la tiene <b>${esc(a.responsable_nombre)}</b>`} desde las ${hCO(a.inicio_en)}${a.inicio_en&&dCO(a.inicio_en)!==hoyCO()?' del '+fCorta(dCO(a.inicio_en)):''}<br><small>${mia?'El efectivo que se registre en los pedidos queda a tu cargo, lo venda quien lo venda.':'El efectivo que se registre queda a su cargo. Para que pase a ti, pídele que te la entregue.'}</small></div>
+      <div class="ckp"><div><small>Recibió</small><b>${p0(a.inicio_contado)}</b></div><div><small>+ Efectivo de ventas</small><b>${p0(a.efectivo)}</b></div><div><small>− Retiros</small><b>${p0(a.retiros)}</b></div><div class="tot"><small>Debería haber</small><b>${p0(a.esperado)}</b></div></div>`;
+    if(mia&&!R.vc){b.push('<button type="button" data-cj="retiro">Registrar retiro</button>');b.push('<button type="button" class="primary" data-cj="entregar">Entregar caja</button>');}}
+  else if(a.estado==='en_entrega'){const paraMi=a.entregar_a===yo,mia=a.responsable_id===yo;
+    est=`<div class="quien esp"><b>${esc(a.responsable_nombre)}</b> está entregando la caja a <b>${esc(a.entregar_a_nombre)}</b> (contó ${p0(a.fin_contado)} a las ${hCO(a.fin_en)}).<br><small>${paraMi?'Cuenta el dinero y confirma que la recibes.':'Mientras no la reciba, no se puede registrar efectivo.'}</small></div>`;
+    if(paraMi&&!R.vc)b.push('<button type="button" class="primary" data-cj="recibir">Recibir caja</button>');if(mia&&!R.vc)b.push('<button type="button" data-cj="reabrir">Deshacer entrega</button>');}
+  else {const mia=a.responsable_id===yo;
+    est=`<div class="quien esp">Caja <b>cerrada y guardada</b> por ${esc(a.responsable_nombre)} el ${fCorta(dCO(a.fin_en))} a las ${hCO(a.fin_en)}, con ${p0(a.fin_contado)}.<br><small>Quien abra el siguiente turno la recibe contando el dinero.</small></div>`;
+    if(pu.caja&&!R.vc)b.push('<button type="button" class="primary" data-cj="recibir">Recibir caja</button>');if(mia&&!R.vc)b.push('<button type="button" data-cj="reabrir">Reabrir</button>');}
+  $('cajaEst').innerHTML=est+(b.length?`<div class="cta">${b.join('')}</div>`:'');
+  $('cajaAcc').innerHTML=`<span class="cbase">Base de la caja: <b>${p0(C.base)}</b>${pu.disenar?'<button type="button" data-cj="base">Cambiar</button>':''}</span>`;
+  // Entregas a tesorería por confirmar (Contabilidad)
+  const pc=C.por_confirmar||[];
+  $('cajaPend').innerHTML=pu.tesoreria&&pc.length?`<div class="cpend"><h4>Efectivo entregado a tesorería por confirmar (${pc.length})</h4>${pc.map(r=>`<div><span><b>${p0(r.monto)}</b> · recaudo del ${fCorta(r.recaudo_fecha)} · entregó ${esc(r.creado_nombre||'')} el ${fCorta(dCO(r.creado_en))} a las ${hCO(r.creado_en)}${r.entregado_a?' a '+esc(r.entregado_a):''}</span><button type="button" class="primary" data-cj="confirmar" data-id="${r.id}">Confirmar recibido</button></div>`).join('')}</div>`:'';
+  // Movimientos del día
+  const ev=movimientos();
+  $('cajaTab').innerHTML=`<thead><tr><th>Hora</th><th>Movimiento</th><th>Quién</th><th class="n">Debería haber</th><th class="n">Contado / valor</th><th class="n">Diferencia</th><th>Detalle</th><th></th></tr></thead><tbody>${ev.length?ev.map(e=>`<tr class="${e.anu?'anu':''}"><td>${e.h}</td><td>${e.mov}</td><td>${esc(e.quien||'')}</td><td class="n">${e.esp==null?'':p0(e.esp)}</td><td class="n ${e.neg?'neg':''}">${e.val==null?'':(e.neg?'− ':'')+p0(e.val)}</td><td class="n ${e.dif?'mal':''}">${e.dif==null?'':e.dif?(e.dif>0?'+ ':'− ')+p0(Math.abs(e.dif)):'$ 0'}</td><td>${e.det||''}</td><td>${e.acc||''}</td></tr>`).join(''):'<tr><td colspan="8" class="vacio">Sin movimientos de caja este día.</td></tr>'}</tbody>`;
+}
+function movimientos(){const C=R.caja,f=R.fecha,ev=[],yo=C.yo,pu=C.puede||{};
+  (C.turnos||[]).forEach(t=>{
+    if(dCO(t.inicio_en)===f)ev.push({t:t.inicio_en,h:hCO(t.inicio_en),mov:t.inicio_tipo==='apertura'?'Abrió la caja':'Recibió la caja',quien:t.responsable_nombre,esp:t.inicio_esperado,val:t.inicio_contado,dif:Number(t.inicio_contado)-Number(t.inicio_esperado),det:esc(t.inicio_nota||'')});
+    if(t.fin_en&&dCO(t.fin_en)===f){const tx=t.estado==='guardada'||(t.estado==='entregada'&&!t.entregar_a)?'Cerró y guardó la caja':t.entregar_a?`Entregó la caja a ${esc(t.entregar_a_nombre||'')}`:'Entregó la caja';
+      ev.push({t:t.fin_en,h:hCO(t.fin_en),mov:tx+(t.estado==='en_entrega'?' <span class="chip pc">Sin recibir</span>':''),est:t.estado==='en_entrega'?'sin recibir':'',quien:t.responsable_nombre,esp:t.fin_esperado,val:t.fin_contado,dif:Number(t.fin_contado)-Number(t.fin_esperado),det:`<small>Ventas en efectivo del turno: ${p0(t.efectivo)} · Retiros: ${p0(t.retiros)}</small>${esc(t.fin_nota||'')}`});}});
+  (C.retiros||[]).forEach(r=>{const tes=r.tipo==='tesoreria',otroDia=dCO(r.creado_en)!==f;
+    const chip=r.estado==='anulado'?`<span class="chip no">Anulado</span>`:tes?(r.estado==='confirmado'?`<span class="chip ok">Confirmado</span>`:`<span class="chip pc">Por confirmar</span>`):'';
+    let det=tes?`Recaudo del ${fCorta(r.recaudo_fecha)}${r.entregado_a?' · recibe '+esc(r.entregado_a):''}`:esc(r.concepto||'');
+    if(r.estado==='confirmado')det+=`<small>Confirmó ${esc(r.confirmado_nombre||'')} el ${fCorta(dCO(r.confirmado_en))}: ${p0(r.confirmado_monto)}${Number(r.confirmado_monto)!==Number(r.monto)?' (distinto)':''}${r.confirmado_nota?' · '+esc(r.confirmado_nota):''}</small>`;
+    if(r.estado==='anulado')det+=`<small>Anuló ${esc(r.anulado_nombre||'')}: ${esc(r.anulado_motivo||'')}</small>`;
+    if(otroDia)det+=`<small>Registrado el ${fCorta(dCO(r.creado_en))}</small>`;
+    const act=C.actual,puedeAn=r.estado!=='anulado'&&r.estado!=='confirmado'&&!R.vc&&(pu.coordina||(act&&act.estado==='abierta'&&act.responsable_id===yo&&act.id===r.turno_id));
+    ev.push({est:r.estado==='anulado'?'anulado':tes?(r.estado==='confirmado'?'confirmado':'por confirmar'):'',txt:tes?`recaudo del ${fCorta(r.recaudo_fecha)}${r.entregado_a?', recibe '+r.entregado_a:''}`:(r.concepto||''),t:r.creado_en,h:(otroDia?fCorta(dCO(r.creado_en))+' ':'')+hCO(r.creado_en),mov:(tes?'Entrega a tesorería':'Gasto')+' '+chip,quien:r.creado_nombre,val:r.monto,neg:true,det,anu:r.estado==='anulado',
+      acc:(pu.tesoreria&&r.estado==='por_confirmar'?`<button type="button" data-cj="confirmar" data-id="${r.id}">Confirmar</button> `:'')+(puedeAn?`<button type="button" data-cj="anular" data-id="${r.id}">Anular</button>`:'')});});
+  return ev.sort((x,y)=>String(x.t).localeCompare(String(y.t)));}
+
+const dCaja=document.createElement('dialog');dCaja.className='pvdlg';document.body.appendChild(dCaja);
+function abrirCaja(modo,id){const C=R.caja,a=C.actual;let h='',titulo='';
+  const campo=(lab,inp)=>`<label>${lab}${inp}</label>`,mon=(i,v)=>`<input id="${i}" inputmode="numeric" autocomplete="off" placeholder="$ 0" value="${v==null?'':esc(pesos(v))}">`;
+  if(modo==='recibir'){const esp=a?a.fin_contado:C.base;titulo=a?'Recibir la caja':'Abrir la caja';
+    h=`<p class="info">${a?`${esc(a.responsable_nombre)} ${a.estado==='guardada'?'la guardó':'la entregó'} con <b>${p0(esp)}</b>.`:`Base de la caja: <b>${p0(esp)}</b>.`} Cuenta el dinero y escribe el total. Desde ahora el efectivo que se registre queda a tu cargo.</p>
+      ${campo('Total contado',mon('cjM'))}${campo('Nota (obligatoria si no coincide)','<input id="cjN" maxlength="500" autocomplete="off">')}`;dCaja.dataset.esp=esp;}
+  else if(modo==='entregar'){titulo='Entregar la caja';const ops=(R.cper||[]).filter(p=>p.id!==C.yo).map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join('');
+    h=`<p class="info">Debería haber <b>${p0(a.esperado)}</b>: recibiste ${p0(a.inicio_contado)} + efectivo de ventas ${p0(a.efectivo)} − retiros ${p0(a.retiros)}.</p>
+      ${campo('¿A quién se la entregas?',`<select id="cjA"><option value="">Nadie: cierro el día y guardo la caja</option>${ops}</select>`)}${campo('Total contado',mon('cjM'))}${campo('Nota (obligatoria si no coincide)','<input id="cjN" maxlength="500" autocomplete="off">')}`;dCaja.dataset.esp=a.esperado;}
+  else if(modo==='retiro'){titulo='Registrar retiro';const ay=new Date(Date.now()-864e5),ayer=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(ay);
+    h=`<p class="info">En la caja debería haber <b>${p0(a.esperado)}</b>.</p>
+      <div class="tipos" role="radiogroup" aria-label="Tipo de retiro"><label><input type="radio" name="cjT" value="tesoreria" checked> Entrega a tesorería</label><label><input type="radio" name="cjT" value="gasto"> Gasto</label></div>
+      ${campo('Valor',mon('cjM'))}<div id="cjTes">${campo('¿De qué día es el recaudo?',`<input id="cjF" type="date" value="${ayer}">`)}${campo('¿Quién lo recibe? (opcional)','<input id="cjE" maxlength="120" autocomplete="off">')}</div>
+      <div id="cjGas" hidden>${campo('¿En qué se gastó?','<input id="cjC" maxlength="300" autocomplete="off" placeholder="Bolsas, domicilio, papelería…">')}</div>`;}
+  else if(modo==='confirmar'){const r=(C.por_confirmar||[]).concat(C.retiros||[]).find(x=>x.id===Number(id));if(!r)return;titulo='Confirmar efectivo recibido';
+    h=`<p class="info">${esc(r.creado_nombre||'El asesor')} entregó <b>${p0(r.monto)}</b> del recaudo del ${fCorta(r.recaudo_fecha)}${r.entregado_a?' a '+esc(r.entregado_a):''}. Cuéntalo y escribe lo que recibiste.</p>
+      ${campo('Valor recibido',mon('cjM',r.monto))}${campo('Nota (obligatoria si no coincide)','<input id="cjN" maxlength="500" autocomplete="off">')}`;dCaja.dataset.esp=r.monto;}
+  else if(modo==='base'){titulo='Base de la caja';h=`<p class="info">Dinero fijo que siempre queda en la caja. Se usa al abrirla por primera vez.</p>${campo('Base',mon('cjM',C.base))}`;}
+  dCaja.innerHTML=`<form method="dialog"><h3>${titulo}</h3>${h}<p class="msg err" id="cjErr"></p><div class="acc"><button type="button" id="cjNo">Cancelar</button><button type="submit" class="primary" id="cjOk">Guardar</button></div></form>`;
+  dCaja.dataset.modo=modo;dCaja.dataset.id=id||'';$('cjNo').onclick=()=>dCaja.close();
+  dCaja.querySelectorAll('input[name=cjT]').forEach(x=>x.onchange=()=>{const g=dCaja.querySelector('input[name=cjT]:checked').value==='gasto';$('cjTes').hidden=g;$('cjGas').hidden=!g;});
+  dCaja.querySelectorAll('[inputmode=numeric]').forEach(x=>x.addEventListener('blur',()=>{const n=numP(x.value);if(!isNaN(n))x.value=pesos(n);}));
+  dCaja.querySelector('form').onsubmit=enviarCaja;dCaja.showModal();const m=$('cjM');if(m)m.focus();}
+async function enviarCaja(ev){ev.preventDefault();const modo=dCaja.dataset.modo,m=numP($('cjM')&&$('cjM').value),n=$('cjN')?$('cjN').value.trim():'',err=$('cjErr');err.textContent='';
+  if(isNaN(m)){err.textContent='Escribe el valor en pesos.';return;}
+  const esp=Number(dCaja.dataset.esp);if(['recibir','entregar','confirmar'].includes(modo)&&m!==esp&&!n){err.textContent=`Escribiste ${p0(m)} y deberían ser ${p0(esp)}. Explica la diferencia en la nota.`;return;}
+  let r;$('cjOk').disabled=true;
+  if(modo==='recibir')r=await sb.rpc('pv_caja_recibir',{p_contado:m,p_nota:n||null});
+  else if(modo==='entregar')r=await sb.rpc('pv_caja_entregar',{p_contado:m,p_a:$('cjA').value||null,p_nota:n||null});
+  else if(modo==='retiro'){const t=dCaja.querySelector('input[name=cjT]:checked').value;
+    r=await sb.rpc('pv_caja_retiro',{p_tipo:t,p_monto:m,p_concepto:t==='gasto'?$('cjC').value.trim():null,p_recaudo_fecha:t==='tesoreria'?$('cjF').value||null:null,p_entregado_a:t==='tesoreria'?$('cjE').value.trim()||null:null});}
+  else if(modo==='confirmar')r=await sb.rpc('pv_caja_tesoreria_confirmar',{p_id:Number(dCaja.dataset.id),p_monto:m,p_nota:n||null});
+  else if(modo==='base')r=await sb.rpc('pv_caja_base_guardar',{p_base:m});
+  $('cjOk').disabled=false;if(r.error){err.textContent=errMsg(r.error);return;}
+  dCaja.close();msg({recibir:'Caja recibida: el efectivo que se registre queda a tu cargo.',entregar:$('cjA')&&$('cjA').value?'Caja entregada: falta que la reciban.':'Caja cerrada y guardada.',retiro:'Retiro registrado.',confirmar:'Entrega confirmada.',base:'Base guardada.'}[modo]);await cargarCaja();}
+$('cajaCard').addEventListener('click',async ev=>{const b=ev.target.closest('[data-cj]');if(!b)return;const m=b.dataset.cj;
+  if(m==='reabrir'){if(!confirm('¿Deshacer la entrega y volver a tener la caja?'))return;const r=await sb.rpc('pv_caja_reabrir');if(r.error){msg(errMsg(r.error),true);return;}msg('La caja vuelve a estar a tu cargo.');cargarCaja();return;}
+  if(m==='anular'){const mo=prompt('¿Por qué se anula este retiro?');if(mo==null)return;const r=await sb.rpc('pv_caja_retiro_anular',{p_id:Number(b.dataset.id),p_motivo:mo.trim()});if(r.error){msg(errMsg(r.error),true);return;}msg('Retiro anulado.');cargarCaja();return;}
+  abrirCaja(m,b.dataset.id);});
+
+/* ===== Reporte del día para Slack ===== */
+function reporteSlack(){const d=R.dia||{},rs=(d.responsables||[]).filter(Boolean),tv=R.peds.reduce((a,p)=>a+(Number(p.valor)||0),0),ef=R.peds.reduce((a,p)=>a+(Number(p.pago2_valor)||0),0);
+  const med={};R.peds.forEach(p=>{if(Number(p.pago1_valor)){const k=p.pago1_medio||'Sin medio';med[k]=med[k]||{v:0,n:0};med[k].v+=Number(p.pago1_valor);med[k].n++;}});
+  const t1=Object.values(med).reduce((a,x)=>a+x.v,0),dt=R.peds.reduce((a,p)=>a+dif(p),0);
+  const L=[`*Recaudo del punto de venta · ${fLarga(R.fecha).replace(/^./,c=>c.toUpperCase())}*`];
+  if(rs.length)L.push(`Responsables: ${rs.join(' y ')}`);
+  L.push(`• Pedidos: ${R.peds.length} · Valor: ${p0(tv)}`,`• Transferencias y otros medios: ${p0(t1)}`);
+  Object.entries(med).sort((x,y)=>y[1].v-x[1].v).forEach(([k,x])=>L.push(`   – ${k}: ${p0(x.v)} (${x.n})`));
+  L.push(`• Efectivo: ${p0(ef)}`);if(dt)L.push(`:warning: Diferencia entre pedidos y pagos: ${dt<0?'− ':''}${p0(Math.abs(dt))}`);
+  if(R.caja){const ev=movimientos();if(ev.length){L.push('','*Caja*');ev.forEach(e=>{const tx=e.mov.replace(/<[^>]+>/g,'').replace(/\s*(Sin recibir|Por confirmar|Confirmado|Anulado)\s*$/,'').trim();
+    L.push(`• ${e.h} ${tx}${e.txt?' ('+e.txt+')':''} · ${e.quien||''}: ${e.neg?'− ':''}${p0(e.val)}${e.esp!=null?` · debía ${p0(e.esp)}`:''}${e.dif?` · :warning: diferencia ${e.dif>0?'+':'−'}${p0(Math.abs(e.dif))}`:''}${e.est?' · '+e.est:''}`);});}
+    const a=R.caja.actual;if(a&&R.fecha===hoyCO())L.push(`Ahora: ${a.estado==='abierta'?'la tiene '+a.responsable_nombre+', debería haber '+p0(a.esperado):a.estado==='guardada'?'cerrada y guardada con '+p0(a.fin_contado):'en entrega a '+a.entregar_a_nombre}`);}
+  if(R.peds.length){L.push('','*Pedidos*');R.peds.forEach(p=>{const pg=[Number(p.pago1_valor)?`${p.pago1_medio||'Otro'} ${p0(p.pago1_valor)}`:'',Number(p.pago2_valor)?`Efectivo ${p0(p.pago2_valor)}`:''].filter(Boolean).join(' + ');
+    L.push(`• ${p.pedido?'#'+p.pedido:'(sin número)'} ${p.cliente||''} · ${p0(p.valor)}${pg?' · '+pg:''}`);});}
+  return L.join('\n');}
+$('bSlack').onclick=async()=>{const t=reporteSlack();try{await navigator.clipboard.writeText(t);msg('Reporte copiado: pégalo en Slack.');}
+  catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');msg('Reporte copiado: pégalo en Slack.');}catch(_){msg('No se pudo copiar. Selecciona y copia el texto.',true);}ta.remove();}};
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
 </script>
 </body>
