@@ -112,6 +112,7 @@ table.ct{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;fo
 .ct .neg{color:#8A4B08}.ct .mal{color:var(--mal);font-weight:600}.ct small{color:var(--gris);display:block}.ct tr.anu td{opacity:.5;text-decoration:line-through}.ct button{padding:3px 8px;font-size:12.5px}
 .chip{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:600;white-space:nowrap}.chip.pc{background:#FFF1DC;color:#8A4B08}.chip.ok{background:var(--azulf);color:var(--azul2)}.chip.no{background:var(--neuf);color:var(--gris)}
 .cpend{border:1px solid #F2D27A;background:#FFFBEF;border-radius:12px;padding:10px 14px;margin-bottom:12px}.cpend h4{margin:0 0 6px;font-size:14px;color:#8A4B08}.cpend div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid #F5E3B5;font-size:13.5px}.cpend div:first-of-type{border-top:0}
+.cnota{flex:1 1 100%;font-size:13px;color:#5E4A12;background:#FFF7E0;border-radius:10px;padding:8px 12px}.ccor{color:#8A4B08!important}.pvdlg .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cbase{font-size:12.5px;color:var(--gris)}.cbase button{padding:2px 8px;font-size:12px;margin-left:4px}
 .pvdlg .info{background:#F3F7EE;border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:400}.pvdlg select,.pvdlg textarea{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--borde);border-radius:8px;background:#fff}
 .pvdlg .tipos{display:flex;gap:8px}.pvdlg .tipos label{flex:1;flex-direction:row;align-items:center;gap:8px;border:1px solid var(--borde);border-radius:10px;padding:8px 10px;cursor:pointer}.pvdlg .tipos label:has(input:checked){border-color:var(--azul);background:var(--azulf)}
@@ -524,13 +525,14 @@ function pintarCaja(){const C=R.caja;if(!C){$('cajaCard').hidden=true;return;}$(
   else if(a.estado==='abierta'){const mia=a.responsable_id===yo;
     est=`<div class="quien">${mia?'<b>Tienes la caja</b>':`La caja la tiene <b>${esc(a.responsable_nombre)}</b>`} desde las ${hCO(a.inicio_en)}${a.inicio_en&&dCO(a.inicio_en)!==hoyCO()?' del '+fCorta(dCO(a.inicio_en)):''}<br><small>${mia?'El efectivo que se registre en los pedidos queda a tu cargo, lo venda quien lo venda.':'El efectivo que se registre queda a su cargo. Para que pase a ti, pídele que te la entregue.'}</small></div>
       <div class="ckp"><div><small>Recibió</small><b>${p0(a.inicio_contado)}</b></div><div><small>+ Efectivo de ventas</small><b>${p0(a.efectivo)}</b></div><div><small>− Retiros</small><b>${p0(a.retiros)}</b></div><div class="tot"><small>Debería haber</small><b>${p0(a.esperado)}</b></div></div>`;
-    if(mia&&!R.vc){b.push('<button type="button" data-cj="retiro">Registrar retiro</button>');b.push('<button type="button" class="primary" data-cj="entregar">Entregar caja</button>');}}
+    if((mia||pu.coordina)&&!R.vc){b.push('<button type="button" data-cj="retiro">Registrar retiro</button>');b.push('<button type="button" class="primary" data-cj="entregar">Entregar caja</button>');}
+    if(!mia&&pu.coordina&&!R.vc)est+='<div class="cnota">Como coordinador puedes registrar retiros y entregar o guardar la caja <b>a nombre de '+esc(a.responsable_nombre)+'</b>, y corregir los movimientos con «Corregir».</div>';}
   else if(a.estado==='en_entrega'){const paraMi=a.entregar_a===yo,mia=a.responsable_id===yo;
     est=`<div class="quien esp"><b>${esc(a.responsable_nombre)}</b> está entregando la caja a <b>${esc(a.entregar_a_nombre)}</b> (contó ${p0(a.fin_contado)} a las ${hCO(a.fin_en)}).<br><small>${paraMi?'Cuenta el dinero y confirma que la recibes.':'Mientras no la reciba, no se puede registrar efectivo.'}</small></div>`;
-    if(paraMi&&!R.vc)b.push('<button type="button" class="primary" data-cj="recibir">Recibir caja</button>');if(mia&&!R.vc)b.push('<button type="button" data-cj="reabrir">Deshacer entrega</button>');}
+    if(paraMi&&!R.vc)b.push('<button type="button" class="primary" data-cj="recibir">Recibir caja</button>');if((mia||pu.coordina)&&!R.vc)b.push('<button type="button" data-cj="reabrir">Deshacer entrega</button>');}
   else {const mia=a.responsable_id===yo;
     est=`<div class="quien esp">Caja <b>cerrada y guardada</b> por ${esc(a.responsable_nombre)} el ${fCorta(dCO(a.fin_en))} a las ${hCO(a.fin_en)}, con ${p0(a.fin_contado)}.<br><small>Quien abra el siguiente turno la recibe contando el dinero.</small></div>`;
-    if(pu.caja&&!R.vc)b.push('<button type="button" class="primary" data-cj="recibir">Recibir caja</button>');if(mia&&!R.vc)b.push('<button type="button" data-cj="reabrir">Reabrir</button>');}
+    if(pu.caja&&!R.vc)b.push('<button type="button" class="primary" data-cj="recibir">Recibir caja</button>');if((mia||pu.coordina)&&!R.vc)b.push('<button type="button" data-cj="reabrir">Reabrir</button>');}
   $('cajaEst').innerHTML=est+(b.length?`<div class="cta">${b.join('')}</div>`:'');
   $('cajaAcc').innerHTML=`<span class="cbase">Base de la caja: <b>${p0(C.base)}</b>${pu.disenar?'<button type="button" data-cj="base">Cambiar</button>':''}</span>`;
   // Entregas a tesorería por confirmar (Contabilidad)
@@ -540,20 +542,24 @@ function pintarCaja(){const C=R.caja;if(!C){$('cajaCard').hidden=true;return;}$(
   const ev=movimientos();
   $('cajaTab').innerHTML=`<thead><tr><th>Hora</th><th>Movimiento</th><th>Quién</th><th class="n">Debería haber</th><th class="n">Contado / valor</th><th class="n">Diferencia</th><th>Detalle</th><th></th></tr></thead><tbody>${ev.length?ev.map(e=>`<tr class="${e.anu?'anu':''}"><td>${e.h}</td><td>${e.mov}</td><td>${esc(e.quien||'')}</td><td class="n">${e.esp==null?'':p0(e.esp)}</td><td class="n ${e.neg?'neg':''}">${e.val==null?'':(e.neg?'− ':'')+p0(e.val)}</td><td class="n ${e.dif?'mal':''}">${e.dif==null?'':e.dif?(e.dif>0?'+ ':'− ')+p0(Math.abs(e.dif)):'$ 0'}</td><td>${e.det||''}</td><td>${e.acc||''}</td></tr>`).join(''):'<tr><td colspan="8" class="vacio">Sin movimientos de caja este día.</td></tr>'}</tbody>`;
 }
-function movimientos(){const C=R.caja,f=R.fecha,ev=[],yo=C.yo,pu=C.puede||{};
+const fixP=t=>String(t==null?'':t).replace(/\$(\d{1,3}(?:,\d{3})+)/g,(_,n)=>'$ '+n.replace(/,/g,'.'));
+function cambiosDe(tid,rid,fin){const L=(R.caja.cambios||[]).filter(x=>rid?x.retiro_id===rid:(x.turno_id===tid&&!x.retiro_id&&(fin?/al entregar|Entregó|guardó/.test(x.que):!/al entregar|Entregó|guardó/.test(x.que))));
+  return L.map(x=>x.motivo==='Lo hizo Coordinación'?`<small class="ccor">${esc(x.que)} ${esc(x.despues||'')}: lo hizo ${esc(x.por_nombre||'Coordinación')}</small>`
+    :`<small class="ccor">Corrigió ${esc(x.por_nombre||'')} el ${fCorta(dCO(x.en))}: ${esc(x.que)} ${esc(fixP(x.antes)||'(vacío)')} → ${esc(fixP(x.despues)||'(vacío)')} · ${esc(x.motivo)}</small>`).join('');}
+function movimientos(){const C=R.caja,f=R.fecha,ev=[],yo=C.yo,pu=C.puede||{},cor=pu.coordina&&!R.vc;
   (C.turnos||[]).forEach(t=>{
-    if(dCO(t.inicio_en)===f)ev.push({t:t.inicio_en,h:hCO(t.inicio_en),mov:t.inicio_tipo==='apertura'?'Abrió la caja':'Recibió la caja',quien:t.responsable_nombre,esp:t.inicio_esperado,val:t.inicio_contado,dif:Number(t.inicio_contado)-Number(t.inicio_esperado),det:esc(t.inicio_nota||'')});
+    if(dCO(t.inicio_en)===f)ev.push({t:t.inicio_en,h:hCO(t.inicio_en),mov:t.inicio_tipo==='apertura'?'Abrió la caja':'Recibió la caja',quien:t.responsable_nombre,esp:t.inicio_esperado,val:t.inicio_contado,dif:Number(t.inicio_contado)-Number(t.inicio_esperado),det:esc(t.inicio_nota||'')+cambiosDe(t.id,null,false),acc:cor?`<button type="button" data-cj="corrTurno" data-id="${t.id}">Corregir</button>`:''});
     if(t.fin_en&&dCO(t.fin_en)===f){const tx=t.estado==='guardada'||(t.estado==='entregada'&&!t.entregar_a)?'Cerró y guardó la caja':t.entregar_a?`Entregó la caja a ${esc(t.entregar_a_nombre||'')}`:'Entregó la caja';
-      ev.push({t:t.fin_en,h:hCO(t.fin_en),mov:tx+(t.estado==='en_entrega'?' <span class="chip pc">Sin recibir</span>':''),est:t.estado==='en_entrega'?'sin recibir':'',quien:t.responsable_nombre,esp:t.fin_esperado,val:t.fin_contado,dif:Number(t.fin_contado)-Number(t.fin_esperado),det:`<small>Ventas en efectivo del turno: ${p0(t.efectivo)} · Retiros: ${p0(t.retiros)}</small>${esc(t.fin_nota||'')}`});}});
+      ev.push({t:t.fin_en,h:hCO(t.fin_en),mov:tx+(t.estado==='en_entrega'?' <span class="chip pc">Sin recibir</span>':''),est:t.estado==='en_entrega'?'sin recibir':'',quien:t.responsable_nombre,esp:t.fin_esperado,val:t.fin_contado,dif:Number(t.fin_contado)-Number(t.fin_esperado),det:`<small>Ventas en efectivo del turno: ${p0(t.efectivo)} · Retiros: ${p0(t.retiros)}</small>${esc(t.fin_nota||'')}${cambiosDe(t.id,null,true)}`,acc:cor?`<button type="button" data-cj="corrTurno" data-id="${t.id}">Corregir</button>`:''});}});
   (C.retiros||[]).forEach(r=>{const tes=r.tipo==='tesoreria',otroDia=dCO(r.creado_en)!==f;
     const chip=r.estado==='anulado'?`<span class="chip no">Anulado</span>`:tes?(r.estado==='confirmado'?`<span class="chip ok">Confirmado</span>`:`<span class="chip pc">Por confirmar</span>`):'';
     let det=tes?`Recaudo del ${fCorta(r.recaudo_fecha)}${r.entregado_a?' · recibe '+esc(r.entregado_a):''}`:esc(r.concepto||'');
     if(r.estado==='confirmado')det+=`<small>Confirmó ${esc(r.confirmado_nombre||'')} el ${fCorta(dCO(r.confirmado_en))}: ${p0(r.confirmado_monto)}${Number(r.confirmado_monto)!==Number(r.monto)?' (distinto)':''}${r.confirmado_nota?' · '+esc(r.confirmado_nota):''}</small>`;
     if(r.estado==='anulado')det+=`<small>Anuló ${esc(r.anulado_nombre||'')}: ${esc(r.anulado_motivo||'')}</small>`;
-    if(otroDia)det+=`<small>Registrado el ${fCorta(dCO(r.creado_en))}</small>`;
+    if(otroDia)det+=`<small>Registrado el ${fCorta(dCO(r.creado_en))}</small>`;det+=cambiosDe(r.turno_id,r.id);
     const act=C.actual,puedeAn=r.estado!=='anulado'&&r.estado!=='confirmado'&&!R.vc&&(pu.coordina||(act&&act.estado==='abierta'&&act.responsable_id===yo&&act.id===r.turno_id));
     ev.push({est:r.estado==='anulado'?'anulado':tes?(r.estado==='confirmado'?'confirmado':'por confirmar'):'',txt:tes?`recaudo del ${fCorta(r.recaudo_fecha)}${r.entregado_a?', recibe '+r.entregado_a:''}`:(r.concepto||''),t:r.creado_en,h:(otroDia?fCorta(dCO(r.creado_en))+' ':'')+hCO(r.creado_en),mov:(tes?'Entrega a tesorería':'Gasto')+' '+chip,quien:r.creado_nombre,val:r.monto,neg:true,det,anu:r.estado==='anulado',
-      acc:(pu.tesoreria&&r.estado==='por_confirmar'?`<button type="button" data-cj="confirmar" data-id="${r.id}">Confirmar</button> `:'')+(puedeAn?`<button type="button" data-cj="anular" data-id="${r.id}">Anular</button>`:'')});});
+      acc:(pu.tesoreria&&r.estado==='por_confirmar'?`<button type="button" data-cj="confirmar" data-id="${r.id}">Confirmar</button> `:'')+(cor&&r.estado!=='anulado'&&r.estado!=='confirmado'?`<button type="button" data-cj="corrRet" data-id="${r.id}">Corregir</button> `:'')+(puedeAn?`<button type="button" data-cj="anular" data-id="${r.id}">Anular</button>`:'')});});
   return ev.sort((x,y)=>String(x.t).localeCompare(String(y.t)));}
 
 const dCaja=document.createElement('dialog');dCaja.className='pvdlg';document.body.appendChild(dCaja);
@@ -562,10 +568,10 @@ function abrirCaja(modo,id){const C=R.caja,a=C.actual;let h='',titulo='';
   if(modo==='recibir'){const esp=a?a.fin_contado:C.base;titulo=a?'Recibir la caja':'Abrir la caja';
     h=`<p class="info">${a?`${esc(a.responsable_nombre)} ${a.estado==='guardada'?'la guardó':'la entregó'} con <b>${p0(esp)}</b>.`:`Base de la caja: <b>${p0(esp)}</b>.`} Cuenta el dinero y escribe el total. Desde ahora el efectivo que se registre queda a tu cargo.</p>
       ${campo('Total contado',mon('cjM'))}${campo('Nota (obligatoria si no coincide)','<input id="cjN" maxlength="500" autocomplete="off">')}`;dCaja.dataset.esp=esp;}
-  else if(modo==='entregar'){titulo='Entregar la caja';const ops=(R.cper||[]).filter(p=>p.id!==C.yo).map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join('');
-    h=`<p class="info">Debería haber <b>${p0(a.esperado)}</b>: recibiste ${p0(a.inicio_contado)} + efectivo de ventas ${p0(a.efectivo)} − retiros ${p0(a.retiros)}.</p>
+  else if(modo==='entregar'){const ajena=a.responsable_id!==C.yo;titulo=ajena?'Entregar la caja de '+a.responsable_nombre:'Entregar la caja';const ops=(R.cper||[]).filter(p=>p.id!==a.responsable_id).map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join('');
+    h=`<p class="info">${ajena?`Lo haces a nombre de <b>${esc(a.responsable_nombre)}</b> y queda registrado. `:''}Debería haber <b>${p0(a.esperado)}</b>: ${ajena?'recibió':'recibiste'} ${p0(a.inicio_contado)} + efectivo de ventas ${p0(a.efectivo)} − retiros ${p0(a.retiros)}.</p>
       ${campo('¿A quién se la entregas?',`<select id="cjA"><option value="">Nadie: cierro el día y guardo la caja</option>${ops}</select>`)}${campo('Total contado',mon('cjM'))}${campo('Nota (obligatoria si no coincide)','<input id="cjN" maxlength="500" autocomplete="off">')}`;dCaja.dataset.esp=a.esperado;}
-  else if(modo==='retiro'){titulo='Registrar retiro';const ay=new Date(Date.now()-864e5),ayer=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(ay);
+  else if(modo==='retiro'){titulo=a.responsable_id!==C.yo?'Registrar retiro a nombre de '+a.responsable_nombre:'Registrar retiro';const ay=new Date(Date.now()-864e5),ayer=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(ay);
     h=`<p class="info">En la caja debería haber <b>${p0(a.esperado)}</b>.</p>
       <div class="tipos" role="radiogroup" aria-label="Tipo de retiro"><label><input type="radio" name="cjT" value="tesoreria" checked> Entrega a tesorería</label><label><input type="radio" name="cjT" value="gasto"> Gasto</label></div>
       ${campo('Valor',mon('cjM'))}<div id="cjTes">${campo('¿De qué día es el recaudo?',`<input id="cjF" type="date" value="${ayer}">`)}${campo('¿Quién lo recibe? (opcional)','<input id="cjE" maxlength="120" autocomplete="off">')}</div>
@@ -573,6 +579,15 @@ function abrirCaja(modo,id){const C=R.caja,a=C.actual;let h='',titulo='';
   else if(modo==='confirmar'){const r=(C.por_confirmar||[]).concat(C.retiros||[]).find(x=>x.id===Number(id));if(!r)return;titulo='Confirmar efectivo recibido';
     h=`<p class="info">${esc(r.creado_nombre||'El asesor')} entregó <b>${p0(r.monto)}</b> del recaudo del ${fCorta(r.recaudo_fecha)}${r.entregado_a?' a '+esc(r.entregado_a):''}. Cuéntalo y escribe lo que recibiste.</p>
       ${campo('Valor recibido',mon('cjM',r.monto))}${campo('Nota (obligatoria si no coincide)','<input id="cjN" maxlength="500" autocomplete="off">')}`;dCaja.dataset.esp=r.monto;}
+  else if(modo==='corrTurno'){const t=(C.turnos||[]).find(x=>x.id===Number(id));if(!t)return;titulo='Corregir turno de '+t.responsable_nombre;
+    h=`<p class="info">Corrige lo que se contó o se escribió. Lo que debería haber se recalcula y la corrección queda registrada con tu nombre.</p>
+      <div class="dos">${campo('Contado al '+(t.inicio_tipo==='apertura'?'abrir':'recibir'),mon('cjM',t.inicio_contado))}${campo('Nota','<input id="cjN" maxlength="500" autocomplete="off" value="'+esc(t.inicio_nota||'')+'">')}</div>
+      ${t.fin_en?`<div class="dos">${campo('Contado al '+(t.entregar_a?'entregar':'cerrar'),mon('cjM2',t.fin_contado))}${campo('Nota','<input id="cjN2" maxlength="500" autocomplete="off" value="'+esc(t.fin_nota||'')+'">')}</div>`:''}
+      ${campo('Motivo de la corrección','<input id="cjMo" maxlength="300" autocomplete="off" placeholder="Ej.: se digitó mal el conteo">')}`;dCaja.dataset.esp='';}
+  else if(modo==='corrRet'){const r=(C.retiros||[]).find(x=>x.id===Number(id));if(!r)return;const tes=r.tipo==='tesoreria';titulo='Corregir '+(tes?'entrega a tesorería':'gasto');
+    h=`<p class="info">Registró ${esc(r.creado_nombre||'')} el ${fCorta(dCO(r.creado_en))} a las ${hCO(r.creado_en)}.${tes?' Si Tesorería ya lo confirmó, no se puede corregir.':''}</p>${campo('Valor',mon('cjM',r.monto))}
+      ${tes?campo('¿De qué día es el recaudo?',`<input id="cjF" type="date" value="${r.recaudo_fecha||''}">`)+campo('¿Quién lo recibe?','<input id="cjE" maxlength="120" autocomplete="off" value="'+esc(r.entregado_a||'')+'">'):campo('¿En qué se gastó?','<input id="cjC" maxlength="300" autocomplete="off" value="'+esc(r.concepto||'')+'">')}
+      ${campo('Motivo de la corrección','<input id="cjMo" maxlength="300" autocomplete="off">')}`;dCaja.dataset.esp='';dCaja.dataset.tes=tes?'1':'';}
   else if(modo==='base'){titulo='Base de la caja';h=`<p class="info">Dinero fijo que siempre queda en la caja. Se usa al abrirla por primera vez.</p>${campo('Base',mon('cjM',C.base))}`;}
   dCaja.innerHTML=`<form method="dialog"><h3>${titulo}</h3>${h}<p class="msg err" id="cjErr"></p><div class="acc"><button type="button" id="cjNo">Cancelar</button><button type="submit" class="primary" id="cjOk">Guardar</button></div></form>`;
   dCaja.dataset.modo=modo;dCaja.dataset.id=id||'';$('cjNo').onclick=()=>dCaja.close();
@@ -589,10 +604,14 @@ async function enviarCaja(ev){ev.preventDefault();const modo=dCaja.dataset.modo,
     r=await sb.rpc('pv_caja_retiro',{p_tipo:t,p_monto:m,p_concepto:t==='gasto'?$('cjC').value.trim():null,p_recaudo_fecha:t==='tesoreria'?$('cjF').value||null:null,p_entregado_a:t==='tesoreria'?$('cjE').value.trim()||null:null});}
   else if(modo==='confirmar')r=await sb.rpc('pv_caja_tesoreria_confirmar',{p_id:Number(dCaja.dataset.id),p_monto:m,p_nota:n||null});
   else if(modo==='base')r=await sb.rpc('pv_caja_base_guardar',{p_base:m});
+  else if(modo==='corrTurno'||modo==='corrRet'){const mo=$('cjMo').value.trim();if(!mo){err.textContent='Escribe el motivo de la corrección.';$('cjOk').disabled=false;return;}
+    if(modo==='corrTurno'){const m2=$('cjM2')?numP($('cjM2').value):null;if($('cjM2')&&isNaN(m2)){err.textContent='Escribe el conteo al entregar.';$('cjOk').disabled=false;return;}
+      r=await sb.rpc('pv_caja_turno_corregir',{p_id:Number(dCaja.dataset.id),p_inicio_contado:m,p_inicio_nota:n||null,p_fin_contado:m2,p_fin_nota:$('cjN2')?$('cjN2').value.trim()||null:null,p_motivo:mo});}
+    else r=await sb.rpc('pv_caja_retiro_corregir',{p_id:Number(dCaja.dataset.id),p_monto:m,p_concepto:$('cjC')?$('cjC').value.trim():null,p_recaudo_fecha:$('cjF')?$('cjF').value||null:null,p_entregado_a:$('cjE')?$('cjE').value.trim()||null:null,p_motivo:mo});}
   $('cjOk').disabled=false;if(r.error){err.textContent=errMsg(r.error);return;}
-  dCaja.close();msg({recibir:'Caja recibida: el efectivo que se registre queda a tu cargo.',entregar:$('cjA')&&$('cjA').value?'Caja entregada: falta que la reciban.':'Caja cerrada y guardada.',retiro:'Retiro registrado.',confirmar:'Entrega confirmada.',base:'Base guardada.'}[modo]);await cargarCaja();}
+  dCaja.close();msg({recibir:'Caja recibida: el efectivo que se registre queda a tu cargo.',entregar:$('cjA')&&$('cjA').value?'Caja entregada: falta que la reciban.':'Caja cerrada y guardada.',retiro:'Retiro registrado.',confirmar:'Entrega confirmada.',base:'Base guardada.',corrTurno:'Corrección guardada.',corrRet:'Corrección guardada.'}[modo]);await cargarCaja();}
 $('cajaCard').addEventListener('click',async ev=>{const b=ev.target.closest('[data-cj]');if(!b)return;const m=b.dataset.cj;
-  if(m==='reabrir'){if(!confirm('¿Deshacer la entrega y volver a tener la caja?'))return;const r=await sb.rpc('pv_caja_reabrir');if(r.error){msg(errMsg(r.error),true);return;}msg('La caja vuelve a estar a tu cargo.');cargarCaja();return;}
+  if(m==='reabrir'){const a=R.caja.actual,ajena=a&&a.responsable_id!==R.caja.yo;if(!confirm(ajena?`¿Deshacer la entrega? La caja vuelve a quedar a cargo de ${a.responsable_nombre}.`:'¿Deshacer la entrega y volver a tener la caja?'))return;const r=await sb.rpc('pv_caja_reabrir');if(r.error){msg(errMsg(r.error),true);return;}msg(ajena?`La caja vuelve a estar a cargo de ${a.responsable_nombre}.`:'La caja vuelve a estar a tu cargo.');cargarCaja();return;}
   if(m==='anular'){const mo=prompt('¿Por qué se anula este retiro?');if(mo==null)return;const r=await sb.rpc('pv_caja_retiro_anular',{p_id:Number(b.dataset.id),p_motivo:mo.trim()});if(r.error){msg(errMsg(r.error),true);return;}msg('Retiro anulado.');cargarCaja();return;}
   abrirCaja(m,b.dataset.id);});
 
