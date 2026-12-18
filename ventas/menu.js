@@ -18,7 +18,22 @@
     ['indicadores/', 'Indicadores', I('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'), 'indicadores'],
     ['bitacora/', 'Bitácora anterior', I('<path d="M6 3h11a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3v18M12 8h4M12 12h4"/>'), 'ecommerce']
   ];
+  // La página de Inicio (ecommerce/) es la principal: tiene el menú fijo y abre cada sección a la derecha, sin recargar el menú
+  var SHELL = !!window.__ventasShell;
+  var EMB = !SHELL && (function () { try { return window.parent !== window && !!window.parent.__ventasShell; } catch (e) { return false; } })();
   var rel = location.pathname.replace(/index\.html$/, ''), actual = (ITEMS.filter(function (x) { return rel.indexOf('/ventas/' + x[0]) >= 0; })[0] || [''])[0];
+  var relDe = function (path) { var i = path.indexOf('/ventas/'); return i < 0 ? '' : path.slice(i + 8).replace(/index\.html$/, ''); };
+  if (!SHELL && !EMB && actual && actual !== 'ecommerce/') {   // abierta suelta (un enlace, un favorito): se abre dentro de la principal
+    location.replace(BASE + 'ecommerce/#/' + relDe(location.pathname) + location.search + location.hash); return;
+  }
+  if (EMB) {   // dentro de la principal: sin encabezado ni «volver», el menú lo pone la principal
+    document.documentElement.classList.add('v-emb');
+    var c0 = document.createElement('style');
+    c0.textContent = '.v-emb header.lh{display:none!important}.v-emb a.tb-volver,.v-emb a.lnback,.v-emb .miga{display:none!important}.v-emb .ghlay,.v-emb .blay{min-height:100vh}'
+      + '.v-emb #app:not([hidden]){min-height:100vh}.v-emb body{background-attachment:scroll}';
+    document.head.appendChild(c0);
+    return;
+  }
   var puede = function (ac, p) { return !p || (p === 'pv' ? !!(ac.recaudo_pv || ac.recaudo_pv_recibir) : !!ac[p]); };
 
   var css = document.createElement('style');
@@ -32,7 +47,9 @@
     + '.vside .tb-volver{align-self:flex-start;margin:2px 4px 10px}.vcol{min-width:0}.vcol>.home{margin-top:3vh}'
     + '@media (max-width:820px){.vlay{grid-template-columns:minmax(0,1fr);min-height:0}.vside{border-right:0;border-bottom:1px solid var(--borde,#E3E6DD)}'
     + '.vside nav{position:static;flex-direction:row;overflow-x:auto;padding:8px 10px;gap:4px;max-height:none}.vside .stit,.vstit{display:none!important}.vside .tb-volver{margin:0 4px 0 0;white-space:nowrap;align-self:center}'
-    + 'nav .vm{width:auto;white-space:nowrap;padding:9px 12px}nav .vm[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--azul)}.vmsep{display:none}}';
+    + 'nav .vm{width:auto;white-space:nowrap;padding:9px 12px}nav .vm[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--azul)}.vmsep{display:none}}'
+    + '#vframe{display:block;width:100%;border:0;background:var(--fondo,#F6F8F2)}.vcol.con-marco>:not(#vframe){display:none!important}.v-shell .vcol{min-width:0}'
+    + '@media print{.vside,.vm,.vstit,.vmsep{display:none!important}.vlay{display:block}}';
   document.head.appendChild(css);
 
   var enlaces = function () {
@@ -77,5 +94,30 @@
       .then(function (ac) { if (!ac) return; permisos(ac); try { sessionStorage.setItem(k, JSON.stringify({ uid: uid, t: Date.now(), ac: ac })); } catch (e) {} })
       .catch(function () {});
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { montar(); cargarPermisos(); }); else { montar(); cargarPermisos(); }
+  function shell() {
+    document.documentElement.classList.add('v-shell');
+    var col = document.querySelector('.vcol'); if (!col) return;
+    var fr = document.createElement('iframe'); fr.id = 'vframe'; fr.title = 'Sección de Ventas'; fr.hidden = true; col.appendChild(fr);
+    var nombreDe = function (r) { var x = ITEMS.filter(function (i) { return r.indexOf(i[0]) === 0; })[0]; return x ? x[1] : ''; };
+    var marcar = function (r) { var k0 = ((r || 'ecommerce/').split(/[?#]/)[0].split('/')[0] || 'ecommerce') + '/';
+      [].forEach.call(document.querySelectorAll('.vm'), function (a) { if (a.getAttribute('href').slice(BASE.length) === k0) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); };
+    var alto = function () { if (fr.hidden) return; fr.style.height = Math.max(320, window.innerHeight - fr.getBoundingClientRect().top) + 'px'; };
+    var abrir = function (r) {   // r: «cotizador/», «recaudo/?fecha=…» o '' para Inicio
+      if (!r || r.indexOf('ecommerce/') === 0) { fr.hidden = true; col.classList.remove('con-marco'); fr.removeAttribute('src'); marcar(''); document.title = 'Tribu · Ventas';
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} window.scrollTo(0, 0); return; }
+      col.classList.add('con-marco'); fr.hidden = false; marcar(r); alto();
+      var dest = BASE + r; if (fr.getAttribute('src') !== dest) fr.setAttribute('src', dest);
+      document.title = 'Tribu · ' + (nombreDe(r) || 'Ventas');
+      try { history.replaceState(null, '', '#/' + r); } catch (e) {}
+    };
+    // al navegar dentro del marco (por un enlace de la sección), el menú y la dirección se actualizan
+    fr.addEventListener('load', function () { try { var w = fr.contentWindow, r = relDe(w.location.pathname) + w.location.search + w.location.hash;
+      if (!r || r.indexOf('ecommerce/') === 0) { abrir(''); return; } marcar(r); document.title = 'Tribu · ' + (nombreDe(r) || 'Ventas'); history.replaceState(null, '', '#/' + r); } catch (e) {} alto(); });
+    document.querySelector('.vside').addEventListener('click', function (ev) { var a = ev.target.closest('a.vm'); if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
+      ev.preventDefault(); var r = a.getAttribute('href').slice(BASE.length); if (fr.getAttribute('src') === BASE + r && !fr.hidden) { try { fr.contentWindow.location.reload(); } catch (e) {} return; } abrir(r); });
+    window.addEventListener('resize', alto);
+    window.addEventListener('hashchange', function () { var h = location.hash; if (h.indexOf('#/') === 0) abrir(decodeURIComponent(h.slice(2))); });
+    var h = location.hash; if (h.indexOf('#/') === 0) abrir(decodeURIComponent(h.slice(2)));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { montar(); if (SHELL) shell(); cargarPermisos(); }); else { montar(); if (SHELL) shell(); cargarPermisos(); }
 })();
