@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" href="../comun/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="../comun/icon-192.png">
+<link rel="apple-touch-icon" href="../comun/apple-touch-icon.png">
+<script src="../comun/avisos.js"></script>
+<script src="../comun/apps.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribu · Talento humano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F6F8F2;--paper:#fff;--ink:#313030;--muted:#676565;--line:#E3E6DD;--accent:#683398;--accent-ink:#fff;--soft:#F1E2FF;--zebra:#FAFCF6;--warn:#a4560a;--warn-bg:#fff1dc;--bad:#B00C19;
+  --display:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+/* Visual de la app Logística (Tribu) */
+:root{--azul:#7945AB;--azul2:#683398;--azulf:#F1E2FF;--fondo:#F6F8F2;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--verde:#C28EFB;--verde2:#B9A1E3;--verde3:#E6D2FF;--mal:#B00C19;--malf:#FCCFD3;--neuf:#EEEDED;
+  --sombra:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.05)}
+.lh{background:#fff;color:var(--texto);border-bottom:4px solid var(--verde);padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.lh h1{font-size:17px;font-weight:600;margin:0;display:flex;align-items:center;gap:14px;color:var(--azul)}
+.lh h1 img{height:30px;width:auto;display:block}.lh h1 span{border-left:2px solid var(--verde3);padding-left:14px}
+.lh .usr{font-size:14px;display:flex;gap:12px;align-items:center}
+.lh .rolp{display:inline-block;background:var(--azulf);color:var(--azul);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:bold}.lh .rolp::first-letter{text-transform:uppercase}
+.lh button{background:#fff;color:var(--gris);border-color:var(--borde);padding:6px 10px;font-weight:400}
+.ln{background:#fff;border-bottom:1px solid var(--borde);padding:0 12px;display:flex;flex-wrap:wrap;align-items:center}
+.ln button,.ln a{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 14px;background:none;color:var(--gris);font-weight:400;text-decoration:none;display:inline-flex;gap:7px;align-items:center;font-size:15px}
+.ln button[aria-selected="true"],.ln .act{color:var(--azul);border-bottom-color:var(--verde);font-weight:500}
+.ln .state{margin-left:auto;font-size:13px;color:var(--gris);padding:0 8px}
+.ico{width:1.2em;height:1.2em;vertical-align:-.22em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#login{max-width:360px;margin:9vh auto;background:#fff;border-radius:16px;padding:30px;box-shadow:var(--sombra);text-align:center}
+#login .logo{height:54px;width:auto;margin:4px 0 14px}
+#login h1{font-size:20px;color:var(--azul);margin:0 0 18px}
+#login form{text-align:left;display:block;background:none;border:0;padding:0;width:auto}
+#login label{display:block;margin-bottom:12px;font-size:14px;color:var(--gris)}
+#login input{display:block;width:100%;margin-top:4px}
+#login button{width:100%;margin-top:6px;justify-content:center;padding:11px}
+#login .error{color:var(--mal);font-size:14px;min-height:18px;margin-top:10px}
+.lh nav.apps{display:flex;gap:6px;padding:0 12px 0 0;margin:0;background:none;border:0;border-right:1px solid var(--borde)}
+.lh nav.apps a{display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--azul);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--azulf);border:1px solid transparent}
+.lh nav.apps a:hover{border-color:var(--verde);background:#fff}
+.lh #bCuenta{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:6px 8px;color:var(--texto);font-weight:500;text-decoration:none}.lh #bCuenta:hover{background:var(--azulf)}
+@media (max-width:700px){.lh nav.apps{border:0;padding:0;flex-wrap:wrap}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+input,select,button{font:inherit;color:inherit}
+input,select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--azul2);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 14px;font-weight:500}
+button:hover{border-color:var(--azul2)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}button.primary:hover{background:var(--azul2)}
+[hidden]{display:none!important}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.nodo .retirar{margin-left:auto;background:none;border:0;box-shadow:none;color:var(--gris);font-size:12.5px;font-weight:400;text-decoration:underline;text-underline-offset:2px;padding:4px 2px;min-height:0;cursor:pointer}
+.nodo .retirar:hover{color:var(--mal)}
+/* Programación semanal */
+.nw{white-space:nowrap}
+.seg2{display:inline-flex;border:1px solid var(--borde);border-radius:999px;padding:3px;background:#fff}
+.seg2 button{border:0;background:none;border-radius:999px;padding:7px 14px;font-weight:600;color:var(--gris);box-shadow:none;cursor:pointer}
+.seg2 button[aria-pressed="true"]{background:var(--azul);color:#fff}
+.sprog th,.sprog td{padding-left:5px;padding-right:5px}.sprog td.d{font-size:12px}
+.sprog td.d.base{color:#9A95A8;font-style:italic}.sprog td.d.no.base{font-style:normal}.sprog th.hoy{color:var(--azul)}
+.tchip{display:inline-block;margin-left:5px;font-size:10.5px;font-weight:700;font-style:normal;padding:1px 6px;border-radius:6px;vertical-align:1px}
+.tchip.manana_tarde{background:#FFF1C9;color:#7A5200}.tchip.tarde_noche{background:#E3E0FA;color:#3D2C8D}
+.tnota{margin-left:4px;color:var(--azul);font-style:normal}.ley{font-size:12.5px}
+#sEd tr.no input[type=time],#sEd tr.no select,#sEd tr.no input[type=number]{opacity:.45}
+#sEd input[type=text]{min-width:220px}.malt{color:var(--mal)}
+#dConf{border:0;border-radius:14px;padding:18px 20px;max-width:440px;width:calc(100vw - 32px);box-shadow:0 18px 50px rgba(0,0,0,.25)}#dConf h3{margin:0 0 6px;color:var(--azul)}#dConf::backdrop{background:rgba(20,10,40,.35)}
+#dConf .peligro{background:var(--mal);border-color:var(--mal);color:#fff;font-weight:600}
+/* Barra lateral de secciones */
+.ghlay{display:grid;grid-template-columns:248px minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 62px)}
+.side{background:#fff;border-right:1px solid var(--borde)}
+.side nav{position:sticky;top:0;display:flex;flex-direction:column;gap:2px;padding:14px 12px 24px}
+.side .tb-volver{align-self:flex-start;margin:2px 4px 10px}
+.side .gtag{display:none;font-size:11px;color:var(--gris);font-weight:600}
+.gcab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 12px}.gcab b{font-size:17px;color:var(--azul)}.gcab span{font-size:13.5px;color:var(--gris)}.gcab .chip{font-size:12px}
+.gfil{display:inline-flex;gap:4px;flex-wrap:wrap}
+.side .stit{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--gris);padding:12px 12px 4px}
+.side nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--texto);font-size:14.5px;font-weight:500;cursor:pointer;transition:background .12s,color .12s}
+.side nav button .ico{width:18px;height:18px;color:var(--gris)}
+.side nav button:hover{background:var(--azulf);color:var(--azul)}
+.side nav button[aria-selected="true"]{background:var(--azulf);color:var(--azul);font-weight:600;box-shadow:inset 3px 0 0 var(--azul)}
+.side nav button[aria-selected="true"] .ico,.side nav button:hover .ico{color:var(--azul)}
+.ghlay main.wrap{width:100%}
+@media (max-width:820px){.ghlay{grid-template-columns:minmax(0,1fr);min-height:0}.side{border-right:0;border-bottom:1px solid var(--borde)}
+  .side nav{position:static;flex-direction:row;overflow-x:auto;padding:8px 10px;gap:4px}.side .stit{display:none}.side .gtag{display:inline}
+  .side .tb-volver{margin:0 4px 0 0;white-space:nowrap;align-self:center}.side nav button{width:auto;white-space:nowrap;padding:9px 12px}
+  .side nav button[aria-selected="true"]{box-shadow:inset 0 -3px 0 var(--azul)}}
+.side .tblink{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:10px;color:inherit;text-decoration:none;font-size:14.5px}.side .tblink:hover{background:var(--azulf,#f2eefa)}
+</style>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:16px 16px 60px}
+.ln a,.ln button{font-size:14.5px}
+.panel{background:var(--paper);border-radius:16px;padding:18px 20px;margin-bottom:14px;box-shadow:var(--sombra)}
+.panel h2{font-size:19px;font-weight:600;color:var(--azul);margin:0 0 4px}.panel h3{font-size:15px;font-weight:600;color:var(--azul);margin:10px 0 8px}
+.panel p.n{color:var(--gris);margin:0 0 12px;font-size:13.5px;max-width:85ch}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.bar .sp{flex:1}
+.bar label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--gris)}
+.tbl{border-collapse:collapse;width:100%;font-size:14px}.tbl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--gris);text-align:left;padding:7px 8px;border-bottom:1px solid var(--borde);white-space:nowrap}
+.tbl td{padding:6px 8px;border-bottom:1px solid #EFEDF4;vertical-align:middle}.tbl td.num,.tbl th.num{text-align:right;white-space:nowrap}.tbl tr.sel td{background:var(--azulf)}
+.tbl input,.tbl select{padding:5px 7px;font-size:13.5px}.tbl input[type=time]{width:104px}.tbl input.c{width:70px;text-align:right}
+.scroll{overflow:auto}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--neuf);color:var(--gris);white-space:nowrap}
+.chip.ok{background:#E3F4E1;color:#25632A}.chip.mal{background:#FDECEA;color:#9B1C1C}.chip.pen{background:#FFF3D6;color:#7A4B00}.chip.vi{background:var(--azulf);color:var(--azul)}
+.tree{list-style:none;margin:0;padding:0}.tree ul{list-style:none;margin:0 0 0 22px;padding:0 0 0 14px;border-left:2px solid var(--verde3)}
+.nodo{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 10px;margin:6px 0;border:1px solid var(--borde);border-radius:12px;background:#fff}
+.nodo .ava{width:32px;height:32px;border-radius:50%;background:var(--azulf);color:var(--azul);display:grid;place-items:center;font-weight:700;flex:none}
+.nodo .nm{min-width:180px;flex:1}.nodo .nm b{display:block}.nodo .nm small{color:var(--gris)}.nodo select{padding:5px 7px;font-size:13px}.nodo.off{opacity:.55}
+.dias{display:flex;gap:2px}.dias label{display:inline-flex;flex-direction:column;align-items:center;font-size:11px;color:var(--gris)}
+.semana td.d{font-size:12.5px;white-space:nowrap;text-align:center}.semana td.d.no{color:#B5B0C2}
+.ed{border:1px solid var(--verde3);border-radius:14px;padding:12px 14px;margin-top:10px;background:#FBF9FE}
+.vkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.vkp div{background:var(--paper);border-radius:14px;padding:12px 14px;box-shadow:var(--sombra)}.vkp small{display:block;color:var(--gris);font-size:12.5px}.vkp b{font-size:22px;color:var(--azul)}.vkp b.mal{color:#9B1C1C}
+.vtbl td small{display:block;color:var(--gris);font-size:12px}.vtbl tr.clic{cursor:pointer}.vtbl tr.clic:hover td{background:var(--zebra,#F6F8F2)}.vtbl .grande{font-size:16px;font-weight:700}
+.vprox{display:flex;flex-wrap:wrap;gap:8px}.vprox span{border-radius:10px;padding:6px 10px;font-size:13.5px;background:#E3F4E1;color:#25632A}.vprox span.fut{background:var(--azulf);color:var(--azul)}
+.vdlg{border:0;border-radius:16px;padding:18px 20px;width:min(480px,94vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}.vdlg::backdrop{background:rgba(20,30,20,.35)}.vdlg h3{margin:0 0 10px}.vdlg form{display:flex;flex-direction:column;gap:10px}
+.vdlg{max-height:94vh;overflow:auto}.vent{display:flex;flex-direction:column;gap:6px}.vent .ve{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"t c x";gap:8px;align-items:center}.vent .ve [data-et]{grid-area:t}.vent .ve label{grid-area:c}.vent .ve [data-eq]{grid-area:x}@media (max-width:520px){.vent .ve{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t t" "c x";padding-bottom:6px;border-bottom:1px dashed #E2E8DC}}.vtbl2 small,.tbl td small.vlim{display:block}
+.vent .ve input[type=text]{width:100%}.vent .ve label{flex-direction:row;align-items:center;font-weight:400}.vdlg fieldset{border:1px solid #E2E8DC;border-radius:12px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:8px}.vdlg legend{font-size:13px;font-weight:700;color:var(--texto,#313030);padding:0 4px}
+.vcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.vcard{border:1px solid #E2E8DC;border-radius:14px;padding:12px 14px;background:#fff}.vcard h4{margin:0 0 4px;font-size:15px}.vcard .vmeta{font-size:13.5px;color:var(--gris);margin-bottom:8px;line-height:1.5}
+.vchk{list-style:none;margin:0;padding:0}.vchk li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px solid #F0F2EC;font-size:14px}.vchk li label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;flex:1}.vchk li.ok span{text-decoration:line-through;color:var(--gris)}.vchk small{display:block;color:var(--gris);font-size:12px;text-decoration:none}
+.vdlg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--gris);font-weight:600}.vdlg .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vdlg .info{background:#F3F7EE;border-radius:10px;padding:8px 12px;font-size:13.5px;color:var(--texto,#313030)}.vdlg .err{color:#9B1C1C;font-size:13.5px;min-height:18px;margin:0}
+.vfil{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.vfil select{width:auto}
+.frm{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-items:end}
+.frm label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--gris)}.frm .an2{grid-column:span 2}
+.frm input,.frm select,.frm textarea{width:100%}
+.aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2B2340;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.aviso.mal{background:#9B1C1C}.vacio{color:var(--gris);font-size:14px;padding:14px;border:1px dashed var(--borde);border-radius:12px;text-align:center}
+.qnav{display:flex;gap:6px;align-items:center}.qnav b{min-width:210px;text-align:center;color:var(--azul)}
+.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:8px 0 12px}.kp div{background:var(--soft);border-radius:12px;padding:10px 12px}.kp small{display:block;color:var(--gris);font-size:12px}.kp b{font-size:22px;color:var(--azul)}
+.saludo{font-family:"Fredoka",ui-rounded,system-ui,sans-serif;font-weight:600;font-size:clamp(26px,3.4vw,34px);color:var(--azul);margin:4px 0 2px}
+.saludo .nom{padding:0 .1em;background:linear-gradient(transparent 64%,rgba(255,206,0,.42) 64%,rgba(255,206,0,.42) 92%,transparent 92%)}
+.warn{color:#7A4B00;font-size:12.5px}
+</style>
+<style>
+/* Talento humano */
+.thcab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:12px}.thcab h2{margin:0;font-size:22px;color:var(--azul)}
+.thav{width:52px;height:52px;border-radius:16px;background:var(--azulf);color:var(--azul);display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.thsub{color:var(--gris);font-size:13.5px}
+.thtabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--borde);margin:4px 0 14px}.thtabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 12px;color:var(--gris);font-weight:500}
+.thtabs button[aria-selected="true"]{color:var(--azul);border-bottom-color:var(--verde);font-weight:600}.thtabs .cnt{font-size:11.5px;background:var(--neuf);border-radius:99px;padding:1px 7px;margin-left:4px}
+.thgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}.thgrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--gris);font-weight:600}
+.thgrid input,.thgrid select,.thgrid textarea{width:100%;font-weight:400;color:var(--texto)}.thgrid .w2{grid-column:span 2}.thgrid .wall{grid-column:1/-1}
+.thgrid label.chkl{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--texto);font-weight:500;align-self:end;padding-bottom:8px}.thgrid label.chkl input{width:auto}
+.thsec{margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--azul)}
+.thbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.thbar .sp{flex:1}
+.thfiltros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.thfiltros input[type=search]{min-width:240px;flex:1}
+.tbl tr.clic{cursor:pointer}.tbl tr.clic:hover td{background:var(--azulf)}.tbl td small{display:block;color:var(--gris);font-size:12.5px}
+.arch{display:inline-flex;align-items:center;gap:5px;color:var(--azul);background:none;border:0;padding:0;font-weight:500;text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:13.5px}
+.docreq{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px;margin:6px 0 14px}.docreq span{font-size:13.5px;display:flex;gap:6px;align-items:center}.docreq .si{color:#25632A}.docreq .no{color:#9B1C1C}
+.thnota{background:#FFF8E6;border:1px solid #F3DFAE;border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:12px}
+.pend{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:34px 16px}.pend b{font-size:17px;color:var(--azul)}.pend a{color:var(--azul);font-weight:600}
+.retchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}.retchk>div{border:1px solid var(--borde);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}.retchk label{display:flex;gap:8px;align-items:center;font-size:14px}
+@media (max-width:700px){.thgrid .w2{grid-column:auto}.thfiltros input[type=search]{min-width:0}}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <img class="logo" src="../ventas/logo.png" alt="Tribu">
+  <h1>Talento humano</h1>
+  <form id="lForm">
+    <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" required></label>
+    <label for="lPass">Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <button class="primary" id="lBtn" type="submit">Ingresar</button>
+  </form>
+  <div class="error" id="lErr" role="alert"></div>
+</div>
+<div id="app" hidden>
+<header class="lh"><h1><a href="../" title="Todas las apps"><img src="../ventas/logo.png" alt="Tribu"></a><span>Talento humano</span></h1>
+  <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"></nav><a id="bCuenta" href="../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
+<div class="ghlay"><aside class="side"><nav class="tabs" id="menu" role="tablist" aria-orientation="vertical" aria-label="Secciones de Talento humano">
+  <a class="tb-volver" href="../" title="Volver a todas las apps"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Apps</a>
+  <span class="stit">Personas</span>
+  <button role="tab" data-tab="panel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg> Panel</button>
+  <button role="tab" data-tab="empleados"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21a7 7 0 0114 0"/><path d="M17 11a3 3 0 100-6M22 21a6 6 0 00-5-5.9"/></svg> Empleados</button>
+  <button role="tab" data-tab="equipo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg> Equipo y jerarquía</button>
+  <span class="stit">Organización</span>
+  <button role="tab" data-tab="cargos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg> Cargos y KPI</button>
+  <button role="tab" data-tab="disciplinario"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M12 8v5M12 16h.01"/></svg> Disciplinario</button>
+  <span class="stit">Tiempo y nómina</span>
+  <button role="tab" data-tab="vacaciones"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5.6 5.6l2.1 2.1M3 12h3M18 12h3M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.5"/><path d="M4 20h16"/></svg> Vacaciones</button>
+  <button role="tab" data-tab="horarios"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Horarios</button>
+  <button role="tab" data-tab="extras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="8"/><path d="M11 9v4l2 2M19 2v5M16.5 4.5h5"/></svg> Horas extras</button>
+  <button role="tab" data-tab="novedades"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg> Novedades</button>
+  <button role="tab" data-tab="quincena"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3v3H8z"/></svg> Resumen de quincena</button>
+  <span class="stit">Herramientas</span>
+  <button role="tab" data-tab="informes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg> Informes</button>
+  <button role="tab" data-tab="encuestas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg> Encuestas</button>
+  <button role="tab" data-tab="ajustes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Ajustes</button>
+</nav></aside>
+<main class="wrap"><div id="vista"><p class="n">Cargando…</p></div></main></div>
+</div>
+<div class="wrap" id="sinAcceso" hidden><div class="panel"><h2>Sin acceso a Talento humano</h2><p class="n">Tu usuario no tiene permiso para este módulo. Pídelo al coordinador.</p><a href="../">Volver a las apps</a></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=id=>document.getElementById(id);
+const sb=supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co','sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
+const show=id=>['login','app'].forEach(x=>$(x).hidden=x!==id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NOMBRE_ROL={coordinador:'Coordinador de procesos',coord_administrativa:'Coordinadora administrativa',contable:'Auxiliar contable',logistica:'Logística',asesor:'Asesor comercial',servicio:'Servicio al cliente'};
+function aviso(t,mal){const d=document.createElement('div');d.className='aviso'+(mal?' mal':'');d.textContent=t;d.setAttribute('role','status');document.body.appendChild(d);setTimeout(()=>d.remove(),mal?6000:3200);}
+function traducir(e){const m=String(e&&e.message||e||'');if(/row-level security|permission/i.test(m))return 'No tienes permiso para este cambio.';if(/Failed to fetch|NetworkError/i.test(m))return 'Sin conexión. Intenta de nuevo.';if(/duplicate|unique/i.test(m))return 'Ya existe un registro igual.';return m.replace(/^.*?ERROR:\s*/,'');}
+async function q(p){const r=await p;if(r.error){aviso(traducir(r.error),true);throw r.error;}return r.data;}
+function confirmar(titulo,texto,si){return new Promise(res=>{let d=$('dConf');if(!d){d=document.createElement('dialog');d.id='dConf';d.className='vdlg';document.body.appendChild(d);}
+  d.innerHTML=`<form method="dialog"><h3>${esc(titulo)}</h3><p>${esc(texto)}</p><div class="bar" style="justify-content:flex-end"><button value="0">Cancelar</button><button value="1" class="primary">${esc(si||'Aceptar')}</button></div></form>`;
+  d.onclose=()=>res(d.returnValue==='1');d.showModal();});}
+
+/* ===== fechas ===== */
+const hoyCO=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
+const fCorta=f=>f?`${f.slice(8,10)}/${f.slice(5,7)}/${f.slice(0,4)}`:'';
+const fMedia=f=>f?new Date(f+'T12:00:00Z').toLocaleDateString('es-CO',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'}):'—';
+const sumD=(f,n)=>{const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const diasEntre=(a,b)=>Math.round((new Date(b+'T12:00:00Z')-new Date(a+'T12:00:00Z'))/864e5);
+const cop=n=>n==null||n===''?'—':'$ '+Math.round(Number(n)).toLocaleString('es-CO');
+function antig(e){const a=e.fecha_ingreso;if(!a)return '—';const b=e.estado==='retirado'&&(T.ret[e.id]||{}).fecha||hoyCO();
+  let m=(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7));if(+b.slice(8,10)<+a.slice(8,10))m--;if(m<0)return 'Aún no ingresa';
+  const y=Math.floor(m/12),mm=m%12;if(!y&&!mm)return `${diasEntre(a,b)} días`;return [y?`${y} año${y>1?'s':''}`:'',mm?`${mm} mes${mm>1?'es':''}`:''].filter(Boolean).join(' y ');}
+
+/* ===== listas (las mismas del panel de expedientes) ===== */
+const AREAS=['Administración','Producción','Calidad','Compras e Inventarios','Contabilidad','Contabilidad y Finanzas','Comercial','Ventas','Mercadeo','Logistica','Logística y Despachos','Mantenimiento','Gerencia','Aprendiz Sena'];
+const TIPOS_CONTRATO=['Término fijo','Término indefinido','Obra o labor','Aprendizaje SENA','Prestación de servicios'];
+const DOCS_REQ=['Hoja de vida','Copia de cédula','Certificados de estudio','Referencias verificadas','Examen médico de ingreso','Afiliación EPS','Afiliación AFP','Afiliación ARL','Afiliación caja de compensación','Certificado manipulación de alimentos','Inducción SST','Autorización tratamiento de datos','Acuerdo de confidencialidad','Manual de funciones firmado'];
+const DOCS_EXTRA=['Otrosí','Certificado laboral','Acta de entrega de EPP','Evaluación de desempeño','Otro'];
+const TIPOS_NOV=['Incapacidad','Licencia','Permiso','Suspensión disciplinaria','Capacitación','Examen médico ocupacional','Entrega de dotación','Entrega de EPP','Cambio salarial o de cargo','Préstamo','Bonificación','Otro'];
+const MOTIVOS=['Renuncia voluntaria','Vencimiento del plazo pactado','Terminación con justa causa','Terminación sin justa causa','Mutuo acuerdo','Fin de obra o labor','Periodo de prueba no superado','Otro'];
+const CHECK_RETIRO=[['carta','Carta de renuncia o terminación'],['examen','Examen médico de egreso'],['paz','Paz y salvo'],['liq','Liquidación firmada'],['cert','Certificado laboral entregado'],['ss','Retiro de seguridad social']];
+const CLASES_DISC={llamado:'Llamado de atención',proceso:'Proceso disciplinario'};
+
+/* ===== estado ===== */
+const T={yo:null,tab:'empleados',emp:[],cargos:[],users:[],ret:{},sel:null,ftab:'datos',f:{q:'',area:'',estado:'activo'},det:null};
+const nombre=e=>e?(`${e.nombres||''} ${e.apellidos||''}`.trim()||'Sin nombre'):'—';
+const empDe=id=>T.emp.find(e=>e.id===id);
+const cargoDe=id=>T.cargos.find(c=>c.id===id);
+const iniciales=e=>(((e.nombres||'?')[0]||'')+((e.apellidos||'')[0]||'')).toUpperCase();
+
+async function cargarBase(){const [e,c,u,r]=await Promise.all([q(sb.from('th_empleados').select('*').order('nombres')),q(sb.from('th_cargos').select('id,nombre,area').order('nombre')),
+  q(sb.from('perfiles').select('id,nombre,activo').order('nombre')),q(sb.from('th_retiros').select('*'))]);
+  T.emp=e||[];T.cargos=c||[];T.users=u||[];T.ret={};(r||[]).forEach(x=>T.ret[x.empleado_id]=x);}
+
+/* ===== archivos (mismo almacenamiento de documentos del panel de expedientes) ===== */
+const BUCKET='documentos';
+async function subir(file){if(!file)return null;if(file.size>15*1024*1024){aviso('El archivo pesa más de 15 MB.',true);throw new Error('grande');}
+  const id=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(36).padStart(2,'0')).join('').slice(0,32);
+  const r=await sb.storage.from(BUCKET).upload(id,file,{contentType:file.type||'application/octet-stream',upsert:false});if(r.error){aviso(traducir(r.error),true);throw r.error;}
+  return {id,peso:file.size,tipo:file.type||'',nombre:file.name,subido:new Date().toISOString()};}
+async function abrirArchivo(a){if(!a||!a.id)return;const w=window.open('','_blank');const r=await sb.storage.from(BUCKET).createSignedUrl(a.id,300);
+  if(r.error){if(w)w.close();aviso(traducir(r.error),true);return;}if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl;}
+const archBtn=(a,attr)=>a&&a.id?`<button type="button" class="arch" ${attr}>📎 ${esc(a.nombre||'Ver archivo')}</button>`:'';
+
+/* ===== navegación ===== */
+const VIEJA={panel:'../gestion-humana/#panel',equipo:'../gestion/',cargos:'../gestion-humana/#cargos',disciplinario:'../gestion-humana/#disciplinario',vacaciones:'../gestion/',horarios:'../gestion/',extras:'../gestion/',novedades:'../gestion/',quincena:'../gestion/',informes:'../gestion-humana/#informes',encuestas:'../gestion-humana/#encuestas',ajustes:'../gestion-humana/#ajustes'};
+const NOM_TAB={panel:'Panel',equipo:'Equipo y jerarquía',cargos:'Cargos y KPI',disciplinario:'Disciplinario',vacaciones:'Vacaciones',horarios:'Horarios',extras:'Horas extras',novedades:'Novedades',quincena:'Resumen de quincena',informes:'Informes',encuestas:'Encuestas',ajustes:'Ajustes'};
+function ir(tab){T.tab=tab;document.querySelectorAll('#menu [role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
+  try{history.replaceState(null,'','#'+tab+(tab==='empleados'&&T.sel?'/'+T.sel:''));}catch(e){}pintar();window.scrollTo(0,0);}
+function pintar(){const v=$('vista');
+  if(T.tab==='empleados')return T.sel?vFicha():vEmpleados();
+  v.innerHTML=`<div class="panel"><div class="pend"><b>${esc(NOM_TAB[T.tab]||T.tab)} se está pasando a Talento humano</b><span class="n" style="margin:0">Mientras tanto, esta sección sigue en la app anterior.</span><a href="${VIEJA[T.tab]}">Abrir ${esc(NOM_TAB[T.tab])} en la app anterior →</a></div></div>`;}
+
+/* ===== EMPLEADOS ===== */
+function contratosDe(id){return (T.det&&T.det.id===id?T.det.contratos:[])||[];}
+function vEmpleados(){const f=T.f,qq=f.q.trim().toLowerCase();
+  const L=T.emp.filter(e=>(f.estado==='todos'||e.estado===f.estado)&&(!f.area||e.area===f.area)&&(!qq||[nombre(e),e.documento,e.cargo,(cargoDe(e.cargo_id)||{}).nombre,e.email].join(' ').toLowerCase().includes(qq)));
+  const areas=[...new Set(T.emp.map(e=>e.area).filter(Boolean))].sort();const act=T.emp.filter(e=>e.estado==='activo');
+  $('vista').innerHTML=`<div class="thbar"><h2 class="saludo" style="margin:0">Empleados</h2><span class="sp"></span><button class="primary" data-a="nuevo">+ Nuevo empleado</button></div>
+    <div class="vkp"><div><small>Activos</small><b>${act.length}</b></div><div><small>Con usuario de la app</small><b>${act.filter(e=>e.usuario_id).length}</b></div><div><small>Sin cargo asignado</small><b>${act.filter(e=>!e.cargo_id).length}</b></div><div><small>Retirados</small><b>${T.emp.length-act.length}</b></div></div>
+    <div class="panel"><div class="thfiltros"><input type="search" id="fQ" placeholder="Buscar por nombre, documento o cargo" value="${esc(f.q)}" aria-label="Buscar empleado">
+      <select id="fA" aria-label="Área"><option value="">Todas las áreas</option>${areas.map(a=>`<option${a===f.area?' selected':''}>${esc(a)}</option>`).join('')}</select>
+      <select id="fE" aria-label="Estado"><option value="activo"${f.estado==='activo'?' selected':''}>Activos</option><option value="retirado"${f.estado==='retirado'?' selected':''}>Retirados</option><option value="todos"${f.estado==='todos'?' selected':''}>Todos</option></select></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Empleado</th><th>Área</th><th>Ingreso</th><th>Antigüedad</th><th>Jefe inmediato</th><th>App</th></tr></thead><tbody>
+    ${L.length?L.map(e=>{const c=cargoDe(e.cargo_id),j=empDe(e.jefe_id);return `<tr class="clic" data-a="ver" data-id="${e.id}"><td><b>${esc(nombre(e))}</b><small>${esc(c?c.nombre:(e.cargo||'Sin cargo'))}${e.documento?' · '+esc(e.tipo_doc||'')+' '+esc(e.documento):''}</small></td>
+      <td>${esc(e.area||'—')}</td><td>${fCorta(e.fecha_ingreso)||'—'}</td><td>${antig(e)}</td><td>${j?esc(nombre(j)):e.jefe_texto?`<span class="thsub">${esc(e.jefe_texto)}</span>`:'—'}</td>
+      <td>${e.usuario_id?'<span class="chip vi">Usuario</span>':''}${e.estado==='retirado'?' <span class="chip">Retirado</span>':''}</td></tr>`;}).join(''):'<tr><td colspan="6"><div class="vacio">No hay empleados con esos filtros.</div></td></tr>'}</tbody></table></div></div>`;
+  const rf=()=>{T.f.q=$('fQ').value;T.f.area=$('fA').value;T.f.estado=$('fE').value;const p=$('fQ').selectionStart;vEmpleados();const i=$('fQ');i.focus();try{i.setSelectionRange(p,p);}catch(e){}};
+  $('fQ').oninput=rf;$('fA').onchange=rf;$('fE').onchange=rf;}
+
+async function cargarDet(id){const [c,d,n,di,v]=await Promise.all([q(sb.from('th_contratos').select('*').eq('empleado_id',id).order('inicio')),q(sb.from('th_documentos').select('*').eq('empleado_id',id).order('fecha',{ascending:false})),
+  q(sb.from('th_novedades').select('*').eq('empleado_id',id).order('desde',{ascending:false})),q(sb.from('th_disciplinarios').select('*').eq('empleado_id',id).order('fecha',{ascending:false})),
+  q(sb.from('th_vacaciones').select('*').eq('empleado_id',id).order('desde',{ascending:false}))]);
+  T.det={id,contratos:c||[],docs:d||[],novs:n||[],disc:di||[],vac:v||[]};}
+const vigente=()=>{const l=(T.det.contratos||[]).filter(c=>!c.es_otrosi);return l[l.length-1]||null;};
+
+async function vFicha(){const e=empDe(T.sel);if(!e){T.sel=null;return vEmpleados();}
+  if(!T.det||T.det.id!==e.id){$('vista').innerHTML='<p class="n">Cargando expediente…</p>';try{await cargarDet(e.id);}catch(x){return;}if(T.sel!==e.id)return;}
+  const D=T.det,c=cargoDe(e.cargo_id),vg=vigente(),r=T.ret[e.id];
+  const tabs=[['datos','Datos'],['contratos','Contratos',D.contratos.length],['documentos','Documentos',D.docs.length],['novedades','Novedades',D.novs.length],['vacaciones','Vacaciones',D.vac.length],['disciplinario','Disciplinario',D.disc.length],['retiro','Retiro']];
+  $('vista').innerHTML=`<div class="thbar"><button data-a="volver">← Empleados</button></div>
+    <div class="panel"><div class="thcab"><div class="thav">${esc(iniciales(e))}</div><div><h2>${esc(nombre(e))}</h2><div class="thsub">${esc(c?c.nombre:(e.cargo||'Sin cargo'))} · ${esc(e.area||'Sin área')} · ${e.fecha_ingreso?'Ingresó el '+fMedia(e.fecha_ingreso)+' · '+antig(e):'Sin fecha de ingreso'}</div></div>
+      <span class="sp" style="flex:1"></span>${e.estado==='retirado'?`<span class="chip mal">Retirado${r&&r.fecha?' el '+fCorta(r.fecha):''}</span>`:'<span class="chip ok">Activo</span>'}${e.usuario_id?' <span class="chip vi">Usuario de la app</span>':''}
+      ${vg?`<span class="chip">${esc(vg.tipo||'Contrato')}${vg.fin?' hasta '+fCorta(vg.fin):''}</span>`:''}</div>
+    <div class="thtabs" role="tablist">${tabs.map(([k,t,n])=>`<button role="tab" data-ft="${k}" aria-selected="${T.ftab===k}">${t}${n!=null?`<span class="cnt">${n}</span>`:''}</button>`).join('')}</div>
+    <div id="fbody"></div></div>`;
+  ({datos:tDatos,contratos:tContratos,documentos:tDocumentos,novedades:tNovedades,vacaciones:tVacaciones,disciplinario:tDisciplinario,retiro:tRetiro}[T.ftab]||tDatos)(e);}
+
+/* --- Datos --- */
+const CAMPOS=[['Datos personales',[['nombres','Nombres','text',1],['apellidos','Apellidos','text',1],['tipo_doc','Tipo de documento','sel:CC,CE,PPT,TI,Pasaporte'],['documento','Número de documento'],['fecha_nacimiento','Fecha de nacimiento','date'],['estado_civil','Estado civil','sel:Soltero(a),Casado(a),Unión libre,Separado(a),Viudo(a)'],['rh','RH','sel:O+,O-,A+,A-,B+,B-,AB+,AB-'],['nivel_estudios','Nivel de estudios','sel:Primaria,Bachiller,Técnico,Tecnólogo,Profesional,Especialización,Maestría'],['num_hijos','Número de hijos','number']]],
+  ['Contacto',[['telefono','Celular'],['email','Correo','email'],['direccion','Dirección','text',0,'w2'],['ciudad','Ciudad'],['emerg_nombre','Contacto de emergencia'],['emerg_parentesco','Parentesco'],['emerg_tel','Teléfono de emergencia']]],
+  ['Laboral',[['area','Área','area'],['cargo_id','Cargo','cargo'],['cargo','Cargo (como figura en el contrato)'],['jefe_id','Jefe inmediato','jefe'],['fecha_ingreso','Fecha de ingreso','date'],['periodo_prueba_fin','Fin del periodo de prueba','date'],['salario','Salario','number'],['vac_dias_anio','Días de vacaciones por año','number'],['usuario_id','Usuario de la app','usuario']]],
+  ['Seguridad social y pago',[['eps','EPS'],['afp','Fondo de pensiones'],['cesantias','Fondo de cesantías'],['arl','ARL'],['riesgo_arl','Riesgo ARL','sel:I,II,III,IV,V'],['ccf','Caja de compensación'],['banco','Banco y cuenta','text',0,'w2']]],
+  ['Dotación',[['talla_camisa','Talla camisa'],['talla_pantalon','Talla pantalón'],['talla_calzado','Talla calzado']]],
+  ['Observaciones',[['observaciones','Observaciones','area2',0,'wall']]]];
+function campo(e,[k,t,tipo='text',req,cls]){const v=e[k]==null?'':e[k],nm=`name="${k}"`,rq=req?' required':'';let inp;
+  if(tipo.startsWith('sel:')){const ops=tipo.slice(4).split(',');inp=`<select ${nm}><option value="">—</option>${[...new Set(ops.concat(v?[v]:[]))].map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;}
+  else if(tipo==='area'){inp=`<select ${nm}><option value="">—</option>${[...new Set(AREAS.concat(v?[v]:[]))].map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;}
+  else if(tipo==='cargo'){inp=`<select ${nm}><option value="">Sin cargo</option>${T.cargos.map(c=>`<option value="${c.id}"${c.id===v?' selected':''}>${esc(c.nombre)}</option>`).join('')}</select>`;}
+  else if(tipo==='jefe'){inp=`<select ${nm}><option value="">Sin jefe asignado</option>${T.emp.filter(x=>x.estado==='activo'&&x.id!==e.id||x.id===v).map(x=>`<option value="${x.id}"${x.id===v?' selected':''}>${esc(nombre(x))}</option>`).join('')}</select>${e.jefe_texto?`<small class="thsub" style="font-weight:400">En el expediente anterior: ${esc(e.jefe_texto)}</small>`:''}`;}
+  else if(tipo==='usuario'){const usados=new Set(T.emp.filter(x=>x.usuario_id&&x.id!==e.id).map(x=>x.usuario_id));inp=`<select ${nm}><option value="">Sin usuario (no entra a la app)</option>${T.users.filter(u=>(u.activo&&!usados.has(u.id))||u.id===v).map(u=>`<option value="${u.id}"${u.id===v?' selected':''}>${esc(u.nombre)}</option>`).join('')}</select>`;}
+  else if(tipo==='area2'){inp=`<textarea ${nm} rows="3">${esc(v)}</textarea>`;}
+  else inp=`<input ${nm} type="${tipo}" value="${esc(v)}"${tipo==='number'?' min="0" step="any"':''}${rq}>`;
+  return `<label class="${cls||''}">${esc(t)}${inp}</label>`;}
+function tDatos(e){$('fbody').innerHTML=`<form id="fDatos">${CAMPOS.map(([s,cs])=>`<div class="thsec">${esc(s)}</div><div class="thgrid">${cs.map(c=>campo(e,c)).join('')}</div>`).join('')}
+  <div class="thbar"><span class="sp"></span><button type="button" data-a="datos-deshacer">Deshacer cambios</button><button class="primary" type="submit">Guardar</button></div></form>`;
+  $('fDatos').onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(ev.target),o={};
+    CAMPOS.forEach(([,cs])=>cs.forEach(([k,,tipo])=>{let v=fd.get(k);v=v==null?null:String(v).trim();if(v==='')v=null;
+      if(v!=null&&(tipo==='number'))v=Number(v);if(v!=null&&tipo==='cargo')v=Number(v);o[k]=v;}));
+    if(!o.nombres){aviso('Escribe los nombres.',true);return;}o.nombres=o.nombres||'';o.apellidos=o.apellidos||'';if(o.vac_dias_anio==null)o.vac_dias_anio=15;o.actualizado_por=T.yo.nombre;o.actualizado_en=new Date().toISOString();
+    if(o.jefe_id===e.id){aviso('Una persona no puede ser su propio jefe.',true);return;}
+    try{const r=await q(sb.from('th_empleados').update(o).eq('id',e.id).select().single());Object.assign(e,r);aviso('Datos guardados.');vFicha();}catch(x){}};}
+
+/* --- Contratos --- */
+function tContratos(e){const L=T.det.contratos.slice().reverse(),ed=T.edit&&T.edit.t==='con'?T.det.contratos.find(x=>x.id===T.edit.id)||{}:null;
+  $('fbody').innerHTML=`${L.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Tipo</th><th>Inicio</th><th>Fin</th><th>Cargo</th><th class="num">Salario</th><th>Soporte</th><th></th></tr></thead><tbody>
+    ${L.map(c=>`<tr><td><b>${c.es_otrosi?'Otrosí':esc(c.tipo||'—')}</b>${c.sin_preaviso?'<small>Sin preaviso</small>':''}${c.nota?`<small>${esc(c.nota)}</small>`:''}</td><td>${fCorta(c.inicio)||'—'}</td><td>${fCorta(c.fin)||(c.tipo==='Término indefinido'?'Indefinido':'—')}</td><td>${esc(c.cargo||'')}</td><td class="num">${c.salario?cop(c.salario):''}</td>
+      <td>${archBtn(c.archivo,`data-a="arch" data-t="con" data-id="${c.id}"`)}</td><td class="nw"><button data-a="editar" data-t="con" data-id="${c.id}">Editar</button> <button data-a="borrar" data-t="con" data-id="${c.id}" title="Eliminar">×</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin contratos registrados.</div>'}
+    <form id="fCon" class="panel" style="box-shadow:none;border:1px solid var(--borde);margin-top:14px"><div class="thsec" style="margin-top:0">${ed&&ed.id?'Editar contrato':'Registrar contrato u otrosí'}</div><div class="thgrid">
+      <label>Tipo<select name="tipo">${TIPOS_CONTRATO.map(t=>`<option${(ed&&ed.tipo||'Término fijo')===t?' selected':''}>${t}</option>`).join('')}</select></label>
+      <label>Inicio<input type="date" name="inicio" required value="${esc(ed&&ed.inicio||'')}"></label><label>Fin<input type="date" name="fin" value="${esc(ed&&ed.fin||'')}"></label>
+      <label>Cargo<input name="cargo" value="${esc(ed?ed.cargo||'':(cargoDe(e.cargo_id)||{}).nombre||e.cargo||'')}"></label><label>Salario<input type="number" name="salario" min="0" step="1" value="${esc(ed?ed.salario||'':e.salario||'')}"></label>
+      <label class="chkl"><input type="checkbox" name="es_otrosi"${ed&&ed.es_otrosi?' checked':''}> Es un otrosí</label>
+      <label class="chkl"><input type="checkbox" name="sin_preaviso"${ed&&ed.sin_preaviso?' checked':''}> Sin preaviso</label>
+      <label class="w2">Nota<input name="nota" value="${esc(ed&&ed.nota||'')}"></label><label class="w2">Contrato firmado${ed&&ed.archivo?' (déjalo vacío para conservar el actual)':''}<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label></div>
+      <div class="thbar"><span class="sp"></span>${ed&&ed.id?'<button type="button" data-a="cancelar-ed">Cancelar</button>':''}<button class="primary" type="submit">${ed&&ed.id?'Guardar cambios':'Registrar'}</button></div></form>`;
+  $('fCon').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,fd=new FormData(f),b=f.querySelector('[type=submit]');b.disabled=true;
+    try{const o={tipo:fd.get('tipo'),inicio:fd.get('inicio')||null,fin:fd.get('fin')||null,cargo:fd.get('cargo').trim()||null,salario:fd.get('salario')?Number(fd.get('salario')):null,es_otrosi:!!fd.get('es_otrosi'),sin_preaviso:!!fd.get('sin_preaviso'),nota:fd.get('nota').trim()||null};
+      if(o.fin&&o.inicio&&o.fin<o.inicio){aviso('La fecha de fin es anterior al inicio.',true);return;}
+      const a=await subir(fd.get('file')&&fd.get('file').size?fd.get('file'):null);if(a)o.archivo=a;
+      if(ed&&ed.id)await q(sb.from('th_contratos').update(o).eq('id',ed.id));else await q(sb.from('th_contratos').insert(Object.assign(o,{empleado_id:e.id})));
+      T.edit=null;await cargarDet(e.id);aviso('Contrato guardado.');vFicha();}catch(x){}finally{b.disabled=false;}};}
+
+/* --- Documentos --- */
+function tDocumentos(e){const D=T.det.docs,cats=new Set(D.map(d=>d.categoria)),hoy=hoyCO();
+  $('fbody').innerHTML=`<div class="thsec" style="margin-top:0">Documentos requeridos · ${DOCS_REQ.filter(c=>cats.has(c)).length} de ${DOCS_REQ.length}</div>
+    <div class="docreq">${DOCS_REQ.map(c=>`<span class="${cats.has(c)?'si':'no'}">${cats.has(c)?'✓':'✗'} ${esc(c)}</span>`).join('')}</div>
+    ${D.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Categoría</th><th>Archivo</th><th>Fecha</th><th>Vence</th><th></th></tr></thead><tbody>
+      ${D.map(d=>`<tr><td><b>${esc(d.categoria||'—')}</b>${d.nombre?`<small>${esc(d.nombre)}</small>`:''}</td><td>${archBtn(d.archivo,`data-a="arch" data-t="doc" data-id="${d.id}"`)||'—'}</td><td>${fCorta(d.fecha)||'—'}</td>
+        <td>${d.vence?(d.vence<hoy?`<span class="chip mal">Vencido ${fCorta(d.vence)}</span>`:fCorta(d.vence)):'—'}</td><td><button data-a="borrar" data-t="doc" data-id="${d.id}" title="Quitar">×</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin documentos.</div>'}
+    <form id="fDoc" class="panel" style="box-shadow:none;border:1px solid var(--borde);margin-top:14px"><div class="thsec" style="margin-top:0">Subir documento</div><div class="thgrid">
+      <label>Categoría<select name="categoria">${DOCS_REQ.concat(DOCS_EXTRA).map(c=>`<option>${esc(c)}</option>`).join('')}</select></label><label>Nombre o detalle (opcional)<input name="nombre"></label>
+      <label>Fecha<input type="date" name="fecha" value="${hoy}"></label><label>Vence (opcional)<input type="date" name="vence"></label><label class="w2">Archivo<input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xlsx"></label></div>
+      <div class="thbar"><span class="sp"></span><button class="primary" type="submit">Subir</button></div></form>`;
+  $('fDoc').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,fd=new FormData(f),b=f.querySelector('[type=submit]');b.disabled=true;
+    try{const a=await subir(fd.get('file'));await q(sb.from('th_documentos').insert({empleado_id:e.id,categoria:fd.get('categoria'),nombre:fd.get('nombre').trim()||null,fecha:fd.get('fecha')||null,vence:fd.get('vence')||null,archivo:a}));
+      await cargarDet(e.id);aviso('Documento subido.');vFicha();}catch(x){}finally{b.disabled=false;}};}
+
+/* --- Novedades --- */
+function tNovedades(e){const L=T.det.novs,ed=T.edit&&T.edit.t==='nov'?L.find(x=>x.id===T.edit.id)||{}:null;
+  $('fbody').innerHTML=`<p class="n">Incapacidades, licencias, permisos, dotación, préstamos, bonificaciones y demás. Las vacaciones están en su propia pestaña.</p>
+    ${L.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Tipo</th><th>Desde</th><th>Hasta</th><th class="num">Días</th><th class="num">Valor</th><th>Detalle</th><th></th></tr></thead><tbody>
+      ${L.map(n=>`<tr><td><b>${esc(n.tipo)}</b>${n.subtipo?`<small>${esc(n.subtipo)}</small>`:''}</td><td>${fCorta(n.desde)||'—'}</td><td>${fCorta(n.hasta)||''}</td><td class="num">${n.dias??''}</td><td class="num">${n.valor?cop(n.valor):''}</td>
+        <td>${esc(n.descripcion||'')} ${archBtn(n.archivo,`data-a="arch" data-t="nov" data-id="${n.id}"`)}</td><td class="nw">${n.tipo==='vacaciones'?'<small>De vacaciones</small>':`<button data-a="editar" data-t="nov" data-id="${n.id}">Editar</button> <button data-a="borrar" data-t="nov" data-id="${n.id}" title="Eliminar">×</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin novedades.</div>'}
+    <form id="fNov" class="panel" style="box-shadow:none;border:1px solid var(--borde);margin-top:14px"><div class="thsec" style="margin-top:0">${ed&&ed.id?'Editar novedad':'Registrar novedad'}</div><div class="thgrid">
+      <label>Tipo<select name="tipo">${[...new Set(TIPOS_NOV.concat(ed&&ed.tipo?[ed.tipo]:[]))].map(t=>`<option${ed&&ed.tipo===t?' selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Subtipo (opcional)<input name="subtipo" value="${esc(ed&&ed.subtipo||'')}" placeholder="Ej. Enfermedad general, remunerada…"></label>
+      <label>Desde<input type="date" name="desde" required value="${esc(ed&&ed.desde||hoyCO())}"></label><label>Hasta<input type="date" name="hasta" value="${esc(ed&&ed.hasta||'')}"></label>
+      <label>Días<input type="number" name="dias" min="0" step="0.5" value="${esc(ed&&ed.dias||'')}" placeholder="Se calcula con las fechas"></label><label>Valor<input type="number" name="valor" min="0" step="1" value="${esc(ed&&ed.valor||'')}"></label>
+      <label>Cuotas<input type="number" name="cuotas" min="1" step="1" value="${esc(ed&&ed.cuotas||'')}" placeholder="Para préstamos"></label>
+      <label class="w2">Detalle<input name="descripcion" value="${esc(ed&&ed.descripcion||'')}"></label><label class="w2">Soporte${ed&&ed.archivo?' (vacío para conservar el actual)':''}<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label></div>
+      <div class="thbar"><span class="sp"></span>${ed&&ed.id?'<button type="button" data-a="cancelar-ed">Cancelar</button>':''}<button class="primary" type="submit">${ed&&ed.id?'Guardar cambios':'Registrar'}</button></div></form>`;
+  $('fNov').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,fd=new FormData(f),b=f.querySelector('[type=submit]');b.disabled=true;
+    try{const o={tipo:fd.get('tipo'),subtipo:fd.get('subtipo').trim()||null,desde:fd.get('desde')||null,hasta:fd.get('hasta')||null,dias:fd.get('dias')?Number(fd.get('dias')):null,valor:fd.get('valor')?Number(fd.get('valor')):null,cuotas:fd.get('cuotas')?Number(fd.get('cuotas')):null,descripcion:fd.get('descripcion').trim()||null};
+      if(o.hasta&&o.desde&&o.hasta<o.desde){aviso('La fecha final es anterior a la inicial.',true);return;}
+      if(o.dias==null&&o.desde&&o.hasta)o.dias=diasEntre(o.desde,o.hasta)+1;
+      const a=await subir(fd.get('file')&&fd.get('file').size?fd.get('file'):null);if(a)o.archivo=a;
+      if(ed&&ed.id)await q(sb.from('th_novedades').update(o).eq('id',ed.id));else await q(sb.from('th_novedades').insert(Object.assign(o,{empleado_id:e.id,origen:'talento',creado_por:T.yo.id,creado_nombre:T.yo.nombre})));
+      T.edit=null;await cargarDet(e.id);aviso('Novedad guardada.');vFicha();}catch(x){}finally{b.disabled=false;}};}
+
+/* --- Vacaciones (consulta; se gestionan en la sección Vacaciones) --- */
+function tVacaciones(e){const L=T.det.vac;
+  $('fbody').innerHTML=`<p class="n">Por cada año de servicio corresponden ${e.vac_dias_anio||15} días hábiles, que se habilitan al terminar el periodo. El registro y las solicitudes se manejan en la sección Vacaciones.</p>
+    ${L.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Periodo</th><th>Tipo</th><th>Fechas</th><th class="num">Días</th><th>Reemplazo</th><th>Nota</th></tr></thead><tbody>
+      ${L.map(v=>`<tr><td>${fCorta(v.periodo_inicio)}</td><td>${v.tipo==='disfrute'?'<span class="chip vi">Disfrute</span>':'<span class="chip pen">Compensadas en dinero</span>'}</td><td>${v.desde?fCorta(v.desde)+' – '+fCorta(v.hasta):'—'}</td><td class="num">${v.dias}</td>
+        <td>${v.reemplazo_id?esc(nombre(empDe(v.reemplazo_id))):''}</td><td>${esc(v.nota||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin vacaciones registradas.</div>'}`;}
+
+/* --- Disciplinario --- */
+function tDisciplinario(e){const L=T.det.disc;
+  $('fbody').innerHTML=`${L.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Tipo</th><th>Fecha</th><th>Modalidad</th><th>Motivo</th><th>Soporte</th><th></th></tr></thead><tbody>
+      ${L.map(d=>`<tr><td><b>${esc(CLASES_DISC[d.clase]||d.clase||'—')}</b></td><td>${fCorta(d.fecha)||'—'}</td><td>${esc(d.modalidad||'')}</td><td style="max-width:420px">${esc(d.motivo||'')}</td><td>${archBtn(d.archivo,`data-a="arch" data-t="disc" data-id="${d.id}"`)}</td>
+        <td><button data-a="borrar" data-t="disc" data-id="${d.id}" title="Eliminar">×</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin registros disciplinarios.</div>'}
+    <form id="fDisc" class="panel" style="box-shadow:none;border:1px solid var(--borde);margin-top:14px"><div class="thsec" style="margin-top:0">Registrar llamado de atención</div><div class="thgrid">
+      <label>Fecha<input type="date" name="fecha" required value="${hoyCO()}"></label><label>Modalidad<select name="modalidad"><option>Escrito</option><option>Verbal</option></select></label>
+      <label class="wall">Motivo<textarea name="motivo" rows="3" required></textarea></label><label class="w2">Soporte firmado<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label></div>
+      <p class="n" style="margin:6px 0 0">Los procesos disciplinarios con descargos se llevan en la sección Disciplinario.</p>
+      <div class="thbar"><span class="sp"></span><button class="primary" type="submit">Registrar</button></div></form>`;
+  $('fDisc').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,fd=new FormData(f),b=f.querySelector('[type=submit]');b.disabled=true;
+    try{const a=await subir(fd.get('file')&&fd.get('file').size?fd.get('file'):null);
+      await q(sb.from('th_disciplinarios').insert({empleado_id:e.id,clase:'llamado',modalidad:fd.get('modalidad'),fecha:fd.get('fecha'),motivo:fd.get('motivo').trim(),archivo:a,creado_por:T.yo.nombre}));
+      await cargarDet(e.id);aviso('Llamado de atención registrado.');vFicha();}catch(x){}finally{b.disabled=false;}};}
+
+/* --- Retiro --- */
+function tRetiro(e){const r=T.ret[e.id]||{archivos:{}},ret=e.estado==='retirado';
+  $('fbody').innerHTML=`${ret?'':'<div class="thnota">Llena esto cuando la persona se vaya a retirar. Cuando llegue la fecha de retiro, queda como <b>retirada</b> al guardar.</div>'}
+    <form id="fRet"><div class="thgrid"><label>Fecha de retiro<input type="date" name="fecha" value="${esc(r.fecha||'')}"${ret?' required':''}></label>
+      <label>Motivo<select name="motivo"><option value="">—</option>${[...new Set(MOTIVOS.concat(r.motivo?[r.motivo]:[]))].map(m=>`<option${m===r.motivo?' selected':''}>${esc(m)}</option>`).join('')}</select></label>
+      <label class="w2">Nota<input name="nota" value="${esc(r.nota||'')}"></label></div>
+      <div class="thsec">Lista de retiro</div><div class="retchk">${CHECK_RETIRO.map(([k,t])=>{const a=(r.archivos||{})[k];return `<div><label><input type="checkbox" name="${k}"${r[k]?' checked':''}> ${esc(t)}</label>
+        ${a?archBtn(a,`data-a="arch" data-t="ret" data-k="${k}"`):''}<input type="file" name="f_${k}" aria-label="Soporte de ${esc(t)}" accept=".pdf,.jpg,.jpeg,.png,.webp"></div>`;}).join('')}</div>
+      <div class="thbar"><span class="sp"></span>${ret?'<button type="button" data-a="reintegrar">Volver a activo</button>':''}<button class="primary" type="submit">${ret?'Guardar':'Guardar retiro'}</button></div></form>`;
+  $('fRet').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,fd=new FormData(f),b=f.querySelector('[type=submit]');b.disabled=true;
+    try{const o={empleado_id:e.id,fecha:fd.get('fecha')||null,motivo:fd.get('motivo')||null,nota:fd.get('nota').trim()||null,archivos:Object.assign({},r.archivos||{}),actualizado_en:new Date().toISOString()};
+      for(const [k] of CHECK_RETIRO){o[k]=!!fd.get(k);const file=fd.get('f_'+k);if(file&&file.size){o.archivos[k]=await subir(file);o[k]=true;}}
+      const yaSale=o.fecha&&o.fecha<=hoyCO();
+      if(yaSale&&!ret&&!(await confirmar('Retirar a '+nombre(e),`Queda como retirada desde el ${fMedia(o.fecha)}. Sus datos se conservan.`,'Retirar')))return;
+      await q(sb.from('th_retiros').upsert(o));T.ret[e.id]=o;
+      if(yaSale&&!ret){await q(sb.from('th_empleados').update({estado:'retirado',actualizado_por:T.yo.nombre,actualizado_en:new Date().toISOString()}).eq('id',e.id));e.estado='retirado';}
+      aviso(o.fecha&&!yaSale?`Retiro programado para el ${fMedia(o.fecha)}: sigue activa hasta entonces.`:'Retiro guardado.');vFicha();}catch(x){}finally{b.disabled=false;}};}
+
+/* --- nuevo empleado --- */
+function dlgNuevo(){let d=$('dNuevo');if(!d){d=document.createElement('dialog');d.id='dNuevo';d.className='vdlg';document.body.appendChild(d);}
+  d.innerHTML=`<form><h3>Nuevo empleado</h3><div class="dos"><label>Nombres<input name="nombres" required></label><label>Apellidos<input name="apellidos"></label></div>
+    <div class="dos"><label>Tipo de documento<select name="tipo_doc"><option>CC</option><option>CE</option><option>PPT</option><option>TI</option><option>Pasaporte</option></select></label><label>Documento<input name="documento"></label></div>
+    <div class="dos"><label>Área<select name="area"><option value="">—</option>${AREAS.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label><label>Cargo<select name="cargo_id"><option value="">Sin cargo</option>${T.cargos.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select></label></div>
+    <label>Fecha de ingreso<input type="date" name="fecha_ingreso" required></label><p class="err" id="nE"></p>
+    <div class="bar" style="justify-content:flex-end"><button type="button" id="nNo">Cancelar</button><button class="primary" type="submit">Crear y abrir el expediente</button></div></form>`;
+  $('nNo').onclick=()=>d.close();
+  d.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(ev.target),o={};['nombres','apellidos','tipo_doc','documento','area','fecha_ingreso'].forEach(k=>o[k]=(fd.get(k)||'').trim()||null);
+    o.cargo_id=fd.get('cargo_id')?Number(fd.get('cargo_id')):null;o.apellidos=o.apellidos||'';o.actualizado_por=T.yo.nombre;
+    if(o.documento&&T.emp.some(x=>x.documento===o.documento)){$('nE').textContent='Ya hay un empleado con ese documento.';return;}
+    try{const r=await q(sb.from('th_empleados').insert(o).select().single());T.emp.push(r);d.close();T.sel=r.id;T.ftab='datos';T.det=null;aviso('Empleado creado. Completa su expediente.');ir('empleados');}catch(x){}};
+  d.showModal();}
+
+/* ===== acciones ===== */
+$('menu').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;T.sel=b.dataset.tab==='empleados'?null:T.sel;T.edit=null;ir(b.dataset.tab);});
+$('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-a],[data-ft]');if(!b)return;
+  if(b.dataset.ft){T.ftab=b.dataset.ft;T.edit=null;return vFicha();}
+  const a=b.dataset.a,id=b.dataset.id,t=b.dataset.t,e=empDe(T.sel);
+  if(a==='ver'){T.sel=id;T.ftab='datos';T.edit=null;ir('empleados');}
+  else if(a==='volver'){T.sel=null;T.det=null;ir('empleados');}
+  else if(a==='nuevo')dlgNuevo();
+  else if(a==='datos-deshacer')vFicha();
+  else if(a==='editar'){T.edit={t,id:t==='nov'?Number(id):id};vFicha().then(()=>{const f=document.querySelector('#fbody form');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});});}
+  else if(a==='cancelar-ed'){T.edit=null;vFicha();}
+  else if(a==='arch'){const L={con:T.det.contratos,doc:T.det.docs,nov:T.det.novs,disc:T.det.disc}[t];
+    if(t==='ret')return abrirArchivo(((T.ret[T.sel]||{}).archivos||{})[b.dataset.k]);const x=L&&L.find(y=>String(y.id)===id);if(x)abrirArchivo(x.archivo);}
+  else if(a==='borrar'){const tb={con:'th_contratos',doc:'th_documentos',nov:'th_novedades',disc:'th_disciplinarios'}[t],nm={con:'este contrato',doc:'este documento',nov:'esta novedad',disc:'este registro disciplinario'}[t];
+    if(!(await confirmar('Eliminar',`¿Eliminar ${nm} del expediente de ${nombre(e)}? El archivo se conserva en el almacenamiento mientras el panel anterior siga en uso.`,'Eliminar')))return;
+    try{await q(sb.from(tb).delete().eq('id',t==='nov'?Number(id):id));await cargarDet(e.id);aviso('Eliminado.');vFicha();}catch(x){}}
+  else if(a==='reintegrar'){if(!(await confirmar('Volver a activo',`${nombre(e)} vuelve a quedar activo. La información del retiro se conserva.`,'Volver a activo')))return;
+    try{await q(sb.from('th_empleados').update({estado:'activo',actualizado_por:T.yo.nombre,actualizado_en:new Date().toISOString()}).eq('id',e.id));e.estado='activo';aviso('Vuelve a estar activo.');vFicha();}catch(x){}}
+});
+
+/* ===== entrada ===== */
+async function entrar(ses){$('lErr').textContent='';
+  const a=await sb.rpc('th_acceso');if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revisa la conexión.';show('login');return;}
+  const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
+  T.yo={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol};
+  $('uNombre').textContent=T.yo.nombre;$('uRol').textContent=NOMBRE_ROL[T.yo.rol]||T.yo.rol||'';$('uRol').hidden=!T.yo.rol;show('app');
+  if(!a.data){document.querySelector('#app .ghlay').hidden=true;$('sinAcceso').hidden=false;return;}
+  try{await cargarBase();}catch(e){$('vista').innerHTML='<div class="vacio">No se pudo cargar. Revisa la conexión y recarga.</div>';return;}
+  const h=(location.hash||'').slice(1).split('/');if(NOM_TAB[h[0]]||h[0]==='empleados'){T.tab=h[0];if(h[0]==='empleados'&&h[1]&&empDe(h[1]))T.sel=h[1];}
+  ir(T.tab);}
+$('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
+  const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
+  if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
+$('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
+(async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
+</script>
+</body>
+</html>
