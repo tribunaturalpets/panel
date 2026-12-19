@@ -41,6 +41,8 @@ button.mal{color:var(--mal)}
 .vkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}.vkp div{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:var(--sombra)}.vkp small{display:block;color:var(--gris);font-size:12.5px}.vkp b{font-size:24px;color:var(--azul)}.vkp b.t{font-size:15px}
 .chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--neuf);color:var(--gris);white-space:nowrap}
 .chip.ok{background:#E3F4E1;color:#25632A}.chip.mal{background:#FDECEA;color:#9B1C1C}.chip.pen{background:#FFF3D6;color:#7A4B00}.chip.vi{background:var(--azulf);color:var(--azul)}
+.ruta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:6px 0 0;font-size:13.5px}.ruta .pa{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#f1f1ee;color:#555}
+.ruta .pa.ok{background:#E3F4E1;color:#25632A}.ruta .pa.act{background:#FFF3D6;color:#7A4B00;font-weight:700;outline:2px solid #F2C14E}.ruta .pa.mal{background:#FDECEA;color:#9B1C1C}.ruta .fl{color:#999}
 .vcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .vcard{border:1px solid #E2E8DC;border-radius:14px;padding:12px 14px;background:#fff}.vcard h4{margin:0 0 4px;font-size:15px}.vcard .vmeta{font-size:13.5px;color:var(--gris);line-height:1.55;margin-bottom:6px}
 .vcard .acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -82,8 +84,8 @@ const show=id=>['login','app'].forEach(x=>$(x).hidden=x!==id);
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function aviso(t,mal){const d=document.createElement('div');d.className='aviso'+(mal?' mal':'');d.textContent=t;d.setAttribute('role','status');document.body.appendChild(d);setTimeout(()=>d.remove(),mal?6000:3500);}
 function traducir(e){const m=String(e&&e.message||e||'');if(/Failed to fetch|NetworkError/i.test(m))return 'Sin conexión. Intenta de nuevo.';if(/row-level security|permission denied/i.test(m))return 'No tienes permiso para esto.';return m.replace(/^.*?ERROR:\s*/,'');}
-/* De dónde salen los datos: 'gh' = módulo Gestión Humana (actual); 'th' = Talento humano (al terminar el paso). Las funciones de los dos devuelven lo mismo. */
-const F='gh';
+/* De dónde salen los datos: 'th' = Talento humano (desde el 19-dic-2026); 'gh' = módulo Gestión Humana anterior. Las funciones de los dos devuelven lo mismo. */
+const F='th';
 async function rpc(f,a){const r=await sb.rpc(f,a||{});if(r.error){aviso(traducir(r.error),true);throw r.error;}return r.data;}
 const hoyCO=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
 const fCorta=f=>f?`${f.slice(8,10)}/${f.slice(5,7)}/${f.slice(0,4)}`:'';
@@ -124,8 +126,14 @@ function resumen(){const P=periodos(),hoy=M.d.hoy,T=(M.d.vacaciones||[]).filter(
   const solPend=(M.d.solicitudes||[]).filter(s=>s.estado==='pendiente').reduce((a,s)=>a+Number(s.dias),0);
   return {P,pend,cur,ahora,prox,solPend,disp:pend+(cur?cur.caus-cur.usados:0)};}
 
-const ESTADO={pendiente:['pen','Esperando aprobación'],aprobada:['ok','Aprobada'],rechazada:['mal','No aprobada'],cancelada:['','Cancelada']};
+const ESTADO={pendiente:['pen','En aprobación (aún no aprobada)'],aprobada:['ok','Aprobada'],rechazada:['mal','No aprobada'],cancelada:['','Cancelada']};
 /* tarjeta de unas vacaciones con su reemplazo y su lista de entregas (marcar: quien sale, su reemplazo, su jefe o Gestión Humana) */
+/* recorrido de aprobación: jefe directo → jefe del jefe → Gestión Humana. Solo queda aprobada cuando aprueba el último paso */
+function ruta(pasos,actual,estado){if(!Array.isArray(pasos)||!pasos.length)return '';
+  return `<div class="ruta" aria-label="Recorrido de aprobación">${pasos.map((p,i)=>{const c=p.estado==='aprobado'?'ok':p.estado==='rechazado'?'mal':(estado==='pendiente'&&i===actual)?'act':'';
+    const t=p.estado==='aprobado'?'✓ ':p.estado==='rechazado'?'✗ ':(estado==='pendiente'&&i===actual)?'⏳ ':'';
+    return `${i?'<span class="fl">→</span>':''}<span class="pa ${c}" title="${esc(p.titulo)}${p.en?' · '+fCorta(String(p.en).slice(0,10)):''}">${t}${i+1}. ${esc(p.por_nombre||p.nombre)}</span>`;}).join('')}</div>`;}
+function rutaTxt(pasos){return (pasos||[]).map(p=>p.nombre).join(' → ');}
 function tarjeta(v,titulo,extra){const er=entResumen(v),hoy=M.d.hoy,salio=v.desde<=hoy,venc=er.falta&&er.lim<hoy&&!salio;
   const est=er.n?(er.falta?(venc?`<span class="chip mal">Vencido · faltan ${er.falta}</span>`:salio?`<span class="chip mal">Salió con ${er.falta} sin entregar</span>`:`<span class="chip pen">Faltan ${er.falta} de ${er.n}</span>`):'<span class="chip ok">Todo entregado</span>'):'<span class="chip">Sin entregas definidas</span>';
   return `<div class="vcard"><h4>${titulo}</h4><div class="vmeta">Del <b>${fMedia(v.desde)}</b> al <b>${fMedia(v.hasta)}</b> · ${hN(v.dias)} días hábiles · regresa el ${fMedia(regreso(v.hasta))}<br>
@@ -139,16 +147,17 @@ function pintar(){const d=M.d,y=d.yo,v=$('vista');
   const sols=d.solicitudes||[],pend=sols.filter(s=>s.estado==='pendiente');
   v.innerHTML=`<div class="vkp"><div><small>Disponibles hoy</small><b>${hN(r.disp)}</b><small>días hábiles</small></div><div><small>De periodos cumplidos</small><b>${hN(r.pend)}</b><small>pendientes por disfrutar</small></div>
       <div><small>Periodo en curso</small><b>${r.cur?hN(r.cur.der):'—'}</b><small>${r.cur?`se habilitan el ${fMedia(sumD(r.cur.fin,1))}${r.cur.usados?` (ya usaste ${hN(r.cur.usados)} por anticipado)`:''}`:''}</small></div>
-      <div><small>Estado</small><b class="t">${r.ahora?'De vacaciones hasta el '+fMedia(r.ahora.hasta):r.prox?'Próximas: '+fMedia(r.prox.desde):pend.length?'Solicitud en espera':'Trabajando'}</b><small>${y.jefe_nombre?'Aprueba: '+esc(y.jefe_nombre):'Aprueba: Gestión Humana'}</small></div></div>
+      <div><small>Estado</small><b class="t">${r.ahora?'De vacaciones hasta el '+fMedia(r.ahora.hasta):r.prox?'Próximas: '+fMedia(r.prox.desde):pend.length?'Solicitud en espera':'Trabajando'}</b><small>${y.ruta&&y.ruta.length?'Aprueban en orden: '+esc(rutaTxt(y.ruta)):y.jefe_nombre?'Aprueba: '+esc(y.jefe_nombre):'Aprueba: Gestión Humana'}</small></div></div>
     <div class="panel"><div class="bar"><h3 style="margin:0">Solicitar vacaciones</h3><span class="sp"></span><button type="button" class="primary" data-a="solicitar">Solicitar vacaciones</button></div>
-      <p class="n" style="margin:8px 0 0">Elige las fechas, quién te reemplaza y lo que vas a dejar entregado. Le llega a ${y.jefe_nombre?'<b>'+esc(y.jefe_nombre)+'</b>':'<b>Gestión Humana</b>'} para aprobarla; cuando la aprueben, te avisamos a ti y a tu reemplazo.${r.solPend?` Tienes ${hN(r.solPend)} días en solicitudes pendientes.`:''}</p></div>
-    ${(d.por_aprobar||[]).length?`<div class="panel"><h3>Por aprobar <span class="cnt">${d.por_aprobar.length}</span></h3><p class="n">Solicitudes de vacaciones de tu equipo. Al aprobarlas quedan registradas en Gestión Humana y en la novedad de nómina.</p><div class="vcards">${d.por_aprobar.map(s=>{const lim=ultimoAntes(s.desde);
-      return `<div class="vcard"><h4>${esc(s.nombre)}</h4><div class="vmeta">Del <b>${fMedia(s.desde)}</b> al <b>${fMedia(s.hasta)}</b> · ${hN(s.dias)} días hábiles · regresa el ${fMedia(regreso(s.hasta))}<br>Reemplazo: <b>${esc(s.reemplazo_nombre||'—')}</b><br>Entregará a más tardar el ${fMedia(lim)}:</div>
+      <p class="n" style="margin:8px 0 0">Elige las fechas, quién te reemplaza y lo que vas a dejar entregado. ${y.ruta&&y.ruta.length>1?`La aprueban en orden <b>${esc(rutaTxt(y.ruta))}</b>. Cada uno recibe la solicitud cuando aprueba el anterior, y <b>solo queda aprobada cuando aprueba el último</b>. Te avisamos en cada paso, y a tu reemplazo cuando quede aprobada.`:`Le llega a ${y.ruta&&y.ruta.length?'<b>'+esc(rutaTxt(y.ruta))+'</b>':y.jefe_nombre?'<b>'+esc(y.jefe_nombre)+'</b>':'<b>Gestión Humana</b>'} para aprobarla; cuando la aprueben, te avisamos a ti y a tu reemplazo.`}${r.solPend?` Tienes ${hN(r.solPend)} días en solicitudes pendientes.`:''}</p></div>
+    ${(d.por_aprobar||[]).length?`<div class="panel"><h3>Por aprobar <span class="cnt">${d.por_aprobar.length}</span></h3><p class="n">Solicitudes de vacaciones que te toca revisar. Se aprueban por pasos: jefe directo, jefe del jefe directo y Gestión Humana. Solo quedan aprobadas cuando aprueba el último paso.</p><div class="vcards">${d.por_aprobar.map(s=>{const lim=ultimoAntes(s.desde);
+      const n=(s.pasos||[]).length,ult=!n||s.paso>=n-1;
+      return `<div class="vcard"><h4>${esc(s.nombre)}</h4>${n?`<div class="vmeta"><b>Paso ${s.paso+1} de ${n}</b> · te toca como ${esc(((s.pasos[s.paso]||{}).titulo||'').toLowerCase())}${ult?' · <b>eres el último paso</b>':''}</div>${ruta(s.pasos,s.paso,s.estado)}`:''}<div class="vmeta">Del <b>${fMedia(s.desde)}</b> al <b>${fMedia(s.hasta)}</b> · ${hN(s.dias)} días hábiles · regresa el ${fMedia(regreso(s.hasta))}<br>Reemplazo: <b>${esc(s.reemplazo_nombre||'—')}</b><br>Entregará a más tardar el ${fMedia(lim)}:</div>
         <ul class="vchk ro">${entDe(s).map(x=>`<li>${esc(x.t)}</li>`).join('')}</ul>${s.nota?`<p class="n" style="margin:6px 0 0">Nota: ${esc(s.nota)}</p>`:''}
-        <div class="acc"><button type="button" class="primary" data-a="aprobar" data-id="${s.id}">Aprobar</button><button type="button" class="mal" data-a="rechazar" data-id="${s.id}">Rechazar</button></div></div>`;}).join('')}</div></div>`:''}
+        <div class="acc"><button type="button" class="primary" data-a="aprobar" data-id="${s.id}">${ult?'Aprobar':`Aprobar paso ${s.paso+1} de ${n}`}</button><button type="button" class="mal" data-a="rechazar" data-id="${s.id}">Rechazar</button></div></div>`;}).join('')}</div></div>`:''}
     ${sols.length?`<div class="panel"><h3>Mis solicitudes</h3><div class="scroll"><table class="tbl"><thead><tr><th>Fechas</th><th class="num">Días</th><th>Reemplazo</th><th>Estado</th><th>Respuesta</th><th></th></tr></thead><tbody>
       ${sols.map(s=>{const e=ESTADO[s.estado]||['',s.estado];return `<tr><td>${fCorta(s.desde)} – ${fCorta(s.hasta)}<small>Solicitada el ${fCorta(String(s.creado_en).slice(0,10))}</small></td><td class="num">${hN(s.dias)}</td><td>${esc(s.reemplazo_nombre||'—')}</td>
-        <td><span class="chip ${e[0]}">${e[1]}</span>${s.estado==='pendiente'?`<small>La revisa ${esc(s.aprobador_nombre)}</small>`:''}</td><td>${s.respondida_nombre&&s.estado!=='cancelada'?esc(s.respondida_nombre)+(s.comentario?': '+esc(s.comentario):''):''}</td>
+        <td><span class="chip ${e[0]}">${e[1]}</span>${s.estado==='pendiente'&&!(s.pasos||[]).length?`<small>La revisa ${esc(s.aprobador_nombre)}</small>`:''}${(s.pasos||[]).length?ruta(s.pasos,s.paso,s.estado)+(s.estado==='pendiente'?`<small>Va en el paso ${s.paso+1} de ${s.pasos.length}: la revisa ${esc(s.aprobador_nombre)}</small>`:''):''}</td><td>${s.respondida_nombre&&s.estado!=='cancelada'?esc(s.respondida_nombre)+(s.comentario?': '+esc(s.comentario):''):''}</td>
         <td>${s.estado==='pendiente'?`<button type="button" data-a="cancelar" data-id="${s.id}">Cancelar</button>`:''}</td></tr>`;}).join('')}</tbody></table></div></div>`:''}
     ${mias.length?`<div class="panel"><h3>Antes de salir</h3><p class="n">Marca cada cosa cuando la entregues. Tu reemplazo y tu jefe también la ven.</p><div class="vcards">${mias.map(x=>tarjeta(x,x.desde<=hoy?'Estás de vacaciones':'Tus próximas vacaciones',`Reemplazo: <b>${esc(x.reemplazo_nombre||'Sin definir')}</b><br>`)).join('')}</div></div>`:''}
     ${extras()}
@@ -209,8 +218,9 @@ function dlgRechazar(s){let g=$('dRech');if(!g){g=document.createElement('dialog
 
 $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=Number(b.dataset.id);
   if(a==='solicitar')dlgSolicitar();
-  else if(a==='aprobar'){const s=M.d.por_aprobar.find(x=>x.id===id);if(!s||!confirm(`¿Aprobar las vacaciones de ${s.nombre} del ${fMedia(s.desde)} al ${fMedia(s.hasta)}? Quedan registradas en Gestión Humana y en la novedad de nómina, y le avisamos a su reemplazo.`))return;
-    b.disabled=true;try{await rpc(F+'_vac_sol_responder',{p_id:id,p_aprobar:true});aviso('Vacaciones aprobadas.');await cargar();}catch(e){b.disabled=false;}}
+  else if(a==='aprobar'){const s=M.d.por_aprobar.find(x=>x.id===id);const np=(s&&s.pasos||[]).length,falta=np?s.pasos.slice(s.paso+1).map(p=>p.nombre):[];
+    if(!s||!confirm(falta.length?`¿Aprobar el paso ${s.paso+1} de ${np} de las vacaciones de ${s.nombre} (del ${fMedia(s.desde)} al ${fMedia(s.hasta)})?\n\nTodavía NO quedan aprobadas: después le llega a ${falta.join(' y luego a ')}.`:`¿Aprobar las vacaciones de ${s.nombre} del ${fMedia(s.desde)} al ${fMedia(s.hasta)}? Eres el último paso: quedan aprobadas, registradas con su novedad de nómina, y le avisamos a su reemplazo.`))return;
+    b.disabled=true;try{await rpc(F+'_vac_sol_responder',{p_id:id,p_aprobar:true});aviso(falta.length?`Aprobaste el paso ${s.paso+1} de ${np}. Ahora le llega a ${falta[0]}.`:'Vacaciones aprobadas.');await cargar();}catch(e){b.disabled=false;}}
   else if(a==='rechazar'){const s=M.d.por_aprobar.find(x=>x.id===id);if(s)dlgRechazar(s);}
   else if(a==='cancelar'){if(!confirm('¿Cancelar esta solicitud de vacaciones?'))return;b.disabled=true;try{await rpc(F+'_vac_sol_cancelar',{p_id:id});aviso('Solicitud cancelada.');await cargar();}catch(e){b.disabled=false;}}
 });

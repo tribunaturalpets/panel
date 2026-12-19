@@ -90,6 +90,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
   .side .tb-volver{margin:0 4px 0 0;white-space:nowrap;align-self:center}.side nav button{width:auto;white-space:nowrap;padding:9px 12px}
   .side nav button[aria-selected="true"]{box-shadow:inset 0 -3px 0 var(--azul)}}
 .side .tblink{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:10px;color:inherit;text-decoration:none;font-size:14.5px}.side .tblink:hover{background:var(--azulf,#f2eefa)}
+.vruta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 </style>
 <style>
 .wrap{max-width:1180px;margin:0 auto;padding:16px 16px 60px}
@@ -466,6 +467,10 @@ function regreso(b){let f=sumD(b,1);while(!esHabil(f))f=sumD(f,1);return f;}
 /* último día hábil antes de salir: hasta ese día debe dejar entregado lo pendiente */
 function ultimoAntes(a){let f=sumD(a,-1);while(!esHabil(f))f=sumD(f,-1);return f;}
 const entDe=v=>Array.isArray(v.entregables)?v.entregables:[];
+/* aprobación de vacaciones por pasos: jefe directo → jefe del jefe → Gestión Humana */
+const pasoMio=sl=>{const p=(sl.pasos||[])[sl.paso];return !!(p&&(p.usuarios||[]).includes(T.yo.id));};
+function rutaVac(sl){const P=sl.pasos||[];if(!P.length)return 'Gestión Humana';
+  return `<div class="vruta">${P.map((p,i)=>{const c=p.estado==='aprobado'?'ok':p.estado==='rechazado'?'mal':i===sl.paso?'pen':'';return `<span class="chip ${c}" title="${esc(p.titulo)}">${p.estado==='aprobado'?'✓ ':i===sl.paso?'⏳ ':''}${i+1}. ${esc(p.por_nombre||p.nombre)}</span>`;}).join(' → ')}</div><small>Paso ${sl.paso+1} de ${P.length}: aún no está aprobada</small>`;}
 const entResumen=v=>{const l=entDe(v),ok=l.filter(x=>x.ok).length;return {n:l.length,ok,falta:l.length-ok,lim:v.desde?ultimoAntes(v.desde):null};};
 const masAnio=(f,n)=>{const y=+f.slice(0,4)+n;let r=`${y}${f.slice(4)}`;if(f.slice(5)==='02-29'&&!(y%4===0&&(y%100!==0||y%400===0)))r=`${y}-02-28`;return r;};
 const fLargaV=f=>new Date(f+'T12:00:00Z').toLocaleDateString('es-CO',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -497,9 +502,9 @@ function vVacTH(){if(!V.ok){$('vista').innerHTML='<p class="n">Cargando…</p>';
       <div><small>Con días pendientes</small><b>${R.filter(x=>x.r.pend>0).length}</b></div><div><small>Con 2 o más periodos pendientes</small><b>${R.filter(x=>x.r.nPend>=2).length}</b></div></div>
     ${enVac.length||prox.length?`<div class="panel"><h3>De vacaciones y próximas</h3><div class="vprox">${enVac.map(x=>`<span>${esc(nombre(x.e))}: hasta el ${fMedia(x.r.ahora.hasta)} · regresa el ${fMedia(regreso(x.r.ahora.hasta))}${x.r.ahora.reemplazo_id?' · lo reemplaza '+esc(nombre(empDe(x.r.ahora.reemplazo_id))):''}</span>`).join('')}
       ${prox.map(x=>{const er=entResumen(x.r.prox);return `<span class="fut">${esc(nombre(x.e))}: del ${fMedia(x.r.prox.desde)} al ${fMedia(x.r.prox.hasta)} (${hN(x.r.prox.dias)} días)${x.r.prox.reemplazo_id?' · lo reemplaza '+esc(nombre(empDe(x.r.prox.reemplazo_id))):' · <b>sin reemplazo</b>'}${er.n?` · entregas ${er.ok}/${er.n}`:''}</span>`;}).join('')}</div></div>`:''}
-    ${(V.sol||[]).length?`<div class="panel"><h3>Solicitudes por aprobar</h3><p class="n">Las piden los colaboradores desde «Mis vacaciones». Normalmente las aprueba su jefe inmediato desde Solicitudes; Gestión Humana también puede responderlas aquí. Al aprobarlas quedan registradas con su novedad de nómina y se avisa a la persona y a su reemplazo.</p><div class="scroll"><table class="tbl"><thead><tr><th>Colaborador</th><th>Fechas</th><th class="num">Días</th><th>Reemplazo</th><th>Entregas</th><th>La revisa</th><th></th></tr></thead><tbody>
+    ${(V.sol||[]).length?`<div class="panel"><h3>Solicitudes por aprobar</h3><p class="n">Las piden los colaboradores desde «Mis vacaciones» y se aprueban por pasos: <b>jefe directo → jefe del jefe directo (si tiene usuario) → Gestión Humana (Marla)</b>. Cada uno la recibe en Solicitudes cuando aprueba el anterior. <b>Solo quedan aprobadas cuando aprueba el último paso</b>; ahí se registran con su novedad de nómina y se avisa a la persona y a su reemplazo.</p><div class="scroll"><table class="tbl"><thead><tr><th>Colaborador</th><th>Fechas</th><th class="num">Días</th><th>Reemplazo</th><th>Entregas</th><th>Aprobación</th><th></th></tr></thead><tbody>
       ${V.sol.map(s=>`<tr><td><b>${esc(nombre(empDe(s.empleado_id)))}</b>${s.nota?`<small>${esc(s.nota)}</small>`:''}</td><td>${fCorta(s.desde)} – ${fCorta(s.hasta)}<small>Periodo ${fCorta(s.periodo_inicio)}</small></td><td class="num">${hN(s.dias)}</td><td>${s.reemplazo_id?esc(nombre(empDe(s.reemplazo_id))):'—'}</td>
-        <td>${entDe(s).map(x=>esc(x.t)).join('<br>')}</td><td>${s.aprobador_id?esc((V.perf||{})[s.aprobador_id]||'Su jefe'):'Gestión Humana'}</td><td class="nw"><button type="button" class="primary" data-a="vsol-ok" data-id="${s.id}">Aprobar</button> <button type="button" data-a="vsol-no" data-id="${s.id}">Rechazar</button></td></tr>`).join('')}</tbody></table></div></div>`:''}
+        <td>${entDe(s).map(x=>esc(x.t)).join('<br>')}</td><td>${rutaVac(s)}</td><td class="nw">${pasoMio(s)?`<button type="button" class="primary" data-a="vsol-ok" data-id="${s.id}">${s.paso+1<(s.pasos||[]).length?`Aprobar paso ${s.paso+1} de ${s.pasos.length}`:'Aprobar'}</button> <button type="button" data-a="vsol-no" data-id="${s.id}">Rechazar</button>`:`<small>Espera a ${esc(((s.pasos||[])[s.paso]||{}).nombre||'su jefe')}</small>`}</td></tr>`).join('')}</tbody></table></div></div>`:''}
     <div class="panel"><div class="thfiltros"><input type="search" id="vQ" placeholder="Buscar persona" value="${esc(f.q)}" aria-label="Buscar persona">
       <select id="vA" aria-label="Área"><option value="">Todas las áreas</option>${areas.map(a=>`<option${a===f.area?' selected':''}>${esc(a)}</option>`).join('')}</select></div>
     <div class="scroll"><table class="tbl"><thead><tr><th>Empleado</th><th>Ingreso</th><th class="num">Pendientes<br>(periodos cumplidos)</th><th>Próximos 15 días</th><th>Estado</th></tr></thead><tbody>
@@ -659,10 +664,11 @@ $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-
     try{await q(sb.from('th_cargos').delete().eq('id',c.id));CG.sel=null;await cargarCargos();aviso('Cargo eliminado.');vCargos();}catch(x){}}
   else if(a==='vac-de'){V.sel=id;ir('vacaciones');}
   else if(a==='vsol-ok'||a==='vsol-no'){const sl=(V.sol||[]).find(x=>x.id===Number(id));if(!sl)return;const quien=nombre(empDe(sl.empleado_id));let com=null;
-    if(a==='vsol-ok'){if(!(await confirmar('Aprobar vacaciones',`¿Aprobar las vacaciones de ${quien} del ${fCorta(sl.desde)} al ${fCorta(sl.hasta)}? Quedan registradas con su novedad de nómina y se avisa a la persona y a su reemplazo.`,'Aprobar')))return;}
+    const falta=(sl.pasos||[]).slice(sl.paso+1).map(p=>p.nombre);
+    if(a==='vsol-ok'){if(!(await confirmar('Aprobar vacaciones',falta.length?`¿Aprobar el paso ${sl.paso+1} de ${sl.pasos.length} de las vacaciones de ${quien} (del ${fCorta(sl.desde)} al ${fCorta(sl.hasta)})? Todavía NO quedan aprobadas: después le llega a ${falta.join(' y luego a ')}.`:`¿Aprobar las vacaciones de ${quien} del ${fCorta(sl.desde)} al ${fCorta(sl.hasta)}? Es el último paso: quedan registradas con su novedad de nómina y se avisa a la persona y a su reemplazo.`,'Aprobar')))return;}
     else{com=prompt(`Motivo del rechazo para ${quien}:`);if(com===null)return;if(!com.trim()){aviso('Escriba el motivo del rechazo.',true);return;}}
     const r=await sb.rpc('th_vac_sol_responder',{p_id:sl.id,p_aprobar:a==='vsol-ok',p_comentario:com});if(r.error){aviso(traducir(r.error),true);return;}
-    aviso(a==='vsol-ok'?'Vacaciones aprobadas.':'Solicitud rechazada.');await cargarVacTH();vVacTH();}
+    aviso(a==='vsol-ok'?(falta.length?`Aprobaste el paso ${sl.paso+1}. Ahora le llega a ${falta[0]}.`:'Vacaciones aprobadas.'):'Solicitud rechazada.');await cargarVacTH();vVacTH();}
   else if(a==='vac-ver'){V.sel=id;vVacPersonaTH();window.scrollTo(0,0);}
   else if(a==='vac-volver'){V.sel=null;vVacTH();}
   else if(a==='vac-nueva')dlgVacTH(null);
