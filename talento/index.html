@@ -203,6 +203,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 </div>
 <div class="wrap" id="sinAcceso" hidden><div class="panel"><h2>Sin acceso a Talento humano</h2><p class="n">Tu usuario no tiene permiso para este módulo. Pídelo al coordinador.</p><a href="../">Volver a las apps</a></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const sb=supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co','sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
@@ -232,7 +233,9 @@ const AREAS=['Administración','Producción','Calidad','Compras e Inventarios','
 const TIPOS_CONTRATO=['Término fijo','Término indefinido','Obra o labor','Aprendizaje SENA','Prestación de servicios'];
 const DOCS_REQ=['Hoja de vida','Copia de cédula','Certificados de estudio','Referencias verificadas','Examen médico de ingreso','Afiliación EPS','Afiliación AFP','Afiliación ARL','Afiliación caja de compensación','Certificado manipulación de alimentos','Inducción SST','Autorización tratamiento de datos','Acuerdo de confidencialidad','Manual de funciones firmado'];
 const DOCS_EXTRA=['Otrosí','Certificado laboral','Acta de entrega de EPP','Evaluación de desempeño','Otro'];
-const TIPOS_NOV=['Incapacidad','Licencia','Permiso','Suspensión disciplinaria','Capacitación','Examen médico ocupacional','Entrega de dotación','Entrega de EPP','Cambio salarial o de cargo','Préstamo','Bonificación','Otro'];
+/* Los tipos que pasan a nómina usan la misma clave que «Novedades de nómina» y el resumen de quincena */
+const TIPOS_NOV=[['incapacidad','Incapacidad'],['licencia','Licencia'],['Permiso','Permiso'],['Suspensión disciplinaria','Suspensión disciplinaria'],['Capacitación','Capacitación'],['Examen médico ocupacional','Examen médico ocupacional'],['Entrega de dotación','Entrega de dotación'],['Entrega de EPP','Entrega de EPP'],['Cambio salarial o de cargo','Cambio salarial o de cargo'],['prestamo','Préstamo'],['bonificacion','Bonificación'],['Otro','Otro']];
+const tipoNov=t=>t==='vacaciones'?'Vacaciones':(TIPOS_NOV.find(x=>x[0]===t)||[t,t])[1];
 const MOTIVOS=['Renuncia voluntaria','Vencimiento del plazo pactado','Terminación con justa causa','Terminación sin justa causa','Mutuo acuerdo','Fin de obra o labor','Periodo de prueba no superado','Otro'];
 const CHECK_RETIRO=[['carta','Carta de renuncia o terminación'],['examen','Examen médico de egreso'],['paz','Paz y salvo'],['liq','Liquidación firmada'],['cert','Certificado laboral entregado'],['ss','Retiro de seguridad social']];
 const CLASES_DISC={llamado:'Llamado de atención',proceso:'Proceso disciplinario'};
@@ -266,6 +269,7 @@ function ir(tab){T.tab=tab;document.querySelectorAll('#menu [role=tab]').forEach
 function pintar(){const v=$('vista');
   if(T.tab==='empleados')return T.sel?vFicha():vEmpleados();
   if(T.tab==='vacaciones')return vVacTH();
+  if(['horarios','extras','novedades','quincena'].includes(T.tab)){if(!window.NOMINA){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.NOMINA.abrir(T.tab);}
   if(T.tab==='equipo')return vEquipo();
   if(T.tab==='cargos')return vCargos();
   v.innerHTML=`<div class="panel"><div class="pend"><b>${esc(NOM_TAB[T.tab]||T.tab)} se está pasando a Talento humano</b><span class="n" style="margin:0">Mientras tanto, esta sección sigue en la app anterior.</span><a href="${VIEJA[T.tab]}">Abrir ${esc(NOM_TAB[T.tab])} en la app anterior →</a></div></div>`;}
@@ -369,10 +373,10 @@ function tDocumentos(e){const D=T.det.docs,cats=new Set(D.map(d=>d.categoria)),h
 function tNovedades(e){const L=T.det.novs,ed=T.edit&&T.edit.t==='nov'?L.find(x=>x.id===T.edit.id)||{}:null;
   $('fbody').innerHTML=`<p class="n">Incapacidades, licencias, permisos, dotación, préstamos, bonificaciones y demás. Las vacaciones están en su propia pestaña.</p>
     ${L.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Tipo</th><th>Desde</th><th>Hasta</th><th class="num">Días</th><th class="num">Valor</th><th>Detalle</th><th></th></tr></thead><tbody>
-      ${L.map(n=>`<tr><td><b>${esc(n.tipo)}</b>${n.subtipo?`<small>${esc(n.subtipo)}</small>`:''}</td><td>${fCorta(n.desde)||'—'}</td><td>${fCorta(n.hasta)||''}</td><td class="num">${n.dias??''}</td><td class="num">${n.valor?cop(n.valor):''}</td>
+      ${L.map(n=>`<tr><td><b>${esc(tipoNov(n.tipo))}</b>${n.subtipo?`<small>${esc(n.subtipo)}</small>`:''}</td><td>${fCorta(n.desde)||'—'}</td><td>${fCorta(n.hasta)||''}</td><td class="num">${n.dias??''}</td><td class="num">${n.valor?cop(n.valor):''}</td>
         <td>${esc(n.descripcion||'')} ${archBtn(n.archivo,`data-a="arch" data-t="nov" data-id="${n.id}"`)}</td><td class="nw">${n.tipo==='vacaciones'?'<small>De vacaciones</small>':`<button data-a="editar" data-t="nov" data-id="${n.id}">Editar</button> <button data-a="borrar" data-t="nov" data-id="${n.id}" title="Eliminar">×</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin novedades.</div>'}
     <form id="fNov" class="panel" style="box-shadow:none;border:1px solid var(--borde);margin-top:14px"><div class="thsec" style="margin-top:0">${ed&&ed.id?'Editar novedad':'Registrar novedad'}</div><div class="thgrid">
-      <label>Tipo<select name="tipo">${[...new Set(TIPOS_NOV.concat(ed&&ed.tipo?[ed.tipo]:[]))].map(t=>`<option${ed&&ed.tipo===t?' selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Subtipo (opcional)<input name="subtipo" value="${esc(ed&&ed.subtipo||'')}" placeholder="Ej. Enfermedad general, remunerada…"></label>
+      <label>Tipo<select name="tipo">${TIPOS_NOV.concat(ed&&ed.tipo&&!TIPOS_NOV.some(x=>x[0]===ed.tipo)?[[ed.tipo,ed.tipo]]:[]).map(([k,l])=>`<option value="${esc(k)}"${ed&&ed.tipo===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label><label>Subtipo (opcional)<input name="subtipo" value="${esc(ed&&ed.subtipo||'')}" placeholder="Ej. Enfermedad general, remunerada…"></label>
       <label>Desde<input type="date" name="desde" required value="${esc(ed&&ed.desde||hoyCO())}"></label><label>Hasta<input type="date" name="hasta" value="${esc(ed&&ed.hasta||'')}"></label>
       <label>Días<input type="number" name="dias" min="0" step="0.5" value="${esc(ed&&ed.dias||'')}" placeholder="Se calcula con las fechas"></label><label>Valor<input type="number" name="valor" min="0" step="1" value="${esc(ed&&ed.valor||'')}"></label>
       <label>Cuotas<input type="number" name="cuotas" min="1" step="1" value="${esc(ed&&ed.cuotas||'')}" placeholder="Para préstamos"></label>
@@ -681,5 +685,6 @@ $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').di
 $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
 </script>
+<script src="nomina.js"></script>
 </body>
 </html>
