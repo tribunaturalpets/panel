@@ -111,8 +111,8 @@
     ['compras', 'compras/', 'Compras', 'Ir a Compras'],
     ['calidad', 'calidad/', 'Calidad', 'Ir a Calidad'],
     ['mercadeo', 'mercadeo/', 'Mercadeo', 'Ir a Mercadeo'],
-    ['gestion', 'gestion/', 'Gesti\u00f3n Humana', 'Ir a Gesti\u00f3n Humana'],
-    ['talento', 'talento/', 'Talento humano', 'Ir a Talento humano (nueva versi\u00f3n)'],
+    ['gestion', 'gestion/', 'Gesti\u00f3n Humana (anterior)', 'Ir a la versi\u00f3n anterior de Gesti\u00f3n Humana'],
+    ['talento', 'talento/', 'Talento humano', 'Ir a Talento humano'],
     ['usuarios', 'usuarios/', 'Usuarios', 'Usuarios, roles y permisos']
   ];
 
