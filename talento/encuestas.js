@@ -27,7 +27,8 @@ const S={sb,view:"encuestas",dirty:false,sel:null,rp:{},emps:[]};
 function empsDesdeTalento(){S.emps=T.emp.filter(e=>e.exp_id).map(e=>{const j=empDe(e.jefe_id);return {id:e.exp_id,_th:e.id,nombres:e.nombres,apellidos:e.apellidos,email:e.email||"",area:e.area||"",
   cargo:e.cargo||(cargoDe(e.cargo_id)||{}).nombre||"",jefe:e.jefe_texto||(j?nombre(j):""),estado:e.estado==="retirado"?"retirado":"activo",fechaIngreso:e.fecha_ingreso||"",ejemplo:false};});}
 const activos=()=>S.emps.filter(e=>e.estado!=="retirado");
-function render(){if(T.tab!=="encuestas")return;let m=$("#modal");if(!m){m=document.createElement("div");m.id="modal";m.className="ghx";document.body.appendChild(m);}
+function render(){if(T.tab==="empleados"&&T.ftab==="encuestas"){const fb=$("#fbody"),e=empDe(T.sel);if(fb&&e)fb.innerHTML=ficha(e);let m=$("#modal");if(!m){m=document.createElement("div");m.id="modal";m.className="ghx";document.body.appendChild(m);}return;}
+  if(T.tab!=="encuestas")return;let m=$("#modal");if(!m){m=document.createElement("div");m.id="modal";m.className="ghx";document.body.appendChild(m);}
   $("#vista").innerHTML=`<div class="ghx">${vEncuestas()}</div>${sinExp()}`;}
 function setView(v){if(v==="ajustes"){S.encTab="config";S.encCamp=null;S.encEdit=null;}render();window.scrollTo(0,0);}
 function sinExp(){const n=T.emp.filter(e=>e.estado==="activo"&&!e.exp_id).length;return n?`<p class="n" style="margin-top:14px">${n===1?"1 persona creada":n+" personas creadas"} en Talento humano todavía no ${n===1?"recibe":"reciben"} encuestas: las invitaciones se arman con los expedientes del panel anterior hasta que se termine el paso a Talento humano.</p>`:"";}
@@ -580,7 +581,7 @@ async function encSubmit(kind,f,btn,ev){
 /* ===FIN ENCUESTAS=== */
 
 /* eventos: solo cuando está abierta la sección Encuestas */
-const dentro=el=>T.tab==="encuestas"&&el&&(el.closest("#vista")||el.closest("#modal"));
+const dentro=el=>el&&((T.tab==="encuestas"&&(el.closest("#vista")||el.closest("#modal")))||(T.tab==="empleados"&&(el.closest(".ghx-ficha")||el.closest("#modal"))));
 document.addEventListener("click",ev=>{const el=ev.target.closest("[data-act]");if(!el||!dentro(el))return;const a=el.dataset.act;if(a.startsWith("enc-"))encClick(el,a,el.dataset.id);});
 document.addEventListener("change",ev=>{if(dentro(ev.target))encChange(ev.target);});
 document.addEventListener("input",ev=>{const t=ev.target;if(dentro(t)&&t.closest("form[data-form]"))S.dirty=true;});
@@ -588,5 +589,8 @@ document.addEventListener("submit",ev=>{const f=ev.target.closest("form[data-for
   if(kind.startsWith("enc-"))return encSubmit(kind,f,btn,ev);});
 document.addEventListener("keydown",ev=>{if(T.tab==="encuestas"&&ev.key==="Escape"){const m=$("#modal");if(m)m.innerHTML="";}});
 function abrir(){empsDesdeTalento();render();}
-return {abrir};
+/* pestaña Encuestas de la ficha: las encuestas identificadas de la persona y enviarle una */
+function ficha(e){empsDesdeTalento();if(!e.exp_id)return '<div class="vacio"><b>Todavía no recibe encuestas</b><br>Las invitaciones se arman con los expedientes del panel anterior hasta que se termine el paso a Talento humano.</div>';
+  S.sel=e.exp_id;const oe=S.emps.find(x=>x.id===e.exp_id);if(!oe)return '';return `<div class="ghx ghx-ficha">${tEncuestasEmp(oe)}</div>`;}
+return {abrir,ficha};
 })();

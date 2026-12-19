@@ -91,6 +91,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
   .side nav button[aria-selected="true"]{box-shadow:inset 0 -3px 0 var(--azul)}}
 .side .tblink{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:10px;color:inherit;text-decoration:none;font-size:14.5px}.side .tblink:hover{background:var(--azulf,#f2eefa)}
 .vruta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.btn-file{display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--azul,#6b3fa0);background:var(--azul,#6b3fa0);color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-weight:600}
 </style>
 <style>
 .wrap{max-width:1180px;margin:0 auto;padding:16px 16px 60px}
@@ -305,13 +306,14 @@ const vigente=()=>{const l=(T.det.contratos||[]).filter(c=>!c.es_otrosi);return 
 async function vFicha(){const e=empDe(T.sel);if(!e){T.sel=null;return vEmpleados();}
   if(!T.det||T.det.id!==e.id){$('vista').innerHTML='<p class="n">Cargando expediente…</p>';try{await cargarDet(e.id);}catch(x){return;}if(T.sel!==e.id)return;}
   const D=T.det,c=cargoDe(e.cargo_id),vg=vigente(),r=T.ret[e.id];
-  const tabs=[['datos','Datos'],['contratos','Contratos',D.contratos.length],['documentos','Documentos',D.docs.length],['novedades','Novedades',D.novs.length],['vacaciones','Vacaciones',D.vac.length],['disciplinario','Disciplinario',D.disc.length],['retiro','Retiro']];
-  $('vista').innerHTML=`<div class="thbar"><button data-a="volver">← Empleados</button></div>
+  const tabs=[['datos','Datos'],['contratos','Contratos',D.contratos.length],['documentos','Documentos',D.docs.length],['novedades','Novedades',D.novs.length],['vacaciones','Vacaciones',D.vac.length],['disciplinario','Disciplinario',D.disc.length],['retiro','Retiro'],['encuestas','Encuestas']];
+  $('vista').innerHTML=`<div class="thbar"><button data-a="volver">← Empleados</button><span class="sp"></span><button type="button" data-a="ficha-xlsx">Descargar ficha en Excel</button></div>
     <div class="panel"><div class="thcab"><div class="thav">${esc(iniciales(e))}</div><div><h2>${esc(nombre(e))}</h2><div class="thsub">${esc(c?c.nombre:(e.cargo||'Sin cargo'))} · ${esc(e.area||'Sin área')} · ${e.fecha_ingreso?'Ingresó el '+fMedia(e.fecha_ingreso)+' · '+antig(e):'Sin fecha de ingreso'}</div></div>
       <span class="sp" style="flex:1"></span>${e.estado==='retirado'?`<span class="chip mal">Retirado${r&&r.fecha?' el '+fCorta(r.fecha):''}</span>`:'<span class="chip ok">Activo</span>'}${e.usuario_id?' <span class="chip vi">Usuario de la app</span>':''}
       ${vg?`<span class="chip">${esc(vg.tipo||'Contrato')}${vg.fin?' hasta '+fCorta(vg.fin):''}</span>`:''}</div>
     <div class="thtabs" role="tablist">${tabs.map(([k,t,n])=>`<button role="tab" data-ft="${k}" aria-selected="${T.ftab===k}">${t}${n!=null?`<span class="cnt">${n}</span>`:''}</button>`).join('')}</div>
     <div id="fbody"></div></div>`;
+  if(T.ftab==='encuestas'){$('fbody').innerHTML=window.THENC?window.THENC.ficha(e):'<p class="n">Cargando…</p>';return;}
   ({datos:tDatos,contratos:tContratos,documentos:tDocumentos,novedades:tNovedades,vacaciones:tVacaciones,disciplinario:tDisciplinario,retiro:tRetiro}[T.ftab]||tDatos)(e);}
 
 /* --- Datos --- */
@@ -615,7 +617,7 @@ function vCargos(){if(!CG.full){$('vista').innerHTML='<p class="n">Cargando…</
 function vCargo(){const c=CG.full.find(x=>x.id===CG.sel)||{id:null,nombre:'',kpis:[],dias:['lun','mar','mie','jue','vie'],permite_extras:true,dominicales:false};
   const pers=c.id?T.emp.filter(e=>e.estado==='activo'&&e.cargo_id===c.id):[];
   const kp=(c.kpis||[]).map(x=>Object.assign({},x));
-  $('vista').innerHTML=`<div class="thbar"><button data-a="cg-volver">← Cargos</button><span class="sp"></span>${c.id&&!pers.length?'<button data-a="cg-borrar" class="mal">Eliminar cargo</button>':''}</div>
+  $('vista').innerHTML=`<div class="thbar"><button data-a="cg-volver">← Cargos</button><span class="sp"></span>${c.id?'<button type="button" data-a="cg-xlsx">Descargar perfil en Excel</button>':''}${c.id&&!pers.length?'<button data-a="cg-borrar" class="mal">Eliminar cargo</button>':''}</div>
     <form id="fCargo" class="panel"><div class="thcab"><h2>${c.id?esc(c.nombre):'Nuevo cargo'}</h2>${pers.length?`<span class="thsub">${pers.length} persona${pers.length>1?'s':''}: ${pers.slice(0,6).map(e=>esc(nombre(e))).join(', ')}${pers.length>6?'…':''}</span>`:''}</div>
     <div class="thsec">General</div><div class="thgrid"><label>Nombre del cargo<input name="nombre" required maxlength="80" value="${esc(c.nombre||'')}"></label><label>Área<input name="area" value="${esc(c.area||'')}" list="dlAreas"></label>
       <label>Reporta a<input name="reporta_a" value="${esc(c.reporta_a||'')}" placeholder="Cargo del jefe"></label><label>Versión<input name="version" value="${esc(c.version||'')}"></label><label>Actualizado el<input type="date" name="fecha_actualizacion" value="${esc(c.fecha_actualizacion||'')}"></label>
@@ -711,5 +713,6 @@ $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(
 <script src="informes.js"></script>
 <script src="encuestas.js"></script>
 <script src="kpi.js"></script>
+<script src="extra.js"></script>
 </body>
 </html>

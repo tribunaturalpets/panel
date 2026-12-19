@@ -127,7 +127,8 @@ function vAjustes(){const c=cfg(),y=hoyCO().slice(0,4);
   <div class="panel"><h3 style="margin-top:0">Datos</h3><dl class="pnkv">${TABLAS.slice(0,8).map(([t,l])=>`<dt>${l}</dt><dd id="aj-${t}">…</dd>`).join('')}</dl>
     <div class="thbar"><button type="button" data-a="aj-respaldo">Descargar respaldo en Excel</button></div>
     <p class="n" style="margin:0">El respaldo trae todas las tablas de Talento humano (sin los archivos cargados, que siguen en el almacenamiento). Son datos personales protegidos por la Ley 1581 de 2012: dé acceso solo a quien maneje gestión humana o nómina. Quién entra a Talento humano se define con el permiso de Gestión Humana en la app principal.</p></div>
-  </div>`;
+  </div><div id="ajExtra"></div>`;
+  if(window.THEXTRA)THEXTRA.pintarAjustes();
   $('ajForm').onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(ev.target),b=ev.target.querySelector('[type=submit]');b.disabled=true;
     const filas=[['smmlv',Number(fd.get('smmlv'))],['auxTransporte',Number(fd.get('auxTransporte'))],['diasAlerta',Number(fd.get('diasAlerta'))],['empresa',String(fd.get('empresa')).trim()]].map(([clave,valor])=>({clave,valor,actualizado_en:new Date().toISOString(),actualizado_por:T.yo.nombre}));
     try{await q(sb.from('th_config').upsert(filas,{onConflict:'clave'}));filas.forEach(f=>{cfg()[f.clave]=f.valor;});aviso('Parámetros guardados.');}catch(x){}finally{b.disabled=false;}};
