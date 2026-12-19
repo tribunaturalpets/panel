@@ -240,5 +240,5 @@ async function abrir(tab){if(!P.ok){$('vista').innerHTML='<p class="n">Cargandoâ
   else if(tab==='panel'){try{await cargar();}catch(e){}}
   else await recargar();
   if(T.tab!==tab)return;tab==='panel'?vPanel():vDisc();}
-return {abrir,estadoDisc,abrirDe:id=>{D.sel=id;D.nuevo=null;D.edit=null;ir('disciplinario');}};
+return {abrir,estadoDisc,api:{P,cargar,activos,vig,renov,finPrueba,aplicaAux,preaviso,todas,habiles,DIAS_PREAVISO,MESES},abrirDe:id=>{D.sel=id;D.nuevo=null;D.edit=null;ir('disciplinario');}};
 })();
