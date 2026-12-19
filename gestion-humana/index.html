@@ -1797,7 +1797,7 @@ function ocultarUi(oculto){ document.querySelectorAll("#nav, .top [data-act='nue
 
 const pendientes={}; function recargarLuego(t){ if(!S.db) return; clearTimeout(pendientes[t]); pendientes[t]=setTimeout(()=>S.db.recargar(t).catch(()=>{}),700); }
 async function entrar(session){
-  S.email=session.user.email; const {data:ok,error}=await sb.rpc("es_autorizado");
+  S.email=session.user.email; const {data:ok,error}=await sb.rpc("gh_anterior");   // solo Marla Pérez y Sebastián Jiménez (app anterior; Talento humano la reemplaza)
   if(error){ S.status="error"; S.errorMsg="No se pudo verificar tu usuario ("+error.message+"). Revisa que el script de configuración se haya ejecutado en Supabase."; ponerUsuario(); return render(); }
   if(!ok){ S.status="noauth"; ponerUsuario(); return render(); }
   S.status="ok"; ocultarUi(false); ponerUsuario();

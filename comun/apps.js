@@ -141,7 +141,8 @@
       if (actual === 'inicio') return k === 'usuarios' && ok.usuarios;   // en el inicio las apps ya est\u00e1n en las tarjetas
       if (k === 'apps') return true;
       if (k === actual && esRaiz) return false;
-      return !!ok[k === 'talento' ? 'gestion' : k];   // Talento humano usa el permiso de Gesti\u00f3n Humana
+      if (k === 'talento') return !!(ok.talento !== undefined ? ok.talento : ok.gestion);   // Talento humano: permiso gestion.acceso
+      return !!ok[k];   // gestion = app anterior de Gesti\u00f3n Humana (solo coordinaci\u00f3n)
     });
     if (lista.length === 1 && lista[0][0] === 'apps') lista = [];   // sin otras apps, el acceso al inicio no aporta
     navs.forEach(function (nav) {

@@ -339,6 +339,7 @@ function rapidos(){let v={};try{v=JSON.parse(localStorage.getItem('tribu-visitas
     :'<div class="vacio">Aquí aparecerán las páginas que más abres, para entrar con un clic.</div>';}
 async function panel(){const s=(await sb.auth.getSession()).data.session;PN.uid=s&&s.user.id;if(!PN.cal){const [y,m]=hoyCO().split('-').map(Number);PN.cal=[y,m-1];}
   try{PN.apps=(await sb.rpc('mis_apps')).data||{};}catch(e){PN.apps={};}
+  document.querySelectorAll('a.mod[href="gestion/"]').forEach(x=>x.hidden=PN.apps.gestion===false);   // app anterior de Gestión Humana: solo coordinación
   tic();pintarTemp();pintarCal();pendientes();novedades();cumples();avisos();rapidos();}
 setInterval(()=>{tic();const k=hoyCO();if(PN.dia&&PN.dia!==k){pintarTemp();pintarCal();pintarCum();}PN.dia=k;},15000);
 setInterval(()=>{if(!document.hidden&&!$('app').hidden){pendientes();novedades();avisos();}},120000);
