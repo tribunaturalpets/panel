@@ -135,6 +135,10 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 </style>
 <style>
 /* Talento humano */
+.eqarbol,.eqarbol ul{list-style:none;margin:0;padding:0}.eqarbol ul{margin-left:14px;padding-left:16px;border-left:2px solid var(--verde3)}.eqarbol li{margin:4px 0}.eqarbol summary{cursor:pointer;list-style:revert}.eqn{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 8px;border-radius:8px}.eqarbol li>.eqn,.eqarbol summary .eqn{background:#fff}
+.seg{display:inline-flex;border:1px solid var(--borde);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;background:#fff}.seg button[aria-pressed="true"]{background:var(--azulf);color:var(--azul);font-weight:600}
+.cgdias{display:flex;gap:4px 14px;flex-wrap:wrap}.cgk{border:1px solid var(--borde);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.cgk .thgrid{width:100%}
+
 .vprox{display:flex;flex-wrap:wrap;gap:8px}.vprox span{border-radius:10px;padding:6px 10px;font-size:13.5px;background:#E3F4E1;color:#25632A}.vprox span.fut{background:var(--azulf);color:var(--azul)}
 .vcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.vcard{border:1px solid #E2E8DC;border-radius:14px;padding:12px 14px;background:#fff}.vcard h4{margin:0 0 4px;font-size:15px}.vcard .vmeta{font-size:13.5px;color:var(--gris);margin-bottom:8px;line-height:1.5}
 .vchk{list-style:none;margin:0;padding:0}.vchk li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px solid #F0F2EC;font-size:14px}.vchk li label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;flex:1}.vchk li.ok span{text-decoration:line-through;color:var(--gris)}.vchk small{display:block;color:var(--gris);font-size:12px;text-decoration:none}
@@ -262,6 +266,8 @@ function ir(tab){T.tab=tab;document.querySelectorAll('#menu [role=tab]').forEach
 function pintar(){const v=$('vista');
   if(T.tab==='empleados')return T.sel?vFicha():vEmpleados();
   if(T.tab==='vacaciones')return vVacTH();
+  if(T.tab==='equipo')return vEquipo();
+  if(T.tab==='cargos')return vCargos();
   v.innerHTML=`<div class="panel"><div class="pend"><b>${esc(NOM_TAB[T.tab]||T.tab)} se está pasando a Talento humano</b><span class="n" style="margin:0">Mientras tanto, esta sección sigue en la app anterior.</span><a href="${VIEJA[T.tab]}">Abrir ${esc(NOM_TAB[T.tab])} en la app anterior →</a></div></div>`;}
 
 /* ===== EMPLEADOS ===== */
@@ -549,12 +555,94 @@ $('vista').addEventListener('change',async ev=>{const c=ev.target;if(!c.matches(
   const l=entDe(v).map(x=>Object.assign({},x)),i=+c.dataset.i,ok=c.checked;l[i].ok=ok;if(ok){l[i].en=new Date().toISOString();l[i].por=T.yo.nombre;}else{delete l[i].en;delete l[i].por;}
   try{await q(sb.from('th_vacaciones').update({entregables:l}).eq('id',v.id));v.entregables=l;aviso(ok?'Marcado como entregado.':'Marcado como pendiente.');vVacPersonaTH();}catch(x){c.checked=!ok;}});
 
+
+/* ===== EQUIPO Y JERARQUÍA ===== */
+const EQ={vista:'arbol',q:'',area:''};
+function subordinados(id){const out=new Set();let n=-1;while(out.size!==n){n=out.size;T.emp.forEach(e=>{if(e.estado==='activo'&&e.jefe_id&&(e.jefe_id===id||out.has(e.jefe_id)))out.add(e.id);});}return out;}
+function vEquipo(){const act=T.emp.filter(e=>e.estado==='activo'),ids=new Set(act.map(e=>e.id));
+  const hijos=id=>act.filter(e=>e.jefe_id===id).sort((a,b)=>nombre(a).localeCompare(nombre(b)));
+  const raices=act.filter(e=>!e.jefe_id||!ids.has(e.jefe_id)).sort((a,b)=>hijos(b.id).length-hijos(a.id).length||nombre(a).localeCompare(nombre(b)));
+  const nodo=e=>{const h=hijos(e.id),c=cargoDe(e.cargo_id);const fila=`<span class="eqn"><b>${esc(nombre(e))}</b> <span class="thsub">${esc(c?c.nombre:(e.cargo||'Sin cargo'))}</span>${h.length?` <span class="chip">${h.length} a cargo</span>`:''}</span>`;
+    return h.length?`<li><details${h.length<=12?' open':''}><summary>${fila}</summary><ul>${h.map(nodo).join('')}</ul></details></li>`:`<li>${fila}</li>`;};
+  const qq=EQ.q.trim().toLowerCase(),areas=[...new Set(act.map(e=>e.area).filter(Boolean))].sort();
+  const L=act.filter(e=>(!EQ.area||e.area===EQ.area)&&(!qq||nombre(e).toLowerCase().includes(qq))).sort((a,b)=>nombre(a).localeCompare(nombre(b)));
+  $('vista').innerHTML=`<div class="thbar"><h2 class="saludo" style="margin:0">Equipo y jerarquía</h2><span class="sp"></span>
+      <div class="seg" role="group" aria-label="Vista"><button data-a="eq-vista" data-v="arbol" aria-pressed="${EQ.vista==='arbol'}">Organigrama</button><button data-a="eq-vista" data-v="tabla" aria-pressed="${EQ.vista==='tabla'}">Asignar jefe y cargo</button></div></div>
+    <p class="n">El jefe inmediato es quien aprueba las vacaciones y las horas extras de su equipo. Sin jefe: ${act.filter(e=>!e.jefe_id).map(e=>esc(nombre(e))).join(', ')||'nadie'}.</p>
+    ${EQ.vista==='arbol'?`<div class="panel"><ul class="eqarbol">${raices.map(nodo).join('')}</ul></div>`:
+    `<div class="panel"><div class="thfiltros"><input type="search" id="eqQ" placeholder="Buscar persona" value="${esc(EQ.q)}" aria-label="Buscar persona"><select id="eqA" aria-label="Área"><option value="">Todas las áreas</option>${areas.map(a=>`<option${a===EQ.area?' selected':''}>${esc(a)}</option>`).join('')}</select></div>
+      <div class="scroll"><table class="tbl"><thead><tr><th>Empleado</th><th>Área</th><th>Cargo</th><th>Jefe inmediato</th></tr></thead><tbody>
+      ${L.map(e=>{const sub=subordinados(e.id);return `<tr><td><b>${esc(nombre(e))}</b>${e.usuario_id?' <span class="chip vi">App</span>':''}</td><td>${esc(e.area||'—')}</td>
+        <td><select data-eqc="${e.id}" aria-label="Cargo de ${esc(nombre(e))}"><option value="">Sin cargo</option>${T.cargos.map(c=>`<option value="${c.id}"${c.id===e.cargo_id?' selected':''}>${esc(c.nombre)}</option>`).join('')}</select></td>
+        <td><select data-eqj="${e.id}" aria-label="Jefe de ${esc(nombre(e))}"><option value="">Sin jefe</option>${act.filter(x=>x.id!==e.id&&!sub.has(x.id)).map(x=>`<option value="${x.id}"${x.id===e.jefe_id?' selected':''}>${esc(nombre(x))}</option>`).join('')}</select></td></tr>`;}).join('')}</tbody></table></div></div>`}`;
+  if(EQ.vista==='tabla'){const rf=()=>{EQ.q=$('eqQ').value;EQ.area=$('eqA').value;const p=$('eqQ').selectionStart;vEquipo();const i=$('eqQ');i.focus();try{i.setSelectionRange(p,p);}catch(x){}};$('eqQ').oninput=rf;$('eqA').onchange=rf;}}
+$('vista').addEventListener('change',async ev=>{const s=ev.target,id=s.dataset.eqj||s.dataset.eqc;if(!id)return;const e=empDe(id);if(!e)return;
+  const o=s.dataset.eqj?{jefe_id:s.value||null}:{cargo_id:s.value?Number(s.value):null};o.actualizado_por=T.yo.nombre;o.actualizado_en=new Date().toISOString();
+  try{await q(sb.from('th_empleados').update(o).eq('id',e.id));Object.assign(e,o);aviso(s.dataset.eqj?'Jefe actualizado.':'Cargo actualizado.');}catch(x){vEquipo();}});
+
+/* ===== CARGOS Y KPI ===== */
+const CG={full:null,sel:null};
+const DIAS=[['lun','Lun'],['mar','Mar'],['mie','Mié'],['jue','Jue'],['vie','Vie'],['sab','Sáb'],['dom','Dom']];
+const hhmm=t=>t?String(t).slice(0,5):'';
+async function cargarCargos(){CG.full=await q(sb.from('th_cargos').select('*').order('nombre'))||[];T.cargos=CG.full.map(c=>({id:c.id,nombre:c.nombre,area:c.area}));}
+function vCargos(){if(!CG.full){$('vista').innerHTML='<p class="n">Cargando…</p>';cargarCargos().then(()=>T.tab==='cargos'&&vCargos()).catch(()=>{});return;}
+  if(CG.sel!=null)return vCargo();
+  const n=id=>T.emp.filter(e=>e.estado==='activo'&&e.cargo_id===id).length;
+  $('vista').innerHTML=`<div class="thbar"><h2 class="saludo" style="margin:0">Cargos y KPI</h2><span class="sp"></span><button class="primary" data-a="cg-nuevo">+ Nuevo cargo</button></div>
+    <p class="n">Cada cargo tiene su horario y condiciones (jornada, días, horas extras) y su perfil: objetivo, funciones, competencias, requisitos e indicadores (KPI).</p>
+    <div class="panel"><div class="scroll"><table class="tbl"><thead><tr><th>Cargo</th><th>Área</th><th class="num">Personas</th><th>Horario</th><th>Perfil</th><th class="num">KPI</th></tr></thead><tbody>
+    ${CG.full.map(c=>`<tr class="clic" data-a="cg-ver" data-id="${c.id}"><td><b>${esc(c.nombre)}</b>${c.reporta_a?`<small>Reporta a ${esc(c.reporta_a)}</small>`:''}</td><td>${esc(c.area||'—')}</td><td class="num">${n(c.id)}</td>
+      <td>${c.entrada?`${(c.dias||[]).map(d=>(DIAS.find(x=>x[0]===d)||[,d])[1]).join(' ')}<small>${hhmm(c.entrada)}–${hhmm(c.salida)}${c.jornada_semanal?' · '+c.jornada_semanal+' h/sem':''}</small>`:'<span class="thsub">Sin horario</span>'}</td>
+      <td>${c.funciones||c.objetivo?'<span class="chip ok">Con perfil</span>':'<span class="chip">Sin perfil</span>'}</td><td class="num">${(c.kpis||[]).length||''}</td></tr>`).join('')}</tbody></table></div></div>`;}
+function vCargo(){const c=CG.full.find(x=>x.id===CG.sel)||{id:null,nombre:'',kpis:[],dias:['lun','mar','mie','jue','vie'],permite_extras:true,dominicales:false};
+  const pers=c.id?T.emp.filter(e=>e.estado==='activo'&&e.cargo_id===c.id):[];
+  const kp=(c.kpis||[]).map(x=>Object.assign({},x));
+  $('vista').innerHTML=`<div class="thbar"><button data-a="cg-volver">← Cargos</button><span class="sp"></span>${c.id&&!pers.length?'<button data-a="cg-borrar" class="mal">Eliminar cargo</button>':''}</div>
+    <form id="fCargo" class="panel"><div class="thcab"><h2>${c.id?esc(c.nombre):'Nuevo cargo'}</h2>${pers.length?`<span class="thsub">${pers.length} persona${pers.length>1?'s':''}: ${pers.slice(0,6).map(e=>esc(nombre(e))).join(', ')}${pers.length>6?'…':''}</span>`:''}</div>
+    <div class="thsec">General</div><div class="thgrid"><label>Nombre del cargo<input name="nombre" required maxlength="80" value="${esc(c.nombre||'')}"></label><label>Área<input name="area" value="${esc(c.area||'')}" list="dlAreas"></label>
+      <label>Reporta a<input name="reporta_a" value="${esc(c.reporta_a||'')}" placeholder="Cargo del jefe"></label><label>Versión<input name="version" value="${esc(c.version||'')}"></label><label>Actualizado el<input type="date" name="fecha_actualizacion" value="${esc(c.fecha_actualizacion||'')}"></label>
+      <label class="wall">Objetivo del cargo<textarea name="objetivo" rows="3">${esc(c.objetivo||'')}</textarea></label></div>
+    <div class="thsec">Perfil</div><div class="thgrid"><label class="wall">Funciones<textarea name="funciones" rows="7">${esc(c.funciones||'')}</textarea></label>
+      <label class="wall">Competencias<textarea name="competencias" rows="3">${esc(c.competencias||'')}</textarea></label><label class="wall">Requisitos<textarea name="requisitos" rows="3">${esc(c.requisitos||'')}</textarea></label></div>
+    <div class="thsec">Horario y condiciones</div><div class="thgrid"><div class="wall cgdias">${DIAS.map(([k,t])=>`<label class="chkl"><input type="checkbox" name="dia_${k}"${(c.dias||[]).includes(k)?' checked':''}> ${t}</label>`).join('')}</div>
+      <label>Entrada<input type="time" name="entrada" value="${hhmm(c.entrada)}"></label><label>Salida<input type="time" name="salida" value="${hhmm(c.salida)}"></label><label>Almuerzo (min)<input type="number" name="almuerzo_min" min="0" step="5" value="${c.almuerzo_min??''}"></label>
+      <label>Sábado entrada<input type="time" name="sab_entrada" value="${hhmm(c.sab_entrada)}"></label><label>Sábado salida<input type="time" name="sab_salida" value="${hhmm(c.sab_salida)}"></label><label>Jornada semanal (h)<input type="number" name="jornada_semanal" min="0" step="0.5" value="${c.jornada_semanal??''}"></label>
+      <label class="chkl"><input type="checkbox" name="permite_extras"${c.permite_extras?' checked':''}> Puede hacer horas extras</label><label>Máximo de extras por semana<input type="number" name="max_extras_semana" min="0" step="0.5" value="${c.max_extras_semana??''}"></label>
+      <label class="chkl"><input type="checkbox" name="dominicales"${c.dominicales?' checked':''}> Trabaja domingos y festivos</label><label class="wall">Notas<input name="notas" value="${esc(c.notas||'')}"></label></div>
+    <div class="thsec">Indicadores (KPI)</div><div id="cgK"></div><button type="button" id="cgKmas">+ Agregar KPI</button>
+    <div class="thbar"><span class="sp"></span><button type="button" data-a="cg-volver">Cancelar</button><button class="primary" type="submit">Guardar cargo</button></div></form>
+    <datalist id="dlAreas">${[...new Set(CG.full.map(x=>x.area).filter(Boolean).concat(AREAS))].map(a=>`<option value="${esc(a)}">`).join('')}</datalist>`;
+  const leerK=()=>document.querySelectorAll('#cgK .cgk').forEach((r,i)=>{['nombre','formula','meta','unidad','sentido','frecuencia','fuente'].forEach(k=>{const el=r.querySelector(`[data-k="${k}"]`);kp[i][k]=k==='meta'&&el.value!==''?Number(el.value):el.value.trim();});});
+  const pintaK=()=>{$('cgK').innerHTML=kp.length?kp.map((x,i)=>`<div class="cgk"><div class="thgrid"><label class="w2">Indicador<input data-k="nombre" value="${esc(x.nombre||'')}"></label><label class="w2">Fórmula<input data-k="formula" value="${esc(x.formula||'')}"></label>
+      <label>Meta<input type="number" step="any" data-k="meta" value="${esc(x.meta??'')}"></label><label>Unidad<input data-k="unidad" value="${esc(x.unidad||'')}" placeholder="%, kg, días…"></label>
+      <label>Mejor si es<select data-k="sentido"><option value="mayor"${x.sentido!=='menor'?' selected':''}>Mayor</option><option value="menor"${x.sentido==='menor'?' selected':''}>Menor</option></select></label>
+      <label>Frecuencia<select data-k="frecuencia">${['Semanal','Mensual','Trimestral','Semestral','Anual'].map(f=>`<option${(x.frecuencia||'Mensual')===f?' selected':''}>${f}</option>`).join('')}</select></label><label class="w2">Fuente<input data-k="fuente" value="${esc(x.fuente||'')}"></label></div>
+      <button type="button" data-kq="${i}" class="mal">Quitar KPI</button></div>`).join(''):'<p class="n">Sin indicadores.</p>';
+    document.querySelectorAll('[data-kq]').forEach(b=>b.onclick=()=>{leerK();kp.splice(+b.dataset.kq,1);pintaK();});};
+  $('cgKmas').onclick=()=>{leerK();kp.push({id:Math.random().toString(36).slice(2,14),nombre:'',sentido:'mayor',frecuencia:'Mensual'});pintaK();};
+  $('fCargo').onsubmit=async ev=>{ev.preventDefault();leerK();const fd=new FormData(ev.target),v=k=>{const x=(fd.get(k)||'').toString().trim();return x===''?null:x;},nu=k=>v(k)==null?null:Number(v(k));
+    const o={nombre:v('nombre'),area:v('area'),reporta_a:v('reporta_a'),version:v('version'),fecha_actualizacion:v('fecha_actualizacion'),objetivo:v('objetivo'),funciones:v('funciones'),competencias:v('competencias'),requisitos:v('requisitos'),
+      dias:DIAS.filter(([k])=>fd.get('dia_'+k)).map(([k])=>k),entrada:v('entrada'),salida:v('salida'),almuerzo_min:nu('almuerzo_min'),sab_entrada:v('sab_entrada'),sab_salida:v('sab_salida'),jornada_semanal:nu('jornada_semanal'),
+      permite_extras:!!fd.get('permite_extras'),max_extras_semana:nu('max_extras_semana'),dominicales:!!fd.get('dominicales'),notas:v('notas'),kpis:kp.filter(x=>x.nombre),actualizado_en:new Date().toISOString()};
+    if(!o.nombre){aviso('Escribe el nombre del cargo.',true);return;}
+    if(CG.full.some(x=>x.id!==c.id&&x.nombre.toLowerCase()===o.nombre.toLowerCase())){aviso('Ya existe un cargo con ese nombre.',true);return;}
+    const b=ev.target.querySelector('[type=submit]');b.disabled=true;
+    try{if(c.id)await q(sb.from('th_cargos').update(o).eq('id',c.id));else{const r=await q(sb.from('th_cargos').insert(o).select().single());CG.sel=r.id;}
+      await cargarCargos();aviso('Cargo guardado.');vCargo();}catch(x){}finally{b.disabled=false;}};
+  pintaK();}
+
 /* ===== acciones ===== */
-$('menu').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;T.sel=b.dataset.tab==='empleados'?null:T.sel;if(b.dataset.tab==='vacaciones')V.sel=null;T.edit=null;ir(b.dataset.tab);});
+$('menu').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;T.sel=b.dataset.tab==='empleados'?null:T.sel;if(b.dataset.tab==='vacaciones')V.sel=null;if(b.dataset.tab==='cargos')CG.sel=null;T.edit=null;ir(b.dataset.tab);});
 $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-a],[data-ft]');if(!b)return;
   if(b.dataset.ft){T.ftab=b.dataset.ft;T.edit=null;return vFicha();}
   const a=b.dataset.a,id=b.dataset.id,t=b.dataset.t,e=empDe(T.sel);
   if(a==='ver'){T.sel=id;T.ftab='datos';T.edit=null;ir('empleados');}
+  else if(a==='eq-vista'){EQ.vista=b.dataset.v;vEquipo();}
+  else if(a==='cg-ver'){CG.sel=Number(id);vCargo();window.scrollTo(0,0);}
+  else if(a==='cg-nuevo'){CG.sel=0;vCargo();}
+  else if(a==='cg-volver'){CG.sel=null;vCargos();}
+  else if(a==='cg-borrar'){const c=CG.full.find(x=>x.id===CG.sel);if(!c||!(await confirmar('Eliminar cargo',`¿Eliminar el cargo «${c.nombre}»? No tiene personas asignadas.`,'Eliminar')))return;
+    try{await q(sb.from('th_cargos').delete().eq('id',c.id));CG.sel=null;await cargarCargos();aviso('Cargo eliminado.');vCargos();}catch(x){}}
   else if(a==='vac-de'){V.sel=id;ir('vacaciones');}
   else if(a==='vac-ver'){V.sel=id;vVacPersonaTH();window.scrollTo(0,0);}
   else if(a==='vac-volver'){V.sel=null;vVacTH();}
