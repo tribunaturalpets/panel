@@ -270,6 +270,7 @@ function pintar(){const v=$('vista');
   if(T.tab==='empleados')return T.sel?vFicha():vEmpleados();
   if(T.tab==='vacaciones')return vVacTH();
   if(['horarios','extras','novedades','quincena'].includes(T.tab)){if(!window.NOMINA){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.NOMINA.abrir(T.tab);}
+  if(['panel','disciplinario'].includes(T.tab)){if(!window.THPANEL){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.THPANEL.abrir(T.tab);}
   if(T.tab==='equipo')return vEquipo();
   if(T.tab==='cargos')return vCargos();
   v.innerHTML=`<div class="panel"><div class="pend"><b>${esc(NOM_TAB[T.tab]||T.tab)} se está pasando a Talento humano</b><span class="n" style="margin:0">Mientras tanto, esta sección sigue en la app anterior.</span><a href="${VIEJA[T.tab]}">Abrir ${esc(NOM_TAB[T.tab])} en la app anterior →</a></div></div>`;}
@@ -399,13 +400,14 @@ function tVacaciones(e){const L=T.det.vac;
 
 /* --- Disciplinario --- */
 function tDisciplinario(e){const L=T.det.disc;
-  $('fbody').innerHTML=`${L.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Tipo</th><th>Fecha</th><th>Modalidad</th><th>Motivo</th><th>Soporte</th><th></th></tr></thead><tbody>
-      ${L.map(d=>`<tr><td><b>${esc(CLASES_DISC[d.clase]||d.clase||'—')}</b></td><td>${fCorta(d.fecha)||'—'}</td><td>${esc(d.modalidad||'')}</td><td style="max-width:420px">${esc(d.motivo||'')}</td><td>${archBtn(d.archivo,`data-a="arch" data-t="disc" data-id="${d.id}"`)}</td>
+  $('fbody').innerHTML=`${L.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Tipo</th><th>Fecha</th><th>Modalidad o estado</th><th>Motivo o hechos</th><th>Soporte</th><th></th></tr></thead><tbody>
+      ${L.map(d=>d.clase==='proceso'?`<tr><td><b>${esc(CLASES_DISC.proceso)}</b>${d.gravedad?`<small>${esc(d.gravedad)}</small>`:''}</td><td>${fCorta(d.fecha_hechos||d.fecha)||'—'}</td><td>${window.THPANEL?`<span class="chip">${esc(window.THPANEL.estadoDisc(d).txt)}</span>`:''}</td><td style="max-width:420px">${esc(d.hechos||'')}${d.decision?`<small>Decisión: ${esc(d.decision.resultado||'')}</small>`:''}</td><td></td>
+        <td><button data-a="disc-proc" data-id="${e.id}">Ver proceso</button></td></tr>`:`<tr><td><b>${esc(CLASES_DISC[d.clase]||d.clase||'—')}</b></td><td>${fCorta(d.fecha)||'—'}</td><td>${esc(d.modalidad||'')}</td><td style="max-width:420px">${esc(d.motivo||'')}</td><td>${archBtn(d.archivo,`data-a="arch" data-t="disc" data-id="${d.id}"`)}</td>
         <td><button data-a="borrar" data-t="disc" data-id="${d.id}" title="Eliminar">×</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin registros disciplinarios.</div>'}
     <form id="fDisc" class="panel" style="box-shadow:none;border:1px solid var(--borde);margin-top:14px"><div class="thsec" style="margin-top:0">Registrar llamado de atención</div><div class="thgrid">
       <label>Fecha<input type="date" name="fecha" required value="${hoyCO()}"></label><label>Modalidad<select name="modalidad"><option>Escrito</option><option>Verbal</option></select></label>
       <label class="wall">Motivo<textarea name="motivo" rows="3" required></textarea></label><label class="w2">Soporte firmado<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label></div>
-      <p class="n" style="margin:6px 0 0">Los procesos disciplinarios con descargos se llevan en la sección Disciplinario.</p>
+      <p class="n" style="margin:6px 0 0">Los procesos disciplinarios con descargos se llevan en la sección Disciplinario. <button type="button" data-a="disc-proc" data-id="${e.id}">Abrir proceso disciplinario →</button></p>
       <div class="thbar"><span class="sp"></span><button class="primary" type="submit">Registrar</button></div></form>`;
   $('fDisc').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,fd=new FormData(f),b=f.querySelector('[type=submit]');b.disabled=true;
     try{const a=await subir(fd.get('file')&&fd.get('file').size?fd.get('file'):null);
@@ -641,6 +643,7 @@ $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-
   if(b.dataset.ft){T.ftab=b.dataset.ft;T.edit=null;return vFicha();}
   const a=b.dataset.a,id=b.dataset.id,t=b.dataset.t,e=empDe(T.sel);
   if(a==='ver'){T.sel=id;T.ftab='datos';T.edit=null;ir('empleados');}
+  else if(a==='disc-proc'){if(window.THPANEL)window.THPANEL.abrirDe(id);}
   else if(a==='eq-vista'){EQ.vista=b.dataset.v;vEquipo();}
   else if(a==='cg-ver'){CG.sel=Number(id);vCargo();window.scrollTo(0,0);}
   else if(a==='cg-nuevo'){CG.sel=0;vCargo();}
@@ -686,5 +689,6 @@ $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
 </script>
 <script src="nomina.js"></script>
+<script src="panel.js"></script>
 </body>
 </html>
