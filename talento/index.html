@@ -135,6 +135,12 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 </style>
 <style>
 /* Talento humano */
+.vprox{display:flex;flex-wrap:wrap;gap:8px}.vprox span{border-radius:10px;padding:6px 10px;font-size:13.5px;background:#E3F4E1;color:#25632A}.vprox span.fut{background:var(--azulf);color:var(--azul)}
+.vcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.vcard{border:1px solid #E2E8DC;border-radius:14px;padding:12px 14px;background:#fff}.vcard h4{margin:0 0 4px;font-size:15px}.vcard .vmeta{font-size:13.5px;color:var(--gris);margin-bottom:8px;line-height:1.5}
+.vchk{list-style:none;margin:0;padding:0}.vchk li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px solid #F0F2EC;font-size:14px}.vchk li label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;flex:1}.vchk li.ok span{text-decoration:line-through;color:var(--gris)}.vchk small{display:block;color:var(--gris);font-size:12px;text-decoration:none}
+.vent{display:flex;flex-direction:column;gap:6px}.vent .ve{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}.vent .ve input[type=text]{width:100%}.vent .ve label{flex-direction:row;align-items:center;font-weight:400;display:flex;gap:6px}
+.vdlg fieldset{border:1px solid #E2E8DC;border-radius:12px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:8px}.vdlg legend{font-size:13px;font-weight:700;padding:0 4px}.vdlg{max-height:94vh;overflow:auto}
+
 .thcab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:12px}.thcab h2{margin:0;font-size:22px;color:var(--azul)}
 .thav{width:52px;height:52px;border-radius:16px;background:var(--azulf);color:var(--azul);display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
 .thsub{color:var(--gris);font-size:13.5px}
@@ -255,6 +261,7 @@ function ir(tab){T.tab=tab;document.querySelectorAll('#menu [role=tab]').forEach
   try{history.replaceState(null,'','#'+tab+(tab==='empleados'&&T.sel?'/'+T.sel:''));}catch(e){}pintar();window.scrollTo(0,0);}
 function pintar(){const v=$('vista');
   if(T.tab==='empleados')return T.sel?vFicha():vEmpleados();
+  if(T.tab==='vacaciones')return vVacTH();
   v.innerHTML=`<div class="panel"><div class="pend"><b>${esc(NOM_TAB[T.tab]||T.tab)} se está pasando a Talento humano</b><span class="n" style="margin:0">Mientras tanto, esta sección sigue en la app anterior.</span><a href="${VIEJA[T.tab]}">Abrir ${esc(NOM_TAB[T.tab])} en la app anterior →</a></div></div>`;}
 
 /* ===== EMPLEADOS ===== */
@@ -375,7 +382,7 @@ function tNovedades(e){const L=T.det.novs,ed=T.edit&&T.edit.t==='nov'?L.find(x=>
 
 /* --- Vacaciones (consulta; se gestionan en la sección Vacaciones) --- */
 function tVacaciones(e){const L=T.det.vac;
-  $('fbody').innerHTML=`<p class="n">Por cada año de servicio corresponden ${e.vac_dias_anio||15} días hábiles, que se habilitan al terminar el periodo. El registro y las solicitudes se manejan en la sección Vacaciones.</p>
+  $('fbody').innerHTML=`<div class="thbar"><p class="n" style="margin:0">Por cada año de servicio corresponden ${e.vac_dias_anio||15} días hábiles, que se habilitan al terminar el periodo.</p><span class="sp"></span><button data-a="vac-de" data-id="${e.id}">Ver periodos y registrar →</button></div>
     ${L.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Periodo</th><th>Tipo</th><th>Fechas</th><th class="num">Días</th><th>Reemplazo</th><th>Nota</th></tr></thead><tbody>
       ${L.map(v=>`<tr><td>${fCorta(v.periodo_inicio)}</td><td>${v.tipo==='disfrute'?'<span class="chip vi">Disfrute</span>':'<span class="chip pen">Compensadas en dinero</span>'}</td><td>${v.desde?fCorta(v.desde)+' – '+fCorta(v.hasta):'—'}</td><td class="num">${v.dias}</td>
         <td>${v.reemplazo_id?esc(nombre(empDe(v.reemplazo_id))):''}</td><td>${esc(v.nota||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin vacaciones registradas.</div>'}`;}
@@ -427,12 +434,135 @@ function dlgNuevo(){let d=$('dNuevo');if(!d){d=document.createElement('dialog');
     try{const r=await q(sb.from('th_empleados').insert(o).select().single());T.emp.push(r);d.close();T.sel=r.id;T.ftab='datos';T.det=null;aviso('Empleado creado. Completa su expediente.');ir('empleados');}catch(x){}};
   d.showModal();}
 
+
+/* ===== VACACIONES ===== 15 días hábiles por año de servicio (desde la fecha de ingreso); se habilitan al terminar cada periodo */
+function pascua(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;return new Date(Date.UTC(y,mes-1,dia));}
+const fkV=d=>d.toISOString().slice(0,10),masDV=(d,n)=>new Date(d.getTime()+n*864e5),lunesV=d=>{const w=d.getUTCDay();return w===1?d:masDV(d,(8-w)%7);};
+const FESTV={};
+function festivos(y){if(FESTV[y])return FESTV[y];const m={},F=(mm,dd)=>new Date(Date.UTC(y,mm-1,dd)),pon=(d,n)=>{m[fkV(d)]=n;},e=pascua(y);
+  pon(F(1,1),'Año Nuevo');pon(lunesV(F(1,6)),'Reyes Magos');pon(lunesV(F(3,19)),'San José');pon(masDV(e,-3),'Jueves Santo');pon(masDV(e,-2),'Viernes Santo');
+  pon(F(5,1),'Día del Trabajo');pon(masDV(e,43),'Ascensión');pon(masDV(e,64),'Corpus Christi');pon(masDV(e,71),'Sagrado Corazón');pon(lunesV(F(6,29)),'San Pedro y San Pablo');
+  pon(F(7,20),'Independencia');pon(F(8,7),'Batalla de Boyacá');pon(lunesV(F(8,15)),'Asunción');pon(lunesV(F(10,12)),'Día de la Raza');
+  pon(lunesV(F(11,1)),'Todos los Santos');pon(lunesV(F(11,11)),'Independencia de Cartagena');pon(F(12,8),'Inmaculada Concepción');pon(F(12,25),'Navidad');return FESTV[y]=m;}
+const esHabil=f=>{const d=new Date(f+'T12:00:00Z');return d.getUTCDay()!==0&&!festivos(d.getUTCFullYear())[f];};
+/* días hábiles de vacaciones: lunes a sábado, sin domingos ni festivos */
+function habilesVac(a,b){let n=0;for(let f=a;f<=b;f=sumD(f,1))if(esHabil(f))n++;return n;}
+function regreso(b){let f=sumD(b,1);while(!esHabil(f))f=sumD(f,1);return f;}
+/* último día hábil antes de salir: hasta ese día debe dejar entregado lo pendiente */
+function ultimoAntes(a){let f=sumD(a,-1);while(!esHabil(f))f=sumD(f,-1);return f;}
+const entDe=v=>Array.isArray(v.entregables)?v.entregables:[];
+const entResumen=v=>{const l=entDe(v),ok=l.filter(x=>x.ok).length;return {n:l.length,ok,falta:l.length-ok,lim:v.desde?ultimoAntes(v.desde):null};};
+const masAnio=(f,n)=>{const y=+f.slice(0,4)+n;let r=`${y}${f.slice(4)}`;if(f.slice(5)==='02-29'&&!(y%4===0&&(y%100!==0||y%400===0)))r=`${y}-02-28`;return r;};
+const fLargaV=f=>new Date(f+'T12:00:00Z').toLocaleDateString('es-CO',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const hN=n=>(Math.round(n*100)/100).toLocaleString('es-CO');
+const V={ok:false,vac:[],f:{q:'',area:''},sel:null};
+async function cargarVacTH(){V.vac=await q(sb.from('th_vacaciones').select('*').order('periodo_inicio').order('desde'))||[];V.ok=true;}
+function periodosTH(e){const hoy=hoyCO(),L=V.vac.filter(v=>v.empleado_id===e.id);if(!e.fecha_ingreso)return [];
+  const out=[],der=Number(e.vac_dias_anio)||15,fin0=e.estado==='retirado'&&(T.ret[e.id]||{}).fecha||null;let ini=e.fecha_ingreso;
+  const tope=L.reduce((m,v)=>v.periodo_inicio>m?v.periodo_inicio:m,fin0&&fin0<hoy?fin0:hoy);
+  while(ini<=tope){const fin=sumD(masAnio(ini,1),-1),cumplido=fin<hoy,enCurso=ini<=hoy&&!cumplido;
+    const mias=L.filter(v=>v.periodo_inicio===ini),dis=mias.filter(v=>v.tipo==='disfrute').reduce((a,v)=>a+Number(v.dias),0),com=mias.filter(v=>v.tipo==='compensadas').reduce((a,v)=>a+Number(v.dias),0);
+    out.push({ini,fin,der,cumplido,enCurso,dis,com,usados:dis+com,pend:der-dis-com});ini=masAnio(ini,1);}
+  return out;}
+function resumenTH(e){const P=periodosTH(e),hoy=hoyCO(),L=V.vac.filter(v=>v.empleado_id===e.id&&v.tipo==='disfrute');
+  const cumpl=P.filter(p=>p.cumplido),pend=cumpl.reduce((a,p)=>a+p.pend,0),cur=P.find(p=>p.enCurso);
+  const ahora=L.find(v=>v.desde<=hoy&&v.hasta>=hoy),prox=L.filter(v=>v.desde>hoy).sort((a,b)=>a.desde<b.desde?-1:1)[0];
+  return {P,pend,cur,ahora,prox,nPend:cumpl.filter(p=>p.pend>0).length,disp:pend-(cur?cur.usados:0)};}
+function vVacTH(){if(!V.ok){$('vista').innerHTML='<p class="n">Cargando…</p>';cargarVacTH().then(()=>T.tab==='vacaciones'&&vVacTH()).catch(()=>{});return;}
+  if(V.sel)return vVacPersonaTH();
+  const hoy=hoyCO(),f=V.f,qq=f.q.trim().toLowerCase();
+  const act=T.emp.filter(e=>e.estado==='activo'),R=act.map(e=>({e,r:resumenTH(e)}));
+  const L=R.filter(({e})=>(!f.area||e.area===f.area)&&(!qq||nombre(e).toLowerCase().includes(qq))).sort((a,b)=>b.r.pend-a.r.pend||nombre(a.e).localeCompare(nombre(b.e)));
+  const enVac=R.filter(x=>x.r.ahora),prox=R.filter(x=>x.r.prox&&diasEntre(hoy,x.r.prox.desde)<=45).sort((a,b)=>a.r.prox.desde<b.r.prox.desde?-1:1);
+  const areas=[...new Set(act.map(e=>e.area).filter(Boolean))].sort();
+  $('vista').innerHTML=`<div class="thbar"><h2 class="saludo" style="margin:0">Vacaciones</h2></div>
+    <p class="n">Por cada año de servicio corresponden 15 días hábiles (lunes a sábado, sin domingos ni festivos), que se habilitan al terminar el periodo. El periodo se cuenta desde la fecha de ingreso.</p>
+    <div class="vkp"><div><small>De vacaciones hoy</small><b>${enVac.length}</b></div><div><small>Salen en los próximos 45 días</small><b>${prox.length}</b></div>
+      <div><small>Con días pendientes</small><b>${R.filter(x=>x.r.pend>0).length}</b></div><div><small>Con 2 o más periodos pendientes</small><b>${R.filter(x=>x.r.nPend>=2).length}</b></div></div>
+    ${enVac.length||prox.length?`<div class="panel"><h3>De vacaciones y próximas</h3><div class="vprox">${enVac.map(x=>`<span>${esc(nombre(x.e))}: hasta el ${fMedia(x.r.ahora.hasta)} · regresa el ${fMedia(regreso(x.r.ahora.hasta))}${x.r.ahora.reemplazo_id?' · lo reemplaza '+esc(nombre(empDe(x.r.ahora.reemplazo_id))):''}</span>`).join('')}
+      ${prox.map(x=>{const er=entResumen(x.r.prox);return `<span class="fut">${esc(nombre(x.e))}: del ${fMedia(x.r.prox.desde)} al ${fMedia(x.r.prox.hasta)} (${hN(x.r.prox.dias)} días)${x.r.prox.reemplazo_id?' · lo reemplaza '+esc(nombre(empDe(x.r.prox.reemplazo_id))):' · <b>sin reemplazo</b>'}${er.n?` · entregas ${er.ok}/${er.n}`:''}</span>`;}).join('')}</div></div>`:''}
+    <div class="panel"><div class="thfiltros"><input type="search" id="vQ" placeholder="Buscar persona" value="${esc(f.q)}" aria-label="Buscar persona">
+      <select id="vA" aria-label="Área"><option value="">Todas las áreas</option>${areas.map(a=>`<option${a===f.area?' selected':''}>${esc(a)}</option>`).join('')}</select></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Empleado</th><th>Ingreso</th><th class="num">Pendientes<br>(periodos cumplidos)</th><th>Próximos 15 días</th><th>Estado</th></tr></thead><tbody>
+    ${L.map(({e,r})=>`<tr class="clic" data-a="vac-ver" data-id="${e.id}"><td><b>${esc(nombre(e))}</b><small>${esc((cargoDe(e.cargo_id)||{}).nombre||e.cargo||e.area||'')}</small></td><td>${fCorta(e.fecha_ingreso)||'<span class="chip mal">Sin fecha</span>'}</td>
+      <td class="num"><b>${hN(r.pend)}</b>${r.nPend>1?`<small>${r.nPend} periodos</small>`:''}</td><td>${r.cur?'el '+fCorta(sumD(r.cur.fin,1)):'—'}</td>
+      <td>${r.ahora?'<span class="chip vi">De vacaciones</span>':r.prox?`<span class="chip vi">Próximas: ${fCorta(r.prox.desde)}</span>`:''}${r.nPend>=2?' <span class="chip mal">Acumuladas</span>':''}</td></tr>`).join('')||'<tr><td colspan="5"><div class="vacio">Sin personas con esos filtros.</div></td></tr>'}</tbody></table></div></div>`;
+  const rf=()=>{V.f.q=$('vQ').value;V.f.area=$('vA').value;const p=$('vQ').selectionStart;vVacTH();const i=$('vQ');i.focus();try{i.setSelectionRange(p,p);}catch(e){}};$('vQ').oninput=rf;$('vA').onchange=rf;}
+function vVacPersonaTH(){const e=empDe(V.sel);if(!e){V.sel=null;return vVacTH();}const r=resumenTH(e),hoy=hoyCO(),L=V.vac.filter(v=>v.empleado_id===e.id).sort((a,b)=>(b.desde||b.periodo_inicio)<(a.desde||a.periodo_inicio)?-1:1);
+  const vig=L.filter(v=>v.tipo==='disfrute'&&v.hasta>=hoy).sort((a,b)=>a.desde<b.desde?-1:1);
+  $('vista').innerHTML=`<div class="thbar"><button data-a="vac-volver">← Vacaciones</button><span class="sp"></span><button data-a="ver" data-id="${e.id}">Ver expediente</button><button class="primary" data-a="vac-nueva">+ Registrar vacaciones</button></div>
+    <div class="panel"><div class="thcab"><div class="thav">${esc(iniciales(e))}</div><div><h2>${esc(nombre(e))}</h2><div class="thsub">Ingresó el ${e.fecha_ingreso?fMedia(e.fecha_ingreso):'—'} · ${hN(Number(e.vac_dias_anio)||15)} días por año</div></div></div>
+    ${!e.fecha_ingreso?'<div class="thnota">Falta la fecha de ingreso: escríbela en el expediente (pestaña Datos) para calcular los periodos.</div>':''}
+    <div class="vkp" style="margin-top:10px"><div><small>Disponibles hoy</small><b>${hN(r.disp)}</b><small>de periodos cumplidos</small></div>
+      <div><small>Periodo en curso</small><b>${r.cur?hN(r.cur.der):'—'}</b><small>${r.cur?'se habilitan el '+fCorta(sumD(r.cur.fin,1))+(r.cur.usados?` · anticipados ${hN(r.cur.usados)}`:''):''}</small></div>
+      <div><small>Estado</small><b style="font-size:15px">${r.ahora?'De vacaciones hasta el '+fMedia(r.ahora.hasta):r.prox?'Próximas: '+fMedia(r.prox.desde):'Trabajando'}</b></div></div>
+    ${vig.length?`<h3>Reemplazo y entregas antes de salir</h3><div class="vcards">${vig.map(v=>{const er=entResumen(v),salio=v.desde<=hoy;
+      return `<div class="vcard"><h4>Del ${fMedia(v.desde)} al ${fMedia(v.hasta)}</h4><div class="vmeta">Reemplazo: <b>${v.reemplazo_id?esc(nombre(empDe(v.reemplazo_id))):'Sin definir'}</b><br>Entregar a más tardar el <b>${fMedia(er.lim)}</b>
+        ${er.n?(er.falta?(salio?`<span class="chip mal">Salió con ${er.falta} sin entregar</span>`:er.lim<hoy?`<span class="chip mal">Vencido</span>`:`<span class="chip pen">Faltan ${er.falta} de ${er.n}</span>`):'<span class="chip ok">Todo entregado</span>'):'<span class="chip pen">Sin entregas definidas</span>'}</div>
+        ${er.n?`<ul class="vchk">${entDe(v).map((x,i)=>`<li class="${x.ok?'ok':''}"><label><input type="checkbox" data-vent="${v.id}" data-i="${i}"${x.ok?' checked':''}><span>${esc(x.t)}${x.ok&&x.por?`<small>Entregado · ${esc(x.por)}</small>`:''}</span></label></li>`).join('')}</ul>`:''}</div>`;}).join('')}</div>`:''}
+    <h3 style="margin-top:16px">Periodos</h3><div class="scroll"><table class="tbl"><thead><tr><th>Periodo</th><th class="num">Días</th><th class="num">Disfrutados</th><th class="num">En dinero</th><th class="num">Pendientes</th><th>Estado</th></tr></thead><tbody>
+      ${r.P.slice().reverse().map(p=>`<tr><td>${fCorta(p.ini)} – ${fCorta(p.fin)}</td><td class="num">${hN(p.der)}</td><td class="num">${hN(p.dis)}</td><td class="num">${hN(p.com)}</td><td class="num"><b>${hN(p.pend)}</b></td>
+        <td>${p.cumplido?(p.pend>0?'<span class="chip pen">Cumplido con días pendientes</span>':p.pend<0?'<span class="chip mal">Se usaron más días</span>':'<span class="chip ok">Cumplido</span>'):p.enCurso?`<span class="chip vi">En curso · se habilitan el ${fCorta(sumD(p.fin,1))}</span>`:'<span class="chip">Futuro</span>'}</td></tr>`).join('')||'<tr><td colspan="6"><div class="vacio">Sin periodos.</div></td></tr>'}</tbody></table></div>
+    <h3 style="margin-top:16px">Vacaciones registradas</h3>${L.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Fechas</th><th>Tipo</th><th class="num">Días</th><th>Periodo</th><th>Regresa</th><th>Reemplazo</th><th>Nota</th><th></th></tr></thead><tbody>
+      ${L.map(v=>`<tr><td>${v.desde?fCorta(v.desde)+' – '+fCorta(v.hasta):'—'}</td><td>${v.tipo==='disfrute'?'<span class="chip vi">Disfrute</span>':'<span class="chip pen">En dinero</span>'}</td><td class="num">${hN(v.dias)}${v.valor?`<small>${cop(v.valor)}</small>`:''}</td>
+        <td>${fCorta(v.periodo_inicio)}</td><td>${v.hasta?fCorta(regreso(v.hasta)):''}</td><td>${v.reemplazo_id?esc(nombre(empDe(v.reemplazo_id))):''}</td><td style="max-width:260px">${esc(v.nota||'')}</td>
+        <td class="nw"><button data-a="vac-editar" data-id="${v.id}">Editar</button> <button data-a="vac-borrar" data-id="${v.id}" title="Eliminar">×</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin vacaciones registradas.</div>'}</div>`;}
+function dlgVacTH(v){const e=empDe(V.sel),P=periodosTH(e),hoy=hoyCO();if(!e.fecha_ingreso){aviso('Primero escribe la fecha de ingreso en el expediente.',true);return;}
+  let d=$('dVacTH');if(!d){d=document.createElement('dialog');d.id='dVacTH';d.className='vdlg';document.body.appendChild(d);}
+  const sig=P.length?masAnio(P[P.length-1].ini,1):e.fecha_ingreso,ops=P.map(p=>p.ini).concat([sig]);
+  const pDef=v?v.periodo_inicio:((P.find(p=>p.cumplido&&p.pend>0)||P.find(p=>p.enCurso)||{ini:sig}).ini);
+  let ent=(v?entDe(v):[]).map(x=>Object.assign({},x));if(!ent.length)ent=[{t:'',ok:false}];
+  d.innerHTML=`<form><h3>${v?'Editar vacaciones':'Registrar vacaciones'} · ${esc(nombre(e))}</h3>
+    <div class="dos"><label>Tipo<select id="tvT"><option value="disfrute"${!v||v.tipo==='disfrute'?' selected':''}>Disfrute (sale a descansar)</option><option value="compensadas"${v&&v.tipo==='compensadas'?' selected':''}>Compensadas en dinero</option></select></label>
+      <label>Periodo<select id="tvP">${ops.map(i=>{const p=P.find(x=>x.ini===i);return `<option value="${i}"${i===pDef?' selected':''}>${fCorta(i)} – ${fCorta(sumD(masAnio(i,1),-1))}${p?(p.cumplido?' · pendientes '+hN(p.pend):' · en curso'):' · siguiente'}</option>`;}).join('')}</select></label></div>
+    <div id="tvF"><div class="dos"><label>Desde<input type="date" id="tvD" value="${v&&v.desde||''}"></label><label>Hasta<input type="date" id="tvH" value="${v&&v.hasta||''}"></label></div></div>
+    <div class="dos"><label>Días hábiles<input type="number" id="tvN" min="0.5" max="60" step="0.5" value="${v?Number(v.dias):''}"></label><label id="tvVl">Valor pagado<input type="number" id="tvV" min="0" step="1" value="${v&&v.valor||''}"></label></div>
+    <p class="info" id="tvI">Lunes a sábado, sin domingos ni festivos. Se calcula con las fechas; puedes ajustarlo.</p>
+    <fieldset id="tvRE"><legend>Mientras está de vacaciones</legend>
+      <label>Reemplazo<select id="tvR"><option value="">Elige quién lo reemplaza…</option>${T.emp.filter(x=>x.estado==='activo'&&x.id!==e.id).map(x=>`<option value="${x.id}"${v&&v.reemplazo_id===x.id?' selected':''}>${esc(nombre(x))}</option>`).join('')}</select></label>
+      <div><b style="font-size:13px">Lo que debe entregar antes de salir</b> <span class="n" id="tvLim" style="font-size:13px"></span></div><div class="vent" id="tvEnt"></div><div><button type="button" id="tvMas">+ Agregar entrega</button></div></fieldset>
+    <label>Nota<input id="tvO" maxlength="300" value="${esc(v&&v.nota||'')}"></label><p class="err" id="tvE" role="alert"></p>
+    <div class="bar" style="justify-content:flex-end"><button type="button" id="tvNo">Cancelar</button><button type="submit" class="primary">Guardar</button></div></form>`;
+  const leer=()=>d.querySelectorAll('#tvEnt .ve').forEach((rw,i)=>{ent[i].t=rw.querySelector('[data-et]').value;const ok=rw.querySelector('[data-eo]').checked;if(ok&&!ent[i].ok){ent[i].en=new Date().toISOString();ent[i].por=T.yo.nombre;}if(!ok){delete ent[i].en;delete ent[i].por;}ent[i].ok=ok;});
+  const pinta=()=>{$('tvEnt').innerHTML=ent.map((x,i)=>`<div class="ve"><input type="text" data-et maxlength="300" value="${esc(x.t||'')}" placeholder="Ej. Informe de cierre, claves del correo…" aria-label="Entrega ${i+1}"><label title="Ya lo entregó"><input type="checkbox" data-eo${x.ok?' checked':''}> Entregado</label><button type="button" data-eq="${i}" aria-label="Quitar entrega ${i+1}">×</button></div>`).join('');
+    d.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{leer();ent.splice(+b.dataset.eq,1);if(!ent.length)ent=[{t:'',ok:false}];pinta();});};
+  const calc=()=>{const a=$('tvD').value,b=$('tvH').value,i=$('tvI');$('tvLim').textContent=a?`· a más tardar el ${fLargaV(ultimoAntes(a))}`:'';
+    if($('tvT').value==='disfrute'&&a&&b&&b>=a){const n=habilesVac(a,b),fs=[];for(let f=a;f<=b;f=sumD(f,1)){const x=festivos(+f.slice(0,4))[f];if(x)fs.push(fCorta(f)+' '+x);}
+      if(!v||$('tvN').dataset.auto!=='no')$('tvN').value=n;i.textContent=`${n} días hábiles${fs.length?' (sin festivos: '+fs.join(', ')+')':''}. Regresa a trabajar el ${fLargaV(regreso(b))}.`;}
+    else i.textContent='Lunes a sábado, sin domingos ni festivos. Se calcula con las fechas; puedes ajustarlo.';};
+  const tipo=()=>{const dis=$('tvT').value==='disfrute';$('tvF').hidden=!dis;$('tvRE').hidden=!dis;$('tvVl').hidden=dis;calc();};
+  $('tvT').onchange=tipo;$('tvD').onchange=()=>{if(!$('tvH').value||$('tvH').value<$('tvD').value)$('tvH').value=$('tvD').value;calc();};$('tvH').onchange=calc;$('tvN').oninput=()=>$('tvN').dataset.auto='no';
+  $('tvMas').onclick=()=>{leer();ent.push({t:'',ok:false});pinta();const l=d.querySelectorAll('#tvEnt [data-et]');l[l.length-1].focus();};$('tvNo').onclick=()=>d.close();
+  d.querySelector('form').onsubmit=async ev=>{ev.preventDefault();leer();const err=$('tvE');err.textContent='';const t=$('tvT').value,n=Number($('tvN').value),ents=ent.map(x=>Object.assign({},x,{t:(x.t||'').trim()})).filter(x=>x.t);
+    const row={empleado_id:e.id,periodo_inicio:$('tvP').value,tipo:t,desde:t==='disfrute'?$('tvD').value||null:null,hasta:t==='disfrute'?$('tvH').value||null:null,dias:n,valor:t==='compensadas'&&$('tvV').value?Number($('tvV').value):null,
+      nota:$('tvO').value.trim()||null,reemplazo_id:t==='disfrute'?$('tvR').value||null:null,entregables:t==='disfrute'?ents:[]};
+    if(!(n>0)){err.textContent='Escribe los días.';return;}
+    if(t==='disfrute'&&(!row.desde||!row.hasta||row.hasta<row.desde)){err.textContent='Revisa las fechas.';return;}
+    if(t==='disfrute'&&row.hasta>=hoy){if(!row.reemplazo_id){err.textContent='Elige quién lo reemplaza durante las vacaciones.';return;}if(!ents.length){err.textContent='Escribe lo que debe entregar antes de salir (al menos una cosa).';return;}}
+    if(t==='disfrute'&&V.vac.some(x=>x.empleado_id===e.id&&x.tipo==='disfrute'&&(!v||x.id!==v.id)&&x.desde<=row.hasta&&x.hasta>=row.desde)){err.textContent='Ya tiene vacaciones registradas que se cruzan con esas fechas.';return;}
+    const p=periodosTH(e).find(x=>x.ini===row.periodo_inicio),usados=(p?p.usados:0)-(v&&v.periodo_inicio===row.periodo_inicio?Number(v.dias):0),der=p?p.der:(Number(e.vac_dias_anio)||15);
+    if(usados+n>der&&!(await confirmar('Más días que los del periodo',`Ese periodo tiene ${hN(der)} días y ya se usaron ${hN(usados)}. Con estas quedarían ${hN(usados+n)}. ¿Guardar de todas formas?`,'Guardar')))return;
+    const bt=d.querySelector('[type=submit]');bt.disabled=true;
+    try{if(v)await q(sb.from('th_vacaciones').update(row).eq('id',v.id));else await q(sb.from('th_vacaciones').insert(row));d.close();await cargarVacTH();aviso(v?'Vacaciones actualizadas.':'Vacaciones registradas. Quedó su novedad de nómina.');vVacPersonaTH();}catch(x){}finally{bt.disabled=false;}};
+  pinta();tipo();d.showModal();}
+$('vista').addEventListener('change',async ev=>{const c=ev.target;if(!c.matches('[data-vent]'))return;const v=V.vac.find(x=>x.id===Number(c.dataset.vent));if(!v)return;
+  const l=entDe(v).map(x=>Object.assign({},x)),i=+c.dataset.i,ok=c.checked;l[i].ok=ok;if(ok){l[i].en=new Date().toISOString();l[i].por=T.yo.nombre;}else{delete l[i].en;delete l[i].por;}
+  try{await q(sb.from('th_vacaciones').update({entregables:l}).eq('id',v.id));v.entregables=l;aviso(ok?'Marcado como entregado.':'Marcado como pendiente.');vVacPersonaTH();}catch(x){c.checked=!ok;}});
+
 /* ===== acciones ===== */
-$('menu').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;T.sel=b.dataset.tab==='empleados'?null:T.sel;T.edit=null;ir(b.dataset.tab);});
+$('menu').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;T.sel=b.dataset.tab==='empleados'?null:T.sel;if(b.dataset.tab==='vacaciones')V.sel=null;T.edit=null;ir(b.dataset.tab);});
 $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-a],[data-ft]');if(!b)return;
   if(b.dataset.ft){T.ftab=b.dataset.ft;T.edit=null;return vFicha();}
   const a=b.dataset.a,id=b.dataset.id,t=b.dataset.t,e=empDe(T.sel);
   if(a==='ver'){T.sel=id;T.ftab='datos';T.edit=null;ir('empleados');}
+  else if(a==='vac-de'){V.sel=id;ir('vacaciones');}
+  else if(a==='vac-ver'){V.sel=id;vVacPersonaTH();window.scrollTo(0,0);}
+  else if(a==='vac-volver'){V.sel=null;vVacTH();}
+  else if(a==='vac-nueva')dlgVacTH(null);
+  else if(a==='vac-editar')dlgVacTH(V.vac.find(x=>x.id===Number(id)));
+  else if(a==='vac-borrar'){const v=V.vac.find(x=>x.id===Number(id));if(!v)return;
+    if(!(await confirmar('Eliminar vacaciones',`¿Eliminar ${v.tipo==='disfrute'?'las vacaciones del '+fCorta(v.desde)+' al '+fCorta(v.hasta):'los '+hN(v.dias)+' días compensados'}? También se quita su novedad de nómina.`,'Eliminar')))return;
+    try{await q(sb.from('th_vacaciones').delete().eq('id',v.id));await cargarVacTH();aviso('Vacaciones eliminadas.');vVacPersonaTH();}catch(x){}}
   else if(a==='volver'){T.sel=null;T.det=null;ir('empleados');}
   else if(a==='nuevo')dlgNuevo();
   else if(a==='datos-deshacer')vFicha();
