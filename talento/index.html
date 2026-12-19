@@ -164,6 +164,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .retchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}.retchk>div{border:1px solid var(--borde);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}.retchk label{display:flex;gap:8px;align-items:center;font-size:14px}
 @media (max-width:700px){.thgrid .w2{grid-column:auto}.thfiltros input[type=search]{min-width:0}}
 </style>
+<link rel="stylesheet" href="encuestas.css">
 </head>
 <body>
 <div id="login" hidden>
@@ -272,8 +273,9 @@ function pintar(){const v=$('vista');
   if(['horarios','extras','novedades','quincena'].includes(T.tab)){if(!window.NOMINA){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.NOMINA.abrir(T.tab);}
   if(['panel','disciplinario'].includes(T.tab)){if(!window.THPANEL){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.THPANEL.abrir(T.tab);}
   if(['informes','ajustes'].includes(T.tab)){if(!window.THINF||!window.THPANEL){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.THINF.abrir(T.tab);}
+  if(T.tab==='encuestas'){if(!window.THENC){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.THENC.abrir();}
   if(T.tab==='equipo')return vEquipo();
-  if(T.tab==='cargos')return vCargos();
+  if(T.tab==='cargos'){if(CG.kpi&&window.THKPI)return window.THKPI.abrir();return vCargos();}
   v.innerHTML=`<div class="panel"><div class="pend"><b>${esc(NOM_TAB[T.tab]||T.tab)} se está pasando a Talento humano</b><span class="n" style="margin:0">Mientras tanto, esta sección sigue en la app anterior.</span><a href="${VIEJA[T.tab]}">Abrir ${esc(NOM_TAB[T.tab])} en la app anterior →</a></div></div>`;}
 
 /* ===== EMPLEADOS ===== */
@@ -595,7 +597,7 @@ async function cargarCargos(){CG.full=await q(sb.from('th_cargos').select('*').o
 function vCargos(){if(!CG.full){$('vista').innerHTML='<p class="n">Cargando…</p>';cargarCargos().then(()=>T.tab==='cargos'&&vCargos()).catch(()=>{});return;}
   if(CG.sel!=null)return vCargo();
   const n=id=>T.emp.filter(e=>e.estado==='activo'&&e.cargo_id===id).length;
-  $('vista').innerHTML=`<div class="thbar"><h2 class="saludo" style="margin:0">Cargos y KPI</h2><span class="sp"></span><button class="primary" data-a="cg-nuevo">+ Nuevo cargo</button></div>
+  $('vista').innerHTML=`<div class="thbar"><h2 class="saludo" style="margin:0">Cargos y KPI</h2><span class="sp"></span><button type="button" data-a="kpi-abrir">Resultados de KPI</button><button class="primary" data-a="cg-nuevo">+ Nuevo cargo</button></div>
     <p class="n">Cada cargo tiene su horario y condiciones (jornada, días, horas extras) y su perfil: objetivo, funciones, competencias, requisitos e indicadores (KPI).</p>
     <div class="panel"><div class="scroll"><table class="tbl"><thead><tr><th>Cargo</th><th>Área</th><th class="num">Personas</th><th>Horario</th><th>Perfil</th><th class="num">KPI</th></tr></thead><tbody>
     ${CG.full.map(c=>`<tr class="clic" data-a="cg-ver" data-id="${c.id}"><td><b>${esc(c.nombre)}</b>${c.reporta_a?`<small>Reporta a ${esc(c.reporta_a)}</small>`:''}</td><td>${esc(c.area||'—')}</td><td class="num">${n(c.id)}</td>
@@ -692,5 +694,7 @@ $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(
 <script src="nomina.js"></script>
 <script src="panel.js"></script>
 <script src="informes.js"></script>
+<script src="encuestas.js"></script>
+<script src="kpi.js"></script>
 </body>
 </html>
