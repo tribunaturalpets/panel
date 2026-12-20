@@ -63,9 +63,9 @@ const INFORMES=[
      if(e.fecha_ingreso&&+e.fecha_ingreso.slice(5,7)===m&&+e.fecha_ingreso.slice(0,4)<y){const n=y-+e.fecha_ingreso.slice(0,4);rows.push({'Día':+e.fecha_ingreso.slice(8,10),'Evento':'Aniversario en ASPM','Empleado':nombre(e),'Área':e.area||'','Detalle':`${n} año${n>1?'s':''}`});}}
    return {rows:rows.sort((a,b)=>a['Día']-b['Día'])};}},
  {id:'preavisos',nombre:'Preavisos de no renovación',desc:'Enviados como evidencia y los que están por enviarse',build:()=>{const rows=[],vistos=new Set(),P=A().P;
-   for(const p of P.pre){const e=T.emp.find(x=>x.exp_id===p.empleado_id);vistos.add(p.empleado_id+'|'+p.contrato_id);
+   for(const p of P.pre){const e=T.emp.find(x=>(x.exp_id||x.id)===p.empleado_id);vistos.add(p.empleado_id+'|'+p.contrato_id);
      rows.push({'Empleado':e?nombre(e):'','Documento':e?(e.documento||''):'','Cargo':e?cargoN(e):'','Correo':p.email,'Fin del contrato':p.fecha_fin||'','Fecha de envío':dmy(p.enviado_en),'Estado':'Enviado'});}
-   for(const e of act()){const c=A().vig(e);if(!c||c.tipo!=='Término fijo'||!c.fin||c.fin<hoyCO()||vistos.has(e.exp_id+'|'+c.exp_ref))continue;const ep=A().preaviso(e,c);
+   for(const e of act()){const c=A().vig(e);if(!c||c.tipo!=='Término fijo'||!c.fin||c.fin<hoyCO()||vistos.has(A().pvId(e,c).join('|')))continue;const ep=A().preaviso(e,c);
      rows.push({'Empleado':nombre(e),'Documento':e.documento||'','Cargo':cargoN(e),'Correo':e.email||'','Fin del contrato':c.fin,'Fecha de envío':dmy(sumD(c.fin,-A().DIAS_PREAVISO)),
        'Estado':ep?({programado:'Programado',excluido:'Excluido (se renueva)',sincorreo:'Sin correo',tarde:'Fuera de plazo'}[ep.k]||ep.k):'Sin envío automático: entregar a mano'});}
    rows.sort((a,b)=>String(b['Fin del contrato']).localeCompare(String(a['Fin del contrato'])));rows.forEach(r=>r['Fin del contrato']=dmy(r['Fin del contrato']));return {rows};}},

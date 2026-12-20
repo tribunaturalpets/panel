@@ -52,11 +52,14 @@ function finPrueba(e){if(e.periodo_prueba_fin)return e.periodo_prueba_fin;if(!e.
 const aplicaAux=e=>Number(e.salario)>0&&Number(e.salario)<=2*Number(P.cfg.smmlv);
 function proxDotacion(){const t=hoyCO(),y=+t.slice(0,4),f=[`${y}-04-30`,`${y}-08-31`,`${y}-12-20`,`${y+1}-04-30`],prox=f.find(x=>x>=t),i=f.indexOf(prox);return {prox,prev:i>0?f[i-1]:`${y-1}-12-20`};}
 function dotPend(){const {prox,prev}=proxDotacion();return activos().filter(e=>e.fecha_ingreso&&aplicaAux(e)&&diasEntre(e.fecha_ingreso,prox)>=90&&!P.novs.some(n=>n.empleado_id===e.id&&n.tipo==='Entrega de dotación'&&n.desde>prev));}
-/* Preaviso: el envío automático sigue saliendo desde el panel de expedientes para los contratos que vienen de allá */
-function preaviso(e,c){if(!c||c.tipo!=='Término fijo'||!c.fin)return null;const t=hoyCO(),envio=sumD(c.fin,-DIAS_PREAVISO),limite=sumD(c.fin,-30);
-  const pv=P.pre.find(p=>p.empleado_id===e.exp_id&&p.contrato_id===c.exp_ref);
+/* Preaviso: se identifica cada contrato con el id del expediente si viene de allá, o con el id de Talento.
+   Mientras el envío diario (Make) no lea Talento (th_config preavisoTalento distinto de true), los contratos creados solo en Talento quedan como alerta manual. */
+const pvId=(e,c)=>[e.exp_id||e.id,c.exp_ref||c.id];
+const preAuto=c=>!!c.exp_ref||P.cfg.preavisoTalento===true||P.cfg.preavisoTalento==='true';
+function preaviso(e,c){if(!c||c.tipo!=='Término fijo'||!c.fin)return null;const t=hoyCO(),envio=sumD(c.fin,-DIAS_PREAVISO),limite=sumD(c.fin,-30),[ei,ci]=pvId(e,c);
+  const pv=P.pre.find(p=>p.empleado_id===ei&&p.contrato_id===ci);
   if(pv)return {k:'enviado',txt:`Preaviso de no renovación enviado el ${fCorta(pv.enviado_en.slice(0,10))} a ${pv.email}`};
-  if(!c.exp_ref||!e.exp_id)return null;
+  if(!preAuto(c))return null;
   if(c.sin_preaviso)return {k:'excluido'};
   if(t>limite)return {k:'tarde',txt:`No se envió preaviso y ya pasó el plazo (${fCorta(limite)}): el contrato se prorroga por un periodo igual`};
   if(!/@/.test(e.email||''))return {k:'sincorreo'};
@@ -240,5 +243,5 @@ async function abrir(tab){if(!P.ok){$('vista').innerHTML='<p class="n">Cargando�
   else if(tab==='panel'){try{await cargar();}catch(e){}}
   else await recargar();
   if(T.tab!==tab)return;tab==='panel'?vPanel():vDisc();}
-return {abrir,estadoDisc,api:{P,cargar,activos,vig,renov,finPrueba,aplicaAux,preaviso,todas,habiles,DIAS_PREAVISO,MESES},abrirDe:id=>{D.sel=id;D.nuevo=null;D.edit=null;ir('disciplinario');}};
+return {abrir,estadoDisc,api:{P,cargar,activos,vig,renov,finPrueba,aplicaAux,preaviso,pvId,todas,habiles,DIAS_PREAVISO,MESES},abrirDe:id=>{D.sel=id;D.nuevo=null;D.edit=null;ir('disciplinario');}};
 })();

@@ -1,7 +1,7 @@
 /* Talento humano: Encuestas.
    Es el mismo módulo del panel de expedientes (mismas tablas enc_*, plantillas, campañas, respuestas y envíos).
    Mientras el panel de expedientes siga en uso, las invitaciones se arman con los expedientes de esa app:
-   cada persona se identifica con su número de expediente (th_empleados.exp_id). */
+   cada persona se identifica con su número de expediente (th_empleados.exp_id) o, si se creó en Talento, con su id de Talento. */
 window.THENC=(function(){
 const $=(s,r=document)=>r.querySelector(s);
 const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -24,14 +24,13 @@ function confirmar(t,msg,ok="Confirmar"){return window.confirmar(t,msg,ok);}
 const INFORMES=[];
 /* Las personas de Talento humano, con el número de expediente que usan las encuestas */
 const S={sb,view:"encuestas",dirty:false,sel:null,rp:{},emps:[]};
-function empsDesdeTalento(){S.emps=T.emp.filter(e=>e.exp_id).map(e=>{const j=empDe(e.jefe_id);return {id:e.exp_id,_th:e.id,nombres:e.nombres,apellidos:e.apellidos,email:e.email||"",area:e.area||"",
-  cargo:e.cargo||(cargoDe(e.cargo_id)||{}).nombre||"",jefe:e.jefe_texto||(j?nombre(j):""),estado:e.estado==="retirado"?"retirado":"activo",fechaIngreso:e.fecha_ingreso||"",ejemplo:false};});}
+function empsDesdeTalento(){S.emps=T.emp.map(e=>{const j=empDe(e.jefe_id);return {id:e.exp_id||e.id,_th:e.id,nombres:e.nombres,apellidos:e.apellidos,email:e.email||"",area:e.area||"",
+  cargo:e.cargo||(cargoDe(e.cargo_id)||{}).nombre||"",jefe:j?nombre(j):(e.jefe_texto||""),estado:e.estado==="retirado"?"retirado":"activo",fechaIngreso:e.fecha_ingreso||"",ejemplo:false};});}
 const activos=()=>S.emps.filter(e=>e.estado!=="retirado");
 function render(){if(T.tab==="empleados"&&T.ftab==="encuestas"){const fb=$("#fbody"),e=empDe(T.sel);if(fb&&e)fb.innerHTML=ficha(e);let m=$("#modal");if(!m){m=document.createElement("div");m.id="modal";m.className="ghx";document.body.appendChild(m);}return;}
   if(T.tab!=="encuestas")return;let m=$("#modal");if(!m){m=document.createElement("div");m.id="modal";m.className="ghx";document.body.appendChild(m);}
-  $("#vista").innerHTML=`<div class="ghx">${vEncuestas()}</div>${sinExp()}`;}
+  $("#vista").innerHTML=`<div class="ghx">${vEncuestas()}</div>`;}
 function setView(v){if(v==="ajustes"){S.encTab="config";S.encCamp=null;S.encEdit=null;}render();window.scrollTo(0,0);}
-function sinExp(){const n=T.emp.filter(e=>e.estado==="activo"&&!e.exp_id).length;return n?`<p class="n" style="margin-top:14px">${n===1?"1 persona creada":n+" personas creadas"} en Talento humano todavía no ${n===1?"recibe":"reciben"} encuestas: las invitaciones se arman con los expedientes del panel anterior hasta que se termine el paso a Talento humano.</p>`:"";}
 async function guardarXlsx(filename,sheets){if(!window.XLSX){toast("No cargó el generador de Excel. Recargue la página.");return;}const wb=XLSX.utils.book_new();
   sheets.forEach(s=>{const head=[["Alimentos Saludables para Mascotas S.A.S."],[s.titulo],["Generado: "+dmy(iso(today()))],[]];if(s.resumen){s.resumen.forEach(r=>head.push(r));head.push([]);}
     const ws=s.plano?XLSX.utils.json_to_sheet(s.rows):XLSX.utils.aoa_to_sheet(head);if(!s.plano)XLSX.utils.sheet_add_json(ws,s.rows.length?s.rows:[{"Resultado":"Sin registros"}],{origin:"A"+(head.length+1)});
@@ -590,7 +589,7 @@ document.addEventListener("submit",ev=>{const f=ev.target.closest("form[data-for
 document.addEventListener("keydown",ev=>{if(T.tab==="encuestas"&&ev.key==="Escape"){const m=$("#modal");if(m)m.innerHTML="";}});
 function abrir(){empsDesdeTalento();render();}
 /* pestaña Encuestas de la ficha: las encuestas identificadas de la persona y enviarle una */
-function ficha(e){empsDesdeTalento();if(!e.exp_id)return '<div class="vacio"><b>Todavía no recibe encuestas</b><br>Las invitaciones se arman con los expedientes del panel anterior hasta que se termine el paso a Talento humano.</div>';
-  S.sel=e.exp_id;const oe=S.emps.find(x=>x.id===e.exp_id);if(!oe)return '';return `<div class="ghx ghx-ficha">${tEncuestasEmp(oe)}</div>`;}
+function ficha(e){empsDesdeTalento();const id=e.exp_id||e.id;
+  S.sel=id;const oe=S.emps.find(x=>x.id===id);if(!oe)return '';return `<div class="ghx ghx-ficha">${tEncuestasEmp(oe)}</div>`;}
 return {abrir,ficha};
 })();
