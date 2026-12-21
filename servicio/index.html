@@ -416,7 +416,7 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 .cupu{display:contents}.cupu a.cupa{grid-column:1 / -1;justify-self:end;font-size:12.5px;font-weight:600;color:var(--azul,#5b4a00);margin-top:-2px}
 .cupest{display:block;font-size:12px;margin-top:3px;color:var(--gris,#666)}.cupest.desactivado{color:#B42318;font-weight:600}.cupest.activo{color:#1B7F3B}
 .enc .encok{font-size:13px;font-weight:600;color:#1E6B2C;background:#DDF3E1;border-radius:999px;padding:3px 10px}.enc .encpend{font-size:13px;color:var(--gris)}.encg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}.encr{border:1px solid var(--borde);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.encr span{font-size:12px;color:var(--gris)}.encr.bien{background:#F0FAF2;border-color:#B9E2C2}.encr.mal{background:#FFF1F2;border-color:#F5C2C7}.encr.mal b{color:var(--mal)}.encc{margin-top:10px;border-left:3px solid var(--verde);padding:4px 10px}.encc span{font-size:12px;color:var(--gris)}.encc p{margin:2px 0 0;white-space:pre-wrap}.encm{background:#FBFAF6;border:1px solid var(--borde);border-radius:8px;padding:10px;font-size:14px;margin:8px 0;word-break:break-word}.enca{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.encwa{display:inline-flex;align-items:center;padding:8px 14px;border-radius:8px;background:#1E6B2C;color:#fff;font-weight:600;text-decoration:none}
-.pbreq{margin:2px 0 8px;font-size:13px;color:var(--gris)}.pbreq.falta{color:var(--mal);font-weight:600}.pbreq.opc{font-style:italic}
+.pbreq{margin:0;padding:10px 14px 0;font-size:13px;color:var(--gris)}.pbreq.falta{color:var(--mal);font-weight:600}.pbreq.opc{font-style:italic}
 .hist summary{cursor:pointer;list-style:none}.hist summary::-webkit-details-marker{display:none}.hist summary h4{display:inline}.hist summary::after{content:' ▾';color:var(--gris)}.hist[open] summary::after{content:' ▴'}
 .histb{margin-top:8px;max-height:420px;overflow:auto}.histd{margin-bottom:10px}.histf{font-size:12px;font-weight:700;color:var(--gris);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 4px}
 .histb ul{list-style:none;margin:0;padding:0}.histb li{padding:5px 0;border-bottom:1px solid var(--borde);font-size:14px;line-height:1.4}.histh{display:inline-block;min-width:68px;color:var(--gris);font-variant-numeric:tabular-nums}
@@ -905,6 +905,8 @@ function editarValor(tabla,titulo,it){
   const EVP={sac_problemas:'problemas',sac_categorias:'categorias'}[tabla];
   if(EVP)campos.push({k:'pideprod',l:'En el ticket:',tipo:'checks',opts:[['si','Pide evidencia de productos (muestra la sección de productos)']]});
   if(tabla==='sac_retenciones')campos.push({k:'habilita',l:'Al elegir esta retención en un ticket, se muestran estos campos (no son obligatorios):',tipo:'checks',opts:CAMPOS_SOL.filter(([k])=>SOL_OCULTABLES.includes(k))});
+  const VL=VIS_LISTA[tabla],vV=(D.cond.campos_visibles||{}).valor||{};
+  if(VL)campos.push({k:'muestra',l:'Muestra en el ticket (si están ocultos en Condiciones → «Segundo pedido, factura y guías»; no son obligatorios):',tipo:'checks',opts:VIS_CAMPOS});
   if(tabla==='sac_impactos')campos.push({k:'puntos',l:'Puntos (para totalizar el impacto de cada mes)',modo:'decimal'});
   if(tabla==='sac_responsables'){
     campos.push({k:'cargo',l:'Cargo',tipo:'sel',opts:[['','Sin definir o externo'],...CARGOS.map(c=>[c,c])]});
@@ -914,6 +916,7 @@ function editarValor(tabla,titulo,it){
   const vC=(D.cond.campos_por_solucion||{}).valor||{};
   const vEP=(D.cond.evidencia_productos||{}).valor||{};
   const vals=EVP?Object.assign({},it,{pideprod:(vEP[EVP]||[]).includes(it.id)?['si']:[]}):tabla==='sac_soluciones'?Object.assign({},it,{habilita:(vC.reglas||{})[String(it.id)]||[]}):tabla==='sac_retenciones'?Object.assign({},it,{habilita:(vC.reglas_ret||{})[String(it.id)]||[]}):it;
+  if(VL)vals.muestra=((vV[VL]||{})[String(it.id)]||[]).slice();
   abrirDlg(titulo,campos,vals,async v=>{if(!v.nombre)throw new Error('Escriba el valor.');
     const fila={nombre:v.nombre};
     if(tabla==='sac_impactos'){const n=v.puntos===''?null:Number(v.puntos.replace(',','.'));if(n!==null&&!(n>=0))throw new Error('Los puntos deben ser un número, por ejemplo 1, 3 o 5.');fila.puntos=n;}
@@ -926,6 +929,9 @@ function editarValor(tabla,titulo,it){
     if(EVP){const d=D.cond.evidencia_productos;if(!d)throw new Error('Falta la condición «Evidencia de productos según el problema». Avise al equipo de sistemas.');
       const ids=new Set((d.valor||{})[EVP]||[]);if((v.pideprod||[]).includes('si'))ids.add(it.id);else ids.delete(it.id);
       D.cond.evidencia_productos=ok(await sb.from('sac_condiciones').update({valor:Object.assign({},d.valor||{},{[EVP]:[...ids]})}).eq('clave','evidencia_productos').select().single());}
+    if(VL){const d=D.cond.campos_visibles;if(!d)throw new Error('Falta la condición «Segundo pedido, factura y guías». Avise al equipo de sistemas.');
+      const m=Object.assign({},(d.valor||{})[VL]||{});if((v.muestra||[]).length)m[String(it.id)]=v.muestra;else delete m[String(it.id)];
+      D.cond.campos_visibles=ok(await sb.from('sac_condiciones').update({valor:Object.assign({},d.valor||{},{[VL]:m})}).eq('clave','campos_visibles').select().single());}
     if(tabla==='sac_retenciones'){const d=D.cond.campos_por_solucion;if(!d)throw new Error('Falta la condición «Campos según la solución». Avise al equipo de sistemas.');
       const rr=Object.assign({},(d.valor||{}).reglas_ret||{});if(v.habilita.length)rr[String(it.id)]=v.habilita;else delete rr[String(it.id)];
       D.cond.campos_por_solucion=ok(await sb.from('sac_condiciones').update({valor:Object.assign({},d.valor||{},{reglas_ret:rr})}).eq('clave','campos_por_solucion').select().single());}D.listas[tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));pintarParametros();toast('Valor actualizado','ok');},
@@ -1174,6 +1180,15 @@ const pideProductos=t=>{const c=cond('evidencia_productos');if(!c)return true;
   if(t.tipo_id!=null&&(c.problemas||[]).includes(t.tipo_id))return true;if(t.categoria_id!=null&&(c.categorias||[]).includes(t.categoria_id))return true;
   const rm=reglasMot();return !!(rm&&t.motivo_id!=null&&(rm[String(t.motivo_id)]||[]).includes('productos'));};
 const SOL_OCULTABLES=['notas_credito','saldo_favor','cupon','cupon_url'];
+/* Segundo pedido, factura y guías: con la condición «campos_visibles», los que estén marcados para ocultar solo aparecen cuando el problema,
+   la categoría o una solución del ticket los muestran (Parámetros), cuando el motivo los exige, cuando una solución o retención los habilita
+   o cuando ya tienen datos. Los no marcados se ven siempre. */
+const VIS_CAMPOS=[['pedido2','Segundo pedido'],['factura','Factura'],['guias','Guías asociadas']];
+const VIS_LISTA={sac_problemas:'problemas',sac_categorias:'categorias',sac_soluciones:'soluciones'};
+function campoVisible(t,k,hab){const c=cond('campos_visibles');if(!c||!(c.ocultar||[]).includes(k))return true;
+  if(!vacioCampo(t[k])||(hab&&hab.has(k)))return true;
+  const en=(l,id)=>id!=null&&((c[l]||{})[String(id)]||[]).includes(k);
+  return en('problemas',t.tipo_id)||en('categorias',t.categoria_id)||[1,2,3,4].some(n=>en('soluciones',t['solucion'+n+'_id']));}
 const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['cupon_url','Enlace del cupón en Shopify'],['pedido2','Segundo pedido'],['guias','Guías asociadas']];
 const reglasSol=()=>{const c=cond('campos_por_solucion');return c?(c.reglas||{}):null;};
 // Campos que muestra cada retención (se guardan en la misma condición, en «reglas_ret»; no son obligatorios)
@@ -1218,7 +1233,7 @@ const FICHA=[
    {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'sin_motivo',l:'Sin motivo identificado',tipo:'chk'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
    {t:'Solución',campos:[{k:'sin_solucion',l:'No existe solución',tipo:'chk'},SOL(1),SOL(2),SOL(3),Object.assign(SOL(4),{soloSiValor:1}),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
    {t:'Retención',campos:[{k:'retencion_id',l:'Retención',tipo:'lista',tabla:'sac_retenciones'},{k:'retencion_nota',l:'Detalle',tipo:'area',alto:2}]}],
-  [{t:'Guías, pedidos y factura',campos:[{k:'guias',l:'Guías asociadas',tipo:'varios'},{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'pedidos_rel',l:'Pedido relacionado',tipo:'pedrel'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'}]},
+  [{t:'Pedidos, factura y guías',campos:[{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedidos_rel',l:'Pedido relacionado',tipo:'pedrel'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'},{k:'guias',l:'Guías asociadas',tipo:'varios'}]},
    {t:'Nota crédito y cupón',span:2,campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
    {t:'Deducciones',ocultar:sinDeducciones,campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
 /* ----- Áreas que gestionan tickets -----
@@ -1560,7 +1575,8 @@ function fichaTicket(t){
       // Nota crédito, saldo a favor, cupón y su enlace solo se muestran si la solución elegida los usa (si ya tienen datos, se siguen viendo)
       if(fr&&SOL_OCULTABLES.includes(k)){const sinNc=gob.has('notas_credito')&&!hab.has('notas_credito'),v=t[k],vacio=v==null||v===''||(Array.isArray(v)&&!v.length);
         fr.style.display=(porSol||(k==='saldo_favor'&&sinNc))&&vacio?'none':'';}
-      x.title=porSol?'Se habilita al elegir: '+(nomSol[k]||[]).join(' o '):k==='saldo_favor'?'Valor de la nota crédito sin IVA'+(porNc?'. Se habilita al registrar una nota crédito':''):k==='cupon'?'Cantidad y código del producto que el cliente va a redimir, por ejemplo 1NC300':'';});};
+      x.title=porSol?'Se habilita al elegir: '+(nomSol[k]||[]).join(' o '):k==='saldo_favor'?'Valor de la nota crédito sin IVA'+(porNc?'. Se habilita al registrar una nota crédito':''):k==='cupon'?'Cantidad y código del producto que el cliente va a redimir, por ejemplo 1NC300':'';});
+    Object.entries(R.vis||{}).forEach(([k,x])=>{const fr=x.closest('.fr');if(fr)fr.style.display=campoVisible(t,k,hab)?'':'none';});};
   const elegible=()=>{if(!dc)return true;const r=(D.listas.sac_responsables||[]).find(k=>k.id===t.responsable_id);return !!(r&&r.cargo&&(dc.cargos||[]).includes(r.cargo));};
   const notaDed=el('div',{className:'nota'});
   const ajustaDed=()=>{const si=elegible();R.ded.forEach(x=>{x.disabled=!ed||!si;});
@@ -1704,7 +1720,7 @@ function fichaTicket(t){
       const crear=CREABLES.includes(c.tabla)&&(CREA_ADMIN.includes(c.tabla)?USER.admin:(USER.edita||USER.admin))?async nombre=>{try{const r=ok(await sb.from(c.tabla).insert({nombre}).select().single());(D.listas[c.tabla]=D.listas[c.tabla]||[]).push(r);D.listas[c.tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));toast('Se agregó «'+r.nombre+'» a '+tit+'.'+(c.tabla==='sac_responsables'?' Defina su cargo en Parámetros si le aplican deducciones.':''),'ok');return String(r.id);}catch(e){toast(errMsg(e),'err');return null;}}:null;
       x=campoLista(()=>{let l=D.listas[c.tabla]||[];const r=relDe(c.k),okL=r?relLista(r[0],t[r[1]]):null;if(okL)l=l.filter(i=>okL.includes(i.id)||i.id===t[c.k]);return l.map(i=>[String(i.id),i.nombre]);},t[c.k]?String(t[c.k]):'',async v=>{
         if(c.k==='impacto_id'&&!v&&t.estado!=='En revisión'){toast('Una novedad cerrada debe conservar su impacto.','err');x.poner(String(t.impacto_id));return;}
-        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();if(['tipo_id','categoria_id','motivo_id','area_id'].includes(c.k))ajustaProd();if(/^solucion\d_id$/.test(c.k)||c.k==='motivo_id'||c.k==='retencion_id')ajustaCampos();ajustaSinMS();
+        await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();if(['tipo_id','categoria_id','motivo_id','area_id'].includes(c.k))ajustaProd();if(/^solucion\d_id$/.test(c.k)||['motivo_id','retencion_id','tipo_id','categoria_id'].includes(c.k))ajustaCampos();ajustaSinMS();
         if((c.k==='motivo_id'||c.k==='tipo_id')&&v){const mal=(c.k==='tipo_id'?['categoria_id']:['area_id','responsable_id','solucion1_id','solucion2_id','solucion3_id','solucion4_id']).filter(k=>!relOk(t,k));
           if(mal.length)toast('Revise '+mal.map(k=>({categoria_id:'la categoría',area_id:'el área',responsable_id:'el responsable'})[k]||'la '+k.replace('solucion','solución ').replace('_id','')).join(', ')+': no corresponde a '+(c.k==='tipo_id'?'este problema':'este motivo')+' según las matrices.','err');}},crear);
       (R.lis=R.lis||{})[c.k]=x;}
@@ -1775,7 +1791,7 @@ function fichaTicket(t){
         est.className='cupest '+data.estado;}).catch(()=>{});
       x=red;extra=el('div',{className:'cup'},[red,el('div',{className:'cupr'},[cod,cp]),est]);}
     if(!ed)x.disabled=true;if(c.k==='estado')x.disabled=!mia||pre; // el estado sigue disponible para poder reabrir; de preliminar se sale con «Recibir ticket»
-    if(c.k&&c.k.startsWith('deduccion_'))R.ded.push(x);if(c.k&&CAMPOS_SOL.some(([k])=>k===c.k))(R.campos=R.campos||{})[c.k]=x;return [x,extra];
+    if(c.k&&c.k.startsWith('deduccion_'))R.ded.push(x);if(c.k&&CAMPOS_SOL.some(([k])=>k===c.k))(R.campos=R.campos||{})[c.k]=x;if(c.k&&VIS_CAMPOS.some(([k])=>k===c.k))(R.vis=R.vis||{})[c.k]=x;return [x,extra];
   }
   FICHA.forEach(bloque0=>{const bloque=bloque0.filter(col=>!(col.ocultar&&col.ocultar())),falta=4-bloque.reduce((n,col)=>n+(col.span||1),0);
     if(falta>0&&bloque.length){const ult=bloque.length-1;bloque[ult]=Object.assign({},bloque[ult],{span:(bloque[ult].span||1)+falta});} // si se oculta una columna, la última ocupa su espacio
@@ -1886,6 +1902,7 @@ const CONDS=[
   {k:'relaciones',t:'Relaciones entre listas',d:'En cada ticket, la categoría se limita a las del problema elegido, y el área, el responsable y las soluciones se limitan a los del motivo elegido. Si algo no corresponde, el ticket no se puede marcar como resuelto. Un problema o motivo sin nada marcado admite cualquiera.',nota:'Las relaciones se definen en Parámetros → Matrices.'},
   {k:'campos_por_motivo',t:'Campos que exige el motivo',d:'Cada motivo puede exigir evidencia, guías, pedido, factura, notas crédito, cupón, etc. para marcar el ticket como resuelto; esos campos quedan habilitados.',nota:'Qué exige cada motivo se define en Parámetros → Matrices → Motivo → Exige.'},
   {k:'evidencia_productos',t:'Evidencia de productos según el problema',d:'La sección «Evidencia del problema: productos» del ticket solo aparece cuando el problema o la categoría la piden, el área responsable es Producción, el motivo exige productos o el ticket ya tiene productos. Apagada, la sección aparece siempre.',nota:'Qué problemas y categorías la piden se marca en Parámetros, al editar cada valor.'},
+  {k:'campos_visibles',t:'Segundo pedido, factura y guías según el ticket',d:'Los campos marcados se ocultan en el ticket y solo aparecen cuando el problema, la categoría o una de las soluciones los muestran, cuando el motivo los exige, cuando una solución o retención los habilita, o cuando ya tienen datos. Los no marcados se ven siempre:',op:'ocultar',ops:VIS_CAMPOS,nota:'Qué problemas, categorías y soluciones muestran cada campo se marca en Parámetros, al editar cada valor.'},
   {k:'saldo_requiere_nc',t:'Saldo a favor solo con nota crédito',d:'El saldo a favor por nota crédito (valor sin IVA) solo se puede registrar cuando el ticket tiene al menos una nota crédito asociada. Si se quitan las notas crédito, el saldo se borra.'},
   {k:'cerrada_no_editable',t:'Una novedad cerrada no se edita',d:'Cuando la novedad queda en uno de estos estados no se puede editar, a menos que se reabra regresándola al estado En revisión:',op:'estados',ops:['Resuelta','Descartada']}];
 async function guardarCond(k,cambios){
@@ -1896,8 +1913,8 @@ function pintarCondiciones(){
   $('nNota').textContent=USER.admin?'Los cambios se aplican de inmediato a todos los tickets.':'Solo el Coordinador puede cambiar las condiciones.';
   $('nLista').replaceChildren(...CONDS.map((c,i)=>{const d=D.cond[c.k]||{activo:false,valor:{}},v=d.valor||{};
     const cc=[el('h3',{text:c.t}),el('p',{text:c.d})];
-    if(c.op){const sel=v[c.op]||[];cc.push(el('div',{className:'ops'},c.ops.map(o=>{const ch=el('input',{type:'checkbox',checked:sel.includes(o)});ch.disabled=!USER.admin||!d.activo;
-      ch.onchange=()=>guardarCond(c.k,{valor:Object.assign({},v,{[c.op]:c.ops.filter(x=>x===o?ch.checked:sel.includes(x))})});return el('label',{className:'op'},[ch,o]);})));}
+    if(c.op){const sel=v[c.op]||[],cl=o=>Array.isArray(o)?o[0]:o;cc.push(el('div',{className:'ops'},c.ops.map(o=>{const ch=el('input',{type:'checkbox',checked:sel.includes(cl(o))});ch.disabled=!USER.admin||!d.activo;
+      ch.onchange=()=>guardarCond(c.k,{valor:Object.assign({},v,{[c.op]:c.ops.map(cl).filter(x=>x===cl(o)?ch.checked:sel.includes(x))})});return el('label',{className:'op'},[ch,Array.isArray(o)?o[1]:o]);})));}
     if(c.nota)cc.push(el('p',{className:'ayuda',text:c.nota}));
     const sw=el('input',{type:'checkbox',checked:!!d.activo});sw.setAttribute('role','switch');sw.setAttribute('aria-label',c.t);sw.disabled=!USER.admin;sw.onchange=()=>guardarCond(c.k,{activo:sw.checked});
     return el('article',{className:'cond'+(d.activo?'':' off')},[el('div',{className:'cn',text:String(i+1)}),el('div',{className:'cc'},cc),el('label',{className:'sw'},[sw,el('span',{text:d.activo?'Activa':'Inactiva'})])]);}));

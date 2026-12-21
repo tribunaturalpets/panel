@@ -48,7 +48,7 @@
     + '@media (max-width:820px){.vlay{grid-template-columns:minmax(0,1fr);min-height:0}.vside{border-right:0;border-bottom:1px solid var(--borde,#E3E6DD)}'
     + '.vside nav{position:static;flex-direction:row;overflow-x:auto;padding:8px 10px;gap:4px;max-height:none}.vside .stit,.vstit{display:none!important}.vside .tb-volver{margin:0 4px 0 0;white-space:nowrap;align-self:center}'
     + 'nav .vm{width:auto;white-space:nowrap;padding:9px 12px}nav .vm[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--azul)}.vmsep{display:none}}'
-    + '#vframe{display:block;width:100%;border:0;background:var(--fondo,#F6F8F2)}.vcol.con-marco>:not(#vframe){display:none!important}.v-shell .vcol{min-width:0}'
+    + '.vframe{display:block;width:100%;border:0;background:var(--fondo,#F6F8F2)}.vframe[hidden]{display:none}.vcol.con-marco>:not(.vframe){display:none!important}.v-shell .vcol{min-width:0}'
     + '@media print{.vside,.vm,.vstit,.vmsep{display:none!important}.vlay{display:block}}';
   document.head.appendChild(css);
 
@@ -95,26 +95,39 @@
       .catch(function () {});
   }
   function shell() {
+    // Cada sección que se abre queda en su propio marco: al volver a ella se ve como se dejó (desplazamiento, filtros, formularios), sin recargarla
     document.documentElement.classList.add('v-shell');
     var col = document.querySelector('.vcol'); if (!col) return;
-    var fr = document.createElement('iframe'); fr.id = 'vframe'; fr.title = 'Sección de Ventas'; fr.hidden = true; col.appendChild(fr);
+    var marcos = {}, actualFr = null;
     var nombreDe = function (r) { var x = ITEMS.filter(function (i) { return r.indexOf(i[0]) === 0; })[0]; return x ? x[1] : ''; };
-    var marcar = function (r) { var k0 = ((r || 'ecommerce/').split(/[?#]/)[0].split('/')[0] || 'ecommerce') + '/';
+    var seccion = function (r) { return ((r || 'ecommerce/').split(/[?#]/)[0].split('/')[0] || 'ecommerce') + '/'; };
+    var marcar = function (r) { var k0 = seccion(r);
       [].forEach.call(document.querySelectorAll('.vm'), function (a) { if (a.getAttribute('href').slice(BASE.length) === k0) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); };
-    var alto = function () { if (fr.hidden) return; fr.style.height = Math.max(320, window.innerHeight - fr.getBoundingClientRect().top) + 'px'; };
-    var abrir = function (r) {   // r: «cotizador/», «recaudo/?fecha=…» o '' para Inicio
-      if (!r || r.indexOf('ecommerce/') === 0) { fr.hidden = true; col.classList.remove('con-marco'); fr.removeAttribute('src'); marcar(''); document.title = 'Tribu · Ventas';
-        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} window.scrollTo(0, 0); return; }
-      col.classList.add('con-marco'); fr.hidden = false; marcar(r); alto();
-      var dest = BASE + r; if (fr.getAttribute('src') !== dest) fr.setAttribute('src', dest);
-      document.title = 'Tribu · ' + (nombreDe(r) || 'Ventas');
-      try { history.replaceState(null, '', '#/' + r); } catch (e) {}
+    var alto = function () { if (!actualFr) return; actualFr.style.height = Math.max(320, window.innerHeight - actualFr.getBoundingClientRect().top) + 'px'; };
+    var mostrar = function (fr) { Object.keys(marcos).forEach(function (k) { marcos[k].hidden = marcos[k] !== fr; }); actualFr = fr; };
+    var marco = function (k) {
+      if (marcos[k]) return marcos[k];
+      var fr = document.createElement('iframe'); fr.className = 'vframe'; fr.title = 'Sección de Ventas'; fr.hidden = true; col.appendChild(fr); marcos[k] = fr;
+      // al navegar dentro del marco (por un enlace de la sección), el menú y la dirección se actualizan
+      fr.addEventListener('load', function () { if (fr !== actualFr) return; try { var w = fr.contentWindow, r = relDe(w.location.pathname) + w.location.search + w.location.hash;
+        if (!r || r.indexOf('ecommerce/') === 0) { abrir(''); return; } marcar(r); document.title = 'Tribu · ' + (nombreDe(r) || 'Ventas'); history.replaceState(null, '', '#/' + r); } catch (e) {} alto(); });
+      return fr;
     };
-    // al navegar dentro del marco (por un enlace de la sección), el menú y la dirección se actualizan
-    fr.addEventListener('load', function () { try { var w = fr.contentWindow, r = relDe(w.location.pathname) + w.location.search + w.location.hash;
-      if (!r || r.indexOf('ecommerce/') === 0) { abrir(''); return; } marcar(r); document.title = 'Tribu · ' + (nombreDe(r) || 'Ventas'); history.replaceState(null, '', '#/' + r); } catch (e) {} alto(); });
+    var abrir = function (r) {   // r: «cotizador/», «recaudo/?fecha=…» o '' para Inicio
+      if (!r || r.indexOf('ecommerce/') === 0) { mostrar(null); col.classList.remove('con-marco'); marcar(''); document.title = 'Tribu · Ventas';
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} window.scrollTo(0, 0); return; }
+      var fr = marco(seccion(r)), dest = BASE + r;
+      col.classList.add('con-marco'); mostrar(fr); marcar(r); alto();
+      // la sección ya abierta se conserva; solo se carga si es nueva o si se pidió otra dirección dentro de ella (por ejemplo, otra fecha)
+      var ya = fr.getAttribute('src'), enMarco = ''; try { enMarco = fr.contentWindow.location.href; } catch (e) {}
+      if (!ya || (r.indexOf('?') >= 0 || r.indexOf('#') >= 0) && enMarco !== dest && ya !== dest) fr.setAttribute('src', dest);
+      document.title = 'Tribu · ' + (nombreDe(r) || 'Ventas');
+      try { var w = fr.contentWindow, rr = ya ? relDe(w.location.pathname) + w.location.search + w.location.hash : r; history.replaceState(null, '', '#/' + (rr || r)); } catch (e) { try { history.replaceState(null, '', '#/' + r); } catch (e2) {} }
+    };
     document.querySelector('.vside').addEventListener('click', function (ev) { var a = ev.target.closest('a.vm'); if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
-      ev.preventDefault(); var r = a.getAttribute('href').slice(BASE.length); if (fr.getAttribute('src') === BASE + r && !fr.hidden) { try { fr.contentWindow.location.reload(); } catch (e) {} return; } abrir(r); });
+      ev.preventDefault(); var r = a.getAttribute('href').slice(BASE.length), fr = marcos[seccion(r)];
+      if (fr && fr === actualFr) { try { fr.contentWindow.location.reload(); } catch (e) {} return; }   // tocar la sección que ya se está viendo la recarga
+      abrir(r); });
     window.addEventListener('resize', alto);
     window.addEventListener('hashchange', function () { var h = location.hash; if (h.indexOf('#/') === 0) abrir(decodeURIComponent(h.slice(2))); });
     var h = location.hash; if (h.indexOf('#/') === 0) abrir(decodeURIComponent(h.slice(2)));
