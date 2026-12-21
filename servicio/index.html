@@ -183,6 +183,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .cupc{flex:1 1 auto;min-width:0;word-break:break-all;font:600 13px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--azul);background:var(--azulf);border:1px dashed var(--verde);border-radius:7px;padding:7px 8px;user-select:all}
 .cupc.vacio{font:italic 12px/1.2 inherit;font-family:inherit;color:var(--gris);background:#fff;border-color:var(--borde);user-select:none;white-space:normal}
 .cupb{flex:none;height:32px;padding:0 12px;font-size:13px;font-weight:600}
+.colay{margin:0;padding:10px 10px 0;font-size:12px;line-height:1.35;color:var(--gris,#676565)}
 .fr.bloq>span::after{content:' · según la acción';font-weight:400;font-size:11px;color:var(--gris)}
 .dchk{border:1px solid var(--borde);border-radius:10px;padding:8px 12px 10px;margin:0 0 12px}.dchk legend{padding:0 4px;font-size:13.5px}.dchk label{display:flex;align-items:center;gap:8px;font-weight:400;margin:6px 0}.dchk input{width:16px;height:16px;margin:0}
 .fr .lnks{display:contents}.fr:has(.lnks){align-items:center;row-gap:6px}.fr:has(.lnks)>span{padding-top:0}
@@ -1235,8 +1236,8 @@ const FICHA=[
   // Problema, motivo, solución y retención van juntos, en un solo bloque, porque se llenan a la vez
   [{t:'Problema',campos:[{k:'tipo_id',l:'Tipo',tipo:'lista',tabla:'sac_problemas'},{k:'categoria_id',l:'Categoría',tipo:'lista',tabla:'sac_categorias'},{k:'descripcion',l:'Descripción',tipo:'area',alto:2},{k:'evidencias',l:'Evidencia: enlaces',tipo:'links',alto:2}],productos:1},
    {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'sin_motivo',l:'Sin motivo identificado',tipo:'chk'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
-   {t:'Acciones',campos:[{k:'sin_solucion',l:'No hay acción posible',tipo:'chk'},SOL(1),SOL(2),SOL(3),Object.assign(SOL(4),{soloSiValor:1}),{k:'solucion_argumento',l:'Detalle de las acciones',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
-   {t:'Retención',campos:[{k:'retencion_id',l:'Estrategia usada',tipo:'lista',tabla:'sac_retenciones'},{k:'retencion_nota',l:'Detalle',tipo:'area',alto:2}]}],
+   {t:'Acciones',ayuda:'Lo que se hizo o se debe hacer para resolver el problema.',campos:[{k:'sin_solucion',l:'No hay acción posible',tipo:'chk'},SOL(1),SOL(2),SOL(3),Object.assign(SOL(4),{soloSiValor:1}),{k:'solucion_argumento',l:'Detalle de las acciones',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
+   {t:'Retención',ayuda:'Lo que hizo servicio al cliente para que el cliente quede contento y siga comprando.',campos:[{k:'retencion_id',l:'Estrategia usada',tipo:'lista',tabla:'sac_retenciones'},{k:'retencion_nota',l:'Detalle',tipo:'area',alto:2}]}],
   [{t:'Pedidos, factura y guías',campos:[{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedidos_rel',l:'Pedido relacionado',tipo:'pedrel'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'},{k:'guias',l:'Guías asociadas',tipo:'varios'}]},
    {t:'Nota crédito y cupón',span:2,campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
    {t:'Deducciones',ocultar:sinDeducciones,campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
@@ -1805,7 +1806,7 @@ function fichaTicket(t){
       const [x,extra]=control(c);x.setAttribute('aria-label',col.t+': '+c.l+' (ticket '+t.numero+')');
       const fr=el(c.tipo==='imp'||c.k==='resultado'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);if(c.k==='resultado_nota')R.frNota=fr;});
     if(col.t==='Deducciones')rs.appendChild(notaDed);
-    return el('div',{className:'col'+(col.span?' s'+col.span:'')},[el('h4',{text:col.t}),rs]);}));
+    return el('div',{className:'col'+(col.span?' s'+col.span:'')},[el('h4',{text:col.t}),...(col.ayuda?[el('p',{className:'colay',text:col.ayuda})]:[]),rs]);}));
     if(bloque.some(col=>col.productos))sec.appendChild(cajaP); // los productos van al pie del mismo bloque, a todo el ancho
     art.appendChild(sec);});
   /* Con «Sin motivo identificado» no se elige categoría de motivo; con «No existe solución» no se eligen soluciones (y viceversa) */
