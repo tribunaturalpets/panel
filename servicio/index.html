@@ -1190,10 +1190,12 @@ const SOL_OCULTABLES=['notas_credito','saldo_favor','cupon','cupon_url'];
    o cuando ya tienen datos. Los no marcados se ven siempre. */
 const VIS_CAMPOS=[['pedido2','Segundo pedido'],['factura','Factura'],['guias','Guías asociadas']];
 const VIS_LISTA={sac_problemas:'problemas',sac_categorias:'categorias',sac_soluciones:'soluciones'};
+// Campos que el problema, la categoría o una acción del ticket muestran (Parámetros): se ven y se pueden llenar, pero no son obligatorios
+function muestraPor(t){const c=cond('campos_visibles'),m=new Set();if(!c)return m;
+  const de=(l,id)=>{if(id!=null)((c[l]||{})[String(id)]||[]).forEach(k=>m.add(k));};
+  de('problemas',t.tipo_id);de('categorias',t.categoria_id);[1,2,3,4].forEach(n=>de('soluciones',t['solucion'+n+'_id']));return m;}
 function campoVisible(t,k,hab){const c=cond('campos_visibles');if(!c||!(c.ocultar||[]).includes(k))return true;
-  if(!vacioCampo(t[k])||(hab&&hab.has(k)))return true;
-  const en=(l,id)=>id!=null&&((c[l]||{})[String(id)]||[]).includes(k);
-  return en('problemas',t.tipo_id)||en('categorias',t.categoria_id)||[1,2,3,4].some(n=>en('soluciones',t['solucion'+n+'_id']));}
+  return !vacioCampo(t[k])||!!(hab&&hab.has(k))||muestraPor(t).has(k);}
 const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['cupon_url','Enlace del cupón en Shopify'],['pedido2','Segundo pedido'],['guias','Guías asociadas']];
 const reglasSol=()=>{const c=cond('campos_por_solucion');return c?(c.reglas||{}):null;};
 // Campos que muestra cada retención (se guardan en la misma condición, en «reglas_ret»; no son obligatorios)
@@ -1575,7 +1577,8 @@ function fichaTicket(t){
       const rr=reglasRet()||{};Object.entries(rr).forEach(([id,cs])=>(cs||[]).forEach(k=>{gob.add(k);const s=(D.listas.sac_retenciones||[]).find(x=>String(x.id)===id);if(s)(nomSol[k]=nomSol[k]||[]).push(s.nombre+' (retención)');}));
       if(t.retencion_id!=null)(rr[String(t.retencion_id)]||[]).forEach(k=>hab.add(k));}
     const rm=reglasMot();if(rm&&t.motivo_id!=null)(rm[String(t.motivo_id)]||[]).forEach(k=>hab.add(k)); // lo que exige el motivo queda habilitado
-    Object.entries(R.campos||{}).forEach(([k,x])=>{const porSol=gob.has(k)&&!hab.has(k),porNc=k==='saldo_favor'&&!!sn&&!(t.notas_credito||[]).length;
+    const mu=muestraPor(t);
+    Object.entries(R.campos||{}).forEach(([k,x])=>{const porSol=gob.has(k)&&!hab.has(k)&&!mu.has(k),porNc=k==='saldo_favor'&&!!sn&&!(t.notas_credito||[]).length;
       x.disabled=!ed||porSol||porNc;const fr=x.closest('.fr');if(fr)fr.classList.toggle('bloq',ed&&porSol);
       // Nota crédito, saldo a favor, cupón y su enlace solo se muestran si la solución elegida los usa (si ya tienen datos, se siguen viendo)
       if(fr&&SOL_OCULTABLES.includes(k)){const sinNc=gob.has('notas_credito')&&!hab.has('notas_credito'),v=t[k],vacio=v==null||v===''||(Array.isArray(v)&&!v.length);
