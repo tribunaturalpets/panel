@@ -2194,7 +2194,20 @@ $('sAnt').onclick=()=>{const [y,m]=SQ.mes.split('-').map(Number);SQ.mes=new Date
 $('sSig').onclick=()=>{const [y,m]=SQ.mes.split('-').map(Number);SQ.mes=new Date(Date.UTC(y,m,1)).toISOString().slice(0,7);cargarSatisf();};
 $('sTodo').onclick=()=>{SQ.todo=!SQ.todo;cargarSatisf();};
 $('sPor').onchange=()=>{SQ.por=$('sPor').value;pintarSatisf();};
-function irA(v){document.querySelector('main.wrap').classList.toggle('pant',v==='tickets');$('gAreaC').hidden=!(USER.ver&&(v==='inicio'||v==='tickets')); // el selector de área solo aplica al resumen y a los tickets
+/* Cada pestaña recuerda dónde quedó (desplazamiento de la página, de la lista y de la ficha) y al volver a ella se ve igual.
+   La lista y la ficha solo se devuelven a su lugar si no cambió el ticket elegido ni el filtro. */
+const VPOS={};let vActual=null,vPosGen=0;
+const vFirma=()=>[kSel,kEstado,$('kBuscar').value,kOrden,kDesc,kAlc,gArea].join('|');
+function vGuarda(){if(!vActual)return;const vw=$('v'+vActual[0].toUpperCase()+vActual.slice(1));if(!vw||vw.hidden)return;
+  const els={};vw.querySelectorAll('[id]').forEach(e=>{if(e.scrollTop>0)els[e.id]=e.scrollTop;});VPOS[vActual]={win:window.scrollY,els,firma:vFirma()};}
+function vVuelve(v){const g=++vPosGen,sp=VPOS[v];if(!sp)return;let parar=false;const alto=()=>{parar=true;};
+  ['wheel','touchstart','keydown','mousedown'].forEach(n=>window.addEventListener(n,alto,{once:true,passive:true}));
+  const ir=()=>{if(parar||g!==vPosGen||vActual!==v)return;window.scrollTo(0,sp.win);
+    if(sp.firma===vFirma())Object.entries(sp.els).forEach(([id,y])=>{const e=$(id);if(e&&!e.closest('[hidden]'))e.scrollTop=y;});};
+  ir();requestAnimationFrame(ir);[250,700,1500].forEach(ms=>setTimeout(ir,ms));   // las vistas que cargan datos se dibujan un poco después
+  setTimeout(()=>['wheel','touchstart','keydown','mousedown'].forEach(n=>window.removeEventListener(n,alto)),1600);}
+function irA(v){vGuarda();const vol=v!==vActual;vActual=v;irA0(v);if(vol)vVuelve(v);}
+function irA0(v){document.querySelector('main.wrap').classList.toggle('pant',v==='tickets');$('gAreaC').hidden=!(USER.ver&&(v==='inicio'||v==='tickets')); // el selector de área solo aplica al resumen y a los tickets
   ['inicio','tickets','envios','recepcion','revision','consulta','clientes','parametros','informes','satisfaccion','condiciones'].forEach(k=>{const on=k===v;$('v'+k[0].toUpperCase()+k.slice(1)).hidden=!on;$('t'+k[0].toUpperCase()+k.slice(1)).setAttribute('aria-selected',String(on));});if(v==='inicio'){pintarInicio();if(iListo)refrescarInicio();}if(v==='tickets')pintarTickets();if(v==='consulta')cargarConsulta();if(v==='parametros')pintarParametros();if(v==='informes')pintarInforme();if(v==='condiciones')pintarCondiciones();if(v==='revision')cargarRevision();}
 $('tInicio').onclick=()=>irA('inicio');$('tTickets').onclick=()=>irA('tickets');$('tClientes').onclick=()=>irA('clientes');$('tParametros').onclick=()=>irA('parametros');$('tConsulta').onclick=()=>irA('consulta');$('tCondiciones').onclick=()=>irA('condiciones');$('tInformes').onclick=()=>irA('informes');$('tSatisfaccion').onclick=()=>{irA('satisfaccion');cargarSatisf();};$('tRecepcion').onclick=()=>{irA('recepcion');pintarRecepcion();};$('tEnvios').onclick=()=>{irA('envios');cargarEnvios();};$('tRevision').onclick=()=>irA('revision');
 async function iniciar(){
