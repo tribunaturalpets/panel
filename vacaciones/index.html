@@ -8,7 +8,7 @@
 <script src="../comun/apps.js" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tribu · Mis vacaciones</title>
+<title>Tribu · Mis vacaciones e incapacidades</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -56,6 +56,9 @@ button.mal{color:var(--mal)}
 .vdlg form{display:flex;flex-direction:column;gap:10px}.vdlg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--gris);font-weight:600}.vdlg .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .vdlg .info{background:#F3F7EE;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0}.vdlg .err{color:var(--mal);font-size:13.5px;min-height:18px;margin:0}
 .vdlg fieldset{border:1px solid #E2E8DC;border-radius:12px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:8px}.vdlg legend{font-size:13px;font-weight:700;padding:0 4px}
+.itipo{display:grid;grid-template-columns:1fr 1fr;gap:6px}.itipo label{flex-direction:row;align-items:center;gap:8px;font-weight:500;color:var(--texto);border:1px solid var(--borde);border-radius:10px;padding:8px 10px;cursor:pointer}.itipo label:has(input:checked){border-color:var(--azul2);background:var(--azulf)}
+.ifile{border:1px dashed var(--borde);border-radius:12px;padding:10px 12px;background:#FAFBF8}.ifile input{border:0;padding:4px 0;background:none}
+@media (max-width:560px){.itipo{grid-template-columns:1fr}}
 .vent{display:flex;flex-direction:column;gap:6px}.vent .ve{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.vent input{width:100%}
 @media (max-width:560px){.wrap{padding:14px 10px 50px}.panel{padding:14px}.vdlg .dos{grid-template-columns:1fr}}
 </style>
@@ -63,7 +66,7 @@ button.mal{color:var(--mal)}
 <body>
 <div id="login" hidden>
   <img class="logo" src="../ventas/logo.png" alt="Tribu">
-  <h1>Mis vacaciones</h1>
+  <h1>Mis vacaciones e incapacidades</h1>
   <form id="lForm">
     <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" required></label>
     <label for="lPass">Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
@@ -72,9 +75,9 @@ button.mal{color:var(--mal)}
   <div class="error" id="lErr" role="alert"></div>
 </div>
 <div id="app" hidden>
-<header class="lh"><h1><a href="../" title="Todas las apps"><img src="../ventas/logo.png" alt="Tribu"></a><span>Mis vacaciones</span></h1>
+<header class="lh"><h1><a href="../" title="Todas las apps"><img src="../ventas/logo.png" alt="Tribu"></a><span>Mis vacaciones e incapacidades</span></h1>
   <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"></nav><a id="bCuenta" href="../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><button id="bSalir" type="button">Salir</button></div></header>
-<main class="wrap"><h2 class="saludo" id="hola">Mis vacaciones</h2><p class="sub">Tus días disponibles, tus solicitudes y lo que debes entregar antes de salir.</p><div id="vista"><p class="n">Cargando…</p></div></main>
+<main class="wrap"><h2 class="saludo" id="hola">Mis vacaciones</h2><p class="sub">Tus días disponibles, tus solicitudes, lo que debes entregar antes de salir y tus incapacidades.</p><div id="vista"><p class="n">Cargando…</p></div><div id="incapacidades"></div></main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -227,19 +230,70 @@ $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-
 $('vista').addEventListener('change',async ev=>{const c=ev.target;if(!c.matches('[data-ent]'))return;c.disabled=true;
   try{await rpc(F+'_vac_entrega_marcar',{p_vac:Number(c.dataset.ent),p_i:Number(c.dataset.i),p_ok:c.checked});aviso(c.checked?'Marcado como entregado.':'Marcado como pendiente.');await cargar();}catch(e){c.checked=!c.checked;c.disabled=false;}});
 
-async function cargar(){try{M.d=await rpc(F+'_mis_vacaciones');pintar();}catch(e){$('vista').innerHTML='<div class="vacio">No se pudo cargar. Revisa la conexión y recarga la página.</div>';}}
+/* ===== Incapacidades: la persona las reporta con la foto o el PDF del certificado; Gestión Humana las revisa en Talento humano y quedan en la nómina ===== */
+const TIPOS_INC=['Enfermedad general','Accidente o enfermedad laboral','Maternidad','Paternidad'];
+const EST_INC={pendiente:['pen','En revisión'],aprobada:['ok','Registrada'],rechazada:['mal','No aprobada'],cancelada:['','Cancelada']};
+const I={d:null,uid:null};
+const diasTxt=n=>n+(Number(n)===1?' día':' días');
+async function cargarIncap(){try{I.d=await rpc('th_mis_incapacidades');pintarIncap();}catch(e){$('incapacidades').innerHTML='';}}
+function pintarIncap(){const d=I.d,box=$('incapacidades');if(!d||!d.empleado){box.innerHTML='';return;}
+  const L=d.reportes||[],R=d.registradas||[],np=L.filter(x=>x.estado==='pendiente').length;
+  box.innerHTML=`<div class="panel"><div class="bar"><h3 style="margin:0">Incapacidades ${np?`<span class="cnt">${np} en revisión</span>`:''}</h3><span class="sp"></span><button type="button" class="primary" data-i="reportar">Reportar incapacidad</button></div>
+    <p class="n" style="margin:8px 0 0">Si estás incapacitado, repórtalo aquí con la foto o el PDF del certificado de ${d.eps?esc(d.eps)+' (EPS)':'tu EPS'}${d.arl?' o '+esc(d.arl)+' (ARL)':''}. Gestión Humana lo revisa y lo registra para la nómina. Te avisamos cuando lo revisen.</p>
+    ${L.length?`<div class="scroll" style="margin-top:12px"><table class="tbl"><thead><tr><th>Fechas</th><th class="num">Días</th><th>Tipo</th><th>Certificado</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${L.map(r=>{const e=EST_INC[r.estado]||['',r.estado];return `<tr><td>${fCorta(r.desde)} – ${fCorta(r.hasta)}<small>Reportada el ${fCorta(String(r.creado_en).slice(0,10))}</small></td><td class="num">${r.dias}</td><td>${esc(r.tipo)}${r.nota?`<small>${esc(r.nota)}</small>`:''}</td>
+        <td><button type="button" data-i="ver" data-id="${r.id}">Ver</button></td>
+        <td><span class="chip ${e[0]}">${e[1]}</span>${r.estado==='pendiente'?'<small>La revisa Gestión Humana</small>':''}${r.respondida_nombre&&r.estado!=='cancelada'?`<small>${r.estado==='aprobada'?'Registró':'Revisó'} ${esc(r.respondida_nombre)}${r.comentario?': '+esc(r.comentario):''}</small>`:''}</td>
+        <td>${r.estado==='pendiente'?`<button type="button" data-i="cancelar" data-id="${r.id}">Cancelar</button>`:''}</td></tr>`;}).join('')}</tbody></table></div>`:''}
+    ${R.length?`<h3 style="margin-top:16px;font-size:14.5px">Registradas por Gestión Humana</h3><div class="scroll"><table class="tbl"><thead><tr><th>Fechas</th><th class="num">Días</th><th>Tipo</th></tr></thead><tbody>
+      ${R.map(r=>`<tr><td>${fCorta(r.desde)} – ${fCorta(r.hasta)}</td><td class="num">${r.dias==null?'':hN(r.dias)}</td><td>${esc(r.tipo||'Incapacidad')}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`;
+  if(location.hash==='#incapacidades'&&!I.vista){I.vista=1;box.scrollIntoView({behavior:'smooth',block:'start'});}}
+function dlgIncap(){const d=I.d,hoy=d.hoy||hoyCO();let g=$('dInc');if(!g){g=document.createElement('dialog');g.id='dInc';g.className='vdlg';document.body.appendChild(g);}
+  g.innerHTML=`<form><h3>Reportar incapacidad</h3>
+    <fieldset><legend>Tipo</legend><div class="itipo">${TIPOS_INC.map((t,i)=>`<label><input type="radio" name="iT" value="${t}"${i?'':' checked'}>${t}</label>`).join('')}</div></fieldset>
+    <div class="dos"><label>Desde<input type="date" id="iD" min="${sumD(hoy,-60)}" max="${sumD(hoy,30)}" value="${hoy}"></label><label>Hasta<input type="date" id="iH" min="${hoy}" value="${hoy}"></label></div>
+    <p class="info" id="iI"></p>
+    <label>Certificado de incapacidad (foto o PDF, máximo 10 MB)<span class="ifile"><input type="file" id="iA" accept="image/*,application/pdf"></span></label>
+    <label>Nota para Gestión Humana (opcional)<input id="iN" maxlength="500" placeholder="Ej. número de la incapacidad, si es prórroga…"></label>
+    <p class="err" id="iE" role="alert"></p><div class="bar" style="justify-content:flex-end"><button type="button" id="iNo">Cancelar</button><button type="submit" class="primary">Enviar reporte</button></div></form>`;
+  const calc=()=>{const a=$('iD').value,b=$('iH').value;$('iI').innerHTML=a&&b&&b>=a?`<b>${diasTxt(diasEntre(a,b))}</b> de incapacidad (se cuentan todos los días, también domingos y festivos).`:'Elige las fechas que dice el certificado.';};
+  $('iD').onchange=()=>{if(!$('iH').value||$('iH').value<$('iD').value)$('iH').value=$('iD').value;$('iH').min=$('iD').value;calc();};$('iH').onchange=calc;$('iNo').onclick=()=>g.close();
+  g.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const err=$('iE');err.textContent='';
+    const a=$('iD').value,b=$('iH').value,f=$('iA').files[0],tipo=(g.querySelector('[name=iT]:checked')||{}).value;
+    if(!a||!b||b<a){err.textContent='Revisa las fechas: «hasta» no puede ser antes de «desde».';return;}
+    if(!f){err.textContent='Adjunta la foto o el PDF del certificado.';$('iA').focus();return;}
+    if(f.size>10*1024*1024){err.textContent='El archivo pesa más de 10 MB. Toma una foto más liviana o comprime el PDF.';return;}
+    if(!/^image\/|^application\/pdf$/.test(f.type||'')){err.textContent='El certificado debe ser una foto o un PDF.';return;}
+    const bt=g.querySelector('[type=submit]');bt.disabled=true;bt.textContent='Subiendo certificado…';
+    try{if(!I.uid)I.uid=(await sb.auth.getSession()).data.session.user.id;
+      const ext=((f.name.match(/\.([a-z0-9]{1,5})$/i)||[])[1]||(f.type==='application/pdf'?'pdf':'jpg')).toLowerCase();
+      const id='incap/'+I.uid+'/'+Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x=>x.toString(36).padStart(2,'0')).join('')+'.'+ext;
+      const up=await sb.storage.from('documentos').upload(id,f,{contentType:f.type,upsert:false});if(up.error)throw up.error;
+      bt.textContent='Enviando…';
+      await rpc('th_incap_reportar',{p_tipo:tipo,p_desde:a,p_hasta:b,p_archivo:{id,nombre:f.name,tipo:f.type,peso:f.size},p_nota:$('iN').value.trim()||null});
+      g.close();aviso('Incapacidad reportada. Gestión Humana la revisa y te avisa.');await cargarIncap();}
+    catch(e){err.textContent=traducir(e);}finally{bt.disabled=false;bt.textContent='Enviar reporte';}};
+  calc();g.showModal();}
+$('incapacidades').addEventListener('click',async ev=>{const b=ev.target.closest('[data-i]');if(!b)return;const a=b.dataset.i,id=Number(b.dataset.id);
+  if(a==='reportar')dlgIncap();
+  else if(a==='ver'){const r=(I.d.reportes||[]).find(x=>x.id===id);if(!r||!r.archivo)return;const w=window.open('','_blank');
+    const u=await sb.storage.from('documentos').createSignedUrl(r.archivo.id,300);if(u.error){if(w)w.close();aviso(traducir(u.error),true);return;}if(w)w.location=u.data.signedUrl;else location.href=u.data.signedUrl;}
+  else if(a==='cancelar'){if(!confirm('¿Cancelar este reporte de incapacidad?'))return;b.disabled=true;try{await rpc('th_incap_cancelar',{p_id:id});aviso('Reporte cancelado.');await cargarIncap();}catch(e){b.disabled=false;}}});
+
+async function cargar(){cargarIncap();try{M.d=await rpc(F+'_mis_vacaciones');pintar();}catch(e){$('vista').innerHTML='<div class="vacio">No se pudo cargar. Revisa la conexión y recarga la página.</div>';}}
 async function entrar(ses){$('lErr').textContent='';
   const p=await sb.from('perfiles').select('nombre,activo').eq('id',ses.user.id).maybeSingle();
   if(p.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revisa la conexión.';show('login');return;}
   if(!p.data||p.data.activo===false){await sb.auth.signOut({scope:'local'});$('lErr').textContent='Tu usuario no está activo.';show('login');return;}
   const n=p.data.nombre||ses.user.email;$('uNombre').textContent=n;
-  {const h=$('hola');h.textContent='Mis vacaciones, ';const sp=document.createElement('span');sp.textContent=String(n).split(/[\s@]/)[0];h.appendChild(sp);}
+  {const h=$('hola');h.textContent='Hola, ';const sp=document.createElement('span');sp.textContent=String(n).split(/[\s@]/)[0];h.appendChild(sp);}
   show('app');await cargar();}
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
   const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
   if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
 $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&M.d)cargar();});
+window.addEventListener('hashchange',()=>{if(location.hash==='#incapacidades'){I.vista=0;pintarIncap();}});
 (async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
 </script>
 </body>

@@ -156,6 +156,9 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .thgrid input,.thgrid select,.thgrid textarea{width:100%;font-weight:400;color:var(--texto)}.thgrid .w2{grid-column:span 2}.thgrid .wall{grid-column:1/-1}
 .thgrid label.chkl{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--texto);font-weight:500;align-self:end;padding-bottom:8px}.thgrid label.chkl input{width:auto}
 .thsec{margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--azul)}
+.panel h3 .cnt{background:var(--azulf);border-radius:99px;padding:1px 9px;font-size:12.5px;margin-left:6px}
+.vcard .acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tabs .cnt{margin-left:auto;font-size:11.5px;font-weight:700;background:#FFF3D6;color:#7A4B00;border-radius:99px;padding:1px 8px}
 .thbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.thbar .sp{flex:1}
 .thfiltros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.thfiltros input[type=search]{min-width:240px;flex:1}
 .tbl tr.clic{cursor:pointer}.tbl tr.clic:hover td{background:var(--azulf)}.tbl td small{display:block;color:var(--gris);font-size:12.5px}
@@ -193,6 +196,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
   <button role="tab" data-tab="disciplinario"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M12 8v5M12 16h.01"/></svg> Disciplinario</button>
   <span class="stit">Tiempo y nómina</span>
   <button role="tab" data-tab="vacaciones"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5.6 5.6l2.1 2.1M3 12h3M18 12h3M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.5"/><path d="M4 20h16"/></svg> Vacaciones</button>
+  <button role="tab" data-tab="incapacidades"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M12 9v6M9 12h6"/></svg> Incapacidades <span class="cnt" id="incN" hidden></span></button>
   <button role="tab" data-tab="horarios"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Horarios</button>
   <button role="tab" data-tab="extras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="8"/><path d="M11 9v4l2 2M19 2v5M16.5 4.5h5"/></svg> Horas extras</button>
   <button role="tab" data-tab="novedades"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg> Novedades</button>
@@ -266,12 +270,13 @@ const archBtn=(a,attr)=>a&&a.id?`<button type="button" class="arch" ${attr}>📎
 
 /* ===== navegación ===== */
 const VIEJA={panel:'../gestion-humana/#panel',equipo:'../gestion/',cargos:'../gestion-humana/#cargos',disciplinario:'../gestion-humana/#disciplinario',vacaciones:'../gestion/',horarios:'../gestion/',extras:'../gestion/',novedades:'../gestion/',quincena:'../gestion/',informes:'../gestion-humana/#informes',encuestas:'../gestion-humana/#encuestas',ajustes:'../gestion-humana/#ajustes'};
-const NOM_TAB={panel:'Panel',equipo:'Equipo y jerarquía',cargos:'Cargos y KPI',disciplinario:'Disciplinario',vacaciones:'Vacaciones',horarios:'Horarios',extras:'Horas extras',novedades:'Novedades',quincena:'Resumen de quincena',informes:'Informes',encuestas:'Encuestas',ajustes:'Ajustes'};
+const NOM_TAB={panel:'Panel',equipo:'Equipo y jerarquía',cargos:'Cargos y KPI',disciplinario:'Disciplinario',vacaciones:'Vacaciones',incapacidades:'Incapacidades',horarios:'Horarios',extras:'Horas extras',novedades:'Novedades',quincena:'Resumen de quincena',informes:'Informes',encuestas:'Encuestas',ajustes:'Ajustes'};
 function ir(tab){T.tab=tab;document.querySelectorAll('#menu [role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
   try{history.replaceState(null,'','#'+tab+(tab==='empleados'&&T.sel?'/'+T.sel:''));}catch(e){}pintar();window.scrollTo(0,0);}
 function pintar(){const v=$('vista');
   if(T.tab==='empleados')return T.sel?vFicha():vEmpleados();
   if(T.tab==='vacaciones')return vVacTH();
+  if(T.tab==='incapacidades'){if(!window.THINC){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.THINC.abrir();}
   if(['horarios','extras','novedades','quincena'].includes(T.tab)){if(!window.NOMINA){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.NOMINA.abrir(T.tab);}
   if(['panel','disciplinario'].includes(T.tab)){if(!window.THPANEL){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.THPANEL.abrir(T.tab);}
   if(['informes','ajustes'].includes(T.tab)){if(!window.THINF||!window.THPANEL){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.THINF.abrir(T.tab);}
@@ -714,5 +719,6 @@ $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(
 <script src="encuestas.js"></script>
 <script src="kpi.js"></script>
 <script src="extra.js"></script>
+<script src="incap.js"></script>
 </body>
 </html>
