@@ -183,7 +183,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .cupc{flex:1 1 auto;min-width:0;word-break:break-all;font:600 13px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--azul);background:var(--azulf);border:1px dashed var(--verde);border-radius:7px;padding:7px 8px;user-select:all}
 .cupc.vacio{font:italic 12px/1.2 inherit;font-family:inherit;color:var(--gris);background:#fff;border-color:var(--borde);user-select:none;white-space:normal}
 .cupb{flex:none;height:32px;padding:0 12px;font-size:13px;font-weight:600}
-.fr.bloq>span::after{content:' · según la solución';font-weight:400;font-size:11px;color:var(--gris)}
+.fr.bloq>span::after{content:' · según la acción';font-weight:400;font-size:11px;color:var(--gris)}
 .dchk{border:1px solid var(--borde);border-radius:10px;padding:8px 12px 10px;margin:0 0 12px}.dchk legend{padding:0 4px;font-size:13.5px}.dchk label{display:flex;align-items:center;gap:8px;font-weight:400;margin:6px 0}.dchk input{width:16px;height:16px;margin:0}
 .fr .lnks{display:contents}.fr:has(.lnks){align-items:center;row-gap:6px}.fr:has(.lnks)>span{padding-top:0}
 .fr .lnkr{grid-column:1 / -1;display:flex;gap:6px;overflow-x:auto;min-width:0;padding-bottom:2px;scrollbar-width:thin}
@@ -548,7 +548,7 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
             <label>Hasta<input data-av="hasta" type="date"></label>
             <label>Asignado a<select data-av="asignado"></select></label>
             <label>Responsable del motivo<select data-av="responsable"></select></label>
-            <label>Solución<select data-av="solucion"></select></label>
+            <label>Acción<select data-av="solucion"></select></label>
             <div class="kavf"><span id="kAvR"></span><button type="button" id="kAvL">Limpiar</button></div>
           </div>
         </div>
@@ -572,7 +572,7 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
       </div>
       <div class="qg">
         <div class="tw"><table class="t" aria-label="Indicadores por mes"><thead><tr><th>Mes</th><th class="num">Novedades</th><th class="num">Impacto</th><th class="num">Deducciones</th></tr></thead><tbody id="qMeses"></tbody></table></div>
-        <div class="tw"><table class="t" aria-label="Novedades del mes"><thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Problema</th><th>Motivo</th><th>Solución</th><th>Impacto</th><th class="num">Deducción</th><th>Estado</th></tr></thead><tbody id="qFilas"></tbody></table><div class="vacio" id="qVacio" hidden>No hay novedades en este mes.</div></div>
+        <div class="tw"><table class="t" aria-label="Novedades del mes"><thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Problema</th><th>Motivo</th><th>Acciones</th><th>Impacto</th><th class="num">Deducción</th><th>Estado</th></tr></thead><tbody id="qFilas"></tbody></table><div class="vacio" id="qVacio" hidden>No hay novedades en este mes.</div></div>
       </div>
     </div>
   </section>
@@ -672,7 +672,7 @@ $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(
 /* ===================== Clientes y Parámetros ===================== */
 const CREABLES=['sac_problemas','sac_categorias','sac_motivos','sac_areas','sac_soluciones','sac_responsables','sac_retenciones'];
 const CREA_ADMIN=['sac_responsables']; // estas listas solo las amplía quien administra Servicio al cliente // listas a las que se agregan valores desde el mismo campo del ticket
-const LISTAS=[['sac_problemas','Problemas'],['sac_motivos','Motivos'],['sac_soluciones','Soluciones'],['sac_categorias','Categoría'],['sac_areas','Área'],['sac_responsables','Responsable'],['sac_impactos','Impacto'],['sac_retenciones','Retenciones']];
+const LISTAS=[['sac_problemas','Problemas'],['sac_motivos','Motivos'],['sac_soluciones','Acciones'],['sac_categorias','Categoría'],['sac_areas','Área'],['sac_responsables','Responsable'],['sac_impactos','Impacto'],['sac_retenciones','Estrategias de retención']];
 const D={clientes:[],listas:{},tickets:[],productos:[],refs:[],cond:{},perfiles:[]}; // refs = catálogo de productos (referencias) de Logística
 // Condiciones del panel: devuelve su configuración si está activa, o null si está apagada
 const cond=k=>{const c=D.cond[k];return c&&c.activo?(c.valor||{}):null;};
@@ -824,7 +824,7 @@ $('cImportar').onclick=()=>$('cArchivo').click();
 $('cArchivo').addEventListener('change',async()=>{const f=$('cArchivo').files[0];$('cArchivo').value='';if(!f)return;$('cImportar').disabled=true;try{await importarClientes(f);}catch(e){toast(errMsg(e),'err');}finally{$('cImportar').disabled=false;}});
 
 /* ----- Parámetros: una lista por tabla ----- */
-/* Orden en pantalla de los parámetros, por filas: Problema - Categoría / Motivo - Área - Responsable / Solución - Retención / Impacto */
+/* Orden en pantalla de los parámetros, por filas: Problema - Categoría / Motivo - Área - Responsable / Acciones - Estrategias de retención / Impacto */
 const FILAS_PARAM=[['sac_problemas','sac_categorias'],['sac_motivos','sac_areas','sac_responsables'],['sac_soluciones','sac_retenciones'],['sac_impactos']];
 function pintarParametros(){
   const tarjeta=([tabla,titulo])=>{
@@ -834,6 +834,7 @@ function pintarParametros(){
       if(tabla==='sac_soluciones'){const rg=reglasSol(),cs=rg?(rg[String(it.id)]||[]):[];if(cs.length)b.appendChild(el('small',{text:'Habilita: '+CAMPOS_SOL.filter(([k])=>cs.includes(k)).map(([,l])=>l).join(', ')+(D.cond.campos_por_solucion&&!D.cond.campos_por_solucion.activo?' (condición inactiva)':'')}));}
       if(tabla==='sac_problemas'||tabla==='sac_categorias'){const v=((D.cond.evidencia_productos||{}).valor||{})[tabla==='sac_problemas'?'problemas':'categorias']||[];if(v.includes(it.id))b.appendChild(el('small',{text:'Pide evidencia de productos'}));}
       if(tabla==='sac_retenciones'){const cs=(reglasRet()||{})[String(it.id)]||[];if(cs.length)b.appendChild(el('small',{text:'Muestra: '+CAMPOS_SOL.filter(([k])=>cs.includes(k)).map(([,l])=>l).join(', ')}));}
+      if(it.activo===false&&['sac_soluciones','sac_retenciones'].includes(tabla))b.appendChild(el('small',{className:'falta',text:'Ya no se ofrece en los tickets'}));
       if(tabla==='sac_impactos')b.appendChild(el('small',{className:it.puntos==null?'falta':'',text:it.puntos==null?'Sin puntos definidos':Number(it.puntos).toLocaleString('es-CO')+(Number(it.puntos)===1?' punto':' puntos')}));
       if(USER.admin){b.title='Editar o eliminar';b.onclick=()=>editarValor(tabla,titulo,it);}else b.disabled=true;return el('li',null,[b]);}));
     const kids=[el('h3',null,[titulo,el('span',{className:'n',text:String(items.length)})])];
@@ -856,7 +857,7 @@ const MATRICES=[
   {id:'pc',t:'Problema → Categorías',filas:'sac_problemas',cols:'sac_categorias',cond:'relaciones',d:'Marque las categorías que corresponden a cada problema. Un problema sin nada marcado admite cualquier categoría.'},
   {id:'ma',t:'Motivo → Áreas',filas:'sac_motivos',cols:'sac_areas',cond:'relaciones',d:'Marque las áreas responsables posibles para cada motivo. Un motivo sin nada marcado admite cualquier área.'},
   {id:'mr',t:'Motivo → Responsables',filas:'sac_motivos',cols:'sac_responsables',cond:'relaciones',d:'Marque los responsables posibles para cada motivo. Un motivo sin nada marcado admite cualquier responsable.'},
-  {id:'ms',t:'Motivo → Soluciones',filas:'sac_motivos',cols:'sac_soluciones',cond:'relaciones',d:'Marque las soluciones que aplican a cada motivo. Un motivo sin nada marcado admite cualquier solución.'},
+  {id:'ms',t:'Motivo → Acciones',filas:'sac_motivos',cols:'sac_soluciones',cond:'relaciones',d:'Marque las acciones que aplican a cada motivo. Un motivo sin nada marcado admite cualquier acción.'},
   {id:'mc',t:'Motivo → Exige',filas:'sac_motivos',colsFijas:'mot',cond:'campos_por_motivo',d:'Marque lo que cada motivo exige para marcar el ticket como resuelto (evidencia, guías, pedido, nota crédito, cupón…). Un motivo sin nada marcado no exige nada adicional.'}];
 let MX='pc',mxTimer=null;
 function pintarMatrices(){
@@ -872,7 +873,7 @@ function pintarMatrices(){
   // Por defecto: filas = lo que se elige (categorías, soluciones, campos) y columnas = problema o motivo.
   // En las matrices de motivo es al revés: filas = motivos, columnas = áreas, responsables, soluciones o campos exigidos.
   const porPadre=m.id!=='pc';
-  const nomCol=m.id.startsWith('m')?'motivo':'problema',titFila={pc:'Categoría',ma:'Área',mr:'Responsable',ms:'Solución',mc:'Exige'}[m.id];
+  const nomCol=m.id.startsWith('m')?'motivo':'problema',titFila={pc:'Categoría',ma:'Área',mr:'Responsable',ms:'Acción',mc:'Exige'}[m.id];
   const sel=f=>datos()[String(f.id)]||[];
   const resumen=f=>{const n=sel(f).length;return {txt:n?String(n):(m.id==='mc'||(porPadre?cols.length:filas.length)>8?'—':'Todas'),cual:!n,
     tit:n?n+(m.id==='mc'?' exigido'+(n===1?'':'s'):' marcad'+(n===1?'o':'os')):(m.id==='mc'?'No exige nada adicional':'Sin marcar: admite cualquiera')};};
@@ -901,12 +902,14 @@ function pintarMatrices(){
 }
 function editarValor(tabla,titulo,it){
   const campos=[{k:'nombre',l:'Valor',req:1}];
-  if(tabla==='sac_soluciones')campos.push({k:'habilita',l:'Al elegir esta solución en un ticket, se habilitan estos campos (y deben quedar llenos para marcarlo como resuelto):',tipo:'checks',opts:CAMPOS_SOL});
+  if(tabla==='sac_soluciones')campos.push({k:'habilita',l:'Al elegir esta acción en un ticket, se habilitan estos campos (y deben quedar llenos para marcarlo como resuelto):',tipo:'checks',opts:CAMPOS_SOL});
   const EVP={sac_problemas:'problemas',sac_categorias:'categorias'}[tabla];
   if(EVP)campos.push({k:'pideprod',l:'En el ticket:',tipo:'checks',opts:[['si','Pide evidencia de productos (muestra la sección de productos)']]});
-  if(tabla==='sac_retenciones')campos.push({k:'habilita',l:'Al elegir esta retención en un ticket, se muestran estos campos (no son obligatorios):',tipo:'checks',opts:CAMPOS_SOL.filter(([k])=>SOL_OCULTABLES.includes(k))});
+  if(tabla==='sac_retenciones')campos.push({k:'habilita',l:'Al elegir esta estrategia de retención en un ticket, se muestran estos campos (no son obligatorios):',tipo:'checks',opts:CAMPOS_SOL.filter(([k])=>SOL_OCULTABLES.includes(k))});
   const VL=VIS_LISTA[tabla],vV=(D.cond.campos_visibles||{}).valor||{};
   if(VL)campos.push({k:'muestra',l:'Muestra en el ticket (si están ocultos en Condiciones → «Segundo pedido, factura y guías»; no son obligatorios):',tipo:'checks',opts:VIS_CAMPOS});
+  const CON_ACT=['sac_soluciones','sac_retenciones'].includes(tabla);
+  if(CON_ACT)campos.push({k:'activo',l:'En los tickets',tipo:'sel',opts:[['si','Se ofrece'],['no','Ya no se ofrece (se conserva en los tickets que ya la tienen)']]});
   if(tabla==='sac_impactos')campos.push({k:'puntos',l:'Puntos (para totalizar el impacto de cada mes)',modo:'decimal'});
   if(tabla==='sac_responsables'){
     campos.push({k:'cargo',l:'Cargo',tipo:'sel',opts:[['','Sin definir o externo'],...CARGOS.map(c=>[c,c])]});
@@ -917,13 +920,14 @@ function editarValor(tabla,titulo,it){
   const vEP=(D.cond.evidencia_productos||{}).valor||{};
   const vals=EVP?Object.assign({},it,{pideprod:(vEP[EVP]||[]).includes(it.id)?['si']:[]}):tabla==='sac_soluciones'?Object.assign({},it,{habilita:(vC.reglas||{})[String(it.id)]||[]}):tabla==='sac_retenciones'?Object.assign({},it,{habilita:(vC.reglas_ret||{})[String(it.id)]||[]}):it;
   if(VL)vals.muestra=((vV[VL]||{})[String(it.id)]||[]).slice();
+  if(CON_ACT)vals.activo=it.activo===false?'no':'si';
   abrirDlg(titulo,campos,vals,async v=>{if(!v.nombre)throw new Error('Escriba el valor.');
-    const fila={nombre:v.nombre};
+    const fila={nombre:v.nombre};if(CON_ACT)fila.activo=v.activo!=='no';
     if(tabla==='sac_impactos'){const n=v.puntos===''?null:Number(v.puntos.replace(',','.'));if(n!==null&&!(n>=0))throw new Error('Los puntos deben ser un número, por ejemplo 1, 3 o 5.');fila.puntos=n;}
     if(tabla==='sac_responsables'){fila.cargo=v.cargo||null;
       if('usuario_id' in v){fila.usuario_id=v.usuario_id||null;const otro=fila.usuario_id&&D.listas[tabla].find(x=>x.usuario_id===fila.usuario_id&&x.id!==it.id);if(otro)throw new Error('Ese usuario ya está asociado al responsable '+otro.nombre+'.');}}
     const r=ok(await sb.from(tabla).update(fila).eq('id',it.id).select().single());Object.assign(it,r);
-    if(tabla==='sac_soluciones'){const d=D.cond.campos_por_solucion;if(!d)throw new Error('Falta la condición «Campos según la solución». Avise al equipo de sistemas.');
+    if(tabla==='sac_soluciones'){const d=D.cond.campos_por_solucion;if(!d)throw new Error('Falta la condición «Campos según la acción». Avise al equipo de sistemas.');
       const reglas=Object.assign({},(d.valor||{}).reglas||{});if(v.habilita.length)reglas[String(it.id)]=v.habilita;else delete reglas[String(it.id)];
       D.cond.campos_por_solucion=ok(await sb.from('sac_condiciones').update({valor:Object.assign({},d.valor||{},{reglas})}).eq('clave','campos_por_solucion').select().single());}
     if(EVP){const d=D.cond.evidencia_productos;if(!d)throw new Error('Falta la condición «Evidencia de productos según el problema». Avise al equipo de sistemas.');
@@ -932,17 +936,17 @@ function editarValor(tabla,titulo,it){
     if(VL){const d=D.cond.campos_visibles;if(!d)throw new Error('Falta la condición «Segundo pedido, factura y guías». Avise al equipo de sistemas.');
       const m=Object.assign({},(d.valor||{})[VL]||{});if((v.muestra||[]).length)m[String(it.id)]=v.muestra;else delete m[String(it.id)];
       D.cond.campos_visibles=ok(await sb.from('sac_condiciones').update({valor:Object.assign({},d.valor||{},{[VL]:m})}).eq('clave','campos_visibles').select().single());}
-    if(tabla==='sac_retenciones'){const d=D.cond.campos_por_solucion;if(!d)throw new Error('Falta la condición «Campos según la solución». Avise al equipo de sistemas.');
+    if(tabla==='sac_retenciones'){const d=D.cond.campos_por_solucion;if(!d)throw new Error('Falta la condición «Campos según la acción». Avise al equipo de sistemas.');
       const rr=Object.assign({},(d.valor||{}).reglas_ret||{});if(v.habilita.length)rr[String(it.id)]=v.habilita;else delete rr[String(it.id)];
       D.cond.campos_por_solucion=ok(await sb.from('sac_condiciones').update({valor:Object.assign({},d.valor||{},{reglas_ret:rr})}).eq('clave','campos_por_solucion').select().single());}D.listas[tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));pintarParametros();toast('Valor actualizado','ok');},
     async()=>{const r=ok(await sb.from(tabla).delete().eq('id',it.id).select());if(!r.length)throw new Error('No se pudo eliminar.');D.listas[tabla]=D.listas[tabla].filter(x=>x.id!==it.id);pintarParametros();toast('Valor eliminado');});
 }
-const CLAVE_LISTA=[[/^problema/,'sac_problemas'],[/^motivo/,'sac_motivos'],[/^solucion/,'sac_soluciones'],[/^categoria/,'sac_categorias'],[/^area/,'sac_areas'],[/^resp/,'sac_responsables'],[/^impacto/,'sac_impactos'],[/^retenci/,'sac_retenciones']];
+const CLAVE_LISTA=[[/^problema/,'sac_problemas'],[/^motivo/,'sac_motivos'],[/^(solucion|accion)/,'sac_soluciones'],[/^categoria/,'sac_categorias'],[/^area/,'sac_areas'],[/^resp/,'sac_responsables'],[/^impacto/,'sac_impactos'],[/^retenci/,'sac_retenciones']];
 async function importarParametros(file){
   const filas=hojaAFilas(XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:'array'}));
   let fi=-1,cols={};
   for(let i=0;i<Math.min(filas.length,15)&&fi<0;i++){const m={};filas[i].forEach((h,j)=>{const r=CLAVE_LISTA.find(([re])=>re.test(norm(h)));if(r&&!(r[1] in m))m[r[1]]=j;});if(Object.keys(m).length){fi=i;cols=m;}}
-  if(fi<0)throw new Error('No se encontró ninguna columna de parámetros (Problemas, Motivos, Soluciones, Categoría, Área, Responsable, Impacto). Descargue el formato y úselo como guía.');
+  if(fi<0)throw new Error('No se encontró ninguna columna de parámetros (Problemas, Motivos, Acciones o Soluciones, Categoría, Área, Responsable, Impacto). Descargue el formato y úselo como guía.');
   let total=0;
   for(const tabla in cols){const ya=new Set((D.listas[tabla]||[]).map(x=>norm(x.nombre)));const nuevos=new Map();
     for(let i=fi+1;i<filas.length;i++){const v=limpio(filas[i][cols[tabla]]);if(v&&!ya.has(norm(v))&&!nuevos.has(norm(v)))nuevos.set(norm(v),{nombre:v});}
@@ -1216,14 +1220,14 @@ const armarCupon=(t,red)=>{const nc=ncCupon(t),v=t.saldo_favor!=null&&t.saldo_fa
 // Campos que la solución habilita y que deben estar llenos para marcar el ticket como resuelto
 const vacioCampo=v=>v==null||v===''||(Array.isArray(v)&&!v.length);
 function faltanPorSol(t){const rg=reglasSol();if(!rg)return [];const out=[],ya=new Set();
-  [1,2,3,4].forEach(n=>{const id=t['solucion'+n+'_id'];if(id==null)return;const sol=((D.listas.sac_soluciones||[]).find(x=>x.id===id)||{}).nombre||'la solución '+n;
+  [1,2,3,4].forEach(n=>{const id=t['solucion'+n+'_id'];if(id==null)return;const sol=((D.listas.sac_soluciones||[]).find(x=>x.id===id)||{}).nombre||'la acción '+n;
     (rg[String(id)]||[]).forEach(k=>{if(ya.has(k)||!vacioCampo(t[k]))return;ya.add(k);out.push({k,campo:(CAMPOS_SOL.find(c=>c[0]===k)||[,k])[1].toLowerCase(),sol});});});
   const rm=reglasMot(),mot=t.motivo_id!=null?((D.listas.sac_motivos||[]).find(x=>x.id===t.motivo_id)||{}).nombre:null;
   if(rm&&mot)(rm[String(t.motivo_id)]||[]).forEach(k=>{if(ya.has(k)||tieneCampo(t,k))return;ya.add(k);out.push({k,campo:(CAMPOS_MOT.find(c=>c[0]===k)||[,k])[1].toLowerCase(),sol:'el motivo '+mot});});
-  [['categoria_id','la categoría','al problema'],['area_id','el área','al motivo'],['responsable_id','el responsable','al motivo'],['solucion1_id','la solución 1','al motivo'],['solucion2_id','la solución 2','al motivo'],['solucion3_id','la solución 3','al motivo'],['solucion4_id','la solución 4','al motivo']]
+  [['categoria_id','la categoría','al problema'],['area_id','el área','al motivo'],['responsable_id','el responsable','al motivo'],['solucion1_id','la acción 1','al motivo'],['solucion2_id','la acción 2','al motivo'],['solucion3_id','la acción 3','al motivo'],['solucion4_id','la acción 4','al motivo']]
     .forEach(([k,l,p])=>{if(!relOk(t,k))out.push({k,campo:l+' (no corresponde '+p+')',sol:'Parámetros → Matrices'});});
   return out;}
-const SOL=n=>({k:'solucion'+n+'_id',l:'Solución '+n,tipo:'lista',tabla:'sac_soluciones'});
+const SOL=n=>({k:'solucion'+n+'_id',l:'Acción '+n,tipo:'lista',tabla:'sac_soluciones'});
 const FICHA=[
   [{t:'Cliente',campos:[{l:'NIT / cédula',tipo:'nit'},{l:'Nombre',tipo:'cliNom'},{l:'Contacto',tipo:'cliWa',apila:1}]},
    {t:'Reporte',campos:[{k:'fecha_reporte',l:'Fecha de reporte',tipo:'date'},{k:'estado',l:'Estado',tipo:'sel',opts:['En revisión','Resuelta','Descartada']},{k:'impacto_id',l:'Impacto',tipo:'imp',tabla:'sac_impactos',apila:1}]},
@@ -1231,8 +1235,8 @@ const FICHA=[
   // Problema, motivo, solución y retención van juntos, en un solo bloque, porque se llenan a la vez
   [{t:'Problema',campos:[{k:'tipo_id',l:'Tipo',tipo:'lista',tabla:'sac_problemas'},{k:'categoria_id',l:'Categoría',tipo:'lista',tabla:'sac_categorias'},{k:'descripcion',l:'Descripción',tipo:'area',alto:2},{k:'evidencias',l:'Evidencia: enlaces',tipo:'links',alto:2}],productos:1},
    {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'sin_motivo',l:'Sin motivo identificado',tipo:'chk'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
-   {t:'Solución',campos:[{k:'sin_solucion',l:'No existe solución',tipo:'chk'},SOL(1),SOL(2),SOL(3),Object.assign(SOL(4),{soloSiValor:1}),{k:'solucion_argumento',l:'Argumento',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
-   {t:'Retención',campos:[{k:'retencion_id',l:'Retención',tipo:'lista',tabla:'sac_retenciones'},{k:'retencion_nota',l:'Detalle',tipo:'area',alto:2}]}],
+   {t:'Acciones',campos:[{k:'sin_solucion',l:'No hay acción posible',tipo:'chk'},SOL(1),SOL(2),SOL(3),Object.assign(SOL(4),{soloSiValor:1}),{k:'solucion_argumento',l:'Detalle de las acciones',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
+   {t:'Retención',campos:[{k:'retencion_id',l:'Estrategia usada',tipo:'lista',tabla:'sac_retenciones'},{k:'retencion_nota',l:'Detalle',tipo:'area',alto:2}]}],
   [{t:'Pedidos, factura y guías',campos:[{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedidos_rel',l:'Pedido relacionado',tipo:'pedrel'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'},{k:'guias',l:'Guías asociadas',tipo:'varios'}]},
    {t:'Nota crédito y cupón',span:2,campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
    {t:'Deducciones',ocultar:sinDeducciones,campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
@@ -1345,7 +1349,7 @@ function ajustaAlto(){if($('vTickets').hidden)return;const p=$('kPan');p.style.s
 window.addEventListener('resize',ajustaAlto);
 
 /* ----- Resumen del ticket cerrado para pegar en el CRM: sirve para revisar que SAC haya registrado bien la novedad ----- */
-const CRM_CLAVE=[['motivo_id','motivo'],['responsable_id','responsable'],['solucion1_id','solución'],['solucion_argumento','argumento de la solución'],['pedido','pedido afectado'],['descripcion','descripción del problema']];
+const CRM_CLAVE=[['motivo_id','motivo'],['responsable_id','responsable'],['solucion1_id','acción'],['solucion_argumento','detalle de las acciones'],['pedido','pedido afectado'],['descripcion','descripción del problema']];
 function resumenCRM(t){
   const L=[],j=(...xs)=>xs.filter(x=>x!=null&&String(x).trim()!=='').join(' · '),lst=(tb,id)=>id?nomLista(tb,id):'',cli=cliDe(t)||{};
   const ln=(et,v)=>{if(v!=null&&String(v).trim()!=='')L.push(et+': '+String(v).trim());};
@@ -1360,7 +1364,7 @@ function resumenCRM(t){
   ln('Evidencia',(t.evidencias||[]).join(' '));
   ln('Motivo',j(t.sin_motivo&&!t.motivo_id?'Sin motivo identificado':lst('sac_motivos',t.motivo_id),t.explicacion));
   ln('Responsable',j(lst('sac_areas',t.area_id),lst('sac_responsables',t.responsable_id)));
-  ln('Solución',t.sin_solucion?'No existe solución':[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].filter(Boolean).map(id=>nomLista('sac_soluciones',id)).join(', '));
+  ln('Acciones',t.sin_solucion?'No hay acción posible':[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].filter(Boolean).map(id=>nomLista('sac_soluciones',id)).join(', '));
   ln('Argumento',t.solucion_argumento);
   ln('Pedidos y factura',j(t.pedido?'Pedido '+t.pedido:'',(t.pedidos_rel||[]).length?'Otros pedidos '+t.pedidos_rel.join(', '):'',t.factura?'Factura '+t.factura:'',(t.guias||[]).length?'Guías '+t.guias.join(', '):'',t.pedido2?'Segundo pedido '+t.pedido2:''));
   ln('Notas crédito',j((t.notas_credito||[]).join(', '),t.saldo_favor!=null?'Saldo a favor '+fPesos(t.saldo_favor)+' sin IVA':''));
@@ -1469,7 +1473,7 @@ function cajaEncuesta(t){
 /* ----- Historial del ticket: cada cambio (quién, cuándo, antes → después), registrado por la base de datos ----- */
 const LOG_TABLA={tipo_id:'sac_problemas',categoria_id:'sac_categorias',motivo_id:'sac_motivos',area_id:'sac_areas',responsable_id:'sac_responsables',impacto_id:'sac_impactos',
   solucion1_id:'sac_soluciones',solucion2_id:'sac_soluciones',solucion3_id:'sac_soluciones',solucion4_id:'sac_soluciones',retencion_id:'sac_retenciones'};
-const LOG_NOM={asignado_a:'Asignado a',asignado_nota:'Comentario de la asignación',cliente_id:'Cliente',gestiona:'Gestiona',codigo:'Código alterno',origen:'Origen',reporte_punto:'Punto de venta',deduccion_concepto:'Deducción: concepto',deduccion_valor:'Deducción: valor',deduccion_estado:'Deducción: estado',productos:'Productos',postergado_hasta:'Revisión postergada hasta',pedidos_rel:'Pedidos relacionados',retencion_id:'Retención',retencion_nota:'Retención: detalle'};
+const LOG_NOM={asignado_a:'Asignado a',asignado_nota:'Comentario de la asignación',cliente_id:'Cliente',gestiona:'Gestiona',codigo:'Código alterno',origen:'Origen',reporte_punto:'Punto de venta',deduccion_concepto:'Deducción: concepto',deduccion_valor:'Deducción: valor',deduccion_estado:'Deducción: estado',productos:'Productos',postergado_hasta:'Revisión postergada hasta',pedidos_rel:'Pedidos relacionados',retencion_id:'Estrategia de retención',retencion_nota:'Retención: detalle'};
 function logCampo(k){if(LOG_NOM[k])return LOG_NOM[k];for(const fila of FICHA)for(const b of fila)for(const c of b.campos||[])if(c.k===k)return (b.t&&c.l&&b.t!==c.l?b.t+': ':'')+c.l;return k;}
 function logValor(k,v){if(v==null||v==='')return '—';
   if(v==='true')return 'Sí';if(v==='false')return 'No';
@@ -1703,9 +1707,9 @@ function fichaTicket(t){
         if(x.value==='Resuelta'||x.value==='Descartada'){const fa=[];
           if(!t.tipo_id)fa.push(['el problema (tipo)',(R.lis||{}).tipo_id]);
           if(!t.motivo_id&&!t.sin_motivo)fa.push(['el motivo, o marcar «Sin motivo identificado»',(R.lis||{}).motivo_id]);
-          if(![t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean)&&!t.sin_solucion)fa.push(['la solución, o marcar «No existe solución»',(R.lis||{}).solucion1_id]);
+          if(![t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean)&&!t.sin_solucion)fa.push(['las acciones, o marcar «No hay acción posible»',(R.lis||{}).solucion1_id]);
           if(fa.length){x.value=t.estado;toast('Para cerrar la novedad falta: '+fa.map(z=>z[0]).join('; ')+'.','err');const c=fa[0][1];if(c&&!c.disabled)c.focus();return;}}
-        if(x.value==='Resuelta'){const fr=art.querySelector('[aria-label^="Solución: Resultado final"]'),fn=art.querySelector('[aria-label^="Solución: Por qué no se solucionó"]');
+        if(x.value==='Resuelta'){const fr=art.querySelector('[aria-label^="Acciones: Resultado final"]'),fn=art.querySelector('[aria-label^="Acciones: Por qué no se solucionó"]');
           if(!t.resultado){x.value=t.estado;toast('Para marcarla como resuelta indique el resultado final: si el problema se solucionó o no se pudo solucionar.','err');if(fr)fr.focus();return;}
           if(t.resultado==='No se pudo solucionar'&&!String(t.resultado_nota||'').trim()){x.value=t.estado;toast('Explique por qué no se pudo solucionar el problema.','err');if(fn)fn.focus();return;}}
         if(x.value==='Resuelta'){const f=faltanPorSol(t);if(f.length){x.value=t.estado;
@@ -1718,11 +1722,11 @@ function fichaTicket(t){
     else if(c.tipo==='lista'){
       const tit=(LISTAS.find(l=>l[0]===c.tabla)||[,c.l])[1];
       const crear=CREABLES.includes(c.tabla)&&(CREA_ADMIN.includes(c.tabla)?USER.admin:(USER.edita||USER.admin))?async nombre=>{try{const r=ok(await sb.from(c.tabla).insert({nombre}).select().single());(D.listas[c.tabla]=D.listas[c.tabla]||[]).push(r);D.listas[c.tabla].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));toast('Se agregó «'+r.nombre+'» a '+tit+'.'+(c.tabla==='sac_responsables'?' Defina su cargo en Parámetros si le aplican deducciones.':''),'ok');return String(r.id);}catch(e){toast(errMsg(e),'err');return null;}}:null;
-      x=campoLista(()=>{let l=D.listas[c.tabla]||[];const r=relDe(c.k),okL=r?relLista(r[0],t[r[1]]):null;if(okL)l=l.filter(i=>okL.includes(i.id)||i.id===t[c.k]);return l.map(i=>[String(i.id),i.nombre]);},t[c.k]?String(t[c.k]):'',async v=>{
+      x=campoLista(()=>{let l=(D.listas[c.tabla]||[]).filter(i=>i.activo!==false||i.id===t[c.k]);const r=relDe(c.k),okL=r?relLista(r[0],t[r[1]]):null;if(okL)l=l.filter(i=>okL.includes(i.id)||i.id===t[c.k]);return l.map(i=>[String(i.id),i.nombre]);},t[c.k]?String(t[c.k]):'',async v=>{
         if(c.k==='impacto_id'&&!v&&t.estado!=='En revisión'){toast('Una novedad cerrada debe conservar su impacto.','err');x.poner(String(t.impacto_id));return;}
         await guardar({[c.k]:v?Number(v):null},x,()=>{x.poner(t[c.k]?String(t[c.k]):'');});if(c.k==='responsable_id')ajustaDed();if(['tipo_id','categoria_id','motivo_id','area_id'].includes(c.k))ajustaProd();if(/^solucion\d_id$/.test(c.k)||['motivo_id','retencion_id','tipo_id','categoria_id'].includes(c.k))ajustaCampos();ajustaSinMS();
         if((c.k==='motivo_id'||c.k==='tipo_id')&&v){const mal=(c.k==='tipo_id'?['categoria_id']:['area_id','responsable_id','solucion1_id','solucion2_id','solucion3_id','solucion4_id']).filter(k=>!relOk(t,k));
-          if(mal.length)toast('Revise '+mal.map(k=>({categoria_id:'la categoría',area_id:'el área',responsable_id:'el responsable'})[k]||'la '+k.replace('solucion','solución ').replace('_id','')).join(', ')+': no corresponde a '+(c.k==='tipo_id'?'este problema':'este motivo')+' según las matrices.','err');}},crear);
+          if(mal.length)toast('Revise '+mal.map(k=>({categoria_id:'la categoría',area_id:'el área',responsable_id:'el responsable'})[k]||'la '+k.replace('solucion','acción ').replace('_id','')).join(', ')+': no corresponde a '+(c.k==='tipo_id'?'este problema':'este motivo')+' según las matrices.','err');}},crear);
       (R.lis=R.lis||{})[c.k]=x;}
     else if(c.tipo==='imp'){   // impacto en botones de color: bajo (verde), medio (ámbar), alto (rojo)
       const ops=()=>(D.listas.sac_impactos||[]).filter(i=>i.activo!==false||i.id===t.impacto_id).slice().sort((a,b)=>(a.puntos||0)-(b.puntos||0));
@@ -1739,7 +1743,7 @@ function fichaTicket(t){
       x=el('input',{type:'checkbox',className:'chkf'});x.checked=!!t[c.k];
       x.addEventListener('change',async()=>{
         if(x.checked&&c.k==='sin_motivo'&&t.motivo_id){toast('Quite primero la categoría del motivo para marcar «Sin motivo identificado».','err');x.checked=false;return;}
-        if(x.checked&&c.k==='sin_solucion'&&[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean)){toast('Quite primero las soluciones para marcar «No existe solución».','err');x.checked=false;return;}
+        if(x.checked&&c.k==='sin_solucion'&&[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean)){toast('Quite primero las acciones para marcar «No hay acción posible».','err');x.checked=false;return;}
         await guardar({[c.k]:x.checked},x,()=>{x.checked=!!t[c.k];});ajustaSinMS();});
       (R.chk=R.chk||{})[c.k]=x;}
     else if(c.tipo==='area'){x=el('textarea',{value:t[c.k]||''});x.addEventListener('change',()=>guardar({[c.k]:x.value.trim()||null},x,()=>{x.value=t[c.k]||'';}));}
@@ -1898,11 +1902,11 @@ async function cargarTickets(){D.tickets=await traerTickets();contarEnRevision()
 /* ===================== Panel de condiciones ===================== */
 const CONDS=[
   {k:'deducciones_por_cargo',t:'Deducciones según el cargo del responsable',d:'Los campos de deducciones (concepto, valor y estado) solo se habilitan cuando el responsable del ticket tiene uno de estos cargos:',op:'cargos',ops:CARGOS,nota:'El cargo de cada responsable se define en Parámetros, en la lista Responsable.'},
-  {k:'campos_por_solucion',t:'Campos según la solución',d:'Notas crédito, saldo a favor, cupón, segundo pedido y guías solo se habilitan cuando una de las soluciones del ticket los habilita, y esos campos deben quedar llenos para marcar el ticket como resuelto. Los campos que ninguna solución habilita quedan siempre disponibles.',nota:'Qué campos habilita cada solución se define en Parámetros, en la lista Soluciones (toque la solución para editarla).'},
+  {k:'campos_por_solucion',t:'Campos según la acción',d:'Notas crédito, saldo a favor, cupón, segundo pedido y guías solo se habilitan cuando una de las acciones del ticket los habilita, y esos campos deben quedar llenos para marcar el ticket como resuelto. Los campos que ninguna solución habilita quedan siempre disponibles.',nota:'Qué campos habilita cada solución se define en Parámetros, en la lista Soluciones (toque la solución para editarla).'},
   {k:'relaciones',t:'Relaciones entre listas',d:'En cada ticket, la categoría se limita a las del problema elegido, y el área, el responsable y las soluciones se limitan a los del motivo elegido. Si algo no corresponde, el ticket no se puede marcar como resuelto. Un problema o motivo sin nada marcado admite cualquiera.',nota:'Las relaciones se definen en Parámetros → Matrices.'},
   {k:'campos_por_motivo',t:'Campos que exige el motivo',d:'Cada motivo puede exigir evidencia, guías, pedido, factura, notas crédito, cupón, etc. para marcar el ticket como resuelto; esos campos quedan habilitados.',nota:'Qué exige cada motivo se define en Parámetros → Matrices → Motivo → Exige.'},
   {k:'evidencia_productos',t:'Evidencia de productos según el problema',d:'La sección «Evidencia del problema: productos» del ticket solo aparece cuando el problema o la categoría la piden, el área responsable es Producción, el motivo exige productos o el ticket ya tiene productos. Apagada, la sección aparece siempre.',nota:'Qué problemas y categorías la piden se marca en Parámetros, al editar cada valor.'},
-  {k:'campos_visibles',t:'Segundo pedido, factura y guías según el ticket',d:'Los campos marcados se ocultan en el ticket y solo aparecen cuando el problema, la categoría o una de las soluciones los muestran, cuando el motivo los exige, cuando una solución o retención los habilita, o cuando ya tienen datos. Los no marcados se ven siempre:',op:'ocultar',ops:VIS_CAMPOS,nota:'Qué problemas, categorías y soluciones muestran cada campo se marca en Parámetros, al editar cada valor.'},
+  {k:'campos_visibles',t:'Segundo pedido, factura y guías según el ticket',d:'Los campos marcados se ocultan en el ticket y solo aparecen cuando el problema, la categoría o una de las acciones los muestran, cuando el motivo los exige, cuando una acción o estrategia de retención los habilita, o cuando ya tienen datos. Los no marcados se ven siempre:',op:'ocultar',ops:VIS_CAMPOS,nota:'Qué problemas, categorías y soluciones muestran cada campo se marca en Parámetros, al editar cada valor.'},
   {k:'saldo_requiere_nc',t:'Saldo a favor solo con nota crédito',d:'El saldo a favor por nota crédito (valor sin IVA) solo se puede registrar cuando el ticket tiene al menos una nota crédito asociada. Si se quitan las notas crédito, el saldo se borra.'},
   {k:'cerrada_no_editable',t:'Una novedad cerrada no se edita',d:'Cuando la novedad queda en uno de estos estados no se puede editar, a menos que se reabra regresándola al estado En revisión:',op:'estados',ops:['Resuelta','Descartada']}];
 async function guardarCond(k,cambios){
