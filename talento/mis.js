@@ -153,7 +153,7 @@ async function cargar(){try{M.d=await rpc(F+'_mis_vacaciones');if(T.tab!=='mis-v
 /* ===================== MIS AUSENCIAS: incapacidades, permisos y licencias =====================
    Incapacidad: la revisa Gestión Humana (certificado obligatorio) y se le avisa al jefe.
    Permiso y licencia: aprueba el jefe directo y luego Gestión Humana. Al aprobar el último paso queda la novedad de nómina. */
-const CLASES=[['incapacidad','Incapacidad','Por enfermedad o accidente, con el certificado de tu EPS o ARL'],['permiso','Permiso','Unas horas o días para una cita, una diligencia o estudio'],['licencia','Licencia','Remunerada o no, luto, calamidad doméstica o matrimonio']];
+const CLASES=[['incapacidad','Incapacidad','Por enfermedad o accidente, con el certificado de tu EPS o ARL'],['permiso','Permiso','Unas horas o días para una cita, una diligencia o estudio'],['licencia','Licencia','Remunerada o no, luto o calamidad doméstica']];
 const NOM_CL={incapacidad:'Incapacidad',permiso:'Permiso',licencia:'Licencia'};
 const EST_A={pendiente:['pen','En revisión'],aprobada:['ok','Aprobada'],rechazada:['mal','No aprobada'],cancelada:['','Cancelada']};
 const A={d:null,uid:null};

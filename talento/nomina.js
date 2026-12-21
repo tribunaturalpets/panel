@@ -10,7 +10,7 @@ const NOMBRE_ROL={coordinador:'Coordinador de procesos',logistica:'Logística',d
 const DIAS=[[1,'lun','Lun'],[2,'mar','Mar'],[3,'mie','Mié'],[4,'jue','Jue'],[5,'vie','Vie'],[6,'sab','Sáb'],[7,'dom','Dom']];
 const TIPO_EXTRA={diurna:'Extra diurna',nocturna:'Extra nocturna',dominical_diurna:'Dominical o festiva diurna',dominical_nocturna:'Dominical o festiva nocturna'};
 const TIPO_NOV={incapacidad:'Incapacidad',vacaciones:'Vacaciones',licencia:'Licencia',prestamo:'Préstamo',bonificacion:'Bonificación'};
-const SUB_NOV={incapacidad:['Enfermedad general','Accidente o enfermedad laboral','Maternidad','Paternidad'],licencia:['Remunerada','No remunerada','Luto','Calamidad doméstica','Matrimonio'],bonificacion:['No constitutiva de salario','Constitutiva de salario']};
+const SUB_NOV={incapacidad:['Enfermedad general','Accidente o enfermedad laboral','Maternidad','Paternidad'],licencia:['Remunerada','No remunerada','Luto','Calamidad doméstica'],bonificacion:['No constitutiva de salario','Constitutiva de salario']};
 const AREAS={administracion:'Administración',contabilidad:'Contabilidad',financiero:'Financiero',produccion:'Producción',compras:'Compras',calidad:'Calidad',logistica:'Logística',ventas:'Ventas',servicio:'Servicio al cliente',mercadeo:'Mercadeo'};
 /* Cada parte funciona distinto: Administrativo y producción tiene horario fijo; Comercial y logística programa turnos por semana */
 const GRUPOS={adm:{n:'Administrativo y producción',areas:['administracion','contabilidad','financiero','produccion','compras','calidad']},com:{n:'Comercial y logística',areas:['logistica','ventas','servicio','mercadeo']}};
