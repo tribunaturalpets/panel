@@ -187,6 +187,9 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
   <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"></nav><a id="bCuenta" href="../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
 <div class="ghlay"><aside class="side"><nav class="tabs" id="menu" role="tablist" aria-orientation="vertical" aria-label="Secciones de Talento humano">
   <a class="tb-volver" href="../" title="Volver a todas las apps"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Apps</a>
+  <span class="stit">Mi espacio</span>
+  <button role="tab" data-tab="mis-vacaciones" data-todos><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5.6 5.6l2.1 2.1M3 12h3M18 12h3M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.5"/><path d="M4 20h16"/></svg> Mis vacaciones</button>
+  <button role="tab" data-tab="mis-ausencias" data-todos><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M12 9v6M9 12h6"/></svg> Mis ausencias</button>
   <span class="stit">Personas</span>
   <button role="tab" data-tab="panel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg> Panel</button>
   <button role="tab" data-tab="empleados"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21a7 7 0 0114 0"/><path d="M17 11a3 3 0 100-6M22 21a6 6 0 00-5-5.9"/></svg> Empleados</button>
@@ -196,7 +199,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
   <button role="tab" data-tab="disciplinario"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M12 8v5M12 16h.01"/></svg> Disciplinario</button>
   <span class="stit">Tiempo y nómina</span>
   <button role="tab" data-tab="vacaciones"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5.6 5.6l2.1 2.1M3 12h3M18 12h3M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.5"/><path d="M4 20h16"/></svg> Vacaciones</button>
-  <button role="tab" data-tab="incapacidades"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M12 9v6M9 12h6"/></svg> Incapacidades <span class="cnt" id="incN" hidden></span></button>
+  <button role="tab" data-tab="ausencias"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M16 3v4"/><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M9 13l6 4M15 13l-6 4"/></svg> Ausencias <span class="cnt" id="ausN" hidden></span></button>
   <button role="tab" data-tab="horarios"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Horarios</button>
   <button role="tab" data-tab="extras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="8"/><path d="M11 9v4l2 2M19 2v5M16.5 4.5h5"/></svg> Horas extras</button>
   <button role="tab" data-tab="novedades"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg> Novedades</button>
@@ -270,13 +273,15 @@ const archBtn=(a,attr)=>a&&a.id?`<button type="button" class="arch" ${attr}>📎
 
 /* ===== navegación ===== */
 const VIEJA={panel:'../gestion-humana/#panel',equipo:'../gestion/',cargos:'../gestion-humana/#cargos',disciplinario:'../gestion-humana/#disciplinario',vacaciones:'../gestion/',horarios:'../gestion/',extras:'../gestion/',novedades:'../gestion/',quincena:'../gestion/',informes:'../gestion-humana/#informes',encuestas:'../gestion-humana/#encuestas',ajustes:'../gestion-humana/#ajustes'};
-const NOM_TAB={panel:'Panel',equipo:'Equipo y jerarquía',cargos:'Cargos y KPI',disciplinario:'Disciplinario',vacaciones:'Vacaciones',incapacidades:'Incapacidades',horarios:'Horarios',extras:'Horas extras',novedades:'Novedades',quincena:'Resumen de quincena',informes:'Informes',encuestas:'Encuestas',ajustes:'Ajustes'};
+const NOM_TAB={'mis-vacaciones':'Mis vacaciones','mis-ausencias':'Mis ausencias',panel:'Panel',equipo:'Equipo y jerarquía',cargos:'Cargos y KPI',disciplinario:'Disciplinario',vacaciones:'Vacaciones',ausencias:'Ausencias',horarios:'Horarios',extras:'Horas extras',novedades:'Novedades',quincena:'Resumen de quincena',informes:'Informes',encuestas:'Encuestas',ajustes:'Ajustes'};
 function ir(tab){T.tab=tab;document.querySelectorAll('#menu [role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
   try{history.replaceState(null,'','#'+tab+(tab==='empleados'&&T.sel?'/'+T.sel:''));}catch(e){}pintar();window.scrollTo(0,0);}
-function pintar(){const v=$('vista');
+function pintar(){const v=$('vista');v.classList.toggle('mis',T.tab.startsWith('mis-'));
+  if(T.tab==='mis-vacaciones'||T.tab==='mis-ausencias'){if(!window.THMIS){v.innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return T.tab==='mis-vacaciones'?window.THMIS.vac():window.THMIS.aus();}
+  if(!T.admin){T.tab='mis-vacaciones';return pintar();}
   if(T.tab==='empleados')return T.sel?vFicha():vEmpleados();
   if(T.tab==='vacaciones')return vVacTH();
-  if(T.tab==='incapacidades'){if(!window.THINC){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.THINC.abrir();}
+  if(T.tab==='ausencias'){if(!window.THAUS){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.THAUS.abrir();}
   if(['horarios','extras','novedades','quincena'].includes(T.tab)){if(!window.NOMINA){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.NOMINA.abrir(T.tab);}
   if(['panel','disciplinario'].includes(T.tab)){if(!window.THPANEL){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.THPANEL.abrir(T.tab);}
   if(['informes','ajustes'].includes(T.tab)){if(!window.THINF||!window.THPANEL){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(pintar,80);return;}return window.THINF.abrir(T.tab);}
@@ -703,9 +708,14 @@ async function entrar(ses){$('lErr').textContent='';
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   T.yo={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol};
   $('uNombre').textContent=T.yo.nombre;$('uRol').textContent=NOMBRE_ROL[T.yo.rol]||T.yo.rol||'';$('uRol').hidden=!T.yo.rol;show('app');
-  if(!a.data){document.querySelector('#app .ghlay').hidden=true;$('sinAcceso').hidden=false;return;}
+  T.admin=!!a.data;const h=(location.hash||'').slice(1).split('/');
+  if(!T.admin){   // todo el equipo: solo sus páginas personales (Mis vacaciones y Mis ausencias)
+    document.querySelectorAll('#menu [role=tab]:not([data-todos]),#menu .stit').forEach(x=>x.hidden=true);
+    const st=document.querySelector('#menu .stit');if(st)st.hidden=false;
+    return ir(h[0]==='mis-ausencias'?'mis-ausencias':'mis-vacaciones');}
   try{await cargarBase();}catch(e){$('vista').innerHTML='<div class="vacio">No se pudo cargar. Revisa la conexión y recarga.</div>';return;}
-  const h=(location.hash||'').slice(1).split('/');if(NOM_TAB[h[0]]||h[0]==='empleados'){T.tab=h[0];if(h[0]==='empleados'&&h[1]&&empDe(h[1]))T.sel=h[1];}
+  if(h[0]==='incapacidades')h[0]='ausencias';
+  if(NOM_TAB[h[0]]||h[0]==='empleados'){T.tab=h[0];if(h[0]==='empleados'&&h[1]&&empDe(h[1]))T.sel=h[1];}
   ir(T.tab);}
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
   const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
@@ -719,6 +729,7 @@ $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(
 <script src="encuestas.js"></script>
 <script src="kpi.js"></script>
 <script src="extra.js"></script>
-<script src="incap.js"></script>
+<script src="ausencias.js"></script>
+<script src="mis.js"></script>
 </body>
 </html>
