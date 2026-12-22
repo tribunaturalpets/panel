@@ -1276,6 +1276,8 @@ function reglasCierre(t,destino){const out=[],aC=idCliente('sac_areas'),rC=idCli
     return out;}
   PEND_CAMPOS.forEach(([k,l])=>{const v=Array.isArray(t[k])?t[k].join(' '):t[k];if(/pendiente/i.test(String(v||'')))out.push({k,m:'El campo «'+l+'» dice «Pendiente»'});});
   if(sols.length>1&&sols.some(esNinguna))out.push({k:'solucion'+([1,2,3,4].find(n=>esNinguna(t['solucion'+n+'_id'])))+'_id',m:'La acción «Ninguna» no se puede usar junto con otras acciones'});
+  if(t.area_id==null)out.push({k:'area_id',m:'Falta el área responsable del motivo'});
+  if(t.responsable_id==null)out.push({k:'responsable_id',m:'Falta el responsable del motivo'});
   if(t.pedido&&!RE_PED.test(t.pedido))out.push({k:'pedido',m:'El pedido afectado debe ser un número de 5 dígitos'});
   if(t.pedido2&&!RE_PED.test(t.pedido2))out.push({k:'pedido2',m:'El segundo pedido debe ser un número de 5 dígitos'});
   if((t.pedidos_rel||[]).some(v=>!RE_PED.test(v)))out.push({k:'pedidos_rel',m:'Cada pedido relacionado debe ser un número de 5 dígitos'});
