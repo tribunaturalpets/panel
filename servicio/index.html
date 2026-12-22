@@ -131,7 +131,17 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .lst .lh2{padding:10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--borde);background:var(--zebra)}
 .lst .lh2 button,.lst .lh2 input{width:100%}
 .lst .lh2{gap:10px}
-.lst .lh2 .knew{display:flex;gap:6px;align-items:stretch}.lst .lh2 .knew #kNuevo{flex:1 1 auto}
+/* Cabecera de la lista: buscador + búsqueda avanzada + nuevo; debajo, asesor, estado y orden en menús */
+.lst .lh2 .kr1{display:flex;gap:6px;align-items:stretch}.lst .lh2 .kr1 .kbus{flex:1 1 auto;min-width:0}
+.lst .lh2 .kico{flex:none;width:38px!important;height:38px;padding:0;display:flex;align-items:center;justify-content:center;position:relative}.lst .lh2 .kico:not(.primary){background:#fff}
+.lst .lh2 .kico .ico{width:18px;height:18px}.lst .lh2 #kNuevo{font-size:22px;font-weight:700;line-height:1}
+.lst .lh2 #kAvB.on{border-color:var(--azul);color:var(--azul)}.lst .lh2 #kAvB .kavn{position:absolute;top:-6px;right:-6px}
+.lst .lh2 .ksel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 70px;gap:5px}
+.lst .lh2 .ksel label{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:600;color:var(--gris);min-width:0}
+.lst .lh2 .ksel select{-webkit-appearance:none;appearance:none;width:100%;min-width:0;height:32px;padding:0 16px 0 7px;font-size:12.5px;font-weight:600;color:var(--texto);border:1px solid var(--borde);border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23777' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 6px center/9px 6px;text-overflow:ellipsis}
+.lst .lh2 .ksel select.cam{border-color:var(--verde);background-color:#FFF8E8}
+.lst .lh2 .kres{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--gris);margin-top:-2px}
+.lst .lh2 .kres button{width:auto;padding:2px 10px;font-size:12px;border-radius:99px}
 .kmenu{position:relative;flex:none}
 .kmenu-l{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:240px;display:flex;flex-direction:column;gap:2px;padding:6px;background:#fff;border:1px solid var(--borde);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.14)}
 .kmenu-l[hidden]{display:none}
@@ -145,8 +155,6 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .kalc button{border:0;border-radius:0;background:#fff;color:#45403A;font-size:13px;font-weight:600;padding:7px 6px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .kalc button+button{border-left:1px solid #45403A}.kalc button[aria-pressed="true"]{background:#45403A;color:#fff}
 .kalc b{font-size:11.5px;font-weight:700;border-radius:99px;padding:0 7px;line-height:18px;background:#EEECE8;color:#45403A}.kalc button[aria-pressed="true"] b{background:#fff;color:#45403A}.kalc b:empty{display:none}
-.lst .lh2 #kFiltro{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--borde)}.lst .lh2 #kFiltro button{border:0;background:#fff}
-.lst .lh2 #kFiltro button[aria-pressed="true"]{background:var(--verde)}
 .kvacio button{margin-top:10px}
 #dImp{max-width:560px;width:calc(100vw - 32px);border:0;border-radius:14px;padding:18px 20px}#dImp ul{max-height:260px;overflow:auto;padding-left:18px;font-size:13.5px}#dImp .acc{display:flex;margin-top:12px}
 #kLista{overflow:auto;flex:1 1 auto;min-height:0}
@@ -368,7 +376,7 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 @media (min-width:900px){
   .sacl{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 62px)}
   .sacl>main{grid-column:2;grid-row:1;min-width:0}
-/* Revisión: el contenedor ocupa todo el ancho (con margin:auto se encogía al listado y lo centraba cuando no hay ticket abierto) */
+/* Revisión y Tickets: el contenedor ocupa todo el ancho (con margin:auto se encogía al listado y lo centraba cuando no hay ticket abierto) */
 .sacl>main.ancho{margin-left:0;margin-right:0}
   .sacl>.lnw{grid-column:1;grid-row:1;display:block;border-bottom:0;border-right:1px solid var(--borde)}
   .lnw-in{position:sticky;top:0;display:flex;flex-direction:column;gap:2px;padding:14px 12px 28px}
@@ -538,17 +546,18 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
     <div id="kPan">
       <aside class="lst" aria-label="Lista de tickets">
         <div class="lh2">
-          <div class="knew"><button type="button" class="primary" id="kNuevo" hidden>+ Nuevo ticket</button>
-            </div>
-          <div class="kalc" id="kAlc" role="group" aria-label="Qué tickets ver"><button type="button" data-a="mios" aria-pressed="true">Asignados a mí<b id="kAlcM"></b></button><button type="button" data-a="todos" aria-pressed="false">Todos<b id="kAlcT"></b></button></div>
-          <label class="kbus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          <input type="search" id="kBuscar" placeholder="Buscar ticket, cliente, pedido, NC, cupón, lote…" aria-label="Buscar tickets"></label>
-          <button type="button" class="kpre" id="kPre" aria-pressed="false" hidden></button><button type="button" class="kpre kpost" id="kPost" aria-pressed="false" hidden></button>
-          <div class="fl" id="kFiltro" role="group" aria-label="Filtrar por estado"><button type="button" data-f="" aria-pressed="false">Todos los estados</button><button type="button" data-f="En revisión" aria-pressed="true">Abiertos</button><button type="button" data-f="Resuelta" aria-pressed="false">Resueltos</button><button type="button" data-f="Descartada" aria-pressed="false">Descartados</button></div>
-          <div class="kfila">
-            <button type="button" class="kavb" id="kAvB" aria-expanded="false" aria-controls="kAv"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Búsqueda avanzada<span class="kavn" id="kAvN" hidden></span></button>
-            <div class="ord"><label for="kOrden">Orden</label><select id="kOrden"><option value="numero">N.º de ticket</option><option value="fecha">Fecha de reporte</option><option value="impacto">Impacto</option></select><button type="button" id="kSentido">↓</button></div>
+          <div class="kr1">
+            <label class="kbus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="search" id="kBuscar" placeholder="Buscar ticket, cliente, pedido, NC, cupón, lote…" aria-label="Buscar tickets"></label>
+            <button type="button" class="kico" id="kAvB" aria-expanded="false" aria-controls="kAv" aria-label="Búsqueda avanzada" title="Búsqueda avanzada"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="kavn" id="kAvN" hidden></span></button>
+            <button type="button" class="primary kico" id="kNuevo" aria-label="Nuevo ticket" title="Nuevo ticket" hidden>+</button>
           </div>
+          <div class="ksel">
+            <label>Asesor<select id="kAse" aria-label="Filtrar por asesor asignado"></select></label>
+            <label>Estado<select id="kEst" aria-label="Filtrar por estado"></select></label>
+            <label>Orden<select id="kOrden" aria-label="Orden de la lista"><option value="numero|d">N.º ↓</option><option value="numero|a">N.º ↑</option><option value="fecha|d">Fecha ↓</option><option value="fecha|a">Fecha ↑</option><option value="impacto|d">Impacto ↓</option><option value="impacto|a">Impacto ↑</option></select></label>
+          </div>
+          <div class="kres" id="kRes" hidden><span id="kResT"></span><button type="button" id="kQuitar">Quitar filtros</button></div>
           <div class="kavp" id="kAv" hidden>
             <label>Pedido<input data-av="pedido" type="search" autocomplete="off" placeholder="Pedido 1 o 2"></label>
             <label>Factura<input data-av="factura" type="search" autocomplete="off"></label>
@@ -560,7 +569,6 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
             <label>ID alterno<input data-av="alterno" type="search" autocomplete="off" placeholder="Ej.: NL2939"></label>
             <label>Desde<input data-av="desde" type="date"></label>
             <label>Hasta<input data-av="hasta" type="date"></label>
-            <label>Asignado a<select data-av="asignado"></select></label>
             <label>Responsable del motivo<select data-av="responsable"></select></label>
             <label>Acción<select data-av="solucion"></select></label>
             <div class="kavf"><span id="kAvR"></span><button type="button" id="kAvL">Limpiar</button></div>
@@ -1315,12 +1323,14 @@ const puedeEditar=t=>areaDe(t)==='b2b'?USER.editaB2b:USER.editaSac;
 const areaNueva=()=>gArea!=='todas'?gArea:(USER.editaSac?'sac':'b2b'); // un ticket nuevo nace en el área que se está viendo; viendo ambas, en la que la persona gestiona
 const puedeCrear=()=>areaNueva()==='b2b'?USER.editaB2b:USER.editaSac;
 function pintaArea(){$('gArea').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.a===gArea)));
-  $('kNuevo').hidden=!puedeCrear();$('kNuevo').textContent=areaNueva()==='b2b'?'+ Nuevo ticket B2B':'+ Nuevo ticket';}
+  $('kNuevo').hidden=!puedeCrear();const tn=areaNueva()==='b2b'?'Nuevo ticket B2B':'Nuevo ticket';$('kNuevo').title=tn;$('kNuevo').setAttribute('aria-label',tn);}
 function verArea(a){gArea=a;kLimite=100;pintaArea();contarEnRevision();if(!$('vInicio').hidden)pintarInicio();if(!$('vTickets').hidden){pintarTickets();$('kLista').scrollTop=0;}}
 $('gArea').addEventListener('click',e=>{const b=e.target.closest('button');if(b)verArea(b.dataset.a);});
 
-let kAlc=null; // 'mios' (asignados al usuario, por defecto) o 'todos'; se recuerda en este navegador
-let kSel=null,kLimite=100,kEstado='En revisión',kOrden='numero',kDesc=true; // kEstado: filtro por estado ('' = todos); kOrden y kDesc: orden de la lista
+/* Filtros de la lista (se recuerdan en este navegador): asesor ('yo', '' = todos, 'sin' = sin asignar o el id de un asesor), estado y orden.
+   Las novedades por recibir (Preliminar) no salen en la lista: se gestionan en Recepción; solo se ven aquí si se abren desde otra página. */
+let kAse=null;
+let kSel=null,kLimite=100,kEstado='En revisión',kOrden='numero',kDesc=true,kFilLeido=false; // kEstado: filtro por estado ('' = todos); kOrden y kDesc: orden de la lista
 // Campos numéricos: solo dígitos al escribir o pegar, y la rueda del mouse no los cambia
 function soloDigitos(x,max){x.setAttribute('inputmode','numeric');if(max)x.maxLength=max;
   x.addEventListener('input',()=>{const v=x.value.replace(/\D/g,'');if(v!==x.value)x.value=v;});x.addEventListener('wheel',()=>{if(document.activeElement===x)x.blur();},{passive:true});}
@@ -1364,12 +1374,22 @@ const nAv=()=>Object.values(AV).filter(v=>v!==''&&v!=null).length;
 function coincide(t){const q=norm($('kBuscar').value),pal=q.split(' ').filter(Boolean);if(pal.length){const x=txtTicket(t);if(!pal.every(w=>x.includes(w)))return false;}return cumpleAv(t);}
 /* Revisión postergada: el ticket sigue En revisión, pero hasta esa fecha no sale en Abiertos ni en el contador; se ve en «Postergados» */
 const postergado=t=>t.estado==='En revisión'&&!!t.postergado_hasta&&String(t.postergado_hasta)>hoyCol();
-const pasaEstado=t=>!kEstado||(kEstado==='Postergado'?postergado(t):kEstado==='En revisión'?t.estado==='En revisión'&&!postergado(t):t.estado===kEstado);
-// Alcance: «Asignados a mí» o «Todos». Las novedades por recibir (sin asignar) y el filtro avanzado «Asignado a» se ven sin importar el alcance
-const alcance=()=>{if(!kAlc){let v=null;try{v=localStorage.getItem('sac.alcance');}catch(e){}kAlc=v==='todos'||v==='mios'?v:((D.gestores||[]).some(g=>g.id===USER.id)?'mios':'todos');}return kAlc;};
-const pasaAlcance=t=>alcance()==='todos'||kEstado==='Preliminar'||!!AV.asignado||t.asignado_a===USER.id;
-function filtrados(){return ordenados(D.tickets.filter(t=>enArea(t)&&pasaEstado(t)&&pasaAlcance(t)&&coincide(t)));}
-function ponAlcance(v){kAlc=v;try{localStorage.setItem('sac.alcance',v);}catch(e){}kLimite=100;pintarLista();$('kLista').scrollTop=0;const l=filtrados();if(l.length&&!l.some(t=>t.id===kSel))elegir(l[0].id);else if(!l.length){kSel=null;pintarFicha();}}
+const pasaEstado=t=>!kEstado?t.estado!=='Preliminar':kEstado==='Postergado'?postergado(t):kEstado==='En revisión'?t.estado==='En revisión'&&!postergado(t):t.estado===kEstado;
+// Asesor: 'yo' por defecto para quien gestiona tickets; '' para los demás
+const aseDef=()=>(D.gestores||[]).some(g=>g.id===USER.id)?'yo':'';
+function leeFiltros(){if(kFilLeido||!Array.isArray(D.gestores))return;kFilLeido=true;let v=null;try{v=JSON.parse(localStorage.getItem('sac.filtros')||'null');}catch(e){}
+  if(v&&typeof v==='object'){if(typeof v.ase==='string')kAse=v.ase;if(['','En revisión','Postergado','Resuelta','Descartada'].includes(v.est))kEstado=v.est;
+    if(['numero','fecha','impacto'].includes(v.ord))kOrden=v.ord;if(typeof v.desc==='boolean')kDesc=v.desc;}
+  else{let a=null;try{a=localStorage.getItem('sac.alcance');}catch(e){}if(a==='mios')kAse='yo';else if(a==='todos')kAse='';}   // preferencia anterior («Asignados a mí / Todos»)
+  if(kAse===null)kAse=aseDef();}
+function guardaFiltros(){try{localStorage.setItem('sac.filtros',JSON.stringify({ase:kAse,est:kEstado==='Preliminar'?'En revisión':kEstado,ord:kOrden,desc:kDesc}));}catch(e){}}
+const asesor=()=>{leeFiltros();return kAse===null?aseDef():kAse;};
+const pasaAsesor=(t,a=asesor())=>kEstado==='Preliminar'||!a||(a==='yo'?t.asignado_a===USER.id:a==='sin'?!t.asignado_a:t.asignado_a===a);
+const pasaAlcance=t=>pasaAsesor(t);
+function filtrados(){return ordenados(D.tickets.filter(t=>enArea(t)&&pasaEstado(t)&&pasaAsesor(t)&&coincide(t)));}
+function trasFiltrar(){guardaFiltros();kLimite=100;pintarLista();$('kLista').scrollTop=0;const l=filtrados();if(l.length&&!l.some(t=>t.id===kSel))elegir(l[0].id);else if(!l.length){kSel=null;pintarFicha();}}
+function ponAsesor(v){kAse=v;trasFiltrar();}
+const ponAlcance=v=>ponAsesor(v==='mios'?'yo':'');
 // Coincidencias en otros estados (para avisar cuando el filtro de estado las esconde)
 const enOtrosEstados=()=>kEstado&&(norm($('kBuscar').value)||nAv())?D.tickets.filter(t=>enArea(t)&&!pasaEstado(t)&&pasaAlcance(t)&&coincide(t)).length:0;
 function contenidoItem(t){const c=cliDe(t);
@@ -1381,34 +1401,47 @@ const nomGestor=id=>{const g=(D.gestores||[]).find(x=>x.id===id);return g?g.nomb
 const gestoresDe=t=>(D.gestores||[]).filter(g=>areaDe(t)==='b2b'?g.b2b:g.sac);
 function itemTicket(t){const b=el('button',{type:'button',className:'it'},contenidoItem(t));b.setAttribute('role','option');b.setAttribute('aria-selected',String(t.id===kSel));b.dataset.id=t.id;b.tabIndex=t.id===kSel?0:-1;b.onclick=()=>elegir(t.id);return b;}
 const SIN_F={'Postergado':'No hay tickets con revisión postergada.','Preliminar':'No hay novedades por recibir.','En revisión':'No hay tickets abiertos.','Resuelta':'No hay tickets resueltos.','Descartada':'No hay tickets descartados.'};
-function pintaFiltro(){
-  // Aviso de novedades por recibir (solo aparece cuando hay): al tocarlo, la lista muestra esas y nada más
-  const nPre=D.tickets.filter(t=>enArea(t)&&t.estado==='Preliminar').length,bp=$('kPre');if(!nPre&&kEstado==='Preliminar')kEstado='En revisión';
-  bp.hidden=!nPre;bp.textContent=nPre===1?'1 novedad por recibir':nPre.toLocaleString('es-CO')+' novedades por recibir';bp.setAttribute('aria-pressed',String(kEstado==='Preliminar'));
-  const nPos=D.tickets.filter(t=>enArea(t)&&postergado(t)).length,bq=$('kPost');if(!nPos&&kEstado==='Postergado')kEstado='En revisión';
-  bq.hidden=!nPos;bq.textContent=nPos===1?'1 ticket con revisión postergada':nPos.toLocaleString('es-CO')+' tickets con revisión postergada';bq.setAttribute('aria-pressed',String(kEstado==='Postergado'));
-  $('kFiltro').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===kEstado)));$('kOrden').value=kOrden;
-  const ign=kEstado==='Preliminar'||!!AV.asignado,base=D.tickets.filter(t=>enArea(t)&&pasaEstado(t)&&coincide(t)),nM=base.filter(t=>t.asignado_a===USER.id).length;
-  $('kAlc').querySelectorAll('button').forEach(b=>{const on=!ign&&b.dataset.a===alcance();b.setAttribute('aria-pressed',String(on));b.disabled=ign;});
-  $('kAlcM').textContent=ign?'':nM.toLocaleString('es-CO');$('kAlcT').textContent=ign?'':base.length.toLocaleString('es-CO');
-  $('kAlc').title=ign?(kEstado==='Preliminar'?'Las novedades por recibir no tienen persona asignada: se ven todas':'El filtro avanzado «Asignado a» define qué tickets se ven'):'';
-  const b=$('kSentido'),tx=kDesc?'de mayor a menor (lo más reciente primero)':'de menor a mayor (lo más antiguo primero)';b.textContent=kDesc?'↓':'↑';b.title='Orden '+tx+'. Clic para invertirlo';b.setAttribute('aria-label','Orden '+tx+'. Clic para invertirlo');}
+// Menús de asesor, estado y orden, cada opción con cuántos tickets hay (según la búsqueda y los otros filtros)
+function pintaFiltro(){leeFiltros();
+  const nPos=D.tickets.filter(t=>enArea(t)&&postergado(t)).length;if(!nPos&&kEstado==='Postergado')kEstado='En revisión';
+  const n=x=>x.toLocaleString('es-CO'),base=D.tickets.filter(t=>enArea(t)&&coincide(t));
+  const porEst=base.filter(t=>pasaEstado(t));
+  const ges=(D.gestores||[]).filter(g=>gArea==='b2b'?g.b2b:gArea==='sac'?g.sac:(g.sac||g.b2b)).sort((x,y)=>String(x.nombre).localeCompare(String(y.nombre),'es'));
+  if(kAse===null)kAse=aseDef();if(kAse&&kAse!=='yo'&&kAse!=='sin'&&!ges.some(g=>g.id===kAse)&&!(D.gestores||[]).some(g=>g.id===kAse))kAse=aseDef();
+  const cuenta=a=>porEst.filter(t=>pasaAsesor(t,a)).length,o=(v,txt,tt)=>{const x=el('option',{value:v,text:txt});if(tt)x.title=tt;return x;};
+  const p1=g=>String(g.nombre||'').trim().split(/\s+/)[0],corto=g=>ges.filter(x=>p1(x)===p1(g)).length>1?String(g.nombre).trim().split(/\s+/).slice(0,2).join(' '):p1(g);
+  const sa=$('kAse');sa.replaceChildren(o('yo','Yo ('+n(cuenta('yo'))+')'),o('','Todos ('+n(cuenta(''))+')'),o('sin','Sin asignar ('+n(cuenta('sin'))+')'),
+    ...ges.filter(g=>g.id!==USER.id).map(g=>o(g.id,corto(g)+' ('+n(cuenta(g.id))+')',g.nombre)));
+  if(kAse&&![...sa.options].some(x=>x.value===kAse))sa.append(o(kAse,nomGestor(kAse).split(' ')[0]+' ('+n(cuenta(kAse))+')',nomGestor(kAse)));
+  const sel=ges.find(g=>g.id===kAse);sa.title=sel?'Asignados a '+sel.nombre:'';
+  sa.value=kAse;sa.disabled=kEstado==='Preliminar';if(kEstado==='Preliminar')sa.title='Las novedades por recibir no tienen asesor asignado';
+  const porAse=base.filter(t=>pasaAsesor(t)),ce=k=>{const g=kEstado;kEstado=k;const c=porAse.filter(pasaEstado).length;kEstado=g;return c;};
+  const ee=(k,t)=>o(k,t+' ('+n(ce(k))+')');
+  const se=$('kEst');se.replaceChildren(...(kEstado==='Preliminar'?[ee('Preliminar','Por recibir')]:[]),ee('En revisión','Abiertos'),
+    ...(nPos||kEstado==='Postergado'?[ee('Postergado','Postergados')]:[]),ee('Resuelta','Resueltos'),ee('Descartada','Descartados'),ee('','Todos'));
+  se.value=kEstado;
+  $('kOrden').value=kOrden+'|'+(kDesc?'d':'a');
+  const tOrd={numero:'número de ticket',fecha:'fecha de reporte',impacto:'impacto'}[kOrden]+(kDesc?', de mayor a menor':', de menor a mayor');$('kOrden').title='Orden por '+tOrd;
+  sa.classList.toggle('cam',kAse!==aseDef());se.classList.toggle('cam',kEstado!=='En revisión');
+  // Línea de resumen: solo cuando algo difiere de lo habitual
+  const otro=kAse!==aseDef()||kEstado!=='En revisión'||!!norm($('kBuscar').value)||nAv()>0,nl=filtrados().length;
+  $('kRes').hidden=!otro;$('kResT').textContent=n(nl)+(nl===1?' ticket':' tickets');}
 const sinTickets=()=>gArea==='b2b'?'Todavía no hay tickets de B2B.':'Todavía no hay tickets.';
-/* Contador azul en «Tickets»: tickets En revisión del área elegida */
-function contarEnRevision(){contarRecepcion();const e=$('tTickN');if(!e)return;const n=(D.tickets||[]).filter(enArea).filter(t=>t.estado==='En revisión'&&!postergado(t)).length;e.hidden=!n;e.textContent=n;e.title=n+(n===1?' ticket en revisión':' tickets en revisión');}
+/* Contador azul en «Tickets»: tickets abiertos (En revisión, sin postergar) del área elegida asignados a quien usa la app */
+function contarEnRevision(){contarRecepcion();const e=$('tTickN');if(!e)return;const n=(D.tickets||[]).filter(enArea).filter(t=>t.estado==='En revisión'&&!postergado(t)&&t.asignado_a===USER.id).length;e.hidden=!n;e.textContent=n;e.title=n+(n===1?' ticket abierto asignado a usted':' tickets abiertos asignados a usted');}
 function pintarLista(){pintaFiltro();contarEnRevision();const lista=filtrados(),ver=lista.slice(0,kLimite),hayQ=!!norm($('kBuscar').value)||nAv()>0,n=x=>x.toLocaleString('es-CO'),delArea=D.tickets.filter(enArea).length;
-  const soloMios=alcance()==='mios'&&kEstado!=='Preliminar'&&!AV.asignado;
+  const soloMios=asesor()==='yo'&&kEstado!=='Preliminar';
   const vac=()=>{const d=el('div',{className:'vacio kvacio',text:!delArea?sinTickets():soloMios?(hayQ?'Ninguno de tus tickets coincide con la búsqueda.':(SIN_F[kEstado]||'No hay tickets.').replace('No hay tickets','No tienes tickets asignados').replace('No hay ','No tienes asignados '))+'':hayQ?'Ningún ticket coincide con la búsqueda.':SIN_F[kEstado]||sinTickets()});
-    if(delArea&&soloMios){const b=el('button',{type:'button',text:'Ver todos los tickets'});b.onclick=()=>ponAlcance('todos');d.append(el('br'),b);}return d;};
+    if(delArea&&soloMios){const b=el('button',{type:'button',text:'Ver los de todos los asesores'});b.onclick=()=>ponAsesor('');d.append(el('br'),b);}return d;};
   $('kLista').replaceChildren(...(ver.length?ver.map(itemTicket):[vac()]));
   if(ver.length&&!ver.some(t=>t.id===kSel))$('kLista').firstChild.tabIndex=0;
   $('kMasB').hidden=lista.length<=ver.length;
-  $('kPie').textContent=(kEstado||hayQ||soloMios)&&lista.length!==delArea?n(lista.length)+' de '+n(delArea)+' tickets':n(lista.length)+(lista.length===1?' ticket':' tickets');
+  $('kPie').textContent=(kEstado||hayQ||asesor())&&lista.length!==delArea?n(lista.length)+' de '+n(delArea)+' tickets':n(lista.length)+(lista.length===1?' ticket':' tickets');
   const o=enOtrosEstados();if(o){const x=el('a',{href:'#',className:'kotros',text:' · '+n(o)+' más en otros estados'});x.onclick=e=>{e.preventDefault();filtrar('');};$('kPie').appendChild(x);}if(!$('kAv').hidden)pintaAvN();}
 // Deja a la vista en la lista el ticket indicado (aunque esté más allá de los que se muestran de entrada) y devuelve su elemento
 function mostrarEnLista(id){const i=filtrados().findIndex(t=>t.id===id);if(i>=kLimite){kLimite=i+1;pintarLista();}const b=$('kLista').querySelector('.it[data-id="'+id+'"]');if(b)b.scrollIntoView({block:'nearest'});return b;}
 // Cambia el filtro por estado. Si el ticket que está en la ficha no queda en lo filtrado, se pasa al primero de la lista
-function filtrar(estado){kEstado=estado;kLimite=100;pintarLista();$('kLista').scrollTop=0;const l=filtrados();if(l.length&&!l.some(t=>t.id===kSel))elegir(l[0].id);}
+function filtrar(estado){kEstado=estado;trasFiltrar();}
 function actualizaItem(t){contarEnRevision();const b=$('kLista').querySelector('.it[data-id="'+t.id+'"]');if(b)b.replaceChildren(...contenidoItem(t));}
 const primerCampo=()=>fichaCont().querySelector('.bl input:not(:disabled),.bl select:not(:disabled),.bl textarea:not(:disabled)'); // el primero de los bloques (NIT), no «Gestiona» del encabezado
 function elegir(id,alCampo){kSel=id;$('kLista').querySelectorAll('.it').forEach(b=>{const on=Number(b.dataset.id)===id;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});pintarFicha();
@@ -1955,7 +1988,7 @@ function fichaTicket(t){
 // Al crear, el ticket queda de una vez en la lista con su número y su ficha abierta; la información se completa después, campo por campo.
 async function nuevoTicket(){
   $('kNuevo').disabled=true;
-  try{const r=ok(await sb.from('sac_novedades').insert({gestiona:areaNueva()}).select().single());D.tickets.unshift(r);$('kBuscar').value='';if(!pasaEstado(r))kEstado='';kSel=r.id;pintarLista();mostrarEnLista(r.id);pintarFicha();const p=primerCampo();if(p)p.focus();}
+  try{const r=ok(await sb.from('sac_novedades').insert({gestiona:areaNueva()}).select().single());D.tickets.unshift(r);$('kBuscar').value='';if(!pasaEstado(r))kEstado='';if(!pasaAsesor(r))kAse='';kSel=r.id;pintarLista();mostrarEnLista(r.id);pintarFicha();const p=primerCampo();if(p)p.focus();}
   catch(e){toast(errMsg(e),'err');}finally{$('kNuevo').disabled=false;}
 }
 // Teclado en la lista: ↑ ↓ cambian de ticket; Enter o → pasan a la ficha.
@@ -1992,8 +2025,7 @@ $('kBuscar').addEventListener('input',()=>{kLimite=100;pintarLista();});
 function pintaAv(){const rs=D.listas.sac_responsables||[],so=D.listas.sac_soluciones||[];
   const op=(l,sel,vac)=>`<option value="">${vac}</option>`+l.map(x=>`<option value="${x.id}" ${String(x.id)===sel?'selected':''}>${esc(x.nombre)}</option>`).join('');
   document.querySelector('[data-av=responsable]').innerHTML=op(rs,AV.responsable||'','Todos');
-  const sa=AV.asignado||'';document.querySelector('[data-av=asignado]').innerHTML=`<option value="">Todos</option><option value="yo" ${sa==='yo'?'selected':''}>Míos</option><option value="sin" ${sa==='sin'?'selected':''}>Sin asignar</option>`
-    +(D.gestores||[]).map(g=>`<option value="${g.id}" ${g.id===sa?'selected':''}>${esc(g.nombre)}</option>`).join('');document.querySelector('[data-av=solucion]').innerHTML=op(so,AV.solucion||'','Todas');
+  document.querySelector('[data-av=solucion]').innerHTML=op(so,AV.solucion||'','Todas');
   const n=nAv();$('kAvN').hidden=!n;$('kAvN').textContent=n;$('kAvB').classList.toggle('on',n>0);}
 $('kAvB').onclick=()=>{const ab=$('kAv').hidden;if(ab)pintaAv();$('kAv').hidden=!ab;$('kAvB').setAttribute('aria-expanded',String(ab));if(ab){const i=$('kAv').querySelector('input');if(i)i.focus();}};
 $('kAv').addEventListener('input',ev=>{const x=ev.target;if(!x.dataset.av)return;AV[x.dataset.av]=x.value.trim();kLimite=100;pintarLista();pintaAvN();});
@@ -2002,12 +2034,12 @@ const pintaAvN=()=>{const n=nAv();$('kAvN').hidden=!n;$('kAvN').textContent=n;$(
   $('kAvR').innerHTML=o?`${o} más en otros estados · <a href="#" id="kAvTodos">ver todos</a>`:'';};
 $('kAvL').onclick=()=>{for(const k in AV)delete AV[k];$('kAv').querySelectorAll('[data-av]').forEach(x=>{x.value='';});kLimite=100;pintarLista();pintaAvN();};
 $('kAv').addEventListener('click',ev=>{if(ev.target.id==='kAvTodos'){ev.preventDefault();filtrar('');pintaAvN();}});
-$('kFiltro').addEventListener('click',e=>{const b=e.target.closest('button');if(b)filtrar(b.dataset.f);});
-$('kAlc').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)ponAlcance(b.dataset.a);});
-$('kPre').onclick=()=>filtrar(kEstado==='Preliminar'?'En revisión':'Preliminar');
-$('kPost').onclick=()=>filtrar(kEstado==='Postergado'?'En revisión':'Postergado');
-$('kOrden').addEventListener('change',()=>{kOrden=$('kOrden').value;kLimite=100;pintarLista();$('kLista').scrollTop=0;});
-$('kSentido').onclick=()=>{kDesc=!kDesc;kLimite=100;pintarLista();$('kLista').scrollTop=0;};$('kNuevo').onclick=nuevoTicket;$('kMasB').onclick=()=>{kLimite+=100;pintarLista();};
+$('kEst').addEventListener('change',()=>filtrar($('kEst').value));
+$('kAse').addEventListener('change',()=>ponAsesor($('kAse').value));
+// Quitar filtros: vuelve a lo habitual (mis tickets abiertos, sin búsqueda); el orden se conserva
+$('kQuitar').onclick=()=>{kAse=aseDef();kEstado='En revisión';$('kBuscar').value='';for(const k in AV)delete AV[k];$('kAv').querySelectorAll('[data-av]').forEach(x=>{x.value='';});if(!$('kAv').hidden)pintaAvN();trasFiltrar();};
+$('kOrden').addEventListener('change',()=>{const [o,d]=$('kOrden').value.split('|');kOrden=o;kDesc=d!=='a';guardaFiltros();kLimite=100;pintarLista();$('kLista').scrollTop=0;});
+$('kNuevo').onclick=nuevoTicket;$('kMasB').onclick=()=>{kLimite+=100;pintarLista();};
 async function traerTickets(){const out=[];for(let d=0;;d+=1000){const r=ok(await sb.from('sac_novedades').select('*').order('numero',{ascending:false}).range(d,d+999));out.push(...r);if(r.length<1000)break;}return out;}
 async function cargarTickets(){D.tickets=await traerTickets();contarEnRevision();}
 
@@ -2130,8 +2162,8 @@ async function refrescarInicio(){$('iRef').disabled=true;
   catch(e){toast('No se pudo actualizar el resumen. '+errMsg(e),'err');}
   $('iRef').disabled=false;if(!$('vInicio').hidden)pintarInicio();}
 // Abre un ticket en la página Tickets; si el filtro que está puesto lo dejaría por fuera, se quita
-function abrirTicket(id){const t=D.tickets.find(x=>x.id===id);if(!t)return;$('kBuscar').value='';if(!pasaEstado(t))kEstado='';kSel=id;irA('tickets');const b=mostrarEnLista(id);if(b)b.focus();}
-$('iRef').onclick=refrescarInicio;$('iPreB').onclick=()=>{$('kBuscar').value='';irA('tickets');filtrar('Preliminar');};$('iVer').onclick=()=>{$('kBuscar').value='';irA('tickets');filtrar('En revisión');};
+function abrirTicket(id){const t=D.tickets.find(x=>x.id===id);if(!t)return;$('kBuscar').value='';if(!pasaEstado(t))kEstado=t.estado==='Preliminar'?'Preliminar':'';if(!pasaAsesor(t))kAse='';kSel=id;irA('tickets');const b=mostrarEnLista(id);if(b)b.focus();}
+$('iRef').onclick=refrescarInicio;$('iPreB').onclick=()=>{irA('recepcion');pintarRecepcion();};$('iVer').onclick=()=>{$('kBuscar').value='';irA('tickets');filtrar('En revisión');};
 
 /* ===================== Revisión del coordinador ===================== */
 let RV={pend:[],f:'',sel:null,selT:null,hecho:null},RVdev=new Map(); // RVdev: último comentario de devolución por ticket (para mostrarlo en la ficha)
@@ -2321,7 +2353,7 @@ $('sPor').onchange=()=>{SQ.por=$('sPor').value;pintarSatisf();};
 /* Cada pestaña recuerda dónde quedó (desplazamiento de la página, de la lista y de la ficha) y al volver a ella se ve igual.
    La lista y la ficha solo se devuelven a su lugar si no cambió el ticket elegido ni el filtro. */
 const VPOS={};let vActual=null,vPosGen=0;
-const vFirma=()=>[kSel,kEstado,$('kBuscar').value,kOrden,kDesc,kAlc,gArea].join('|');
+const vFirma=()=>[kSel,kEstado,$('kBuscar').value,kOrden,kDesc,kAse,gArea].join('|');
 function vGuarda(){if(!vActual)return;const vw=$('v'+vActual[0].toUpperCase()+vActual.slice(1));if(!vw||vw.hidden)return;
   const els={};vw.querySelectorAll('[id]').forEach(e=>{if(e.scrollTop>0)els[e.id]=e.scrollTop;});VPOS[vActual]={win:window.scrollY,els,firma:vFirma()};}
 function vVuelve(v){const g=++vPosGen,sp=VPOS[v];if(!sp)return;let parar=false;const alto=()=>{parar=true;};
@@ -2331,7 +2363,7 @@ function vVuelve(v){const g=++vPosGen,sp=VPOS[v];if(!sp)return;let parar=false;c
   ir();requestAnimationFrame(ir);[250,700,1500].forEach(ms=>setTimeout(ir,ms));   // las vistas que cargan datos se dibujan un poco después
   setTimeout(()=>['wheel','touchstart','keydown','mousedown'].forEach(n=>window.removeEventListener(n,alto)),1600);}
 function irA(v){vGuarda();const vol=v!==vActual;vActual=v;irA0(v);if(vol)vVuelve(v);}
-function irA0(v){document.querySelector('main.wrap').classList.toggle('pant',v==='tickets');document.querySelector('main.wrap').classList.toggle('ancho',v==='revision');$('gAreaC').hidden=!(USER.ver&&(v==='inicio'||v==='tickets')); // el selector de área solo aplica al resumen y a los tickets
+function irA0(v){document.querySelector('main.wrap').classList.toggle('pant',v==='tickets');document.querySelector('main.wrap').classList.toggle('ancho',v==='revision'||v==='tickets');$('gAreaC').hidden=!(USER.ver&&(v==='inicio'||v==='tickets')); // el selector de área solo aplica al resumen y a los tickets
   ['inicio','tickets','envios','recepcion','revision','consulta','clientes','parametros','informes','satisfaccion','condiciones'].forEach(k=>{const on=k===v;$('v'+k[0].toUpperCase()+k.slice(1)).hidden=!on;$('t'+k[0].toUpperCase()+k.slice(1)).setAttribute('aria-selected',String(on));});if(v==='inicio'){pintarInicio();if(iListo)refrescarInicio();}if(v==='tickets')pintarTickets();if(v==='consulta')cargarConsulta();if(v==='parametros')pintarParametros();if(v==='informes')pintarInforme();if(v==='condiciones')pintarCondiciones();if(v==='revision')cargarRevision();}
 $('tInicio').onclick=()=>irA('inicio');$('tTickets').onclick=()=>irA('tickets');$('tClientes').onclick=()=>irA('clientes');$('tParametros').onclick=()=>irA('parametros');$('tConsulta').onclick=()=>irA('consulta');$('tCondiciones').onclick=()=>irA('condiciones');$('tInformes').onclick=()=>irA('informes');$('tSatisfaccion').onclick=()=>{irA('satisfaccion');cargarSatisf();};$('tRecepcion').onclick=()=>{irA('recepcion');pintarRecepcion();};$('tEnvios').onclick=()=>{irA('envios');cargarEnvios();};$('tRevision').onclick=()=>irA('revision');
 async function iniciar(){
