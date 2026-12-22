@@ -482,6 +482,26 @@ select.rs-ok{background:#E6F4EA;border-color:#9BD1AA}select.rs-par{background:#F
 .eve.transito{background:#E4EEFA;color:#1D4E89}.eve.creado,.eve.sin_info{background:#EEF0EA;color:var(--gris)}.eve.entregado{background:#DDF3E1;color:#1E6B2C}.eve.novedad{background:#FDECEC;color:#A8202A}.eve.devuelto{background:#F3E8FA;color:#5B2A86}.eve.cancelado{background:#EEEDED;color:#555}.eve.quieto{background:#FFF1DC;color:#8A4B08}
 .evx td{background:#FBFAF6;padding:10px 16px}.evx ol{margin:0;padding-left:18px;font-size:13px}.evx li{margin:2px 0}.evx li small{margin-left:6px}
 .rcc{background:#fff;border-radius:12px;padding:14px 16px;margin:0 0 12px;box-shadow:var(--sombra,0 1px 3px rgba(0,0,0,.08));border-left:4px solid var(--amar,#F2C200)}
+/* Recepción: tarjetas en rejilla; arriba el origen y la antigüedad, en medio qué pasó, abajo a quién se asigna */
+.rcf{margin:0 0 14px}.rcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-items:start}
+.rk{background:#fff;border:1px solid var(--borde);border-radius:14px;box-shadow:var(--sombra);display:flex;flex-direction:column;overflow:hidden}
+.rk .rkt{display:flex;align-items:center;gap:8px;padding:12px 14px 0;font-size:12.5px;color:var(--gris)}.rk .rkt .sp{flex:1}
+.rk .rkn{font-weight:800;color:var(--texto);font-size:13px}.rk .rka{white-space:nowrap}.rk .rka.vieja{color:var(--bad);font-weight:700}
+.rko{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;border-radius:99px;padding:3px 10px;background:#EEF0EA;color:var(--gris)}
+.rko::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.rko.envios{background:#FFF1DC;color:#8A4B08}.rko.logistica{background:#E4EEFA;color:#1D4E89}.rko.mercaderista{background:#F3E8FA;color:#5B2A86}
+.rk .rkb{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.rk h3{margin:0;font-size:16px;line-height:1.3;color:var(--texto)}.rk h3 .eve{font-size:12px;vertical-align:2px;margin-left:6px}
+.rk .rkd{display:flex;flex-wrap:wrap;gap:6px}.rk .rkd span{font-size:12px;background:var(--zebra);border:1px solid var(--borde);border-radius:8px;padding:2px 8px;color:var(--texto)}.rk .rkd b{font-weight:600;color:var(--gris);margin-right:4px}
+.rk .rkx{margin:0;font-size:13px;color:var(--gris);white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.rk .rkx.on{display:block}
+.rk .rkm{align-self:flex-start;border:0;background:none;padding:0;height:auto;width:auto;font-size:12px;color:var(--azul);cursor:pointer}
+.rk .rcp{margin-top:0}.rk .rcp>div{font-size:13px}
+.rk .rkf{margin-top:auto;border-top:1px solid var(--borde);background:var(--zebra);padding:10px 14px;display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:end}
+.rk .rkf label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:600;color:var(--gris);min-width:0}
+.rk .rkf select,.rk .rkf input{height:34px;font-size:13px;padding:0 8px;border:1px solid var(--borde);border-radius:8px;background:#fff;width:100%;min-width:0}
+.rk .rkf .rkc{grid-column:1 / -1}.rk .rkf button{height:34px;white-space:nowrap}.rk .rkf .rks{grid-column:1 / -1;font-size:12.5px;color:var(--gris)}
+.rk .rkf2{display:flex;justify-content:space-between;align-items:center}.rk .rkf2 .rks{flex:1}
+.rcg .nada{grid-column:1 / -1;text-align:center;padding:40px 10px;color:var(--gris);background:#fff;border:1px dashed var(--borde);border-radius:14px}
 .rcc header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.rcc header b{font-size:16px}.rcc header .sp{flex:1}.rco{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:#EEF0EA;color:var(--gris)}.rco.logistica{background:#E4EEFA;color:#1D4E89}.rco.envios{background:#FFF1DC;color:#8A4B08}.rco.mercaderista{background:#F3E8FA;color:#5B2A86}
 .rcc .rcm{color:var(--gris);font-size:13px;margin:4px 0 0}.rcc .rcd{margin:8px 0 0;white-space:pre-wrap}.rcp{display:grid;gap:8px;margin-top:10px}.rcp>div{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-top:1px solid #EEF0EA;padding-top:8px}
 .rcp .rr{min-width:220px;font-weight:600}.rcp .rm{flex:1 1 220px;font-size:13px}
@@ -657,9 +677,12 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
     <div id="evLista"></div>
   </section>
   <section id="vRecepcion" hidden>
-    <div class="barra"><h2 class="tit">Recepción de novedades</h2><span class="sp"></span><button type="button" id="rcRef">Actualizar</button></div>
-    <p class="nota2">Novedades que reportan las mercaderistas (las gestiona B2B) y Logística (las gestiona Servicio al cliente). Al recibirla, el ticket pasa a «En revisión» y se gestiona como cualquier otro.</p>
-    <div id="rcLista"></div>
+    <div class="barra"><h2 class="tit">Recepción de novedades</h2><span class="sp"></span>
+      <input type="search" id="rcQ" placeholder="Ticket, cliente, guía o pedido" aria-label="Buscar novedad" style="min-width:220px">
+      <button type="button" id="rcRef">Actualizar</button></div>
+    <p class="nota2">Novedades que llegan del seguimiento de envíos, de las mercaderistas y de Logística. Al recibir una, elige quién la gestiona: tú o cualquier persona del área. Pasa a «En revisión» y a esa persona le llega el aviso.</p>
+    <div class="fl rcf" id="rcF" role="group" aria-label="Filtrar por origen"></div>
+    <div id="rcLista" class="rcg"></div>
   </section>
   <section id="vSatisfaccion" hidden>
     <div class="barra"><h2 class="tit">Satisfacción del cliente</h2><span class="sp"></span>
@@ -2335,24 +2358,60 @@ $('evAct').onclick=async()=>{const b=$('evAct');b.disabled=true;b.textContent='C
 const ORIGEN={mercaderista:'Mercaderista',logistica:'Logística',envios:'Seguimiento de envíos'};
 const porRecibir=()=>(D.tickets||[]).filter(t=>t.estado==='Preliminar').sort((a,b)=>String(a.creado_en).localeCompare(String(b.creado_en)));
 function contarRecepcion(){const e=$('tRecN');if(!e)return;const n=porRecibir().length;e.hidden=!n;e.textContent=n;e.title=n+(n===1?' novedad por recibir':' novedades por recibir');}
+const RC={o:'',q:''};
+const haceTxt=ts=>{const m=Math.max(0,Math.round((Date.now()-new Date(ts))/60000));return m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+(Math.round(m/1440)===1?' día':' días');};
+// Datos que vienen en la descripción de las novedades del seguimiento de envíos
+const datosEnvio=t=>{const d=String(t.descripcion||''),m=/la guía (\S+) \(([^)]+)\) del pedido (\S+) (?:quedó en estado «([^»]+)»|lleva (\d+) días sin movimiento[^.]*)/.exec(d),c=/Cliente: ([^·.]+?)(?: · ([^.]+))?\.\s*$/.exec(d),det=/Detalle: (.+?)\.(?: Ubicación| Cliente|$)/.exec(d);
+  return m?{guia:m[1],transp:m[2],pedido:m[3],estado:m[4]||(m[5]?m[5]+' días sin movimiento':''),cliente:c&&c[1].trim(),ciudad:c&&c[2],detalle:det&&det[1]}:null;};
 function pintarRecepcion(){
-  const L=porRecibir(),box=$('rcLista');contarRecepcion();
-  if(!L.length){box.replaceChildren(el('div',{className:'nada',text:'No hay novedades por recibir.'}));return;}
-  box.replaceChildren(...L.map(t=>{const ps=D.productos.filter(p=>p.novedad_id===t.id),mia=puedeEditar(t);
-    const foto=(ruta,tit)=>{const a=el('a',{className:'pft',target:'_blank',rel:'noopener noreferrer',title:'Abrir la '+tit.toLowerCase()},[el('i'),el('span',{text:tit})]);a.dataset.foto=ruta;return a;};
-    const br=el('button',{type:'button',className:'primary',text:'Recibir'}),bv=el('button',{type:'button',text:'Ver ticket'});br.hidden=!mia;
-    bv.onclick=()=>abrirTicket(t.id);
-    br.onclick=async()=>{br.disabled=true;try{const r=ok(await sb.from('sac_novedades').update({estado:'En revisión'}).eq('id',t.id).select().single());Object.assign(t,r);
-        toast('Ticket '+t.numero+' recibido: quedó asignado a usted y ya puede gestionarlo.','ok');contarEnRevision();abrirTicket(t.id);}
-      catch(e){br.disabled=false;toast('Ticket '+t.numero+': '+errMsg(e),'err');}};
-    return el('article',{className:'rcc'},[
-      el('header',null,[el('b',{text:'Ticket '+t.numero}),el('span',{className:'rco '+(t.origen||''),text:ORIGEN[t.origen]||'Otro'}),el('span',{className:'rcm',style:'margin:0',text:'La gestiona '+AREAS[areaDe(t)]}),el('span',{className:'sp'}),bv,br]),
-      el('p',{className:'rcm',text:[t.origen==='envios'?'Creada automáticamente':'Reportada por '+(t.creado_por_nombre||'—'),t.creado_en?fMomento(t.creado_en):'',t.reporte_punto?'Punto de venta: '+t.reporte_punto:''].filter(Boolean).join(' · ')}),
-      t.descripcion?el('p',{className:'rcd',text:t.descripcion}):'',
-      el('div',{className:'rcp'},ps.map(p=>el('div',null,[el('span',{className:'rr',text:(nomRef(p.producto_id)||'Sin referencia')+' · '+(p.cantidad??'')+' und.'}),
-        el('span',{text:p.sin_lote?'Sin lote':'Lote '+(p.lote||'—')}),...(p.foto_producto?[foto(p.foto_producto,'Foto del producto')]:[]),...(p.foto_lote?[foto(p.foto_lote,'Foto del lote')]:[]),
-        p.motivo?el('span',{className:'rm'},[el('b',{text:'Motivo: '}),p.motivo]):''])))]);}));
+  const todos_=porRecibir(),box=$('rcLista');contarRecepcion();
+  const q=norm(RC.q),pasaQ=t=>!q||norm([t.numero,t.descripcion,t.pedido,(t.guias||[]).join(' '),(cliDe(t)||{}).nombre,t.reporte_punto,t.creado_por_nombre].join(' ')).includes(q);
+  const base=todos_.filter(pasaQ),ors=[['','Todas'],['envios','Seguimiento de envíos'],['mercaderista','Mercaderistas'],['logistica','Logística']];
+  $('rcF').replaceChildren(...ors.filter(([k])=>!k||base.some(t=>t.origen===k)).map(([k,l])=>{const b=el('button',{type:'button',text:l+' ('+base.filter(t=>!k||t.origen===k).length+')'});b.setAttribute('aria-pressed',String(RC.o===k));b.onclick=()=>{RC.o=k;pintarRecepcion();};return b;}));
+  if(RC.o&&!base.some(t=>t.origen===RC.o))RC.o='';
+  const L=base.filter(t=>!RC.o||t.origen===RC.o);
+  if(!L.length){box.replaceChildren(el('div',{className:'nada',text:todos_.length?'Ninguna novedad coincide con la búsqueda.':'No hay novedades por recibir. Todo al día.'}));return;}
+  box.replaceChildren(...L.map(tarjetaRecepcion));
   firmarFotos(box);}
+function tarjetaRecepcion(t){
+  const ps=D.productos.filter(p=>p.novedad_id===t.id),mia=puedeEditar(t),ev=t.origen==='envios'?datosEnvio(t):null,cl=cliDe(t);
+  const foto=(ruta,tit)=>{const a=el('a',{className:'pft',target:'_blank',rel:'noopener noreferrer',title:'Abrir la '+tit.toLowerCase()},[el('i'),el('span',{text:tit})]);a.dataset.foto=ruta;return a;};
+  const dias=(Date.now()-new Date(t.creado_en))/864e5;
+  const top=el('div',{className:'rkt'},[el('span',{className:'rko '+(t.origen||''),text:ORIGEN[t.origen]||'Otro'}),el('span',{className:'rkn',text:'#'+t.numero}),el('span',{className:'sp'}),
+    el('span',{className:'rka'+(dias>=2?' vieja':''),text:haceTxt(t.creado_en),title:fMomento(t.creado_en)})]);
+  // Título: qué pasó
+  const tit=ev?el('h3',null,[ev.cliente||('Pedido '+ev.pedido),...(ev.estado?[el('span',{className:'eve novedad',text:ev.estado})]:[])])
+    :el('h3',{text:(cl&&cl.nombre)||t.reporte_punto||(String(t.descripcion||'').split(/[.\n]/)[0].slice(0,80))||'Novedad sin descripción'});
+  const dato=(k,v)=>v?el('span',null,[el('b',{text:k}),v]):'';
+  const datos=el('div',{className:'rkd'},ev?[dato('Guía',ev.guia),dato('Transportadora',ev.transp),dato('Pedido',ev.pedido),dato('Ciudad',ev.ciudad)]
+    :[dato('Pedido',t.pedido),dato('Guía',(t.guias||[]).join(', ')),dato('Punto',t.reporte_punto),dato('Reporta',t.origen==='envios'?'':t.creado_por_nombre),dato('Gestiona',AREAS[areaDe(t)])].filter(Boolean));
+  const txt=ev?(ev.detalle?'Detalle: '+ev.detalle:''):(t.descripcion||'');
+  const desc=txt?el('p',{className:'rkx',text:txt}):'';let mas='';
+  if(txt&&txt.length>160){mas=el('button',{type:'button',className:'rkm',text:'Ver más'});mas.onclick=()=>{const on=desc.classList.toggle('on');mas.textContent=on?'Ver menos':'Ver más';};}
+  const prods=ps.length?el('div',{className:'rcp'},ps.map(p=>el('div',null,[el('span',{className:'rr',text:(nomRef(p.producto_id)||'Sin referencia')+' · '+(p.cantidad??'')+' und.'}),
+      el('span',{text:p.sin_lote?'Sin lote':'Lote '+(p.lote||'—')}),...(p.foto_producto?[foto(p.foto_producto,'Foto del producto')]:[]),...(p.foto_lote?[foto(p.foto_lote,'Foto del lote')]:[]),
+      p.motivo?el('span',{className:'rm'},[el('b',{text:'Motivo: '}),p.motivo]):'']))):'';
+  // Pie: a quién se asigna al recibirla (cualquier persona que gestione tickets del área; también se puede pasar a la otra área)
+  const bv=el('button',{type:'button',text:'Ver'});bv.title='Abrir el ticket';bv.onclick=()=>abrirTicket(t.id);
+  let pie;
+  if(!mia)pie=el('div',{className:'rkf rkf2'},[el('span',{className:'rks',text:'La gestiona '+AREAS[areaDe(t)]+': solo consulta para usted.'}),bv]);
+  else{const area=areaDe(t),otra=area==='b2b'?'sac':'b2b',ges=a=>(D.gestores||[]).filter(g=>a==='b2b'?g.b2b:g.sac);
+    const sel=el('select',null,[el('optgroup',{label:AREAS[area]},ges(area).map(g=>el('option',{value:area+'|'+g.id,text:g.id===USER.id?'Yo ('+g.nombre+')':g.nombre}))),
+      ...(ges(otra).length?[el('optgroup',{label:'Pasar a '+AREAS[otra]},ges(otra).map(g=>el('option',{value:otra+'|'+g.id,text:(g.id===USER.id?'Yo ('+g.nombre+')':g.nombre)+' · '+AREAS[otra]})))]:[])]);
+    sel.value=area+'|'+(ges(area).some(g=>g.id===USER.id)?USER.id:(ges(area)[0]||{}).id);sel.setAttribute('aria-label','Asignar el ticket '+t.numero+' a');
+    const nota=el('input',{type:'text',maxLength:1000,placeholder:'Comentario para quien la recibe (opcional)'});nota.setAttribute('aria-label','Comentario para quien recibe el ticket '+t.numero);
+    const fn=el('label',{className:'rkc'},['Comentario',nota]);
+    const br=el('button',{type:'button',className:'primary'});
+    const ajusta=()=>{const [,id]=sel.value.split('|'),yo=id===USER.id;br.textContent=yo?'Recibir':'Recibir y asignar';fn.hidden=yo;};ajusta();sel.onchange=ajusta;
+    br.onclick=async()=>{const [a,id]=sel.value.split('|');if(!id)return;br.disabled=true;
+      const cambios={estado:'En revisión',asignado_a:id,asignado_nota:id!==USER.id?(nota.value.trim()||null):null};if(a!==areaDe(t))cambios.gestiona=a;
+      try{const r=ok(await sb.from('sac_novedades').update(cambios).eq('id',t.id).select().single());Object.assign(t,r);contarEnRevision();
+        if(id===USER.id){toast('Ticket '+t.numero+' recibido: quedó asignado a usted.','ok');abrirTicket(t.id);}
+        else{toast('Ticket '+t.numero+' recibido y asignado a '+nomGestor(id)+(a!==area?' ('+AREAS[a]+')':'')+'. Le llegó el aviso.','ok');pintarRecepcion();}}
+      catch(e){br.disabled=false;toast('Ticket '+t.numero+': '+errMsg(e),'err');}};
+    pie=el('div',{className:'rkf'},[el('label',null,['Asignar a',sel]),bv,br,fn]);}
+  return el('article',{className:'rk'},[top,el('div',{className:'rkb'},[tit,datos,desc,mas,prods].filter(Boolean)),pie]);}
+$('rcQ').addEventListener('input',()=>{RC.q=$('rcQ').value;pintarRecepcion();});
 $('rcRef').onclick=async()=>{$('rcRef').disabled=true;try{const [pr]=await Promise.all([todos('sac_novedad_productos','id'),cargarTickets()]);D.productos=pr;}catch(e){toast(errMsg(e),'err');}$('rcRef').disabled=false;pintarRecepcion();};
 /* ----- Satisfacción del cliente: resultados de la encuesta (por mes de resolución del ticket) ----- */
 const SQ={mes:null,todo:false,d:null,clave:null,por:'motivo_id'};
