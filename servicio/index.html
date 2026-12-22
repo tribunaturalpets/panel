@@ -632,7 +632,7 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
       <select id="evDias" aria-label="Periodo"><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="45">Últimos 45 días</option></select>
       <select id="evOrig" aria-label="Transportadora"><option value="">Todas las guías</option><option value="envia">Envia.com</option><option value="coordinadora">Coordinadora (convenio directo)</option></select>
       <button type="button" id="evAct">Actualizar ahora</button></div>
-    <p class="nota2" id="evNota">Estado de las guías de envia.com y de Coordinadora (convenio directo), consultado en cada una todos los días a las 7:00 a. m., 11:00 a. m. y 3:00 p. m., y cuando toca «Actualizar ahora». Crea un ticket (en Recepción) cuando un envío tiene una novedad grave, intentos de entrega fallidos, una devolución, un retraso o lleva 4 días sin movimiento.</p>
+    <p class="nota2" id="evNota">Estado de las guías de envia.com y de Coordinadora (convenio directo), consultado en cada una todos los días a las 7:00 a. m., 11:00 a. m. y 3:00 p. m., y cuando toca «Actualizar ahora». Crea un ticket (en Recepción) cuando un envío tiene una novedad grave, intentos de entrega fallidos, una devolución, un retraso, otra novedad reportada por la transportadora o lleva 4 días sin movimiento.</p>
     <div class="fl evf" id="evF" role="group" aria-label="Filtrar envíos"></div>
     <div id="evLista"></div>
   </section>
@@ -2197,7 +2197,7 @@ const evOrigen=e=>e.rastreo==='coordinadora'?'Coordinadora · convenio directo':
 const EV_F=[['','Todos'],['transito','En tránsito'],['novedad','Con novedad'],['quieto','Sin movimiento (4+ días)'],['entregado','Entregados'],['devuelto','Devueltos'],['creado','Sin recoger']];
 const evQuieto=e=>['creado','transito','novedad','sin_info'].includes(e.grupo)&&e.consultado_en&&(Date.now()-new Date(e.ultimo_cambio_en))>=4*864e5;
 const evDias=e=>Math.floor((Date.now()-new Date(e.ultimo_cambio_en))/864e5);
-const COND_EV={grave:'Novedad grave',intentos:'Intentos fallidos',devolucion:'Devolución',retraso:'Retraso',sin_movimiento:'Sin movimiento'};
+const COND_EV={grave:'Novedad grave',intentos:'Intentos fallidos',devolucion:'Devolución',retraso:'Retraso',sin_movimiento:'Sin movimiento',novedad:'Novedad de la transportadora'};
 async function cargarEnvios(){if(EV.cargando)return;EV.cargando=true;$('evLista').replaceChildren(el('div',{className:'nada',text:'Cargando…'}));
   try{const r=await sb.rpc('ent_seg_lista',{p_dias:EV.dias});if(r.error)throw r.error;EV.l=r.data||[];}catch(e){$('evLista').replaceChildren(el('div',{className:'nada',text:'No se pudieron cargar los envíos: '+errMsg(e)}));EV.cargando=false;return;}
   EV.cargando=false;pintarEnvios();}
