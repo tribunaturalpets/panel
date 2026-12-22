@@ -207,6 +207,8 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .gopt:last-child{border-bottom:0}.gopt:hover,.gopt:focus{background:var(--azulf);outline:none}
 .gopt b{font-size:13px;color:var(--azul)}.gopt span{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gopt small{grid-column:1 / -1;font-size:11.5px;color:var(--gris)}
 .gnada{padding:8px 10px;font-size:12px;color:var(--gris)}
+.gtit{padding:6px 10px 4px;font-size:11px;font-weight:700;color:var(--gris);text-transform:uppercase;letter-spacing:.03em;background:var(--zebra);border-bottom:1px solid var(--borde)}
+.gwarn{padding:10px;background:#FFF8E8}.gwarn p{margin:0 0 8px;font-size:12.5px;color:#6B4A00}.gwa{display:flex;flex-wrap:wrap;gap:6px}.gwa button{flex:1 1 auto;width:auto;min-width:0;height:auto;padding:5px 10px;font-size:12.5px;white-space:nowrap}
 .fr .gchs{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 .gch{display:inline-flex;align-items:center;gap:6px;background:var(--azulf);border:1px solid var(--verde3);border-radius:8px;padding:0 0 0 8px;max-width:100%}
 .gch b{font-size:12.5px;color:var(--azul);white-space:nowrap}.gch small{font-size:11.5px;color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1922,21 +1924,33 @@ function fichaTicket(t){
         const ya=t[c.k]||[];if(ya.some(v=>String(v).toUpperCase()===g)){toast('Esa guía ya está relacionada.','err');x.value='';res.hidden=true;return;}
         const bien=await guardar({[c.k]:ya.concat(g)},x);if(bien!==false){x.value='';res.hidden=true;}pinta();vacios();cargaInfo();};
       let tmr=null,ult='';
+      // Cliente del ticket: sus envíos salen primero; si se elige una guía de otro cliente, se pide confirmar antes de relacionarla
+      const nitCli=()=>{const cl=cliDe(t),d=cl&&String(cl.identificacion||'').replace(/\D/g,'');return d&&d.length>=5?d:'';};
+      const opcion=i=>{const b=el('button',{type:'button',className:'gopt',role:'option'},[el('b',{text:i.guia}),el('span',{text:[i.cliente,i.documento?'NIT '+i.documento:''].filter(Boolean).join(' · ')}),
+          el('small',{text:[i.tipo==='Domicilio'?'Domicilio':(i.transportadora||'')+' · '+i.tipo,i.pedido?'pedido '+i.pedido:'',i.fecha?fFecha(i.fecha):'',i.estado].filter(Boolean).join(' · ')})]);
+        b.onmousedown=e=>e.preventDefault();b.onclick=e=>{e.preventDefault();elegirG(i);};return b;};
+      const elegirG=i=>{const n=nitCli();
+        if(!n||!i.documento||i.documento===n){agregar(i.guia);x.focus();return;}
+        const cl=cliDe(t)||{},si=el('button',{type:'button',className:'primary',text:'Relacionar igual'}),no=el('button',{type:'button',text:'Cancelar'});
+        si.onmousedown=no.onmousedown=e=>e.preventDefault();
+        si.onclick=e=>{e.preventDefault();agregar(i.guia);x.focus();};no.onclick=e=>{e.preventDefault();res.hidden=true;x.focus();};
+        res.replaceChildren(el('div',{className:'gwarn',role:'alert'},[el('p',{text:'La guía '+i.guia+' es '+(i.pedido?'del pedido '+i.pedido+' ':'')+'de '+(i.cliente||'otro cliente')+' (NIT '+i.documento+'), no de '+(cl.nombre||'el cliente del ticket')+' (NIT '+n+'). ¿Relacionarla igual?'}),el('div',{className:'gwa'},[si,no])]));
+        res.hidden=false;si.focus();};
       const buscar=async(q,sug)=>{ult=q;if(q.length<3){res.hidden=true;return;}
         let r;try{r=await sb.rpc('sac_buscar_guias',{p_q:q});}catch(e){return;}if(ult!==q||r.error)return;
         const ya=new Set((t[c.k]||[]).map(v=>String(v).toUpperCase())),L=(r.data||[]).filter(i=>!ya.has(i.guia.toUpperCase()));L.forEach(i=>info.set(i.guia.toUpperCase(),i));
         if(sug&&!L.length){res.hidden=true;return;}
-        res.replaceChildren(...(sug?[el('div',{className:'gnada',text:'Envíos de este cliente:'})]:[]),...(L.length?L.map(i=>{
-          const b=el('button',{type:'button',className:'gopt',role:'option'},[el('b',{text:i.guia}),el('span',{text:[i.cliente,i.documento?'NIT '+i.documento:''].filter(Boolean).join(' · ')}),
-            el('small',{text:[i.tipo==='Domicilio'?'Domicilio':(i.transportadora||'')+' · '+i.tipo,i.pedido?'pedido '+i.pedido:'',i.fecha?fFecha(i.fecha):'',i.estado].filter(Boolean).join(' · ')})]);
-          b.onmousedown=e=>e.preventDefault();b.onclick=e=>{e.preventDefault();agregar(i.guia);x.focus();};return b;})
-          :[el('div',{className:'gnada',text:RE_G.test(q)?'Esa guía no está en la app. Presione Enter para relacionarla igual.':'Sin resultados. Busque por guía, pedido, NIT o nombre del cliente.'})]));
+        const n=nitCli(),mios=n?L.filter(i=>i.documento===n):[],otros=n?L.filter(i=>i.documento!==n):L,tit=txt=>el('div',{className:'gtit',text:txt});
+        res.replaceChildren(...(!L.length?[el('div',{className:'gnada',text:RE_G.test(q)?'Esa guía no está en la app. Presione Enter para relacionarla igual.':'Sin resultados. Busque por guía, pedido, NIT o nombre del cliente.'})]
+          :sug?[tit('Envíos de este cliente'),...mios.map(opcion)]
+          :n?[...(mios.length?[tit('De este cliente'),...mios.map(opcion)]:[]),...(otros.length?[tit(mios.length?'Otros clientes':'Otros clientes (ninguno de este cliente)'),...otros.map(opcion)]:[])]
+          :L.map(opcion)));
         res.hidden=false;};
       x.addEventListener('input',()=>{clearTimeout(tmr);quitaAviso(x);const q=x.value.trim();tmr=setTimeout(()=>buscar(q),250);});
       x.addEventListener('focus',()=>{if(x.value.trim())return;const cl=cliDe(t),d=cl&&String(cl.identificacion||'').replace(/\D/g,'');if(d&&d.length>=5)buscar(d,true);}); // sugiere los envíos del cliente del ticket
       const cerrar=()=>setTimeout(()=>{if(!extra.contains(document.activeElement))res.hidden=true;},150);x.addEventListener('blur',cerrar);res.addEventListener('focusout',cerrar);
       x.addEventListener('keydown',e=>{const v=x.value.trim(),o=res.hidden?null:res.querySelector('.gopt');
-        if(e.key==='Enter'){e.preventDefault();if(RE_G.test(v))agregar(v);else if(o)o.click();else if(v)agregar(v);}
+        if(e.key==='Enter'){e.preventDefault();const exacta=RE_G.test(v)&&info.get(v.toUpperCase());if(exacta)elegirG(exacta);else if(RE_G.test(v))agregar(v);else if(o)o.click();else if(v)agregar(v);}
         else if(e.key==='Escape'){res.hidden=true;}else if(e.key==='ArrowDown'&&o){e.preventDefault();o.focus();}});
       res.addEventListener('keydown',e=>{const os=[...res.querySelectorAll('.gopt')],i=os.indexOf(document.activeElement);
         if(e.key==='ArrowDown'&&i<os.length-1){e.preventDefault();os[i+1].focus();}else if(e.key==='ArrowUp'){e.preventDefault();(i>0?os[i-1]:x).focus();}else if(e.key==='Escape'){res.hidden=true;x.focus();}});
