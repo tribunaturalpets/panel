@@ -368,6 +368,8 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 @media (min-width:900px){
   .sacl{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 62px)}
   .sacl>main{grid-column:2;grid-row:1;min-width:0}
+/* Revisión: el contenedor ocupa todo el ancho (con margin:auto se encogía al listado y lo centraba cuando no hay ticket abierto) */
+.sacl>main.ancho{margin-left:0;margin-right:0}
   .sacl>.lnw{grid-column:1;grid-row:1;display:block;border-bottom:0;border-right:1px solid var(--borde)}
   .lnw-in{position:sticky;top:0;display:flex;flex-direction:column;gap:2px;padding:14px 12px 28px}
   .lnw-in .tb-volver{align-self:flex-start;margin:2px 4px 10px}
@@ -628,8 +630,9 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
     <div class="barra"><h2 class="tit">Seguimiento de envíos</h2><span class="sp"></span>
       <input type="search" id="evQ" placeholder="Guía, pedido o cliente" aria-label="Buscar envío" style="min-width:220px">
       <select id="evDias" aria-label="Periodo"><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="45">Últimos 45 días</option></select>
+      <select id="evOrig" aria-label="Transportadora"><option value="">Todas las guías</option><option value="envia">Envia.com</option><option value="coordinadora">Coordinadora (convenio directo)</option></select>
       <button type="button" id="evAct">Actualizar ahora</button></div>
-    <p class="nota2" id="evNota">Estado de las guías de envia.com, consultado en envia.com. Crea un ticket (en Recepción) cuando un envío tiene una novedad grave, intentos de entrega fallidos, una devolución, un retraso o lleva 4 días sin movimiento. Las guías de Coordinadora por convenio directo aún no se siguen.</p>
+    <p class="nota2" id="evNota">Estado de las guías de envia.com y de Coordinadora (convenio directo), consultado en cada una todos los días hacia las 7 a. m. y cuando toca «Actualizar ahora». Crea un ticket (en Recepción) cuando un envío tiene una novedad grave, intentos de entrega fallidos, una devolución, un retraso o lleva 4 días sin movimiento.</p>
     <div class="fl evf" id="evF" role="group" aria-label="Filtrar envíos"></div>
     <div id="evLista"></div>
   </section>
@@ -1628,7 +1631,7 @@ function fichaTicket(t){
       :'Este ticket no está asignado a nadie. Asígneselo para poder editarlo.'})]);if(!t.asignado_a)fb.append(tomar());cab.appendChild(fb);}
   // Procedencia: quién la reportó y desde qué punto de venta. Mientras está en preliminar, aquí se recibe
   if(ORIGEN[t.origen]){
-    const fp=el('div',{className:'fp'+(pre?' pre':'')},[el('span',{text:(t.origen==='envios'?'Novedad creada por el seguimiento de envíos de envia.com':'Novedad reportada por '+(t.creado_por_nombre||ORIGEN[t.origen])+' ('+ORIGEN[t.origen].toLowerCase()+')')+(t.reporte_punto?' · Punto de venta: '+t.reporte_punto:'')
+    const fp=el('div',{className:'fp'+(pre?' pre':'')},[el('span',{text:(t.origen==='envios'?'Novedad creada por el seguimiento de envíos':'Novedad reportada por '+(t.creado_por_nombre||ORIGEN[t.origen])+' ('+ORIGEN[t.origen].toLowerCase()+')')+(t.reporte_punto?' · Punto de venta: '+t.reporte_punto:'')
       +(pre?'. Está en estado preliminar: recíbala para empezar a gestionarla.':t.recibido_por_nombre?' · Recibida por '+t.recibido_por_nombre+(t.recibido_en?', '+fMomento(t.recibido_en):''):'')})]);
     if(pre&&area&&(!t.asignado_a||esResp)){const br=el('button',{type:'button',className:'primary',text:'Recibir ticket'});
       br.onclick=async()=>{br.disabled=true;const bien=await guardar({estado:'En revisión'},null,()=>{br.disabled=false;});
@@ -2188,8 +2191,9 @@ const fichaCont=()=>$('vRevision')&&!$('vRevision').hidden?$('rvDet'):$('kFicha'
 $('rvF').addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(!b)return;RV.f=b.dataset.f;pintarRevision();});
 $('rvRef').onclick=cargarRevision;
 
-/* ----- Seguimiento de envíos (envia.com): estado de cada guía y tickets automáticos ----- */
-const EV={l:[],f:'',q:'',dias:30,abierta:null,cargando:false};
+/* ----- Seguimiento de envíos (envia.com y Coordinadora convenio directo): estado de cada guía y tickets automáticos ----- */
+const EV={l:[],f:'',q:'',o:'',dias:30,abierta:null,cargando:false};
+const evOrigen=e=>e.rastreo==='coordinadora'?'Coordinadora · convenio directo':[e.transportadora,'envia.com'].filter(Boolean).join(' · ');
 const EV_F=[['','Todos'],['transito','En tránsito'],['novedad','Con novedad'],['quieto','Sin movimiento (4+ días)'],['entregado','Entregados'],['devuelto','Devueltos'],['creado','Sin recoger']];
 const evQuieto=e=>['creado','transito','novedad','sin_info'].includes(e.grupo)&&e.consultado_en&&(Date.now()-new Date(e.ultimo_cambio_en))>=4*864e5;
 const evDias=e=>Math.floor((Date.now()-new Date(e.ultimo_cambio_en))/864e5);
@@ -2198,17 +2202,17 @@ async function cargarEnvios(){if(EV.cargando)return;EV.cargando=true;$('evLista'
   try{const r=await sb.rpc('ent_seg_lista',{p_dias:EV.dias});if(r.error)throw r.error;EV.l=r.data||[];}catch(e){$('evLista').replaceChildren(el('div',{className:'nada',text:'No se pudieron cargar los envíos: '+errMsg(e)}));EV.cargando=false;return;}
   EV.cargando=false;pintarEnvios();}
 function pintarEnvios(){
-  const q=norm(EV.q),base=EV.l.filter(e=>!q||norm([e.guia,e.numero,e.cliente,e.ciudad,e.transportadora].join(' ')).includes(q));
+  const q=norm(EV.q),base=EV.l.filter(e=>(!EV.o||(e.rastreo||'envia')===EV.o)&&(!q||norm([e.guia,e.numero,e.cliente,e.ciudad,e.transportadora].join(' ')).includes(q)));
   const pasa=(e,f)=>!f||(f==='quieto'?evQuieto(e):f==='creado'?['creado','sin_info'].includes(e.grupo):e.grupo===f);
   const nov=EV.l.filter(e=>e.grupo==='novedad'||evQuieto(e)).length,tn=$('tEnvN');if(tn){tn.hidden=!nov;tn.textContent=nov;tn.title=nov+' envíos con novedad o sin movimiento';}
   $('evF').replaceChildren(...EV_F.map(([k,l])=>{const b=el('button',{type:'button',text:l+' ('+base.filter(e=>pasa(e,k)).length+')'});b.setAttribute('aria-pressed',String(EV.f===k));b.onclick=()=>{EV.f=k;pintarEnvios();};return b;}));
   const L=base.filter(e=>pasa(e,EV.f)),ult=EV.l.reduce((a,e)=>e.consultado_en&&e.consultado_en>a?e.consultado_en:a,'');
   $('evNota').dataset.ult=ult;
-  if(!L.length){$('evLista').replaceChildren(el('div',{className:'nada',text:EV.l.length?'No hay envíos con ese filtro.':'Aún no hay guías de envia.com en este periodo.'}));return;}
+  if(!L.length){$('evLista').replaceChildren(el('div',{className:'nada',text:EV.l.length?'No hay envíos con ese filtro.':'Aún no hay guías en este periodo.'}));return;}
   const tb=el('tbody');
   L.forEach(e=>{const qd=evQuieto(e),d=evDias(e);
     const tr=el('tr',{className:'evr'},[el('td',null,[el('b',{text:e.numero||'—'}),el('br'),el('small',{text:fFecha(e.fecha)})]),
-      el('td',null,[e.track_url?el('a',{className:'evg',href:e.track_url,target:'_blank',rel:'noopener',text:e.guia}):el('span',{className:'evg',text:e.guia}),el('br'),el('small',{text:e.transportadora||''})]),
+      el('td',null,[e.track_url?el('a',{className:'evg',href:e.track_url,target:'_blank',rel:'noopener',text:e.guia}):el('span',{className:'evg',text:e.guia}),el('br'),el('small',{text:evOrigen(e)})]),
       el('td',null,[el('span',{text:e.cliente||'—'}),el('br'),el('small',{text:[e.ciudad,e.celular].filter(Boolean).join(' · ')})]),
       el('td',null,[el('span',{className:'eve '+(e.grupo||''),text:e.estado_es||(e.consultado_en?'Sin información':'Sin consultar')}),...(qd?[el('br'),el('span',{className:'eve quieto',text:d+' días sin movimiento'})]:[])]),
       el('td',null,[el('span',{text:e.detalle||''}),el('br'),el('small',{text:e.grupo==='entregado'&&e.entregado_en?'Entregado '+fMomento(e.entregado_en):e.consultado_en?'Último movimiento '+fMomento(e.ultimo_cambio_en):''})]),
@@ -2218,13 +2222,18 @@ function pintarEnvios(){
     if(EV.abierta===e.guia){const evs=Array.isArray(e.eventos)?e.eventos:[];
       tb.appendChild(el('tr',{className:'evx'},[el('td',{colSpan:6},[evs.length?el('ol',null,evs.map(x=>el('li',null,[x.d||'—',el('small',{text:[x.f?fMomento(String(x.f).replace(' ','T')+'-05:00'):'',x.l].filter(Boolean).join(' · ')})]))):el('small',{text:'Aún no hay movimientos registrados por la transportadora.'})])]));}});
   $('evLista').replaceChildren(el('div',{className:'tw'},[el('table',{className:'t evt'},[el('thead',null,[el('tr',null,['Pedido','Guía','Cliente','Estado','Detalle','Ticket'].map(h=>el('th',{text:h})))]),tb])]),
-    el('p',{className:'nota2',text:(ult?'Consultado en envia.com: '+fMomento(ult)+' · ':'')+'Toque un envío para ver su historial.'}));}
+    el('p',{className:'nota2',text:(ult?'Última consulta: '+fMomento(ult)+' · ':'')+'Toque un envío para ver su historial.'}));}
 $('evQ').addEventListener('input',()=>{EV.q=$('evQ').value;pintarEnvios();});
 $('evDias').onchange=()=>{EV.dias=+$('evDias').value;cargarEnvios();};
-$('evAct').onclick=async()=>{const b=$('evAct');b.disabled=true;b.textContent='Consultando envia.com…';
-  try{const {data,error}=await sb.functions.invoke('envia-rastreo',{body:{accion:'rastrear'}});if(error)throw error;if(data&&data.error)throw new Error(data.error);
-    toast('Envíos actualizados: '+(data.consultadas||0)+' consultados'+(data.errores?', '+data.errores+' sin respuesta':'')+'.','ok');}
-  catch(e){toast('No se pudo consultar envia.com: '+errMsg(e),'err');}
+$('evOrig').onchange=()=>{EV.o=$('evOrig').value;pintarEnvios();};
+// Consulta las dos fuentes a la vez: envia.com (envia-rastreo) y Coordinadora convenio directo (coordinadora, acción seguimiento)
+$('evAct').onclick=async()=>{const b=$('evAct');b.disabled=true;b.textContent='Consultando las transportadoras…';
+  const llamar=async(fn,body)=>{const {data,error}=await sb.functions.invoke(fn,{body});if(error)throw error;if(data&&data.error)throw new Error(data.error);return data;};
+  const [e,c]=await Promise.allSettled([llamar('envia-rastreo',{accion:'rastrear'}),llamar('coordinadora',{accion:'seguimiento'})]);
+  const n=[e,c].reduce((a,r)=>a+(r.status==='fulfilled'?(r.value.consultadas||0):0),0),sr=[e,c].reduce((a,r)=>a+(r.status==='fulfilled'?(r.value.errores||0):0),0);
+  const mal=[[e,'envia.com'],[c,'Coordinadora']].filter(([r])=>r.status==='rejected').map(([r,nom])=>'No se pudo consultar '+nom+': '+errMsg(r.reason));
+  if(mal.length<2)toast('Envíos actualizados: '+n+' consultados'+(sr?', '+sr+' sin respuesta':'')+'.','ok');
+  mal.forEach(m=>toast(m,'err'));
   b.disabled=false;b.textContent='Actualizar ahora';await cargarTickets().catch(()=>{});cargarEnvios();};
 /* ----- Recepción: novedades reportadas por mercaderistas y Logística (estado Preliminar) que esperan ser recibidas ----- */
 const ORIGEN={mercaderista:'Mercaderista',logistica:'Logística',envios:'Seguimiento de envíos'};
@@ -2322,7 +2331,7 @@ function vVuelve(v){const g=++vPosGen,sp=VPOS[v];if(!sp)return;let parar=false;c
   ir();requestAnimationFrame(ir);[250,700,1500].forEach(ms=>setTimeout(ir,ms));   // las vistas que cargan datos se dibujan un poco después
   setTimeout(()=>['wheel','touchstart','keydown','mousedown'].forEach(n=>window.removeEventListener(n,alto)),1600);}
 function irA(v){vGuarda();const vol=v!==vActual;vActual=v;irA0(v);if(vol)vVuelve(v);}
-function irA0(v){document.querySelector('main.wrap').classList.toggle('pant',v==='tickets');$('gAreaC').hidden=!(USER.ver&&(v==='inicio'||v==='tickets')); // el selector de área solo aplica al resumen y a los tickets
+function irA0(v){document.querySelector('main.wrap').classList.toggle('pant',v==='tickets');document.querySelector('main.wrap').classList.toggle('ancho',v==='revision');$('gAreaC').hidden=!(USER.ver&&(v==='inicio'||v==='tickets')); // el selector de área solo aplica al resumen y a los tickets
   ['inicio','tickets','envios','recepcion','revision','consulta','clientes','parametros','informes','satisfaccion','condiciones'].forEach(k=>{const on=k===v;$('v'+k[0].toUpperCase()+k.slice(1)).hidden=!on;$('t'+k[0].toUpperCase()+k.slice(1)).setAttribute('aria-selected',String(on));});if(v==='inicio'){pintarInicio();if(iListo)refrescarInicio();}if(v==='tickets')pintarTickets();if(v==='consulta')cargarConsulta();if(v==='parametros')pintarParametros();if(v==='informes')pintarInforme();if(v==='condiciones')pintarCondiciones();if(v==='revision')cargarRevision();}
 $('tInicio').onclick=()=>irA('inicio');$('tTickets').onclick=()=>irA('tickets');$('tClientes').onclick=()=>irA('clientes');$('tParametros').onclick=()=>irA('parametros');$('tConsulta').onclick=()=>irA('consulta');$('tCondiciones').onclick=()=>irA('condiciones');$('tInformes').onclick=()=>irA('informes');$('tSatisfaccion').onclick=()=>{irA('satisfaccion');cargarSatisf();};$('tRecepcion').onclick=()=>{irA('recepcion');pintarRecepcion();};$('tEnvios').onclick=()=>{irA('envios');cargarEnvios();};$('tRevision').onclick=()=>irA('revision');
 async function iniciar(){
