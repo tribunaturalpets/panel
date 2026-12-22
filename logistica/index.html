@@ -466,6 +466,11 @@
   .ley { display:inline-block; padding:2px 8px; border-radius:6px; font-size:12px; margin-right:6px; }
   table.ntab { width:100%; table-layout:auto; } table.ntab td { vertical-align:top; } table.ntab small.sub { display:block; color:var(--gris); font-size:13px; margin-top:3px; font-weight:400; } table.ntab .nnota { color:#8A6A00; } table.ntab td { overflow-wrap:anywhere; } @media (max-width:600px) { table.ntab th, table.ntab td { padding:8px 6px; font-size:14px; } }
   table.ntab small.sub .chip { font-size:12px; padding:2px 8px; }
+  td.ncot { min-width:210px; max-width:250px; } .cop { display:grid; grid-template-columns:1fr auto; gap:0 6px; width:100%; text-align:left; font:inherit; font-size:12.5px; line-height:1.25; background:#fff; border:1px solid var(--borde); border-radius:8px; padding:4px 7px; margin:0 0 3px; color:inherit; }
+  details.cmas summary { cursor:pointer; font-size:12px; color:var(--azul); margin:0 0 3px; }
+  button.cop { cursor:pointer; } button.cop:hover { border-color:var(--azul); background:#F3F8FF; } .cop .cn { font-weight:500; } .cop b { white-space:nowrap; } .cop small { grid-column:1 / -1; color:var(--gris); font-size:11.5px; }
+  .cop em { font-style:normal; font-size:11px; font-weight:700; color:var(--ok); margin-left:4px; } .cop.min { border-color:var(--ok); } .cop.act { background:#EAF6EE; border-color:var(--ok); } .cop .ico { width:14px; height:14px; vertical-align:-2px; margin-right:3px; }
+  details.gant { margin-top:8px; } details.gant summary { cursor:pointer; font-size:13px; color:var(--gris); } details.gant .gbtn { margin-top:6px; }
   .lpe { display:grid; gap:8px; }
   .lpe.conab .pedido:not(.abierto) { opacity:.45; } .lpe.conab .pedido:not(.abierto):hover { opacity:.8; }
   .lpe .pedido.abierto { border:3px solid var(--azul); border-left-width:10px; box-shadow:0 6px 24px rgba(29,78,137,.25); margin:10px 0 14px; }
@@ -2064,6 +2069,7 @@ async function cargarEntregas() {
   E.rutaDia = {}; rd.data.forEach(x => E.rutaDia[x.ruta_id] = x.domiciliario_id);
   const vivos = new Set(E.pedidos.filter(x => x.estado !== 'entregado').map(x => x.id));
   E.sel = new Set([...E.sel].filter(id => vivos.has(id)));
+  if (esNac()) await cargarCot().catch(() => {});
   if (S.tab === 'e-pedidos') pintarEntregas(); else if (esNac()) pintarNacionales(); else if (S.tab === 'e-mapa') pintarMapa();
   else if (S.tab === 'e-dist') pintarDistDesp(); else if (S.tab === 'e-terc') pintarTerc();
 }
@@ -3459,7 +3465,64 @@ async function accionRecepcion(a, b) {
 
 // ====================== DESPACHOS NACIONALES: plataforma y transportadora según la matriz ======================
 const esLocal = c => /^(pereira|dosquebradas)/.test(norm(String(c || '')).replace(/[^a-z0-9ñ]/g, ''));     // local = la ciudad empieza por Pereira o Dosquebradas
-const NAC = { fPlat:'', fTr:'', buscar:'', matriz:[], servicios:[], mBuscar:'', sel:new Set(), orden:{ k:'numero', d:1 } };
+const NAC = { fPlat:'', fTr:'', buscar:'', matriz:[], servicios:[], mBuscar:'', sel:new Set(), orden:{ k:'numero', d:1 }, cot:new Map(), cotizando:'' };
+// ---------- Cotización de transporte: Coordinadora (convenio directo) y Envia.com (Coordinadora, Servientrega, Interrapidísimo) ----------
+const TR_ENVIA = { coordinadora:'Coordinadora', serviEntrega:'Servientrega', interRapidisimo:'Interrapidísimo' };
+// Código del servicio de la matriz que corresponde a una opción cotizada (para asignarla al pedido)
+function codDeOpcion(o) {
+  if (o.directo) return (NAC.servicios.find(s => /coordinadora/i.test(s.plataforma) && !/envia/i.test(s.plataforma)) || {}).codigo || '';
+  const tr = norm(TR_ENVIA[o.carrier] || o.carrier), sv = norm(String(o.service || '').replace(/_?cod$/i, '').replace(/_/g, ' '));
+  const cand = NAC.servicios.filter(s => /envia/i.test(s.plataforma) && norm(s.transportadora) === tr);
+  return (cand.find(s => s.servicio && (norm(s.servicio) === sv || norm(o.nombre || '').includes(norm(s.servicio)))) || cand.find(s => !s.servicio) || {}).codigo || '';
+}
+const nomOpcion = o => o.directo ? 'Coordinadora directo' : `${TR_ENVIA[o.carrier] || o.carrier}${o.servicio ? ' ' + o.servicio : ''} · Envia`;
+async function cargarCot() {
+  const ids = (E.nac || []).map(p => p.id); NAC.cot = new Map(); if (!ids.length) return;
+  for (let i = 0; i < ids.length; i += 150) { const { data, error } = await sb.from('ent_cotizaciones').select('*').in('pedido_id', ids.slice(i, i + 150)); if (error) throw error; (data || []).forEach(c => NAC.cot.set(c.pedido_id, c)); }
+}
+// Cotiza los pedidos en las dos plataformas (no cobra) y guarda el resultado en cada pedido
+async function cotizarPedidos(lista) {
+  const ids = lista.map(p => p.id); let hechos = 0, malos = 0;
+  for (let i = 0; i < ids.length; i += 6) {
+    NAC.cotizando = `Cotizando ${Math.min(i + 6, ids.length)} de ${ids.length}…`; pintarNacionales();
+    const r = await invocarFn('envia', { accion:'cotizar_opciones', pedidos:ids.slice(i, i + 6) });
+    const res = (r && r.resultados) || [];
+    const items = res.filter(x => x.ok && x.dane).map(x => ({ id:x.pedido_id, dane:x.dane, kg:x.kg, valor:x.valor, contra:x.contra }));
+    let coo = {};
+    if (items.length) {
+      try { const c = await invocarFn('coordinadora', { accion:'cotizar', items }); ((c && c.resultados) || []).forEach(x => coo[x.id] = x); }
+      catch (e) { items.forEach(x => coo[x.id] = { ok:false, error:traducir(e) }); } }
+    const filas = res.map(x => {
+      const ops = [], err = [...(x.errores || [])]; if (!x.ok) err.push(x.error);
+      const cd = coo[x.pedido_id];
+      if (cd && cd.ok) ops.push({ directo:true, plataforma:'Coordinadora (convenio directo)', transportadora:'Coordinadora', precio:cd.precio, dias:cd.dias ? `${cd.dias} día${cd.dias === 1 ? '' : 's'}` : null });
+      else if (cd) err.push('Coordinadora directo: ' + (cd.error || 'sin tarifa'));
+      (x.opciones || []).forEach(o => ops.push({ carrier:o.carrier, service:o.service, nombre:o.nombre, servicio:(String(o.nombre || '').replace(/^(ServiEntrega|Coordinadora|Interrapidisimo)\s*/i, '').replace(/\(Recaudo contra entrega\)/i, '').trim()) || null,
+        plataforma:'Envia.com', transportadora:TR_ENVIA[o.carrier] || o.carrier, precio:o.precio, comision:o.comision_contra || 0, dias:o.dias || null }));
+      ops.forEach(o => o.codigo = codDeOpcion(o)); ops.sort((a, b) => (a.precio || 9e9) - (b.precio || 9e9));
+      if (ops.length) hechos++; else malos++;
+      return { pedido_id:x.pedido_id, dane:x.dane || null, ciudad:x.ciudad || null, kg:x.kg || null, valor:x.valor ?? null, contra:!!x.contra, opciones:ops, errores:err.filter(Boolean) };
+    });
+    if (filas.length) await rpc('ent_cotizaciones_guardar', { p_items:filas });
+  }
+  NAC.cotizando = ''; await cargarCot();
+  aviso(`${hechos} pedido${hechos === 1 ? '' : 's'} cotizado${hechos === 1 ? '' : 's'}.${malos ? ` ${malos} sin tarifa: revisa la ciudad o el peso.` : ''}`, malos ? 'mal' : 'ok', 6000);
+}
+// Celda «Cotización»: opciones de la más barata a la más cara; tocar una la asigna al pedido
+function celdaCot(p, ed) {
+  const c = NAC.cot.get(p.id);
+  if (!c) return `<td class="ncot"><small class="sub">Sin cotizar</small></td>`;
+  const kgP = kgGuia(p) || null, cambio = (c.kg && kgP && c.kg !== kgP) || (c.valor != null && Math.round(Number(c.valor)) !== Math.round(Number(p.valor) || 0)) || !!c.contra !== esContra(p);
+  const ops = (c.opciones || []).filter(o => o.precio > 0), cur = p.plataforma ? codServ(p) : '', min = ops[0];
+  const hora = c.cotizado_en ? new Date(c.cotizado_en).toLocaleTimeString('es-CO', { hour:'numeric', minute:'2-digit' }) : '';
+  const lin = o => { const act = o.codigo && o.codigo === cur, txt = `<span class="cn">${esc(nomOpcion(o))}${o === min ? ' <em>más económica</em>' : ''}</span><b>${pesosEV(o.precio)}</b>`
+      + `<small>${[o.dias, o.comision ? 'recaudo ' + pesosEV(o.comision) : ''].filter(Boolean).map(esc).join(' · ')}</small>`;
+    return ed && o.codigo && !act ? `<button class="cop ${o === min ? 'min' : ''}" data-a="e-nac-elegir" data-p="${p.id}" data-k="${esc(o.codigo)}" title="Asignar ${esc(nomOpcion(o))} a este pedido">${txt}</button>`
+      : `<span class="cop ${act ? 'act' : ''} ${o === min ? 'min' : ''}" title="${act ? 'Asignada' : o.codigo ? '' : 'No hay un servicio así en la matriz'}">${act ? txt.replace('<span class="cn">', '<span class="cn">' + ico('check')) : txt}</span>`; };
+  const top = ops.slice(0, 3), mas = ops.slice(3, 8);
+  return `<td class="ncot">${ops.length ? top.map(lin).join('') + (mas.length ? `<details class="cmas"><summary>${mas.length} opci${mas.length === 1 ? 'ón' : 'ones'} más</summary>${mas.map(lin).join('')}</details>` : '') : '<small class="sub">Sin tarifa</small>'}
+    <small class="sub">${cambio ? '<span class="nnota">El pedido cambió: vuelve a cotizar</span>' : 'Cotizado ' + esc(hora)}${c.errores && c.errores.length ? ` · <span title="${esc(c.errores.join(' · '))}">${c.errores.length} sin tarifa</span>` : ''}</small></td>`;
+}
 // Nombre del transporte: si la plataforma ya nombra a la transportadora (Coordinadora (convenio directo)) no se repite
 const mismaTransp = s => !!s.plataforma && !!s.transportadora && norm(s.plataforma).startsWith(norm(s.transportadora));
 const nomTransp = s => mismaTransp(s) ? s.plataforma + (s.servicio ? ' ' + s.servicio : '') : `${s.transportadora}${s.servicio ? ' ' + s.servicio : ''}`;
@@ -3515,7 +3578,8 @@ function pintarNacionales() {
   const arriba = `<div class="barra noprint"><label>${ico('calendario')} <input type="date" id="eFecha" value="${esc(E.fecha)}" aria-label="Fecha"></label>
       <span class="busca">${ico('buscar')}<input id="hvBuscar" type="search" placeholder="Pedido, cliente o ciudad" aria-label="Buscar"></span>
       <button data-a="e-nac-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button>
-      ${gest ? `<button data-a="e-adicional">${ico('mas')} Envío adicional</button>` : ''}</div>
+      ${gest ? `<button data-a="e-adicional">${ico('mas')} Envío adicional</button>` : ''}
+      ${gest && S.tab === 'e-nac' ? `<button class="pri" data-a="e-nac-cotizar" ${NAC.cotizando ? 'disabled' : ''} title="Consulta el flete de cada pedido en Coordinadora (convenio directo) y en Envia.com. No cobra.">${ico('dinero')} ${NAC.cotizando ? esc(NAC.cotizando) : NAC.sel.size ? `Cotizar ${NAC.sel.size} seleccionado${NAC.sel.size === 1 ? '' : 's'}` : 'Cotizar transportadoras'}</button>` : ''}</div>
     <div class="nfils nfh noprint">${fil(l.length, 'Todos', '')}${plats.map(p => fil(l.filter(x => x.plataforma === p).length, p, p, platCls(p))).join('')}${fil(sin, 'Sin asignar', '-', sin ? 'fuera' : '')}</div>
     ${barraProg(l.filter(p => p.transportadora).length, l.length, 'Pedidos con transportadora asignada')}`;
   if (S.tab === 'e-guias') { pintarGuias(l, arriba.replace(/<div class="nfils nfh noprint">[\s\S]*?<\/div>/, '')); return; }
@@ -3525,7 +3589,7 @@ function pintarNacionales() {
   if (!l.length) h += `<div class="caja"><div class="vacio">${ico('camion')}<span>No hay pedidos nacionales para esta fecha</span><small>Los pedidos con destino distinto de Pereira y Dosquebradas llegan aquí cuando se empacan en Preparación de pedidos</small></div></div>`;
   else h += `${gest ? `<div class="selbar nsel" id="nBar" ${NAC.sel.size ? '' : 'hidden'}><b id="nCnt">${NAC.sel.size} seleccionados</b>
       <select id="nServ" aria-label="Transporte para los seleccionados">${opcTransporte('')}</select><button class="pri" data-a="e-nac-bloque">${ico('check')} Asignar</button><button data-a="e-nac-limpiar">Quitar selección</button></div>` : ''}
-    <div class="caja sin"><div class="scroll"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso teórico', 'n')}${th('valor', 'Valor', 'n')}${th('pago', 'Forma de pago')}${thf('plat', 'Plataforma', fsel('nFPlat', NAC.fPlat || '', [['', `Todas (${l.length})`], ...plats.map(x => [x, `${x} (${l.filter(p => p.plataforma === x).length})`]), ...(sin ? [['-', `Sin asignar (${sin})`]] : [])], 'Filtrar por plataforma'))}${thf('transp', 'Transportadora', fsel('nFTr', NAC.fTr || '', [['', `Todas (${l.length})`], ...trs.map(x => [x, `${x} (${l.filter(p => p.transportadora === x).length})`]), ...(sinTr ? [['-', `Sin asignar (${sinTr})`]] : [])], 'Filtrar por transportadora'))}<th>Estado del pedido</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado', [ciu, dep] = String(p.ciudad || '').split(',').map(x => x.trim());
+    <div class="caja sin"><div class="scroll"><table class="vtab ntab"><tr>${gest ? `<th class="c"><input type="checkbox" id="nkAll" aria-label="Seleccionar todos los visibles" ${ver.length && ver.every(p => NAC.sel.has(p.id)) ? 'checked' : ''}></th>` : ''}${th('numero', 'Pedido')}${th('ciudad', 'Ciudad')}${th('peso', 'Peso teórico', 'n')}${th('valor', 'Valor', 'n')}${th('pago', 'Forma de pago')}${thf('plat', 'Plataforma', fsel('nFPlat', NAC.fPlat || '', [['', `Todas (${l.length})`], ...plats.map(x => [x, `${x} (${l.filter(p => p.plataforma === x).length})`]), ...(sin ? [['-', `Sin asignar (${sin})`]] : [])], 'Filtrar por plataforma'))}${thf('transp', 'Transportadora', fsel('nFTr', NAC.fTr || '', [['', `Todas (${l.length})`], ...trs.map(x => [x, `${x} (${l.filter(p => p.transportadora === x).length})`]), ...(sinTr ? [['-', `Sin asignar (${sinTr})`]] : [])], 'Filtrar por transportadora'))}<th>Cotización <small class="sub">toca una para asignarla</small></th><th>Estado del pedido</th></tr>${ver.map(p => { const kgR = p.peso_guia_g ? Math.max(1, Math.round(p.peso_guia_g / 1000)) : null, ed = gest && p.estado !== 'entregado', [ciu, dep] = String(p.ciudad || '').split(',').map(x => x.trim());
       return `<tr class="frow" data-txt="${esc(norm([p.numero, p.cliente, p.ciudad, p.transportadora, p.plataforma, p.forma_pago].join(' ')))}">
       ${gest ? `<td class="c">${ed ? `<input type="checkbox" data-nk="${p.id}" ${NAC.sel.has(p.id) ? 'checked' : ''} aria-label="Seleccionar el pedido ${esc(p.numero)}">` : ''}</td>` : ''}
       <td><b>${esc(p.numero)}</b>${p.adicional ? ' <span class="chip adic">Adicional</span>' : ''}${p.empacado === false ? ` <span class="chip poremp">Por empacar</span>` : ''}<small class="sub">${esc(p.cliente || '')}</small>${obsOnyx(p)}</td>
@@ -3537,8 +3601,9 @@ function pintarNacionales() {
       <td class="ctr">${ed && p.plataforma ? `<b class="ntr">${esc(trTxt(p))}</b>` : ''}${ed ? `<select class="nsv ${p.plataforma ? '' : 'falta'}" data-nt="${p.id}" data-sin="${!p.plataforma && !/^Contraentrega/.test(p.asign_nota || '') ? 1 : 0}" aria-label="Transporte del pedido ${esc(p.numero)}">${opcTransporte(p.asign_manual ? codServ(p) : '', p)}</select>`
           : p.plataforma ? `<b>${esc(trTxt(p))}</b>` : '—'}
         ${p.asign_manual ? '<small class="sub">Fijado a mano</small>' : p.asign_nota ? `<small class="sub nnota">${esc(p.asign_nota)}</small>` : ''}</td>
+      ${celdaCot(p, ed)}
       <td class="nw">${p.estado_pedido === 'adicional' ? '<span class="chip adic">Adicional</span>' : chipPed(p.estado_pedido)}</td></tr>`; }).join('')}</table></div></div>`;
-  h += `<p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido. Para la guía se usa el peso teórico de los productos, sin insumos ni empaques, redondeado al kilo más cercano. Coordinadora (convenio directo) solo lleva pedidos pagados: los contraentrega van por Envia.com.</p>`;
+  h += `<p class="nota">La plataforma y la transportadora salen de la matriz según la ciudad y los kilos del pedido. Para la guía se usa el peso teórico de los productos, sin insumos ni empaques, redondeado al kilo más cercano. Con «Cotizar transportadoras» ves el flete de cada pedido en Coordinadora (convenio directo) y en Envia.com, de la más económica a la más cara; toca una para asignarla. Cotizar no cobra.</p>`;
   $('#vista').innerHTML = h;
 }
 // ---------- Archivos para generar las guías en cada plataforma ----------
@@ -3701,11 +3766,12 @@ function pintarGuias(l, arriba) {
   $('#vista').innerHTML = h;
 }
 function panelGuias(l) {
-  const vivos = l.filter(p => p.estado !== 'entregado'), coo = vivos.filter(p => esCooDirecto(p) && !esContra(p)), env = vivos.filter(esEnvia);
+  const vivos = l.filter(p => p.estado !== 'entregado'), cooT = vivos.filter(esCooDirecto), coo = cooT.filter(p => !esContra(p)), cooR = cooT.filter(esContra), env = vivos.filter(esEnvia);
   if (!coo.length && !env.length && !puede('entregas.gestionar')) return '';
   const btn = (k, t, n) => `<button class="${n ? 'pri' : ''}" data-a="e-nac-guias" data-e="${k}" ${n ? '' : 'disabled'}>${esc(t)} (${n})</button>`;
   return `<div class="caja guias noprint"><div class="gtt">${ico('descargar')} <b>Archivos para las guías</b></div>
-    <div class="ggrp"><small>Coordinadora (convenio directo) · solo pagados</small><div class="gbtn">${TRAMOS_COO.map(([k, t, , f]) => btn('coo-' + k, t, coo.filter(p => f(kgGuia(p) || 0)).length)).join('')}</div></div>
+    <div class="ggrp"><small>Coordinadora (convenio directo) · Excel para el portal</small><div class="gbtn">${btn('coo-xls', 'Guías estándar', coo.length)}${btn('coo-xls-rce', 'Contraentrega', cooR.length)}${puede('entregas.gestionar') ? `<button data-a="e-nac-coo-conv" title="id_proceso del convenio, que exige la plantilla">${ico('lapiz')} Datos del convenio</button>` : ''}</div>
+      <details class="gant"><summary>Formato anterior (texto, solo pagados)</summary><div class="gbtn">${TRAMOS_COO.map(([k, t, , f]) => btn('coo-' + k, t, coo.filter(p => f(kgGuia(p) || 0)).length)).join('')}</div></details></div>
     <div class="ggrp"><small>Envia.com · incluye contraentrega</small><div class="gbtn">${btn('envia', 'Envia.com', env.length)}${puede('entregas.gestionar') ? `<button data-a="ev-cotizar" ${env.length && !EV.cargando ? '' : 'disabled'} title="Consulta el precio de cada guía en envia.com (no cobra)">${ico('buscar')} Cotizar en envia.com</button><button data-a="ev-manual" title="Crear una guía que no viene de un pedido: muestras, B2B, reenvíos">${ico('mas')} Guía manual</button>` : ''}</div></div></div>` + panelEnvia(env);
 }
 /* ---------- envia.com por API: cotizar (no cobra) y generar guías (cobra del saldo de envia.com) ---------- */
@@ -3832,6 +3898,7 @@ async function archivoGuias(k) {
   try { onyx = (await rpc('ent_clientes_onyx', { p_fecha:E.fecha })) || {}; } catch (e) { return aviso('No se pudo leer el nombre de los clientes en Onyx. Intenta de nuevo.', 'mal'); }
   const nom = p => onyx[p.id] || p.cliente || '', sinOnyx = l => l.filter(p => !onyx[p.id]).length;
   const vivos = E.nac.filter(p => p.estado !== 'entregado').sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'es', { numeric:true }));
+  if (k === 'coo-xls' || k === 'coo-xls-rce') return excelCoordinadora(k === 'coo-xls-rce', vivos, nom, sinOnyx);
   if (k.startsWith('coo-')) {
     const [, t, nombre, f] = TRAMOS_COO.find(x => 'coo-' + x[0] === k), todos = vivos.filter(p => esCooDirecto(p) && f(kgGuia(p) || 0));
     const l = todos.filter(p => !esContra(p)), contra = todos.length - l.length; if (!l.length) return aviso(`No hay pedidos pagados de Coordinadora de ${t}.`, 'mal');
@@ -3851,6 +3918,39 @@ async function archivoGuias(k) {
       'box', 'Alimento para mascotas', 'CM', 10, 10, 10, 'KG', kgGuia(p) || '', v, 'COP', '', esContra(p) ? v : '', '', '', '', '', '', '', '', '']; });
   libroGuias('Shipments', cab, filas, 'Envia guias');
   avisoGuias(l, l.length, sinOnyx(l) ? [`${sinOnyx(l)} sin nombre de Onyx (va el del pedido)`] : []);
+}
+// Excel de Coordinadora con la plantilla «crear guías estándar» (hoja Datos). Un id_proceso por archivo: estándar o contraentrega (nivel de servicio 22)
+let COO_CIU = null;
+async function ciudadesCoo() {
+  if (COO_CIU) return COO_CIU;
+  const l = await (await fetch('coo_ciudades.json', { cache:'force-cache' })).json(), m = new Map();
+  l.forEach(([c, d]) => { const k = norm(c); (m.get(k) || m.set(k, []).get(k)).push([c, d]); });
+  return (COO_CIU = m);
+}
+async function excelCoordinadora(rce, vivos, nom, sinOnyx) {
+  const l = vivos.filter(p => esCooDirecto(p) && esContra(p) === rce);
+  if (!l.length) return aviso(`No hay pedidos ${rce ? 'contraentrega' : 'pagados'} de Coordinadora (convenio directo).`, 'mal');
+  let cfg = {}, ciu;
+  try { cfg = (await sb.from('desp_coo_config').select('*').maybeSingle()).data || {}; ciu = await ciudadesCoo(); }
+  catch (e) { return aviso('No se pudo preparar el archivo. Intenta de nuevo.', 'mal'); }
+  const idp = (rce ? cfg.id_proceso_rce || cfg.id_proceso : cfg.id_proceso) || '', sinCiu = [];
+  // Ciudad y departamento con los nombres exactos de la lista de Coordinadora (pestaña Insumos de la plantilla)
+  const lugar = p => { const [c, dep] = ciuDep(p.ciudad), op = ciu.get(norm(c)) || [];
+    const x = op.length === 1 ? op[0] : op.find(([, d]) => norm(d) === norm(dep) || norm(d).includes(norm(dep)) || norm(dep).includes(norm(d)));
+    if (!x) { sinCiu.push(p.numero); return [c, dep]; } return x; };
+  const tel = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 12 && d.startsWith('57')) d = d.slice(2); return d ? Number(d) : ''; };
+  const cab = ['id_proceso', 'numero_guia', 'id_remitente', 'div_remitente', 'nombre_remitente', 'ciudad_remitente', 'departamento_remitente', 'direccion_remitente', 'tel_remitente', 'correo_remitente',
+    'id_destinatario', 'div_destinatario', 'nombre_destinatario', 'ciudad_destinatario', 'departamento_destinatario', 'direccion_destinatario', 'tel_destinatario', 'correo_destinatario',
+    'valoracion', 'cuenta', 'producto', 'contenido', 'referencia_guia', 'observaciones', 'total_peso', 'total_volumen', 'total_unidades', 'detalle (ubl:volumen:peso:unidades)',
+    'nivel_servicio', 'referencia_rce', 'valor_recaudo', 'cuenta_contable', 'centro_costos'];
+  const filas = l.map(p => { const kg = kgGuia(p) || 1, v = Math.round(Number(p.valor) || 0), [c, d] = lugar(p);
+    return [idp ? Number(idp) : '', '', 901583954, cfg.division || '01', 'Alimentos Saludables Para Mascotas S.A.S', 'Pereira', 'Risaralda', 'Cra 11 Bis # 1 - 04 Popular Modelo', 3102234852, 'contacto@aspmascotas.com',
+      numSi(p.documento) || 1, 1, nom(p), c, d, p.direccion || '', tel(p.celular), '',
+      v, cfg.cuenta || 1, 0, 'Alimento para mascotas', numSi(p.numero), 'Pedido ' + p.numero, kg, kg, 1, `0:${kg}:${kg}:1`,
+      rce ? 22 : 1, rce ? numSi(p.numero) : '', rce ? v : '', '', '']; });
+  libroGuias('Datos', cab, filas, rce ? 'Coordinadora guias contraentrega' : 'Coordinadora guias estandar');
+  avisoGuias(l, l.length, [!idp && 'falta el id_proceso del convenio (columna vacía; regístralo en «Datos del convenio»)',
+    sinCiu.length && `${sinCiu.length} con ciudad que no está en la lista de Coordinadora (${sinCiu.join(', ')})`, sinOnyx(l) && `${sinOnyx(l)} sin nombre de Onyx (va el del pedido)`].filter(Boolean));
 }
 // ---------- Matriz de transporte: destino × kilos (1 a 50) → servicio ----------
 async function verMatriz() {
@@ -3898,7 +3998,8 @@ async function leerMatriz(inp) {
     aviso(`Matriz cargada: ${n} destinos.`, 'ok', 5000); await verMatriz();
   });
 }
-function nacBarra() { const b = $('#nBar'); if (!b) return; b.hidden = !NAC.sel.size; $('#nCnt').textContent = `${NAC.sel.size} seleccionado${NAC.sel.size === 1 ? '' : 's'}`; }
+function nacBarra() { const b = $('#nBar'); if (!b) return; b.hidden = !NAC.sel.size; $('#nCnt').textContent = `${NAC.sel.size} seleccionado${NAC.sel.size === 1 ? '' : 's'}`;
+  const c = $('[data-a="e-nac-cotizar"]'); if (c && !NAC.cotizando) c.innerHTML = `${ico('dinero')} ${NAC.sel.size ? `Cotizar ${NAC.sel.size} seleccionado${NAC.sel.size === 1 ? '' : 's'}` : 'Cotizar transportadoras'}`; }
 async function accionNacionales(a, b) {
   if (a === 'e-nac-plat') { NAC.fPlat = b.dataset.e; pintarNacionales(); }
   else if (a === 'e-nac-recargar') verNacionales();
@@ -3929,6 +4030,25 @@ async function accionNacionales(a, b) {
     await intentar(async () => { await rpc('ent_guia_borrar', { p_id:b.dataset.id }); await cargarGuias(); pintarNacionales(); });
   }
   else if (a === 'e-nac-guias') archivoGuias(b.dataset.e);
+  else if (a === 'e-nac-cotizar') {
+    const vivos = E.nac.filter(p => p.estado !== 'entregado'), l = NAC.sel.size ? vivos.filter(p => NAC.sel.has(p.id)) : vivos;
+    if (!l.length) return aviso('No hay pedidos por cotizar.', 'mal');
+    try { await cotizarPedidos(l); } catch (e) { NAC.cotizando = ''; aviso('No se pudo cotizar: ' + traducir(e), 'mal', 8000); }
+    pintarNacionales();
+  }
+  else if (a === 'e-nac-elegir') {
+    const p = E.nac.find(x => x.id === b.dataset.p), sv = NAC.servicios.find(x => x.codigo === b.dataset.k); if (!p || !sv) return;
+    b.disabled = true;
+    await intentar(async () => { await rpc('ent_fijar_transporte', { p_pedido:p.id, p_servicio_codigo:sv.codigo, p_kg:null });
+      aviso(`Pedido ${p.numero}: ${etServ(sv)}.`, 'ok'); await verNacionales(); });
+  }
+  else if (a === 'e-nac-coo-conv') {
+    const { data: c } = await sb.from('desp_coo_config').select('*').maybeSingle();
+    const r = await pedir('Datos del convenio de Coordinadora', [
+      { id:'p', label:'id_proceso para guías estándar (lo da tu asesor de Coordinadora)', value:(c && c.id_proceso) || '', attrs:'inputmode="numeric" placeholder="Ej.: 102543"' },
+      { id:'r', label:'id_proceso para guías con recaudo contraentrega (si es otro)', value:(c && c.id_proceso_rce) || '', attrs:'inputmode="numeric"' }], 'Guardar');
+    if (r) await intentar(async () => { await rpc('desp_coo_config_guardar', { p_id_proceso:r.p, p_id_proceso_rce:r.r }); aviso('Datos del convenio guardados.', 'ok'); pintarNacionales(); });
+  }
   else if (a.startsWith('ev-')) accionEnvia(a, b);
   else if (a === 'e-nac-orden') { const o = NAC.orden; NAC.orden = { k:b.dataset.k, d:o.k === b.dataset.k ? -o.d : 1 }; pintarNacionales(); }
   else if (a === 'e-nac-limpiar') { NAC.sel.clear(); pintarNacionales(); }
