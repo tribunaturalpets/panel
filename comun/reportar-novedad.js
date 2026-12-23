@@ -38,7 +38,7 @@
 #tnvCam .disp{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:transparent;position:relative;cursor:pointer}#tnvCam .disp::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}\
 #tnvCam .b{flex:1;max-width:260px;min-height:56px;border-radius:14px;border:0;font-size:17px;font-weight:700;cursor:pointer}#tnvCam .rep{background:rgba(255,255,255,.16);color:#fff}#tnvCam .usar{background:#5DA9E9;color:#0b2540}\
 #tnvCam .est{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);padding:12px 16px;text-align:center;z-index:2}#tnvCam .est.mal{background:#B00C19}';
-  var EST = { 'Preliminar':['Por recibir', 'cur'], 'En revisión':['Recibida · en revisión', 'ok'], 'Resuelta':['Resuelta', 'ok'], 'Descartada':['Descartada', ''] };
+  var EST = { 'Preliminar':['Por recibir', 'cur'], 'En revisión':['Recibida · en revisión', 'ok'], 'Objetada':['Recibida · en revisión', 'ok'], 'Resuelta':['Resuelta', 'ok'], 'Descartada':['Descartada', ''] };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
   function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' '); }
   function numDe(s) { var n = Number(String(s || '').trim().replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : NaN; }
