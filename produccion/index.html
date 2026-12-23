@@ -282,15 +282,16 @@ table.ent th.par,table.ent td.par{text-align:center;width:64px}table.ent td.par 
 .regla.bad{border-color:#F2B8BC;background:#FDF3F4}.regla.bad ul{flex-basis:100%;margin:4px 0 0;padding:0;list-style:none;display:grid;gap:6px}.regla.bad li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
 .chtabs{display:flex;gap:4px;border-bottom:1px solid var(--borde);margin:-4px 0 16px}.chtabs button{border:0;background:none;font:inherit;font-size:16px;font-weight:600;color:#7a6e6f;padding:10px 18px 11px;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;display:flex;align-items:baseline;gap:8px}
 .chtabs button small{font-size:12px;font-weight:500;color:#9a8f90}.chtabs button[aria-selected="true"]{color:var(--azul);border-bottom-color:var(--azul)}.chtabs button[aria-selected="true"] small{color:var(--azul2)}.chtabs button:hover{color:var(--azul)}
-.flujo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}.fcol{background:#F3ECEC;border-radius:14px;padding:10px}
+.flujo{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}.fcol{background:#F3ECEC;border-radius:14px;padding:10px}
 .fch{display:flex;align-items:baseline;gap:8px;padding:4px 6px 10px;flex-wrap:wrap}.fch b{font-size:15px}.fch small{color:var(--gris,#6b6b6b);font-size:12px;flex-basis:100%}.fcn{font-weight:700;font-size:13px;background:#fff;border-radius:10px;padding:1px 8px}
-.fc-programado .fch b{color:#6b5f60}.fc-proceso .fch b{color:var(--ambar)}.fc-completado .fch b{color:var(--ok)}.fc-completado{background:#EEF4E6}
+.fc-programado .fch b{color:#6b5f60}.fc-proceso .fch b{color:var(--ambar)}.fc-completado .fch b{color:var(--ok)}.fc-completado{background:#EEF4E6}.fc-sugerido{background:#FBF5E4}.fc-sugerido .fch b{color:var(--ambar)}.fc-producido .fch b{color:var(--azul)}
+.prog tr.sug td{background:#FFFBEF}.acep{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;max-width:150px}.acep input{width:138px;padding:6px 8px}.acep .btn{padding:6px 12px}.sugn{display:block;margin-top:2px}
 .fcards{display:grid;gap:8px}.fvac{color:#b9adae;text-align:center;padding:14px}
 .fcard{background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(60,20,25,.08);display:grid;gap:6px}
 .fct{display:flex;align-items:center;gap:10px}.fct b{display:block;font-size:14px;line-height:1.25}.fct small{color:var(--gris,#6b6b6b);font-size:12px}
 .fcm{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:#5c5455}.fcm b{color:var(--texto,#313030);font-size:13.5px}
 .fbar{height:5px;border-radius:3px;background:#EEE1E2;overflow:hidden}.fbar i{display:block;height:100%;background:var(--ok)}.fmv{justify-self:start;font-size:12.5px}
-@media(max-width:900px){.flujo{grid-template-columns:1fr}}.seg.vista{margin-left:8px}.cabv h2{margin-right:auto}.prflt{margin-bottom:12px}
+@media(max-width:1350px){.flujo{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:900px){.flujo{grid-template-columns:1fr}}.seg.vista{margin-left:8px}.cabv h2{margin-right:auto}.prflt{margin-bottom:12px}
 .ich{padding:14px 18px 18px;display:grid;gap:4px}.ich-ax,.ich-r{display:grid;grid-template-columns:minmax(180px,30%) 1fr;gap:14px;align-items:center}
 .ich-sc{position:relative;height:20px;border-bottom:1px solid var(--borde)}.ich-sc .tk{position:absolute;transform:translateX(-50%);font-size:11px;color:#8a7f80;top:0}.ich-sc .tk.th{color:#5c5455;font-weight:700}.ich-sc .tku{position:absolute;right:0;top:-14px;font-size:11px;color:#8a7f80}
 .ich-r{min-height:38px;border-radius:8px}.ich-r:hover,.ich-r:focus{background:#FCF4F5;outline:none}.ich-p{display:flex;align-items:center;gap:8px;min-width:0}.ich-p b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ich-p small{font-size:11px;color:#8a7f80}.ich-p>span{min-width:0}
@@ -392,9 +393,10 @@ const cfgLines=()=>{const m=(D.config&&D.config.main)||{};return Array.isArray(m
 const isTribu=c=>fold(c.name)==='tribu'||fold(c.short||'')==='tribu';
 function loadLists(){const ls=cfgLines(),cs=cfgChans().slice().sort((a,b)=>isTribu(b)-isTribu(a));LINES=ls.map(l=>[l.id,l.name]);LN=Object.fromEntries(LINES);LET=Object.fromEntries(ls.map(l=>[l.id,(l.letter||String(l.name||'·')[0]||'·').toUpperCase()]));
   CH=cs.map(c=>[c.id,c.name]);CHN=Object.fromEntries(cs.map(c=>[c.id,c.short||c.name]));CHP=[['',cs.length===2?'Ambos':'Todos']].concat(CH)}
-const ST=[['programado','Programado'],['proceso','En proceso'],['completado','Entregado'],['cancelado','Cancelado']],STM=ST.filter(x=>x[0]!=='completado');
+const ST=[['sugerido','Sugerido'],['programado','Programado'],['proceso','En proceso'],['producido','Producido'],['completado','Entregado'],['cancelado','Cancelado']],STM=ST.filter(x=>x[0]!=='completado'&&x[0]!=='sugerido');
+// "Sugerido": lo programó alguien que no fija fechas; el líder de producción lo acepta (y puede cambiar la fecha). "Producido": ya se produjo y falta entregarlo a bodega
 // "Entregado" no se elige: lo da Entregas cuando lo entregado cubre todo lo programado
-const effSt=(r,de)=>r.status==='cancelado'?'cancelado':r.cierre?'completado':planned(r)>0&&(de||0)>=planned(r)?'completado':r.status==='completado'||(de||0)>0?'proceso':(r.status||'programado');
+const effSt=(r,de)=>r.status==='cancelado'?'cancelado':r.cierre?'completado':planned(r)>0&&(de||0)>=planned(r)?'completado':r.status==='sugerido'?'sugerido':r.status==='producido'?'producido':r.status==='completado'||(de||0)>0?'proceso':(r.status||'programado');
 const difLbl=(u,pe)=>u==null||u===''||!(pe>=0)||num(u)===pe?'':`<label>Esperado ${N(pe)}<span style="padding:5px 0">${difChip((num(u)||0)-pe)}</span></label>`;
 const difChip=(d,cls='')=>!d?'':d>0?`<span class="chip sel ${cls}" title="Se entregó más de lo esperado">Exceso +${N(d)}</span>`:`<span class="chip urg ${cls}" title="Se entregó menos de lo esperado">Faltante ${N(-d)}</span>`;
 const TABS=[['productos','Productos',1],['ventas','Plan de ventas',1],['inventario','Inventario actual',1],['proyeccion','Disponibilidad',1],['capacidad','Capacidad',1],['programacion','Programación',1],['control','Control de procesos',1],['entregas','Entregas',1],['materias','Materias primas',2],['recetas','Recetas',2],['implosion','Requerimiento',2]],GRP={1:'Planeación de producción',2:'Materiales'};
@@ -474,8 +476,8 @@ async function entrar(ses){$('#lErr').textContent='';
   if(a.error){$('#lErr').textContent='No se pudo conectar con la base de datos. Revisa la conexión.';show('login');return}
   if(!a.data||!a.data.entra){await sb.auth.signOut();$('#lErr').textContent='Tu usuario no tiene acceso a Producción. Pídelo al coordinador.';show('login');return}
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
-  const ed=await sb.rpc('prod_edita'),tz=await sb.rpc('tz_permisos'),eb=await sb.rpc('prod_edita_b2b');
-  me={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,edita:ed.error?true:!!ed.data,tz:tz.error?null:tz.data,solo:!a.data.completo,b2b:!eb.error&&!!eb.data};
+  const ed=await sb.rpc('prod_edita'),tz=await sb.rpc('tz_permisos'),eb=await sb.rpc('prod_edita_b2b'),ac=await sb.rpc('prod_acepta');
+  me={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,edita:ed.error?true:!!ed.data,tz:tz.error?null:tz.data,solo:!a.data.completo,b2b:!eb.error&&!!eb.data,acepta:!ac.error&&!!ac.data};
   if(me.b2b)me.edita=false;
   if(me.solo){me.edita=false;if(!SOLO_PROG.includes(ui.tab))ui.tab='programacion';}
   $('#uNombre').textContent=me.nombre;mode='db';show('app');status();render();
@@ -484,7 +486,7 @@ async function entrar(ses){$('#lErr').textContent='';
   status();render();clearInterval(pollT);pollT=setInterval(poll,20000)}
 async function init(){route();loadLists();
   if(LOCAL){mode='local';try{const o=JSON.parse(localStorage.getItem(LS)||'{}');COLS.forEach(k=>{if(o[k])D[k]=o[k]})}catch(e){}
-    loadTrs();ready=true;me={nombre:'Modo local',rol:''};$('#uNombre').textContent=me.nombre;show('app');status();render();return}
+    loadTrs();ready=true;me={nombre:'Modo local',rol:'',acepta:true};$('#uNombre').textContent=me.nombre;show('app');status();render();return}
   let s=null;try{s=(await sb.auth.getSession()).data.session}catch(e){}
   if(s)entrar(s);else show('login')}
 $('#lForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#lBtn');b.disabled=true;$('#lErr').textContent='';
@@ -514,7 +516,7 @@ const bachErr=(line,b)=>soloEnteros(line)&&b%1!==0?`En ${LN[line]||'esta línea'
 function incumple(){const td=today(),dl=delivered(),out=[];
   rows().forEach(r=>{const p=D.products[r.pid];if(!p||r.status==='cancelado')return;const e=effSt(r,dl[r.id]);if(e==='completado')return;
     if(bachErr(p.line,+r.batches||0))out.push({r,p,t:`${N1(+r.batches||0)} baches: ${LN[p.line]} solo admite baches completos`});
-    if(e==='proceso'&&reglas().noFut&&r.date>td)out.push({r,p,t:'En proceso con fecha de producción futura'})});
+    if((e==='proceso'||e==='producido')&&reglas().noFut&&r.date>td)out.push({r,p,t:(e==='proceso'?'En proceso':'Producido')+' con fecha de producción futura'})});
   return out.sort((a,b)=>a.r.date<b.r.date?-1:1)}
 const nIncump=()=>incumple().length;
 function panelReglas(){const R=reglas(),bad=incumple();
@@ -899,7 +901,7 @@ function vCapacidad(){const overs=[],c=cfg(),mk=ui.month,a=mk.split('-').map(Num
 
 /* ---------- 5. Programación ---------- */
 /* Programación por referencia: total programado y próxima entrega de cada producto */
-function vProgRef(all,fch,fln){const dl=delivered(),td=today(),F=ui.prf,wk=false;
+function vProgRef(all,fch,fln){const dl=delivered(),td=today(),F=ui.prf,wk=false,DSP=dispoFn();
   const sel=all.filter(r=>{if(r.status==='cancelado'||!D.products[r.pid])return false;const du=dueOf(r);
     if(F.est==='pend'&&!(pendRow(r,dl[r.id])>0))return false;if(F.est==='ent'&&effSt(r,dl[r.id])!=='completado')return false;
     if(F.desde&&r.date<F.desde||F.hasta&&r.date>F.hasta)return false;if((F.edesde||F.ehasta)&&(!du||F.edesde&&du<F.edesde||F.ehasta&&du>F.ehasta))return false;return true});
@@ -909,10 +911,10 @@ function vProgRef(all,fch,fln){const dl=delivered(),td=today(),F=ui.prf,wk=false
     const b=rs.reduce((a,r)=>a+(+r.batches||0),0),u=rs.reduce((a,r)=>a+planned(r),0),de=rs.reduce((a,r)=>a+Math.min(dl[r.id]||0,planned(r)),0),pe=rs.reduce((a,r)=>a+pendRow(r,dl[r.id]),0);
     const nx=rs.filter(r=>pendRow(r,dl[r.id])>0).map(r=>({d:dueOf(r),u:pendRow(r,dl[r.id])})),dues=nx.filter(x=>x.d).sort((a,b)=>a.d<b.d?-1:1),next=dues[0]||null;
     const nu=next?dues.filter(x=>x.d===next.d).reduce((a,x)=>a+x.u,0):0,sinF=nx.some(x=>!x.d),chs=[...new Set(rs.map(r=>r.ch||CH[0][0]))];
-    return{pid,p,rs,b,u,de,pe,next:next&&next.d,nu,sinF,chs}});
+    return{pid,p,rs,b,u,de,pe,next:next&&next.d,nu,sinF,chs,dp:DSP(pid)}});
   const q=fold(ui.prq||'').trim(),nAll=list.length;
   if(q)for(let k=list.length-1;k>=0;k--){const p=list[k].p;if(!fold(p.ref).includes(q)&&!fold(p.name).includes(q))list.splice(k,1)}
-  const so=ui.prs,val=x=>so.k==='p'?String(x.p.ref):so.k==='u'?x.u:so.k==='pe'?x.pe:so.k==='b'?x.b:(x.next||(x.pe?'9':'99'));
+  const so=ui.prs,dk=d=>!d?1e13:d.pr<0?-1e9+d.pr:d.cv==null?1e12:d.cv===Infinity?1e11:d.cv,val=x=>so.k==='p'?String(x.p.ref):so.k==='u'?x.u:so.k==='pe'?x.pe:so.k==='b'?x.b:so.k==='st'?dk(x.dp):(x.next||(x.pe?'9':'99'));
   list.sort((a,b)=>{const A=val(a),B=val(b);return (typeof A==='number'?A-B:String(A).localeCompare(String(B),'es',{numeric:true}))*so.dir||(ord[a.p.line]??9)-(ord[b.p.line]??9)||String(a.p.ref).localeCompare(String(b.p.ref))});
   const tot=list.reduce((a,x)=>a+x.u,0),tpe=list.reduce((a,x)=>a+x.pe,0);
   const nAdv=fln.length+(F.desde||F.hasta?1:0)+(F.edesde||F.ehasta?1:0)+(F.est!=='pend'?1:0),open=ui.prfOpen||nAdv>0;
@@ -926,23 +928,23 @@ function vProgRef(all,fch,fln){const dl=delivered(),td=today(),F=ui.prf,wk=false
   h+=`</div>`;
   if(!list.length&&q)return h+`<div class="caja vacio">Ninguna referencia coincide con “${esc(ui.prq)}”. <button class="lnk" data-act="prqclr" id="pr-qclr">Quitar búsqueda</button></div>`;
   if(!list.length)return h+`<div class="caja vacio">${nAdv?'Ninguna producción coincide con los filtros.':'No hay producción pendiente de entregar.'}</div>`;
-  h+=`<div class="caja sin"><div class="scroll"><table class="pref"><thead><tr>${sortTh('prsort',so,'p','Producto')}<th>Días de producción</th>${sortTh('prsort',so,'b','Baches',1)}${sortTh('prsort',so,'u','Programado',1)}${sortTh('prsort',so,'pe','Por entregar',1)}${sortTh('prsort',so,'next','Próxima entrega')}</tr></thead><tbody>`;
+  h+=`<div class="caja sin"><div class="scroll"><table class="pref"><thead><tr>${sortTh('prsort',so,'p','Producto')}<th>Días de producción</th>${sortTh('prsort',so,'b','Baches',1)}${sortTh('prsort',so,'u','Programado',1)}${sortTh('prsort',so,'pe','Por entregar',1)}${sortTh('prsort',so,'st','Stock disponible',1)}${sortTh('prsort',so,'next','Próxima entrega')}</tr></thead><tbody>`;
   list.forEach(x=>{const op=ui.prOpen===x.pid,n=x.next?dDiff(x.next,td):null;
     h+=`<tr class="vrow${op?' open':''}" data-act="propen" data-v="${x.pid}" id="pr-${x.pid}" tabindex="0" aria-expanded="${op}">${refCell(x.p)}
       <td class="pdias">${x.rs.slice(0,5).map(r=>`<span class="dch${r.date===td?' hoy':''}">${fd(r.date)}</span>`).join('')}${x.rs.length>5?`<span class="nota">+${x.rs.length-5}</span>`:''}</td>
-      <td class="n">${N1(x.b)}</td><td class="n"><b>${N(x.u)}</b></td><td class="n">${x.pe?N(x.pe):'<span class="chip ok">Entregado</span>'}</td>
+      <td class="n">${N1(x.b)}</td><td class="n"><b>${N(x.u)}</b></td><td class="n">${x.pe?N(x.pe):'<span class="chip ok">Entregado</span>'}</td>${dspCell(x.dp)}
       <td>${x.next?`<span class="ago"><b>${fdw(x.next)}</b><small class="${n<0?'neg':''}">${n<0?dias(-n)+' tarde':n===0?'Hoy':'En '+dias(n)} · ${N(x.nu)} und</small></span>`:x.sinF?'<span class="chip urg">Sin fecha</span>':'<span class="nota">—</span>'}</td></tr>`;
-    if(op)h+=`<tr class="prdet"><td colspan="6"><table class="trd"><thead><tr><th>Producción</th><th class="n">Baches</th><th class="n">Unidades</th><th class="n">Entregado</th><th>Fecha de entrega</th><th>Estado</th></tr></thead><tbody>${x.rs.map(r=>`<tr><td>${fdw(r.date)}</td><td class="n">${N1(+r.batches||0)}</td><td class="n">${N(planned(r))}</td><td class="n">${N(dl[r.id]||0)}</td><td>${dueOf(r)?fdw(dueOf(r)):'<span class="chip urg">Sin fecha</span>'}</td><td>${(ST.find(s=>s[0]===effSt(r,dl[r.id]))||ST[0])[1]}</td></tr>`).join('')}</tbody></table>
+    if(op)h+=`<tr class="prdet"><td colspan="7"><table class="trd"><thead><tr><th>Producción</th><th class="n">Baches</th><th class="n">Unidades</th><th class="n">Entregado</th><th>Fecha de entrega</th><th>Estado</th></tr></thead><tbody>${x.rs.map(r=>`<tr><td>${fdw(r.date)}</td><td class="n">${N1(+r.batches||0)}</td><td class="n">${N(planned(r))}</td><td class="n">${N(dl[r.id]||0)}</td><td>${dueOf(r)?fdw(dueOf(r)):'<span class="chip urg">Sin fecha</span>'}</td><td>${(ST.find(s=>s[0]===effSt(r,dl[r.id]))||ST[0])[1]}</td></tr>`).join('')}</tbody></table>
       <button class="lnk" data-act="prgo" data-v="${x.rs[0].date}" id="prgo-${x.pid}" style="margin-top:8px">Ver en la programación por día</button></td></tr>`});
   return h+`</tbody></table></div></div>`}
 
 /* Programación en flujo: tarjetas de la semana en Programado → En proceso → Entregado */
 function vProgFlujo(all,w0){const dl=delivered(),td=today(),w1=addD(w0,6),ord=Object.fromEntries(LINES.map((L,i)=>[L[0],i]));
   const rs=all.filter(r=>r.date>=w0&&r.date<=w1&&D.products[r.pid]),canc=rs.filter(r=>r.status==='cancelado').length;
-  const col={programado:[],proceso:[],completado:[]};
+  const col={sugerido:[],programado:[],proceso:[],producido:[],completado:[]};
   rs.forEach(r=>{const e=effSt(r,dl[r.id]);if(col[e])col[e].push(r)});
   const srt=(a,b)=>a.date<b.date?-1:a.date>b.date?1:(ord[D.products[a.pid].line]??9)-(ord[D.products[b.pid].line]??9);
-  const COLS=[['programado','Programado','Por empezar'],['proceso','En proceso','Producción o entrega en curso'],['completado','Entregado','Toda la cantidad en bodega']];
+  const COLS=[['sugerido','Sugerido','Por aceptar del líder de producción'],['programado','Programado','Por empezar'],['proceso','En proceso','Producción en curso'],['producido','Producido','Listo, falta entregar a bodega'],['completado','Entregado','Toda la cantidad en bodega']];
   let h=`<div class="flujo">`;
   COLS.forEach(([k,t,sub])=>{const L=col[k].sort(srt),u=L.reduce((a,r)=>a+planned(r),0);
     h+=`<section class="fcol fc-${k}"><div class="fch"><b>${t}</b><span class="fcn">${L.length}</span><small>${L.length?N(u)+' unidades':sub}</small></div><div class="fcards">`;
@@ -952,13 +954,17 @@ function vProgFlujo(all,w0){const dl=delivered(),td=today(),w1=addD(w0,6),ord=Ob
         <div class="fcm"><span>${fd(r.date)} · ${N1(+r.batches||0)} ${+r.batches===1?'bache':'baches'}</span><b>${N(pl)} und</b></div>
         ${k==='completado'?`<div class="fcm"><span>Entregado ${N(de)}</span>${de!==pl?difChip(de-pl):'<span class="chip ok">Completo</span>'}</div>`
           :`<div class="fbar" title="Entregado ${N(de)} de ${N(pl)}"><i style="width:${pc}%"></i></div><div class="fcm"><span>${de?`Entregado ${N(de)} de ${N(pl)}`:'Sin entregas'}</span>${due?`<span class="${late>0?'neg':''}">Entrega el ${fdx(due)}${late>0?' · '+dias(late)+' tarde':''}</span>`:'<span class="chip urg">Sin fecha</span>'}</div>`}
-        ${k==='programado'?(puedeProc(r)?`<button class="lnk fmv" data-act="flmv" data-id="${r.id}" data-v="proceso" id="flmv-${r.id}">Pasar a En proceso →</button>`:`<span class="nota">Pasa a En proceso desde el ${fdx(r.date)}</span>`):k==='proceso'&&!de?`<button class="lnk fmv" data-act="flmv" data-id="${r.id}" data-v="programado" id="flmv-${r.id}">← Volver a Programado</button>`:''}
+        ${k==='sugerido'?(me&&me.acepta?`<button class="lnk fmv" data-act="aceptar" data-id="${r.id}" id="flac-${r.id}">Aceptar para el ${fdx(r.date)} →</button><span class="nota">Para cambiar la fecha, usa la vista Por día.</span>`:`<span class="nota">${r.sug&&r.sug.nombre?'Sugirió '+esc(r.sug.nombre)+' · ':''}por aceptar</span>`)
+          :k==='programado'?(puedeProc(r)?`<button class="lnk fmv" data-act="flmv" data-id="${r.id}" data-v="proceso" id="flmv-${r.id}">Pasar a En proceso →</button>`:`<span class="nota">Pasa a En proceso desde el ${fdx(r.date)}</span>`)
+          :k==='proceso'?`<button class="lnk fmv" data-act="flmv" data-id="${r.id}" data-v="producido" id="flmv-${r.id}">Marcar como Producido →</button>${de?'':`<button class="lnk fmv" data-act="flmv" data-id="${r.id}" data-v="programado" id="flmb-${r.id}">← Volver a Programado</button>`}`
+          :k==='producido'?`<button class="lnk fmv" data-act="flmv" data-id="${r.id}" data-v="proceso" id="flmv-${r.id}">← Volver a En proceso</button>`:''}
       </article>`});
     h+=`</div></section>`});
   h+=`</div><p class="nota">Pasa a Entregado solo cuando en Entregas se entrega toda la cantidad.${canc?` ${canc} cancelada${canc===1?'':'s'} no se muestra${canc===1?'':'n'}.`:''}</p>`;
   return h}
 
-function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),fch=ui.pg.ch&&CHN[ui.pg.ch]?ui.pg.ch:defCh(),fln=msSel('pg','line').filter(l=>LN[l]);
+const sugCell=r=>{const s=r.sug||{};return `<span class="chip crit" title="${esc(s.nombre?'Sugirió '+s.nombre:'Programación sugerida')}">Sugerido</span>`+(me&&me.acepta?`<span class="acep"><input type="date" id="r-pd-${r.id}" value="${esc(r.date)}" aria-label="Fecha de producción" title="Fecha de producción"><button class="btn pri" data-act="aceptar" data-id="${r.id}" id="acep-${r.id}">Aceptar</button></span>`:'<small class="nota sugn">Por aceptar del líder de producción</small>')};
+function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),DSP=dispoFn(),fch=ui.pg.ch&&CHN[ui.pg.ch]?ui.pg.ch:defCh(),fln=msSel('pg','line').filter(l=>LN[l]);
   const LV=fln.length?LINES.filter(L=>fln.includes(L[0])):LINES,CV=fch?CH.filter(c=>c[0]===fch):CH;
   const all=rows().filter(r=>{const p=D.products[r.pid];return (!fch||(r.ch||CH[0][0])===fch)&&(!fln.length||(p&&fln.includes(p.line)))});
   const ok=ps.filter(p=>p.line&&p.upb&&(!fch||inCh(p,fch))&&(!fln.length||fln.includes(p.line))).map(p=>{const cv=i?cover(p.id,invQty(p.id),i.date):null;return{p,cv}}).sort((a,b)=>(a.cv==null?1e9:a.cv)-(b.cv==null?1e9:b.cv));
@@ -987,14 +993,14 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),f
     LV.forEach(L=>{const pr=CV.map(x=>({x,u:usedB(d,L[0],x[0]),m:di.max(L[0],x[0])||0})),u=pr.reduce((a,q)=>a+q.u,0),m=pr.reduce((a,q)=>a+q.m,0);if(!m&&!u)return;
       h+=`<span class="capb${u>m?' over':u>=m?' llena':''}" title="${esc(L[1])}: ${N1(u)} de ${N1(m)} baches"><span class="capn">${esc(L[1])}</span>${segBar(u,m)}<b>${N1(u)}/${N1(m)}</b></span>`});
     h+=`</div>`;
-    if(rs.length){h+=`<div class="scroll"><table class="prog"><thead><tr><th>Producto</th><th class="n">Baches</th><th class="n">Unidades</th><th>Fecha de entrega</th><th>Entrega</th><th>Estado</th><th></th></tr></thead><tbody>`;
+    if(rs.length){h+=`<div class="scroll"><table class="prog"><thead><tr><th>Producto</th><th class="n">Baches</th><th class="n">Unidades</th><th class="n" title="${STOCK_T}">Stock disponible</th><th>Fecha de entrega</th><th>Entrega</th><th>Estado</th><th></th></tr></thead><tbody>`;
       rs.forEach(r=>{const p=D.products[r.pid],de=dl[r.id]||0,pe=pendRow(r,de),due=dueOf(r),late=pe&&due?dDiff(td,due):0;
-        h+=`<tr class="${r.status==='cancelado'?'dim':''}">${refCell(p)}
+        h+=`<tr class="${r.status==='cancelado'?'dim':r.status==='sugerido'?'sug':''}">${refCell(p)}
          <td class="n"><input type="number" min="0" step="${p&&soloEnteros(p.line)?1:'any'}" class="bach${p&&bachErr(p.line,+r.batches||0)?' bad':''}" title="${p&&bachErr(p.line,+r.batches||0)?esc(bachErr(p.line,+r.batches||0)):''}" id="r-b-${r.id}" data-f="row" data-id="${r.id}" data-k="batches" value="${r.batches}" aria-label="Baches"></td>
-         <td class="n und"><b>${N(planned(r))}</b></td>
+         <td class="n und"><b>${N(planned(r))}</b></td>${dspCell(DSP(r.pid))}
          <td><input type="date" class="${due?'':'bad'}" id="r-d-${r.id}" data-f="row" data-id="${r.id}" data-k="due" value="${esc(due||'')}" min="${esc(r.date)}" aria-label="Fecha de entrega"></td>
          <td>${r.status==='cancelado'?'—':pe?`<span class="chip ${late>0?'urg':'crit'}">Faltan ${N(pe)}${late>0?' · '+dias(late)+' tarde':''}</span>`:de!==planned(r)?difChip(de-planned(r)):'<span class="chip ok">Entregado</span>'}</td>
-         <td>${effSt(r,de)==='completado'?'<span class="chip ok stfix" title="Se entregó toda la cantidad en Entregas">Entregado</span>':`<select id="r-st-${r.id}" data-f="row" data-id="${r.id}" data-k="status" title="Pasa a Entregado solo al entregar toda la cantidad en Entregas">${STM.map(o=>`<option value="${o[0]}"${o[0]===effSt(r,de)?' selected':''}${o[0]==='proceso'&&!puedeProc(r)&&effSt(r,de)!=='proceso'?' disabled':''}>${o[1]}</option>`).join('')}</select>`}${effSt(r,de)==='proceso'&&!puedeProc(r)?'<span class="chip urg" title="La fecha de producción es futura">Revisar</span>':''}</td><td>${delBtn('r'+r.id,'delrow',r.id)}</td></tr>`});
+         <td>${r.status==='sugerido'?sugCell(r):effSt(r,de)==='completado'?'<span class="chip ok stfix" title="Se entregó toda la cantidad en Entregas">Entregado</span>':`<select id="r-st-${r.id}" data-f="row" data-id="${r.id}" data-k="status" title="Pasa a Entregado solo al entregar toda la cantidad en Entregas">${STM.map(o=>`<option value="${o[0]}"${o[0]===effSt(r,de)?' selected':''}${(o[0]==='proceso'||o[0]==='producido')&&!puedeProc(r)&&effSt(r,de)!==o[0]?' disabled':''}>${o[1]}</option>`).join('')}</select>`}${(effSt(r,de)==='proceso'||effSt(r,de)==='producido')&&!puedeProc(r)?'<span class="chip urg" title="La fecha de producción es futura">Revisar</span>':''}</td><td>${delBtn('r'+r.id,'delrow',r.id)}</td></tr>`});
       h+=`</tbody></table></div>`}
     if(wk&&!(ui.addOpen===d||dr.q||dr.pid||dr.b))h+=`<button class="addbtn" data-act="addopen" data-v="${d}" id="open-${d}">+ Agregar producto</button>`;
     else if(wk)h+=`<div class="addrow"><input type="search" list="plist" id="np-${d}" data-f="draft" data-date="${d}" data-k="q" value="${esc(dr.q!=null?dr.q:dr.pid&&D.products[dr.pid]?pLabel(D.products[dr.pid]):'')}" placeholder="Buscar producto por código o nombre" autocomplete="off" class="psearch${dr.q&&!dr.pid?' bad':''}" aria-label="Producto a programar el ${fdx(d)}">
@@ -1068,7 +1074,7 @@ function vEntregas(){if(!vEntregas.t||Date.now()-vEntregas.t>15000){vEntregas.t=
   const dl=delivered(),td=today(),f=ui.dl;
   // Selección masiva: CART guarda las filas marcadas con la cantidad a entregar (una línea por producción)
   const sel={};CART.forEach(l=>{if(D.schedule[l.sid])sel[l.sid]=l});
-  const open=rows().map(r=>({r,pe:pendRow(r,dl[r.id])})).filter(x=>x.pe>0).sort((a,b)=>(dueOf(a.r)||'9')<(dueOf(b.r)||'9')?-1:(dueOf(a.r)||'9')>(dueOf(b.r)||'9')?1:String((D.products[a.r.pid]||{}).ref).localeCompare(String((D.products[b.r.pid]||{}).ref)));
+  const open=rows().filter(r=>r.status!=='sugerido').map(r=>({r,pe:pendRow(r,dl[r.id])})).filter(x=>x.pe>0).sort((a,b)=>(dueOf(a.r)||'9')<(dueOf(b.r)||'9')?-1:(dueOf(a.r)||'9')>(dueOf(b.r)||'9')?1:String((D.products[a.r.pid]||{}).ref).localeCompare(String((D.products[b.r.pid]||{}).ref)));
   const pend=TRS.filter(t=>t.estado==='enviado'&&!t.recepcion).length,nSel=open.filter(x=>sel[x.r.id]).length,tot=open.reduce((a,x)=>a+(sel[x.r.id]?+sel[x.r.id].units||0:0),0),all=open.length&&nSel===open.length;
   let h=`<div class="cabv"><h2>Entregas a bodega</h2>${open.length?`<span class="chip crit">${N(open.reduce((a,x)=>a+x.pe,0))} unidades por entregar</span>`:''}</div>`;
   if(!open.length)h+=`<div class="caja"><span class="nota">No hay producción pendiente de entregar.</span></div>`;
@@ -1237,7 +1243,7 @@ function vControl(){if(TZ.fecha==null)TZ.fecha=today();tzCargar();const P=tzPerm
   h+=TZ.sub==='mp'?tzVistaMp(P):TZ.sub==='lote'?tzVistaLote(P):tzVistaDia(P);
   return h}
 function tzVistaDia(P){const f=TZ.fecha,td=today(),fut=f>td;
-  const todos=rows().filter(r=>r.date===f&&r.status!=='cancelado'&&D.products[r.pid]),ord=Object.fromEntries(LINES.map((L,i)=>[L[0],i]));
+  const todos=rows().filter(r=>r.date===f&&r.status!=='cancelado'&&r.status!=='sugerido'&&D.products[r.pid]),ord=Object.fromEntries(LINES.map((L,i)=>[L[0],i]));
   todos.sort((a,b)=>(ord[D.products[a.pid].line]??9)-(ord[D.products[b.pid].line]??9)||String(D.products[a.pid].ref).localeCompare(String(D.products[b.pid].ref)));
   const est=r=>{const s=tzSig(r.id);return !s?'comp':s==='inicio'?'pend':'curso'},cnt=k=>todos.filter(r=>est(r)===k).length;
   const lins=LINES.filter(L=>todos.some(r=>D.products[r.pid].line===L[0]));if(TZ.lin&&!lins.some(L=>L[0]===TZ.lin))TZ.lin='';
@@ -1354,7 +1360,25 @@ function addRow(date){const dr=ui.draft[date]||{},p=D.products[dr.pid];let b=num
   if(mx!=null&&used+b>mx){const left=Math.max(0,mx-used);
     return toast(left?`No se registró: ${LC} permite ${N1(mx)} baches el ${fdx(date)}${used?` y ya hay ${N1(used)} programados`:''}. Puedes programar hasta ${N1(left)}.`:`No se registró: ${LC} ya tiene sus ${N1(mx)} baches del ${fdx(date)}.`)}
   if(bachErr(p.line,b))return toast(bachErr(p.line,b));
-  if(put('schedule',uid(),{date,pid:dr.pid,ch,due,batches:b,upb:+p.upb||0,status:'programado',at:new Date().toISOString()}))delete ui.draft[date];render()}
+  const st=fijaFecha()?'programado':'sugerido';
+  if(put('schedule',uid(),{date,pid:dr.pid,ch,due,batches:b,upb:+p.upb||0,status:st,at:new Date().toISOString()})){delete ui.draft[date];if(st==='sugerido')toast(`${p.ref} quedó sugerido para el ${fdx(date)}. El líder de producción lo acepta y fija la fecha.`)}render()}
+/* Programación sugerida: quien tiene «Aceptar la programación» (líder de producción) programa directo; los demás sugieren */
+const fijaFecha=()=>!!(me&&me.acepta&&!['coordinador','coord_administrativa'].includes(me.rol));
+function aceptarSug(id){const r=D.schedule[id];if(!r||r.status!=='sugerido')return;if(!(me&&me.acepta))return toast('Solo el líder de producción acepta la programación sugerida.');
+  const p=D.products[r.pid],inp=$('#r-pd-'+id),nd=(inp&&inp.value)||r.date,ch=r.ch||CH[0][0],b=+r.batches||0;
+  if(!p)return toast('Este producto ya no existe.');
+  if(nd<today()&&nd!==r.date)return toast('La fecha de producción no puede quedar en el pasado.');
+  const mx=dayInfo(nd).max(p.line,ch),used=usedB(nd,p.line,ch,id),LC=LN[p.line]+' '+CHN[ch];
+  if(mx===0)return toast(`${LC} no produce el ${fdx(nd)}. Elige otra fecha o cámbialo en Capacidad.`);
+  if(mx!=null&&used+b>mx)return toast(`No cabe el ${fdx(nd)}: ${LC} permite ${N1(mx)} baches${used?` y ya hay ${N1(used)} programados`:''}. Elige otra fecha.`);
+  if(r.due&&r.due<nd)return toast(`La fecha de entrega (${fdx(r.due)}) quedaría antes de la producción. Cambia primero la fecha de entrega.`);
+  if(put('schedule',id,Object.assign({},r,{date:nd,status:'programado'})))toast(`${p.ref} aceptado: se produce el ${fdx(nd)}.`+(nd!==r.date?' Se movió a ese día.':''))}
+/* Días de stock disponible por producto, con la misma cuenta de Disponibilidad: inventario + producción por entregar − pedidos pendientes */
+function dispoFn(){const o=ords(),i=inv(),pend=pendByPid(),td=today(),m={};
+  return pid=>{if(pid in m)return m[pid];if(!i)return m[pid]=null;const a=invQty(pid)||0,c=pend[pid]||0,d=(o&&o.qty&&o.qty[pid])||0,pr=a+c-d,cv=pr<0?null:cover(pid,pr,td);
+    return m[pid]={pr,cv,e:pr<0?['urg','Faltante']:estado(cv),out:pr<0?td:cv==null||cv===Infinity?null:addD(td,Math.floor(cv))}}}
+const STOCK_T='Días que alcanza lo disponible: inventario + producción por entregar − pedidos pendientes (igual que en Disponibilidad)';
+const dspCell=x=>`<td class="n">${!x?'<span class="nota" title="Importa el inventario para calcularlo">—</span>':x.pr<0?`<span class="ago"><b class="neg">0 días</b><small class="neg">Faltan ${N(-x.pr)}</small></span>`:x.cv===Infinity?'<span class="nota">No se agota</span>':x.cv==null?'<span class="nota">Sin plan de ventas</span>':`<span class="ago"><b style="color:${ESTC[x.e[0]||'-']}">${fDays(x.cv)} ${Math.floor(x.cv*10)/10===1?'día':'días'}</b><small>${fdw(x.out)}</small></span>`}</td>`;
 
 const view=$('#view');
 function placeMs(){const d=document.querySelector('details.ms[open]');if(!d)return;const r=d.querySelector('summary').getBoundingClientRect(),pp=d.querySelector('.msp');
@@ -1381,7 +1405,7 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
   case 'fc':put('forecast',d.pid,setFc(d.pid,d.mk,ui.chan,num(v)));break;
   case 'entck':{const id=d.id,r=D.schedule[id];CART=CART.filter(l=>l.sid!==id);
     if(t.checked&&r){const pe=pendRow(r,delivered()[id]),u=num($('#ent-u-'+id).value);CART.push({sid:id,pid:r.pid,units:u!=null&&u>0?u:pe,note:''})}saveCart();render();break}
-  case 'entall':{const dl=delivered(),op=rows().filter(r=>pendRow(r,dl[r.id])>0);
+  case 'entall':{const dl=delivered(),op=rows().filter(r=>r.status!=='sugerido'&&pendRow(r,dl[r.id])>0);
     if(t.checked){const have=new Set(CART.map(l=>l.sid));op.forEach(r=>{if(!have.has(r.id))CART.push({sid:r.id,pid:r.pid,units:pendRow(r,dl[r.id]),note:''})})}else CART=[];saveCart();render();break}
   case 'entu':{const l=CART.find(x=>x.sid===d.id),u=num(v);if(!l){render();break}l.units=u!=null&&u>=0?u:0;if(l.units>=(+d.pe))l.par=false;saveCart();entRefresh(d.id);break}
   case 'entpar':{const l=CART.find(x=>x.sid===d.id);if(l){l.par=t.checked;saveCart()}render();break}
@@ -1399,7 +1423,8 @@ view.addEventListener('change',e=>{const t=e.target,d=t.dataset,f=d.f,v=t.value;
       if(mx!=null&&used+b>mx){toast(`No se guardó: ${LN[l]} ${CHN[c]} permite ${N1(mx)} baches el ${fdx(r.date)}${used?` y los demás productos ya usan ${N1(used)}`:''}. Para este producto puedes poner hasta ${N1(Math.max(0,mx-used))}.`);render();break}n.batches=b}
     else if(d.k==='due'){if(!v||v<r.date){toast('La fecha de entrega no puede ser anterior al día de producción.');render();break}n.due=v}
     else{if(!STM.some(x=>x[0]===v)){toast('El estado Entregado lo da la página Entregas al entregar toda la cantidad.');render();break}
-      if(v==='proceso'&&!puedeProc(r)){toast(`No puede estar En proceso: se produce el ${fdx(r.date)}.`);render();break}n.status=v}put('schedule',d.id,n);break}
+      if(r.status==='sugerido'){toast('Primero el líder de producción debe aceptar la programación sugerida.');render();break}
+      if((v==='proceso'||v==='producido')&&!puedeProc(r)){toast(`No puede estar ${v==='proceso'?'En proceso':'Producido'}: se produce el ${fdx(r.date)}.`);render();break}n.status=v}put('schedule',d.id,n);break}
   case 'dl':ui.dl[d.k]=v;if(d.k==='sid')delete ui.dl.units;render();break;
   case 'file':{const file=t.files&&t.files[0];if(!file)break;if(!window.XLSX){toast('No se pudo cargar el lector de Excel. Revisa la conexión y recarga la página.');break}
     const rd=new FileReader();rd.onload=()=>{try{const wb=XLSX.read(new Uint8Array(rd.result),{type:'array'});imp={kind:d.kind,file:file.name,wb,sheet:wb.SheetNames[0],date:today(),assign:{}};impLoad();render()}
@@ -1487,7 +1512,8 @@ document.addEventListener('click',e=>{const tzb=e.target.closest('[data-tzver]')
   case 'prftog':ui.prfOpen=!ui.prfOpen;render();break;
   case 'prfclr':ui.prf={est:'pend',desde:'',hasta:'',edesde:'',ehasta:''};ui.pg.line=[];ui.prq='';ui.prfOpen=false;render();break;
   case 'prqclr':ui.prq='';render();break;
-  case 'flmv':{const r=D.schedule[d.id];if(!r||!STM.some(x=>x[0]===d.v))break;if(d.v==='proceso'&&!puedeProc(r)){toast(`No puede estar En proceso: se produce el ${fdx(r.date)}.`);break}put('schedule',d.id,Object.assign({},r,{status:d.v}));break}
+  case 'flmv':{const r=D.schedule[d.id];if(!r||r.status==='sugerido'||!STM.some(x=>x[0]===d.v))break;if((d.v==='proceso'||d.v==='producido')&&!puedeProc(r)){toast(`No puede estar ${d.v==='proceso'?'En proceso':'Producido'}: se produce el ${fdx(r.date)}.`);break}put('schedule',d.id,Object.assign({},r,{status:d.v}));break}
+  case 'aceptar':aceptarSug(d.id);break;
   case 'prsort':ui.prs=ui.prs.k===d.v?{k:d.v,dir:-ui.prs.dir}:{k:d.v,dir:1};render();break;
   case 'propen':ui.prOpen=ui.prOpen===d.v?null:d.v;render();break;
   case 'prgo':ui.pgv='dia';ui.week=monday(d.v);if(d.ch&&CHN[d.ch])ui.pg.ch=d.ch;render();break;
