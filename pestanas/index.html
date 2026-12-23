@@ -58,7 +58,8 @@ body.arrastrando,body.arrastrando .tab{cursor:grabbing}body.arrastrando iframe{p
 .mas:hover{background:#E4E8DC}
 .marcos{flex:1;position:relative;background:#fff}
 .marcos iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
-.marcos iframe[hidden]{display:none}
+/* Pestañas inactivas: ocultas pero con su tamaño, para que no se reacomoden ni pierdan el desplazamiento al volver */
+.marcos iframe[hidden]{display:block;visibility:hidden;pointer-events:none}
 </style>
 </head>
 <body>
@@ -212,11 +213,17 @@ body.arrastrando,body.arrastrando .tab{cursor:grabbing}body.arrastrando iframe{p
     P.splice(i, 1); P.splice(j, 0, activa); var bar = $('tabs'); bar.insertBefore(activa.el, j + 1 < P.length ? P[j + 1].el : null);
     activa.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); guardar();
   }
+  // Posición de desplazamiento de la página y de sus marcos internos (p. ej. la sección de Ventas): se guarda al salir de la pestaña y se repone al volver
+  function posiciones(w, out) { try { out.push([w, w.scrollX, w.scrollY]); for (var i = 0; i < w.frames.length; i++) posiciones(w.frames[i], out); } catch (e) {} return out; }
+  function reponer(t) { var L = t.pos; if (!L) return; var f = function () { L.forEach(function (x) { try { if (x[0].scrollY !== x[2] || x[0].scrollX !== x[1]) x[0].scrollTo(x[1], x[2]); } catch (e) {} }); };
+    f(); requestAnimationFrame(f); setTimeout(f, 120); }
   function mostrar(t) {
+    if (activa && activa !== t) try { activa.pos = posiciones(activa.fr.contentWindow, []); } catch (e) {}
     activa = t; marcarRail();
     P.forEach(function (x) { var si = x === t; x.fr.hidden = !si; x.el.setAttribute('aria-selected', String(si)); x.el.tabIndex = si ? 0 : -1; });
     t.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); document.title = t.tit === 'Cargando…' ? 'Tribu' : t.tit;
-    try { t.fr.contentWindow.focus(); } catch (e) {}
+    try { t.fr.contentWindow.focus({ preventScroll: true }); } catch (e) { try { t.fr.contentWindow.focus(); } catch (e2) {} }
+    reponer(t);
     guardar();
   }
   function cerrar(t) {
