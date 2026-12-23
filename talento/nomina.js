@@ -14,7 +14,7 @@ const SUB_NOV={incapacidad:['Enfermedad general','Accidente o enfermedad laboral
 const AREAS={administracion:'Administración',contabilidad:'Contabilidad',financiero:'Financiero',produccion:'Producción',compras:'Compras',calidad:'Calidad',logistica:'Logística',ventas:'Ventas',servicio:'Servicio al cliente',mercadeo:'Mercadeo'};
 /* Cada parte funciona distinto: Administrativo y producción tiene horario fijo; Comercial y logística programa turnos por semana */
 const GRUPOS={adm:{n:'Administrativo y producción',areas:['administracion','contabilidad','financiero','produccion','compras','calidad']},com:{n:'Comercial y logística',areas:['logistica','ventas','servicio','mercadeo']}};
-const G={grupo:null,rg:'',yo:null,users:[],emp:[],cargos:[],hor:[],extras:[],novs:[],tab:'equipo',q:null,sel:null,hm:'semana',sw:null,sd:[],srol:{}};
+const G={grupo:null,rg:'',yo:null,users:[],emp:[],cargos:[],hor:[],extras:[],novs:[],tab:'equipo',q:null,sel:null,hm:'mes',sw:null,sd:[],srol:{}};
 
 function aviso(t,mal){const d=document.createElement('div');d.className='aviso'+(mal?' mal':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),mal?6000:3200);}
 async function q(p){const r=await p;if(r.error){aviso(traducir(r.error),true);throw r.error;}return r.data;}
@@ -118,7 +118,7 @@ async function guardarCargo(tr){
 /* ===== Horarios ===== */
 const horDe=uid=>DIAS.map(([d])=>G.hor.find(h=>h.empleado_id===uid&&h.dia===d)||{empleado_id:uid,dia:d,trabaja:false,entrada:null,salida:null,almuerzo_min:0});
 const horasSem=uid=>horDe(uid).reduce((a,h)=>a+(h.trabaja?horas(h.entrada,h.salida,h.almuerzo_min):0),0);
-const segHor=()=>`<div class="seg2" role="group" aria-label="Vista de horarios"><button type="button" data-a="hm" data-id="semana" aria-pressed="${G.hm!=='base'}">Programación semanal</button><button type="button" data-a="hm" data-id="base" aria-pressed="${G.hm==='base'}">Horario base</button></div>`;
+const segHor=()=>`<div class="seg2" role="group" aria-label="Vista de horarios">${[['mes','Calendario'],['equipo','Equipo'],['semana','Programación semanal'],['base','Horario base']].map(([k,t])=>`<button type="button" data-a="hm" data-id="${k}" aria-pressed="${G.hm===k}">${t}</button>`).join('')}</div>`;
 function vHorBase(){
   const act=activosG();
   let h=`${cabG()}<div class="panel"><div class="bar">${segHor()}</div><h2>Horario base</h2><p class="n">Horario habitual de cada persona. Rige en las semanas que no se programan. Toque una fila para editarla. Se compara con la jornada de su cargo.</p>`;
@@ -158,6 +158,7 @@ async function cargarSem(){const fs=fechasSem();
   G.sd=d||[];G.srol={};(r||[]).forEach(x=>{G.srol[x.empleado_id]=x.rol;});}
 const faltanEq=()=>{const ids=new Set(G.emp.map(e=>e.empleado_id)),f=G.users.filter(u=>u.activo&&!ids.has(u.id));return f.length?`<p class="n" style="background:#fff7e0;border-radius:10px;padding:8px 12px">${f.length===1?'1 persona con usuario no está':f.length+' personas con usuario no están'} en el equipo y por eso no aparece${f.length===1?'':'n'} aquí (${esc(f.slice(0,4).map(u=>u.nombre).join(', '))}${f.length>4?'…':''}). <button type="button" class="lnk" data-a="ir-equipo" style="background:none;border:0;color:#1d4f8c;font-weight:600;cursor:pointer;padding:0">Agregar en Equipo y jerarquía</button></p>`:'';};
 function vHorarios(){
+  if(G.hm==='mes'||G.hm==='equipo'){if(!window.THCAL){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(vHorarios,80);return;}return window.THCAL.abrir(G.hm,segHor());}   // calendario mensual (Comercial y logística)
   if(G.hm==='base')return vHorBase();
   if(!G.sw){G.sw=semanaDe(hoyCO());$('vista').innerHTML='<p class="n">Cargando…</p>';cargarSem().then(vHorarios).catch(()=>{});return;}
   const act=activosG(),fs=fechasSem(),hoy=hoyCO();
@@ -362,5 +363,5 @@ async function abrir(tab){G.tab=tab;G.yo={id:T.yo.id,nombre:T.yo.nombre,rol:T.yo
   if(!listo){$('vista').innerHTML='<p class="n">Cargando…</p>';G.q=quincena(hoyCO());try{await cargarBase();await cargarQ();listo=true;}catch(e){$('vista').innerHTML='<div class="vacio">No se pudo cargar. Revisa la conexión y recarga.</div>';return;}if(T.tab!==tab)return;}
   else{await cargarBase();}
   pintar();}
-return {abrir,recargar:()=>{listo=false;}};
+return {abrir,recargar:()=>{listo=false;},modo:m=>{G.hm=m;G.sel=null;if(T.tab==='horarios')vHorarios();}};
 })();
