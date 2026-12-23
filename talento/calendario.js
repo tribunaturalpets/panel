@@ -50,7 +50,7 @@ const st=document.createElement('style');st.textContent=`
 #thcal .dia .rb{border:0;background:none;color:var(--gris);cursor:pointer;font-size:14px;padding:0 2px;line-height:1}#thcal .dia .rb:hover{color:var(--azul)}
 #thcal .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:1px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #thcal .tag.f{background:#FFE2B8;color:#7A4B00}#thcal .tag.n{background:#E2D4F7;color:var(--nv)}#thcal .tag.np{background:#FFF3D6;color:#7A4B00}#thcal .tag.b{background:#EEF0EA;color:#676565}#thcal .tag.w{background:#FDECEA;color:#9B1C1C}
-#thcal .tg2{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--borde);border-radius:8px;overflow:hidden;background:#fff}
+#thcal .tg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;border:1px solid var(--borde);border-radius:8px;overflow:hidden;background:#fff}
 #thcal .tg2 button{border:0;background:none;padding:4px 1px;font-size:11px;letter-spacing:-.1px;font-weight:600;color:var(--gris);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #thcal .tg2 button+button{border-left:1px solid var(--borde)}
 #thcal .tg2 button[aria-pressed=true]{background:var(--azul);color:#fff}
@@ -107,7 +107,7 @@ const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 const TURNOS={manana_tarde:'Turno 1 · mañana-tarde',tarde_noche:'Turno 2 · tarde-noche'},TC={manana_tarde:'T1',tarde_noche:'T2'};
-const ROLES={clientes:'Clientes',leads:'Leads'};
+const ROLES={clientes:'Clientes',leads:'Leads',hibrido:'Híbrido'};
 const AREAS_COM=['logistica','ventas','servicio','mercadeo'];
 const hoyCO=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
 const addF=(f,n)=>{const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
@@ -185,7 +185,7 @@ const root=h=>{$('vista').innerHTML=`<div id="thcal">${h}</div>`;};
 const navMes=()=>`<div class="qnav"><button type="button" data-c="mes" data-v="-1" aria-label="Mes anterior">◀</button><b>${esc(nomMes(C.mes))}</b><button type="button" data-c="mes" data-v="1" aria-label="Mes siguiente">▶</button><button type="button" data-c="mes" data-v="0">Este mes</button></div>`;
 /* Dos opciones: botones (no listas desplegables). Tocar la opción marcada la quita. */
 const tg2=(cls,attrs,k,opts,v,lab)=>`<div class="tg2 ${cls}" role="group" aria-label="${lab}">${opts.map(([val,t,ti])=>`<button type="button" ${attrs} data-k="${k}" data-v="${val}" aria-pressed="${String(v)===String(val)}"${ti?` title="${ti}"`:''}>${t}</button>`).join('')}</div>`;
-const OPT_T=[['manana_tarde','Turno 1','Turno 1 · mañana-tarde'],['tarde_noche','Turno 2','Turno 2 · tarde-noche']],OPT_R=[['clientes','Clientes'],['leads','Leads']],OPT_W=[['1','Trabaja'],['0','Descansa']];
+const OPT_T=[['manana_tarde','Turno 1','Turno 1 · mañana-tarde'],['tarde_noche','Turno 2','Turno 2 · tarde-noche']],OPT_R=[['clientes','Clientes'],['leads','Leads'],['hibrido','Híbrido']],OPT_RC=[['clientes','Cli','Clientes'],['leads','Leads','Leads'],['hibrido','Híb','Híbrido']],OPT_W=[['1','Trabaja'],['0','Descansa']];
 function tagsDia(x){let t='';if(x.fest)t+=`<span class="tag f" title="Festivo: ${esc(x.fest)}. Si trabaja, cuenta como jornada dominical, fuera de las ${hN(42)} h">${esc(x.fest)}</span>`;
   x.nov.forEach(n=>t+=`<span class="tag ${n.tipo==='vac_pend'||/por aprobar/.test(n.texto)?'np':'n'}" title="${esc(n.texto)}${n.horas?' · '+n.horas:''}">${esc(n.texto)}${n.horas?' · '+esc(n.horas):''}</span>`);
   if(x.dom&&!x.fest&&x.hf>0&&!C.mio)t+=`<span class="tag f" title="Domingo: cuenta como jornada dominical, fuera de las ${hN(42)} h">Dominical</span>`;return t;}
@@ -199,7 +199,7 @@ function celda(id,f,edit){const e=empDe(id),x=efDia(id,f),fuera=f.slice(0,7)!==C
   const a=`data-c="dv" data-f="${f}"`,b=`data-c="d" data-f="${f}"`;
   h+=tg2('tr',a,'trabaja',OPT_W,x.trabaja?'1':'0','Trabaja o descansa');
   if(x.trabaja){
-    if(ase)h+=tg2('tu',a,'turno',OPT_T,x.turno,'Turno')+tg2('ro2',a,'rol',OPT_R,x.rol,'Rol');
+    if(ase)h+=tg2('tu',a,'turno',OPT_T,x.turno,'Turno')+tg2('ro2',a,'rol',OPT_RC,x.rol,'Rol');
     h+=`<label class="fx">Entra<input type="time" ${b} data-k="entrada" value="${x.entrada}"></label><label class="fx">Sale<input type="time" ${b} data-k="salida" value="${x.salida}"></label>
       <label class="fx" title="Hora en que sale a almorzar">Alm.<input type="time" ${b} data-k="alm_ini" value="${x.alm_ini}" aria-label="Hora de almuerzo"></label><label class="fx" title="Minutos de almuerzo">Min<input type="number" min="0" max="240" step="5" ${b} data-k="alm" value="${x.alm}" aria-label="Minutos de almuerzo"></label>`;}
   return h+'</div>';}
@@ -242,7 +242,7 @@ function tablaEq(L,ase){const fs=delMes();
       if(bn){const Lt={vacaciones:'V',incapacidad:'I',licencia:'L',permiso:'P'}[bn.tipo]||'N';return `<td class="nv${x.fest?' f':''}" data-c="ir" data-v="${e.id}" title="${esc(bn.texto)}">${Lt}</td>`;}
       if(!x.trabaja)return `<td class="d${x.fest?' f':''}" data-c="ir" data-v="${e.id}" title="Descansa">·</td>`;
       const c=x.turno==='tarde_noche'?'t2':x.turno==='manana_tarde'?'t1':'t0';
-      return `<td class="${c}${x.fest?' f':''}" data-c="ir" data-v="${e.id}" title="${esc(`${x.entrada}–${x.salida}${x.turno?' · '+TURNOS[x.turno]:''}${x.rol?' · '+ROLES[x.rol]:''}${x.fest?' · festivo (dominical)':x.dom&&x.trabaja?' · domingo (dominical)':''}`)}">${ase?(x.rol==='clientes'?'C':x.rol==='leads'?'L':'✓'):'✓'}</td>`;}).join('')}
+      return `<td class="${c}${x.fest?' f':''}" data-c="ir" data-v="${e.id}" title="${esc(`${x.entrada}–${x.salida}${x.turno?' · '+TURNOS[x.turno]:''}${x.rol?' · '+ROLES[x.rol]:''}${x.fest?' · festivo (dominical)':x.dom&&x.trabaja?' · domingo (dominical)':''}`)}">${ase?(x.rol==='clientes'?'C':x.rol==='leads'?'L':x.rol==='hibrido'?'H':'✓'):'✓'}</td>`;}).join('')}
       <td class="tot">${hN(tm.o)} h</td><td class="tot fe">${tm.f?hN(tm.f)+' h':'—'}</td><td class="tot" style="color:${al?'var(--mal)':'var(--gris)'}">${al||'—'}</td></tr>`;});
   const cnt=(f,fn)=>L.filter(e=>{const x=efDia(e.id,f);return !x.bloq&&x.trabaja&&fn(e,x);}).length;
   h+=`<tr class="cob"><td class="nm">Trabajan</td>${fs.map(f=>`<td>${cnt(f,()=>true)}</td>`).join('')}<td></td><td></td><td></td></tr>`;
