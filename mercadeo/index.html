@@ -162,9 +162,9 @@ button.peligro{color:var(--mal);border-color:#EBC1C5}
   <a class="tb-volver" href="../" title="Volver a todas las apps"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Apps</a>
   <span class="stit">Secciones</span>
   <button role="tab" data-tab="inicio" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Inicio</button>
-  <button role="tab" data-tab="indicadores" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg> Indicadores</button>
   <button role="tab" data-tab="proyectos" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg> Proyectos</button>
-  <button role="tab" data-tab="bonificacion" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-3 5 3-1.5-7.5"/></svg> Bonificación</button>
+  <button role="tab" data-tab="indicadores" data-desem hidden aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg> Indicadores</button>
+  <button role="tab" data-tab="bonificacion" data-desem hidden aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-3 5 3-1.5-7.5"/></svg> Evaluación de desempeño</button>
 </nav></aside>
 <main class="wrap"><div id="vista"><p class="sub">Cargando…</p></div></main></div>
 </div>
@@ -193,7 +193,7 @@ function traducir(e){const m=String(e&&e.message||e||'');if(/row-level security|
 async function q(p){const r=await p;if(r.error){aviso(traducir(r.error),true);throw r.error;}return r.data;}
 
 /* ===================== Datos ===================== */
-const M={yo:null,ver:false,edita:false,coord:false,tab:'inicio',mes:mesDe(hoyCO()),equipo:[],proyectos:[],tareas:[],ind:[],conf:null,bonos:[],pfil:'',rfil:'',mfil:'mes',bonoDe:null};
+const M={yo:null,ver:false,desem:false,edita:false,coord:false,tab:'inicio',mes:mesDe(hoyCO()),equipo:[],proyectos:[],tareas:[],ind:[],conf:null,bonos:[],pfil:'',rfil:'',mfil:'mes',bonoDe:null};
 const COLORES={rosa:'#D6336C',morado:'#7048B6',azul:'#2B6CB0',verde:'#2F855A',naranja:'#DD6B20',gris:'#718096'};
 const ESTADOS=[['por_hacer','Por hacer','#A0AEC0'],['en_curso','En curso','#DD6B20'],['revision','En revisión','#7048B6'],['hecho','Hecho','#2F855A']];
 // Indicadores: de dónde salen y cómo se muestran. «bono»: entra en la bonificación
@@ -220,16 +220,18 @@ async function cargarBonos(){M.bonos=await q(sb.from('mer_bonos').select('*').eq
 /* ===================== Sesión ===================== */
 async function entrar(ses){
   $('lErr').textContent='';
-  const [a,pm]=await Promise.all([sb.rpc('mis_apps'),sb.rpc('mis_permisos')]);
+  const [a,pm,de]=await Promise.all([sb.rpc('mis_apps'),sb.rpc('mis_permisos'),sb.rpc('mis_desempeno')]);
   if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revisa la conexión.';show('login');return;}
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   const perms=new Set(pm.data||[]);
   M.yo={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol};
   M.ver=!!(a.data&&a.data.mercadeo);M.coord=perms.has('mercadeo.bonificacion');M.edita=M.coord||perms.has('mercadeo.gestionar');
+  M.desem=(de.data||[]).includes('mercadeo');   // Indicadores y Evaluación de desempeño: la líder del área y la Coordinación de procesos
+  document.querySelectorAll('.tabs [data-desem]').forEach(b=>b.hidden=!M.desem);
   $('uNombre').textContent=M.yo.nombre;$('uRol').textContent=({coordinador:'Coordinador de procesos',coord_administrativa:'Coordinadora administrativa',mercadeo:'Mercadeo'})[M.yo.rol]||M.yo.rol||'';$('uRol').hidden=!M.yo.rol;
   show('app');
   if(!M.ver){document.querySelector('#app .lay').hidden=true;$('sinAcceso').hidden=false;return;}
-  const t=location.hash.slice(1);if(['inicio','indicadores','proyectos','bonificacion'].includes(t))M.tab=t;
+  const t=location.hash.slice(1);const t2=t==='desempeno'?'bonificacion':t;if(['inicio','proyectos'].concat(M.desem?['indicadores','bonificacion']:[]).includes(t2))M.tab=t2;
   try{await cargarTodo();await cargarBonos();}catch(e){$('vista').innerHTML='<div class="vacio">No se pudieron cargar los datos. Revisa la conexión y recarga.</div>';return;}
   M.bonoDe=M.coord?(M.equipo.find(x=>x.rol==='mercadeo')||{}).id||M.yo.id:M.yo.id;
   marcarTab();pintar();
@@ -253,18 +255,18 @@ function vInicio(){
   const nom=String(M.yo.nombre).split(/[\s@]/)[0],tm=tareasMes(),h=tm.filter(t=>t.estado==='hecho').length,hoy=hoyCO();
   const prox=M.tareas.filter(t=>t.estado!=='hecho'&&t.fecha_limite).sort((a,b)=>a.fecha_limite.localeCompare(b.fecha_limite)).slice(0,6);
   const head=['ventas','roas','conversion','inversion'].map(k=>INDS.find(i=>i.clave===k));
-  const b=calcBono(M.bonoDe===M.yo.id||!M.coord?M.yo.id:M.bonoDe);
+  const b=M.desem?calcBono(M.bonoDe===M.yo.id||!M.coord?M.yo.id:M.bonoDe):null;
   $('vista').innerHTML=`<h2 class="saludo">Hola, <span class="nom">${esc(nom)}</span></h2><p class="sub">Resumen de mercadeo de ${esc(nomMes(M.mes).toLowerCase())}.</p>
-    ${conexion()}
-    <div class="kgr">${head.map(i=>tarjetaInd(i,true)).join('')}</div>
+    ${M.desem?conexion():''}
+    ${M.desem?`<div class="kgr">${head.map(i=>tarjetaInd(i,true)).join('')}</div>`:''}
     <div class="ini" style="margin-top:14px">
       <section class="panel"><div class="bar" style="margin:0 0 8px"><h2 style="font-size:18px">Actividades del mes</h2><span class="sp"></span><button type="button" class="lnk" data-a="ir" data-t="proyectos">Ver proyectos</button></div>
         <p class="n">${h} de ${tm.length} actividades que cuentan para la bonificación están hechas.</p><div class="prog"><span style="width:${tm.length?Math.round(h/tm.length*100):0}%"></span></div>
         <h3>Próximas fechas</h3>${prox.length?`<ul class="lt">${prox.map(t=>{const p=M.proyectos.find(x=>x.id===t.proyecto_id);return `<li><i style="background:${COLORES[(p||{}).color]||'#ccc'}"></i><span>${esc(t.titulo)}<br><small style="color:var(--gris)">${esc(p?p.nombre:'Sin proyecto')} · ${esc(nomPer(t.responsable_id))}</small></span><span class="sp"></span><span class="chip ${t.fecha_limite<hoy?'mal':'vi'}">${t.fecha_limite<hoy?'Vencida ':''}${fCorta(t.fecha_limite)}</span></li>`;}).join('')}</ul>`:'<div class="vacio">No hay tareas pendientes con fecha.</div>'}</section>
-      <section class="panel"><div class="bar" style="margin:0 0 8px"><h2 style="font-size:18px">Bonificación estimada</h2><span class="sp"></span><button type="button" class="lnk" data-a="ir" data-t="bonificacion">Ver detalle</button></div>
+      ${M.desem?`<section class="panel"><div class="bar" style="margin:0 0 8px"><h2 style="font-size:18px">Bonificación estimada</h2><span class="sp"></span><button type="button" class="lnk" data-a="ir" data-t="bonificacion">Ver evaluación</button></div>
         <p class="n">${esc(nomPer(b.uid))} · con los datos registrados hasta hoy.</p>
         <div class="bres" style="margin:0"><div><small>Cumplimiento ponderado</small><b>${pct(b.total,0)}</b></div><div class="gran"><small>Bono estimado</small><b>${cop(b.pago)}</b><span>${b.total<M.conf.minimo?'Por debajo del mínimo para pagar':'de '+cop(M.conf.bono_objetivo)+' objetivo'}</span></div></div>
-        <div class="medidor"><span style="width:${Math.min(100,b.total/(M.conf.tope*1.05)*100)}%"></span><em style="left:${M.conf.minimo/(M.conf.tope*1.05)*100}%" data-l="mín. ${pct(M.conf.minimo,0)}"></em><em style="left:${1/(M.conf.tope*1.05)*100}%" data-l="100 %"></em></div></section>
+        <div class="medidor"><span style="width:${Math.min(100,b.total/(M.conf.tope*1.05)*100)}%"></span><em style="left:${M.conf.minimo/(M.conf.tope*1.05)*100}%" data-l="mín. ${pct(M.conf.minimo,0)}"></em><em style="left:${1/(M.conf.tope*1.05)*100}%" data-l="100 %"></em></div></section>`:''}
     </div>`;
 }
 
@@ -396,7 +398,7 @@ function vBono(){
   const cf=M.conf,uid=M.coord?M.bonoDe:M.yo.id,r=calcBono(uid),b=r.b,est=b?b.estado:null,ix=est?PASOS.findIndex(p=>p[0]===est):-1,propio=uid===M.yo.id;
   const puedeMetas=(propio&&(!b||b.estado==='propuesta'))||M.coord,puedeRes=(propio&&b&&['propuesta','autoevaluada'].includes(b.estado))||M.coord;
   const inp=(k,v,f,qual)=>`<input class="c" data-${qual}="${k}" inputmode="decimal" value="${v==null?'':esc(f==='pct'||f==='pct2'?String(+(v*100).toFixed(2)).replace('.',','):String(f==='cop'?Math.round(v):v).replace('.',','))}" placeholder="${f==='pct'||f==='pct2'?'%':f==='cop'?'$':'×'}">`;
-  $('vista').innerHTML=`<div class="bar"><h2>Bonificación</h2><span class="sp"></span>${M.coord?`<select id="bPer" aria-label="Persona">${M.equipo.map(p=>`<option value="${p.id}" ${p.id===uid?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select>`:''}${navMes()}</div>
+  $('vista').innerHTML=`<div class="bar"><h2>Evaluación de desempeño</h2><span class="sp"></span>${M.coord?`<select id="bPer" aria-label="Persona">${M.equipo.map(p=>`<option value="${p.id}" ${p.id===uid?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select>`:''}${navMes()}</div>
     <section class="panel"><h2>${esc(nomPer(uid))} · ${esc(nomMes(M.mes))}</h2><p class="n">Bono objetivo ${cop(cf.bono_objetivo)} × cumplimiento ponderado. Por debajo de ${pct(cf.minimo,0)} no se paga; se paga hasta ${pct(cf.tope,0)}. La meta de ventas es el último mes cerrado × ${numF(1+Number(cf.crecimiento),3)} ± el ajuste declarado antes del mes.</p>
       <div class="pasos">${PASOS.map(([k,l,s],i)=>`<div class="paso ${i<ix||(i===ix&&k==='aprobada')?'hecho':i===ix?'act':''}"><i>${i<ix?'✓':i+1}</i>${l}<small>${s}</small></div>`).join('')}</div>
       ${!b?`<div class="conex" style="background:var(--azulf);border-color:var(--verde3);color:var(--azul)">${propio?'Aún no has propuesto tus metas de este mes.':'Esta persona aún no ha propuesto sus metas de este mes.'} ${puedeMetas?'Escríbelas abajo y toca «Guardar metas».':''}</div>`:''}

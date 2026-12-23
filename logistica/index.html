@@ -786,8 +786,9 @@ const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respon
                novedades:{ titulo:'Novedades', desc:'Tickets de Logística y Servicio al Cliente', ico:'alerta' },
                puntoventa:{ titulo:'Punto de venta', desc:'Pedidos que se reclaman en el punto de venta', ico:'caja' },
                conteo:{ titulo:'Conteo de producto', desc:'Recepción de planta e inventario', ico:'caja' },
-               recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' } };
-const NOMBRE_TAB = { 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
+               recaudo:{ titulo:'Contabilidad', desc:'Cuadre del recaudo de los domiciliarios', ico:'dinero' },
+               desempeno:{ titulo:'Desempeño', desc:'Indicadores del proceso y evaluación de desempeño', ico:'grafica' } };
+const NOMBRE_TAB = { 'l-ind':'Indicadores', 'l-eval':'Evaluación de desempeño', 'di-pedidos':'Pedidos', 'di-val':'Validación con Onyx', 'di-inc':'Inconsistencias', 'e-dist':'Distribuidores', 'e-terc':'Tercerizados', pedidos:'Pedidos', importar:'Importar Excel', historial:'Historial', productos:'Productos', insumos:'Insumos de empaque', usuarios:'Usuarios',
                      'e-pedidos':'Pereira y Dosquebradas', 'e-mapa':'Mapa por zonas', 'e-nac':'Asignar transportadora', 'e-guias':'Exportar guías', 'e-guiasn':'Guías', 'e-recaudo':'Recaudo', 'e-matriz':'Matriz de transporte', 'e-importar':'Importar Excel', 'e-rutas':'Rutas', 'e-doms':'Domiciliarios', 'e-medios':'Medios de pago', 'e-mias':'Mis entregas', 'e-rod':'Rodamiento', permisos:'Permisos por rol', 'pv-emp':'Pedidos para punto de venta', 'pv-conf':'Alertas de punto de venta', 'i-bodega':'Capacidad de bodega', 'r-docs':'Recepciones', 'i-conteos':'Conteos', 'nv-tickets':'Novedades', 'nv-reportar':'Reportar a Servicio al cliente', 'v-val':'Validación del día', 'v-inc':'Inconsistencias', 'v-env':'Valor del envío', 'v-dir':'Direcciones', 'v-emp':'Lista de empaque', 'v-hist':'Historial', 'v-conf':'Configuración' };
 const GRUPOS = { manana:'Domicilios mañana', tarde:'Domicilios tarde', nacional:'Envíos nacionales', distribuidores:'Distribuidores' };
 const GRUPOS_VAL = ['manana', 'tarde', 'nacional'];     // la validación de distribuidores se hace en su propio módulo
@@ -804,6 +805,7 @@ function tabsDe(m = S.modulo) {
   const gest = puede('entregas.gestionar');
   if (m === 'distribuidores') return veDist() ? ['di-pedidos', puede('validacion.gestionar') || puede('validacion.consultar') || puede('distribuidores.validar') ? 'di-val' : '',
     puede('validacion.gestionar') || puede('distribuidores.validar') ? 'di-inc' : ''].filter(Boolean) : [];
+  if (m === 'desempeno') return S.desem ? ['l-ind', 'l-eval'] : [];     // líder de Logística y Coordinación de procesos (mis_desempeno)
   if (m === 'recaudo') return [puede('entregas.recaudo') && 'e-recaudo', puede('entregas.rodamiento') && 'e-rod'].filter(Boolean);     // Contabilidad (?app=contabilidad)
   if (m === 'novedades') return [(puede('novedades.consultar') || puede('novedades.gestionar')) && 'nv-tickets', puede('servicio.reportar') && 'nv-reportar'].filter(Boolean);   // reportar: crea un ticket que recibe Servicio al cliente
   if (m === 'conteo') return [...new Set([...tabsDe('recepcion'), ...tabsDe('inventario')])];     // Recepción e Inventario juntos
@@ -829,7 +831,7 @@ const parteDe = (tab, m = S.modulo) => (partesDe(m).find(x => x[3].includes(tab)
 const MODO_APP = new URLSearchParams(location.search).get('app') || '';
 const MODO_B2B = MODO_APP === 'b2b', MODO_CONT = MODO_APP === 'contabilidad';
 // Orden del flujo de bodega: entra el producto (recepción), se cuenta (inventario), llegan los pedidos (validación), se preparan, se despachan y se atienden las novedades
-const FLUJO = ['conteo', 'validacion', 'pesos', 'puntoventa', 'entregas', 'novedades'];
+const FLUJO = ['conteo', 'validacion', 'pesos', 'puntoventa', 'entregas', 'novedades', 'desempeno'];     // Desempeño va al final y no es un paso del flujo
 const modulosDe = () => (MODO_B2B ? ['distribuidores'] : MODO_CONT ? ['recaudo'] : FLUJO).filter(m => tabsDe(m).length);
 const APP_TIT = MODO_CONT ? 'Contabilidad' : 'Logística';
 if (MODO_CONT) { document.title = 'Tribu · Contabilidad'; document.addEventListener('DOMContentLoaded', () => document.body.classList.add('m-cont')); if (document.body) document.body.classList.add('m-cont'); }
@@ -864,6 +866,7 @@ const num = v => {
 
 // Íconos (SVG en línea, sin dependencias)
 const ICO = {
+  grafica:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>', medalla:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-3 5 3-1.5-7.5"/>',
   chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
   tarjeta:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>', flecha:'<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   enlace:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
@@ -885,7 +888,7 @@ const ICO = {
   dinero:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', filtro:'<path d="M3 5h18l-7 8v6l-4-2v-4z"/>', ojo:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
   refrescar:'<path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/>', calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
-const ICO_TAB = { 'di-pedidos':'lista', 'di-val':'ok', 'di-inc':'alerta', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
+const ICO_TAB = { 'l-ind':'grafica', 'l-eval':'medalla', 'di-pedidos':'lista', 'di-val':'ok', 'di-inc':'alerta', 'e-dist':'lista', 'e-terc':'persona', pedidos:'lista', importar:'subir', historial:'reloj', productos:'etiqueta', insumos:'caja', usuarios:'usuarios',
                   'e-pedidos':'camion', 'e-mapa':'pin', 'e-nac':'camion', 'e-guias':'descargar', 'e-guiasn':'subir', 'e-recaudo':'dinero', 'e-matriz':'lista', 'e-importar':'subir', 'e-rutas':'pin', 'e-doms':'persona', 'e-medios':'tarjeta', 'e-mias':'camion', 'e-rod':'dinero', permisos:'candado', 'pv-emp':'caja', 'pv-conf':'alerta', 'i-bodega':'caja', 'r-docs':'caja', 'i-conteos':'lista', 'nv-tickets':'alerta', 'nv-reportar':'camara', 'v-val':'ok', 'v-inc':'alerta', 'v-env':'dinero', 'v-dir':'pin', 'v-emp':'caja', 'v-hist':'reloj', 'v-conf':'candado' };
 const ICO_EST = { dentro:'ok', fuera:'alerta', sin_pesar:'reloj' };
 
@@ -973,7 +976,7 @@ async function iniciar() {
     const nv = document.querySelector('header nav.apps'); if (nv) nv.insertAdjacentHTML('afterbegin', `<a href="../b2b/" class="b2b" title="Volver a B2B">${ico('flecha')} B2B</a>`); }
   $('#uNombre').textContent = perfil.nombre || perfil.email; $('#uRol').textContent = NOMBRE_ROL[perfil.rol];
   let mods = [];
-  try { S.perm = new Set(await rpc('mis_permisos')); mods = modulosDe(); } catch (e) { S.perm = new Set(); }
+  try { S.perm = new Set(await rpc('mis_permisos')); S.desem = !MODO_APP && ((await rpc('mis_desempeno').catch(() => [])) || []).includes('logistica'); mods = modulosDe(); } catch (e) { S.perm = new Set(); }
   cargarOrdenRR();   // orden de columnas del reporte de ruta y recaudo
   cargarMediosCobro();   // medios con que el cliente paga al domiciliario (Configuración → Medios de pago)
   if (!mods.length && !MODO_APP && puede('entregas.recaudo')) { location.replace('?app=contabilidad'); return; }     // Contabilidad: solo el recaudo
@@ -1012,6 +1015,13 @@ $('#fLogin').addEventListener('submit', async ev => {
 });
 $('#bSalir').addEventListener('click', async () => { await sb.auth.signOut({ scope: 'local' }); S.perfil = null; iniciar(); });
 
+// Desempeño: Indicadores y Evaluación de desempeño del líder de Logística. Contenido por definir.
+function verDesempeno() {
+  const ind = S.tab === 'l-ind';
+  $('#vista').innerHTML = `<div class="caja"><h2>${ind ? 'Indicadores' : 'Evaluación de desempeño'}</h2><div class="vacio">${ico(ind ? 'grafica' : 'medalla')}<span>${ind
+    ? 'Aquí irán los indicadores del proceso de Logística. Los estamos definiendo.'
+    : 'Aquí irá la evaluación mensual de desempeño del líder del área, con las metas y los pesos que define la Coordinación de procesos. La estamos definiendo.'}</span></div></div>`;
+}
 // Página inicial: el usuario elige a qué módulo entrar
 function verInicio() {
   S.modulo = 'inicio'; S.tab = ''; $('#nav').innerHTML = ''; $('#hTitulo').textContent = APP_TIT;
@@ -1020,7 +1030,7 @@ function verInicio() {
   const hoyTxt = new Date().toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long', timeZone:'America/Bogota' });
   $('#vista').innerHTML = `<div class="home"><section class="hero"><div><h2 class="saludo">Hola, <span class="nom">${esc((S.perfil.nombre || '').split(/[\s@]/)[0])}</span></h2>
       <p class="hfecha">${esc(hoyTxt.charAt(0).toUpperCase() + hoyTxt.slice(1))}<span id="hTotal"></span></p></div><div class="hstats" id="hStats"></div></section>
-    <div class="bento">${mods.map((m, i) => `<button class="mod ${m} ${m === grande ? 'big' : ''}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}"><span class="mpaso" aria-label="Paso ${i + 1}">${i + 1}</span>
+    <div class="bento">${mods.map((m, i) => `<button class="mod ${m} ${m === grande ? 'big' : ''}" data-a="modulo" data-m="${m}" title="${esc(MODS[m].desc)}">${m === 'desempeno' ? '' : `<span class="mpaso" aria-label="Paso ${i + 1}">${i + 1}</span>`}
       <span class="mico">${ico(MODS[m].ico)}</span><span class="mtxt"><b>${MODS[m].titulo}</b><small class="mdesc">${esc(MODS[m].desc)}</small></span><span class="mest" data-m="${m}"></span></button>`).join('')}</div></div>`;
   rpc('resumen_inicio').then(pintarResumenInicio).catch(() => {});
 }
@@ -1090,7 +1100,7 @@ function ir(tab) {
   ({ pedidos: verPedidos, importar: verImportar, historial: verHistorial,
      productos: () => verCatalogo('productos'), insumos: () => verCatalogo('insumos'),
      'di-pedidos': verDistribuidores, 'di-val': verDistVal, 'di-inc': verInconsistencias, 'e-dist': verDistDesp, 'e-terc': verDistDesp,
-     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-medios': verMediosCobro, 'e-mias': verMias, 'e-rod': verRodamiento, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'i-bodega': verBodega, 'pv-emp': verPV, 'pv-conf': verPVConf, 'nv-tickets': verNovedades, 'nv-reportar': verReportarNov, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal })[tab]();
+     'e-pedidos': verEntregas, 'e-mapa': verMapa, 'e-nac': verNacionales, 'e-guias': verNacionales, 'e-guiasn': verNacionales, 'e-matriz': verMatriz, 'e-importar': verImportarEnt, 'e-rutas': verRutas, 'e-doms': verDomiciliarios, 'e-medios': verMediosCobro, 'e-mias': verMias, 'e-rod': verRodamiento, 'e-recaudo': verRecaudo, 'r-docs': verRecepciones, 'i-conteos': verInventarios, 'i-bodega': verBodega, 'pv-emp': verPV, 'pv-conf': verPVConf, 'nv-tickets': verNovedades, 'nv-reportar': verReportarNov, 'v-val': verValidacion, 'v-inc': verInconsistencias, 'v-env': verEnvioVal, 'v-dir': verDirecciones, 'v-emp': verEmpaque, 'v-hist': verHistVal, 'v-conf': verConfigVal, 'l-ind': verDesempeno, 'l-eval': verDesempeno })[tab]();
 }
 $('#nav').addEventListener('click', ev => {
   if (ev.target.closest('[data-inicio]')) return verInicio();

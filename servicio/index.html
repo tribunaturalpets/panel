@@ -550,6 +550,8 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
   <button type="button" role="tab" id="tClientes" data-v="clientes" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> Clientes</button>
   <button type="button" role="tab" id="tParametros" data-v="parametros" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Parámetros</button>
   <button type="button" role="tab" id="tCondiciones" data-v="condiciones" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17"/></svg> Condiciones</button>
+  <button type="button" role="tab" id="tIndicadores" data-v="indicadores" aria-selected="false" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg> Indicadores</button>
+  <button type="button" role="tab" id="tDesempeno" data-v="desempeno" aria-selected="false" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-3 5 3-1.5-7.5"/></svg> Evaluación de desempeño</button>
 </nav>
 <div class="ar" id="gAreaC" hidden><span id="gAreaT">Tickets de</span><div class="fl" id="gArea" role="group" aria-labelledby="gAreaT"><button type="button" data-a="sac" aria-pressed="true">Servicio al cliente</button><button type="button" data-a="b2b" aria-pressed="false">B2B</button><button type="button" data-a="todas" aria-pressed="false">Ambas</button></div></div>
 </div></div>
@@ -695,6 +697,15 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
   <section id="vCondiciones" hidden>
     <div class="barra"><h2 class="tit">Condiciones</h2><span class="sp"></span><span class="ayuda" id="nNota"></span></div>
     <div class="conds" id="nLista"></div>
+  </section>
+  <!-- Indicadores y Evaluación de desempeño: las ve el líder del área (permiso servicio.desempeno) y la Coordinación de procesos. Contenido por definir. -->
+  <section id="vIndicadores" hidden>
+    <div class="barra"><h2 class="tit">Indicadores</h2></div>
+    <div class="vacio">Aquí irán los indicadores del proceso de Servicio al cliente. Los estamos definiendo.</div>
+  </section>
+  <section id="vDesempeno" hidden>
+    <div class="barra"><h2 class="tit">Evaluación de desempeño</h2></div>
+    <div class="vacio">Aquí irá la evaluación mensual de desempeño del líder del área, con las metas y los pesos que define la Coordinación de procesos. La estamos definiendo.</div>
   </section>
 </main>
 </div>
@@ -2489,8 +2500,8 @@ function vVuelve(v){const g=++vPosGen,sp=VPOS[v];if(!sp)return;let parar=false;c
   setTimeout(()=>['wheel','touchstart','keydown','mousedown'].forEach(n=>window.removeEventListener(n,alto)),1600);}
 function irA(v){vGuarda();const vol=v!==vActual;vActual=v;irA0(v);if(vol)vVuelve(v);}
 function irA0(v){document.querySelector('main.wrap').classList.toggle('pant',v==='tickets');document.querySelector('main.wrap').classList.toggle('ancho',v==='revision'||v==='tickets');$('gAreaC').hidden=!(USER.ver&&(v==='inicio'||v==='tickets')); // el selector de área solo aplica al resumen y a los tickets
-  ['inicio','tickets','envios','recepcion','revision','consulta','clientes','parametros','informes','satisfaccion','condiciones'].forEach(k=>{const on=k===v;$('v'+k[0].toUpperCase()+k.slice(1)).hidden=!on;$('t'+k[0].toUpperCase()+k.slice(1)).setAttribute('aria-selected',String(on));});if(v==='inicio'){pintarInicio();if(iListo)refrescarInicio();}if(v==='tickets')pintarTickets();if(v==='consulta')cargarConsulta();if(v==='parametros')pintarParametros();if(v==='informes')pintarInforme();if(v==='condiciones')pintarCondiciones();if(v==='revision')cargarRevision();}
-$('tInicio').onclick=()=>irA('inicio');$('tTickets').onclick=()=>irA('tickets');$('tClientes').onclick=()=>irA('clientes');$('tParametros').onclick=()=>irA('parametros');$('tConsulta').onclick=()=>irA('consulta');$('tCondiciones').onclick=()=>irA('condiciones');$('tInformes').onclick=()=>irA('informes');$('tSatisfaccion').onclick=()=>{irA('satisfaccion');cargarSatisf();};$('tRecepcion').onclick=()=>{irA('recepcion');pintarRecepcion();};$('tEnvios').onclick=()=>{irA('envios');cargarEnvios();};$('tRevision').onclick=()=>irA('revision');
+  ['inicio','tickets','envios','recepcion','revision','consulta','clientes','parametros','informes','satisfaccion','condiciones','indicadores','desempeno'].forEach(k=>{const on=k===v;$('v'+k[0].toUpperCase()+k.slice(1)).hidden=!on;$('t'+k[0].toUpperCase()+k.slice(1)).setAttribute('aria-selected',String(on));});if(v==='inicio'){pintarInicio();if(iListo)refrescarInicio();}if(v==='tickets')pintarTickets();if(v==='consulta')cargarConsulta();if(v==='parametros')pintarParametros();if(v==='informes')pintarInforme();if(v==='condiciones')pintarCondiciones();if(v==='revision')cargarRevision();}
+$('tInicio').onclick=()=>irA('inicio');$('tTickets').onclick=()=>irA('tickets');$('tClientes').onclick=()=>irA('clientes');$('tParametros').onclick=()=>irA('parametros');$('tConsulta').onclick=()=>irA('consulta');$('tCondiciones').onclick=()=>irA('condiciones');$('tInformes').onclick=()=>irA('informes');$('tSatisfaccion').onclick=()=>{irA('satisfaccion');cargarSatisf();};$('tRecepcion').onclick=()=>{irA('recepcion');pintarRecepcion();};$('tEnvios').onclick=()=>{irA('envios');cargarEnvios();};$('tRevision').onclick=()=>irA('revision');$('tIndicadores').onclick=()=>irA('indicadores');$('tDesempeno').onclick=()=>irA('desempeno');
 async function iniciar(){
   // Quien solo tiene el permiso de consultar sus propias novedades entra directo a esa página y no ve lo demás
   ['tInicio','tTickets','tEnvios','tRecepcion','tClientes','tParametros','tInformes','tSatisfaccion','tCondiciones'].forEach(id=>{$(id).hidden=!USER.ver;});
@@ -2511,6 +2522,8 @@ async function iniciar(){
   try{const rv=await sb.from('sac_revisiones').select('novedad_id,tipo,resultado,comentario,en').order('en',{ascending:true});(rv.data||[]).forEach(r=>{if(r.resultado==='devuelto')RVdev.set(r.novedad_id,r.comentario);else RVdev.delete(r.novedad_id);});}catch(e){}
   pintarTickets();pintarClientes();pintarParametros();
   $('tRevision').hidden=!USER.revisa;if(USER.revisa)contarRevision();
+  try{const de=await sb.rpc('mis_desempeno');USER.desem=!de.error&&(de.data||[]).includes('servicio');}catch(e){USER.desem=false;}
+  $('tIndicadores').hidden=$('tDesempeno').hidden=!USER.desem;   // líder del área y Coordinación de procesos
   iHora=fHoraAhora();irA('inicio');iListo=true; // quien gestiona tickets entra por el resumen
   // Enlace directo a una sección (#envios = Seguimiento de envíos), por ejemplo desde Logística
   {const h=location.hash.slice(1);const b=h&&$('t'+h[0].toUpperCase()+h.slice(1));if(b&&!b.hidden&&b.dataset.v===h)irA(h);}

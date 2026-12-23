@@ -13,6 +13,7 @@
     hoy: SVG('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
     bodega: SVG('<path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-7h8v7"/>'), informes: SVG('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
     config: SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'),
+    desempeno: SVG('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'),
     pnc: SVG('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M12 8v5M12 16.5h.01"/>'),
     volver: SVG('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>'), mas: SVG('<path d="M9 6l6 6-6 6"/>'),
     ok: SVG('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>'), mal: SVG('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
@@ -37,7 +38,8 @@
     pv: { n:'PV', t:'Punto de venta', g:[], pasos:[['Empacar', [['pv-emp', 'Pedidos para punto de venta']]]] } };   // lo pide Ventas desde el recaudo de punto de venta
   const COMUNES = [['bodega', 'Bodega', [['r-docs', 'Recepción de producto'], ['i-conteos', 'Inventario'], ['i-bodega', 'Capacidad de bodega']]],
     ['informes', 'Informes', [['v-hist', 'Historial de validación'], ['historial', 'Historial de preparación'], ['e-rod', 'Rodamiento']]],
-    ['config', 'Configuración', [['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-medios', 'Medios de pago'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación'], ['pv-conf', 'Alertas de punto de venta']]]];
+    ['config', 'Configuración', [['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-medios', 'Medios de pago'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación'], ['pv-conf', 'Alertas de punto de venta']]],
+    ['desempeno', 'Desempeño', [['l-ind', 'Indicadores'], ['l-eval', 'Evaluación de desempeño']]]];   // solo el líder de Logística y la Coordinación de procesos
   // Páginas sueltas de General (sin grupo): Producto no conforme crea un ticket que recibe Servicio al cliente
   const SUELTOS = [['nv-reportar', 'Producto no conforme', 'pnc']];
   const EXTRA = { 'x-noent':'e-pedidos', 'x-rastreo':null };
