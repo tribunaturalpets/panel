@@ -120,7 +120,7 @@ body.arrastrando,body.arrastrando .tab{cursor:grabbing}body.arrastrando iframe{p
 
   // ---- Menú lateral: módulos a los que la persona tiene acceso ----
   var MODS = [['apps', '/', 'Inicio'], ['produccion', '/produccion/', 'Producción'], ['ventas', '/ventas/', 'Ventas'], ['b2b', '/b2b/', 'B2B'], ['logistica', '/logistica/', 'Logística'],
-    ['servicio', '/servicio/', 'Servicio al cliente'], ['contabilidad', '/logistica/?app=contabilidad', 'Contabilidad'], ['compras', '/compras/', 'Compras'], ['calidad', '/calidad/', 'Calidad'], ['mercadeo', '/mercadeo/', 'Mercadeo'], ['gestion', '/gestion/', 'Gestión Humana'], ['talento', '/talento/', 'Talento humano'], ['politicas', '/politicas/', 'Políticas'], ['usuarios', '/usuarios/', 'Usuarios']];
+    ['servicio', '/servicio/', 'Servicio al cliente'], ['contabilidad', '/logistica/?app=contabilidad', 'Contabilidad'], ['compras', '/compras/', 'Compras'], ['calidad', '/calidad/', 'Calidad'], ['mercadeo', '/mercadeo/', 'Mercadeo'], ['gestion', '/gestion/', 'Gestión Humana'], ['talento', '/talento/', 'Talento humano'], ['usuarios', '/usuarios/', 'Usuarios']];
   var CORTO = { servicio: 'Servicio', gestion: 'GH anterior', talento: 'Talento humano' };
   var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY_SB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
   function sesion() { try { var x = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'); return x && x.access_token ? x : null; } catch (e) { return null; } }
@@ -128,7 +128,7 @@ body.arrastrando,body.arrastrando .tab{cursor:grabbing}body.arrastrando iframe{p
   function pintarRail() {
     var r = $('rMods'); $('rail').querySelectorAll('a[data-m]').forEach(function (x) { x.remove(); });
     MODS.forEach(function (m) {
-      if (m[0] !== 'apps' && !(m[0] === 'politicas' && permisos) && !(permisos && (m[0] === 'talento' && permisos.talento === undefined ? permisos.gestion : permisos[m[3] || m[0]]))) return;   // gestion = app anterior (solo coordinación); talento = Talento humano
+      if (m[0] !== 'apps' && !(permisos && (m[0] === 'talento' && permisos.talento === undefined ? permisos.gestion : permisos[m[3] || m[0]]))) return;   // gestion = app anterior (solo coordinación); talento = Talento humano
       var a = document.createElement('a'); a.href = m[1]; a.setAttribute('data-m', m[0]); a.title = m[0] === 'apps' ? m[2] : 'Abrir ' + m[2] + ' en una pestaña nueva';
       a.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICO[m[0]] + '</svg></span><span></span>';
       a.lastChild.textContent = CORTO[m[0]] || m[2];

@@ -114,7 +114,6 @@
     ['mercadeo', 'mercadeo/', 'Mercadeo', 'Ir a Mercadeo'],
     ['gestion', 'gestion/', 'Gesti\u00f3n Humana (anterior)', 'Ir a la versi\u00f3n anterior de Gesti\u00f3n Humana'],
     ['talento', 'talento/', 'Talento humano', 'Ir a Talento humano'],
-    ['politicas', 'politicas/', 'Pol\u00edticas', 'Ir a Pol\u00edticas de la empresa'],
     ['usuarios', 'usuarios/', 'Usuarios', 'Usuarios, roles y permisos']
   ];
 
@@ -142,7 +141,6 @@
       var k = a[0];
       if (actual === 'inicio') return k === 'usuarios' && ok.usuarios;   // en el inicio las apps ya est\u00e1n en las tarjetas
       if (k === 'apps') return true;
-      if (k === 'politicas') return actual !== 'politicas';   // Pol\u00edticas: para todos
       if (k === actual && esRaiz) return false;
       if (k === 'talento') return !!(ok.talento !== undefined ? ok.talento : ok.gestion);   // Talento humano: permiso gestion.acceso
       return !!ok[k];   // gestion = app anterior de Gesti\u00f3n Humana (solo coordinaci\u00f3n)
