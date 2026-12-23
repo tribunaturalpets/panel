@@ -735,6 +735,16 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
 </div>
 <dialog id="dlg"><form method="dialog" id="dForm"><h3 id="dTit"></h3><div id="dCampos"></div><div class="derr" id="dErr" role="alert"></div>
   <div class="acc"><button type="button" class="peligro" id="dBorrar" hidden>Eliminar</button><span class="sp"></span><button type="button" id="dCancelar">Cancelar</button><button type="submit" class="primary" id="dGuardar">Guardar</button></div></form></dialog>
+<dialog id="dNuevo" aria-labelledby="dNuevoT"><form method="dialog" id="nForm" novalidate><h3 id="dNuevoT">Nuevo ticket</h3>
+  <p class="nnota" style="margin:-4px 0 0;font-size:13px;color:var(--gris)">El ticket se crea, con su número, solo al tocar «Crear ticket».</p>
+  <label for="nNit">Cédula o NIT del cliente</label><input id="nNit" type="text" inputmode="numeric" autocomplete="off" placeholder="Solo números">
+  <div id="nCli" class="nnota" style="font-size:13px;min-height:18px"></div>
+  <div id="nNuevoCli" hidden><label for="nNom">Nombre del cliente nuevo</label><input id="nNom" type="text" autocomplete="off">
+    <label for="nWa" style="margin-top:8px">WhatsApp (opcional)</label><input id="nWa" type="text" inputmode="tel" autocomplete="off" placeholder="Ej.: 3001234567"></div>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="nSinCli"> Ticket sin cliente (novedad interna)</label>
+  <label for="nDesc">Descripción breve del problema</label><textarea id="nDesc" rows="3" maxlength="2000" placeholder="Qué pasó (mínimo 10 caracteres)" style="width:100%;border:1px solid var(--borde);border-radius:8px;padding:8px;font:inherit"></textarea>
+  <div class="derr" id="nErr" role="alert"></div>
+  <div class="acc"><span class="sp"></span><button type="button" id="nCancelar">Cancelar</button><button type="submit" class="primary" id="nCrear">Crear ticket</button></div></form></dialog>
 <dialog id="dEnc" aria-labelledby="dEncT"><h3 id="dEncT">Encuesta de satisfacción</h3><div id="dEncC"></div></dialog>
 <dialog id="dImp"><h3 id="dImpT">Resultado de la importación</h3><div id="dImpC"></div><div class="acc"><span class="sp"></span><button type="button" class="primary" id="dImpX">Cerrar</button></div></dialog>
 <div id="toasts" aria-live="polite"></div>
@@ -2133,14 +2143,44 @@ function fichaTicket(t){
       try{const r=ok(await sb.from('sac_novedades').delete().eq('id',t.id).select());if(!r.length)throw new Error('No se pudo eliminar.');
         const i=D.tickets.findIndex(k=>k.id===t.id);D.tickets.splice(i,1);D.productos=D.productos.filter(k=>k.novedad_id!==t.id);kSel=(D.tickets[i]||D.tickets[i-1]||{}).id||null;pintarTickets();toast('Ticket '+t.numero+' eliminado');}catch(e){toast(errMsg(e),'err');}};
     fila2der.appendChild(b);}
+  else if(t.creado_por===USER.id&&t.origen==='interno'&&t.estado==='En revisión'&&Date.now()-new Date(t.creado_en).getTime()<3600e3&&Math.abs(new Date(t.actualizado_en||t.creado_en)-new Date(t.creado_en))<5000){
+    // Quien lo creó lo puede eliminar en la primera hora si no lo ha editado (por ejemplo, si lo creó por error)
+    const b=el('button',{type:'button',className:'x',text:'Eliminar: lo creé por error',title:'Disponible durante la primera hora, mientras el ticket no tenga cambios'});
+    b.onclick=async()=>{if(!b.dataset.seguro){b.dataset.seguro='1';b.textContent='¿Seguro? Eliminar';setTimeout(()=>{b.dataset.seguro='';b.textContent='Eliminar: lo creé por error';},4000);return;}
+      b.disabled=true;const r=await sb.rpc('sac_eliminar_recien',{p_novedad:t.id});
+      if(r.error){b.disabled=false;toast(errMsg(r.error),'err');return;}
+      const i=D.tickets.findIndex(k=>k.id===t.id);D.tickets.splice(i,1);kSel=(D.tickets[i]||D.tickets[i-1]||{}).id||null;pintarTickets();toast('Ticket '+t.numero+' eliminado.','ok');};
+    fila2der.appendChild(b);}
   return art;
 }
-// Al crear, el ticket queda de una vez en la lista con su número y su ficha abierta; la información se completa después, campo por campo.
-async function nuevoTicket(){
-  $('kNuevo').disabled=true;
-  try{const r=ok(await sb.from('sac_novedades').insert({gestiona:areaNueva()}).select().single());D.tickets.unshift(r);$('kBuscar').value='';if(!pasaEstado(r))kEstado='';if(!pasaAsesor(r))kAse='';kSel=r.id;pintarLista();mostrarEnLista(r.id);pintarFicha();const p=primerCampo();if(p)p.focus();}
-  catch(e){toast(errMsg(e),'err');}finally{$('kNuevo').disabled=false;}
+// Nuevo ticket: primero se piden el cliente y una descripción breve; el ticket (y su número) se crea solo al confirmar.
+// Así un clic en «+» por error no deja tickets vacíos. Lo demás se completa después en la ficha, campo por campo.
+function nuevoTicket(){
+  ['nNit','nNom','nWa','nDesc'].forEach(k=>{$(k).value='';});$('nSinCli').checked=false;$('nNit').disabled=false;$('nNuevoCli').hidden=true;$('nCli').textContent='';$('nErr').textContent='';
+  $('dNuevoT').textContent=areaNueva()==='b2b'?'Nuevo ticket B2B':'Nuevo ticket';$('dNuevo').showModal();$('nNit').focus();
 }
+function nuevoCliente(){const id=limpio($('nNit').value),c=id?D.clientes.find(k=>k.identificacion===id):null;
+  $('nNuevoCli').hidden=!id||!!c||$('nSinCli').checked;
+  $('nCli').textContent=$('nSinCli').checked?'':!id?'':c?'Cliente: '+c.nombre+(contactoDe(c)?' · '+contactoDe(c):''):'No existe un cliente con esa identificación: escribe su nombre para crearlo.';
+  return {id,c};}
+$('nNit').addEventListener('input',nuevoCliente);
+$('nSinCli').addEventListener('change',()=>{$('nNit').disabled=$('nSinCli').checked;nuevoCliente();});
+$('nCancelar').onclick=()=>$('dNuevo').close();
+$('nForm').addEventListener('submit',async ev=>{ev.preventDefault();const err=m=>{$('nErr').textContent=m;};err('');
+  const sin=$('nSinCli').checked,{id,c}=nuevoCliente(),desc=limpio($('nDesc').value);
+  if(!sin&&!id)return err('Escribe la cédula o NIT del cliente, o marca «Ticket sin cliente».');
+  let nom='',wa='';if(!sin&&!c){nom=limpio($('nNom').value);wa=$('nWa').value.replace(/\D/g,'');
+    if(!nom)return err('Escribe el nombre del cliente nuevo.');if(soloNumeros(nom))return err('El nombre no puede ser solo números.');
+    const v=validaContacto('whatsapp',wa||null);if(v)return err(v);}
+  if(desc.length<10)return err('Describe brevemente el problema (mínimo 10 caracteres).');
+  const b=$('nCrear');b.disabled=true;
+  try{let cid=sin?null:c?c.id:null;
+    if(!sin&&!c){const cl=ok(await sb.from('sac_clientes').insert({identificacion:id,nombre:nom,whatsapp:wa||null}).select().single());D.clientes.push(cl);D.clientes.sort((a,b2)=>a.nombre.localeCompare(b2.nombre,'es'));cid=cl.id;pintarClientes();}
+    const r=ok(await sb.from('sac_novedades').insert({gestiona:areaNueva(),cliente_id:cid,descripcion:desc}).select().single());
+    $('dNuevo').close();D.tickets.unshift(r);$('kBuscar').value='';if(!pasaEstado(r))kEstado='';if(!pasaAsesor(r))kAse='';kSel=r.id;pintarLista();mostrarEnLista(r.id);pintarFicha();
+    toast('Ticket '+r.numero+' creado. Completa la información en la ficha.','ok');const p=primerCampo();if(p)p.focus();}
+  catch(e){err(errMsg(e));}finally{b.disabled=false;}
+});
 // Teclado en la lista: ↑ ↓ cambian de ticket; Enter o → pasan a la ficha.
 $('kLista').addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('.it');if(!b)return;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const o=e.key==='ArrowDown'?b.nextElementSibling:b.previousElementSibling;if(o&&o.classList.contains('it')){elegir(Number(o.dataset.id));o.focus();}}
