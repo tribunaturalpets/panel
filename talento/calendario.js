@@ -8,14 +8,14 @@
    Solo el coordinador de procesos edita (lo valida también la base de datos). */
 window.THCAL=(function(){
 const st=document.createElement('style');st.textContent=`
-#thcal{--t1:#2F6FB5;--t1f:#E8F1FB;--t2:#7945AB;--t2f:#F1E8FB;--fe:#B25E00;--fef:#FFF4E2;--nv:#4B2380;--nvf:#EFE7FA}
+#thcal{--t1:#2F6FB5;--t1f:#E8F1FB;--t2:#7945AB;--t2f:#F1E8FB;--fe:#B25E00;--fef:#FFF4E2;--nv:#4B2380;--nvf:#EFE7FA;--rm:#0B7A70;--rmf:#E1F5F2}
 #thcal h2{margin:0 0 4px}
 #thcal .sub{color:var(--gris);font-size:13.5px;margin:0 0 12px;max-width:820px}
 #thcal .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
 #thcal .kp div{background:var(--fondo);border-radius:12px;padding:10px 14px}
 #thcal .kp small{display:block;color:var(--gris);font-size:12px}
 #thcal .kp b{font-size:22px;color:var(--azul)}
-#thcal .kp .w b{color:var(--mal)}#thcal .kp .f b{color:var(--fe)}
+#thcal .kp .w b{color:var(--mal)}#thcal .kp .f b{color:var(--fe)}#thcal .kp .rm b{color:var(--rm)}
 #thcal .flt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
 #thcal .flt>span{font-size:12px;color:var(--gris);margin-right:2px}
 #thcal .chipb{border:1px solid var(--borde);background:#fff;border-radius:99px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--texto)}
@@ -39,7 +39,7 @@ const st=document.createElement('style');st.textContent=`
 #thcal .dia{border:1px solid var(--borde);border-left:4px solid var(--borde);border-radius:12px;padding:7px 8px;background:#fff;min-height:92px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
 #thcal .dia.t1{border-left-color:var(--t1)}#thcal .dia.t2{border-left-color:var(--t2)}
 #thcal .dia.fuera{opacity:.45;background:#FAFAF8}
-#thcal .dia.desc{background:#F7F7F4}
+#thcal .dia.desc{background:#F7F7F4}#thcal .dia.desc.rem,#thcal .dia.fest.desc.rem{background:var(--rmf)}
 #thcal .dia.base{border-style:dashed;border-left-style:solid}
 #thcal .dia.hoy{box-shadow:0 0 0 2px var(--azul)}
 #thcal .dia.fest{background:var(--fef)}
@@ -49,7 +49,7 @@ const st=document.createElement('style');st.textContent=`
 #thcal .dia .dn .hh.f{color:var(--fe)}
 #thcal .dia .rb{border:0;background:none;color:var(--gris);cursor:pointer;font-size:14px;padding:0 2px;line-height:1}#thcal .dia .rb:hover{color:var(--azul)}
 #thcal .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:1px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#thcal .tag.f{background:#FFE2B8;color:#7A4B00}#thcal .tag.n{background:#E2D4F7;color:var(--nv)}#thcal .tag.np{background:#FFF3D6;color:#7A4B00}#thcal .tag.b{background:#EEF0EA;color:#676565}#thcal .tag.w{background:#FDECEA;color:#9B1C1C}
+#thcal .tag.f{background:#FFE2B8;color:#7A4B00}#thcal .tag.r{background:#C9EEE8;color:#065A52}#thcal .tag.n{background:#E2D4F7;color:var(--nv)}#thcal .tag.np{background:#FFF3D6;color:#7A4B00}#thcal .tag.b{background:#EEF0EA;color:#676565}#thcal .tag.w{background:#FDECEA;color:#9B1C1C}
 #thcal .tg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;border:1px solid var(--borde);border-radius:8px;overflow:hidden;background:#fff}
 #thcal .tg2 button{border:0;background:none;padding:4px 1px;font-size:11px;letter-spacing:-.1px;font-weight:600;color:var(--gris);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #thcal .tg2 button+button{border-left:1px solid var(--borde)}
@@ -67,7 +67,7 @@ const st=document.createElement('style');st.textContent=`
 #thcal .sem .bar{height:6px;border-radius:99px;background:#E3E6DD;overflow:hidden}
 #thcal .sem .bar i{display:block;height:100%;background:var(--azul)}
 #thcal .sem.mal b{color:var(--mal)}#thcal .sem.mal .bar i{background:var(--mal)}
-#thcal .sem .fe{color:var(--fe);font-weight:600}
+#thcal .sem .fe{color:var(--fe);font-weight:600}#thcal .sem .rm{color:var(--rm);font-weight:600;font-size:11px;line-height:1.25}
 #thcal .ap{border:1px solid var(--borde);border-radius:14px;padding:14px 16px;margin-top:16px;background:#fff}
 #thcal .ap h3{margin:0 0 4px;font-size:15px;color:var(--azul)}
 #thcal .ap .pasos{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
@@ -94,7 +94,7 @@ const st=document.createElement('style');st.textContent=`
 #thcal .eq td.nm{cursor:default;font-weight:600}
 #thcal .eq td.t1{background:var(--t1f);color:var(--t1)}#thcal .eq td.t2{background:var(--t2f);color:var(--t2)}#thcal .eq td.t0{background:#E9EEE3;color:#4C6B2E}
 #thcal .eq td.nv{background:var(--nvf);color:var(--nv)}#thcal .eq td.f{box-shadow:inset 0 0 0 2px #F2B45A}
-#thcal .eq td.d{color:#b3b3ad;font-weight:400}
+#thcal .eq td.d{color:#b3b3ad;font-weight:400}#thcal .eq td.d.rm{background:var(--rmf);color:var(--rm);font-weight:700}
 #thcal .eq td.tot{background:#fff;cursor:default;font-weight:600;min-width:58px}
 #thcal .eq td.tot.fe{color:var(--fe)}
 #thcal .eq tr.cob td{background:#fff;cursor:default;font-weight:600;color:var(--gris)}
@@ -147,21 +147,26 @@ const progDe=(id,f)=>C.dias.find(d=>d.empleado_id===id&&d.fecha===f);
 const rolSem=(id,f)=>{const s=C.sem.find(x=>x.empleado_id===id&&x.semana===lunesDe(f));return s?s.rol:null;};
 const novDe=(id,f)=>C.nov.filter(n=>n.emp===id&&n.desde<=f&&n.hasta>=f);
 /* El día efectivo: lo programado en el calendario o, si no hay, el horario base.
-   Las horas de un domingo o festivo no cuentan en la jornada semanal: son dominicales (x.hf). */
+   Las horas de un domingo o festivo no cuentan en la jornada semanal: son dominicales (x.hf).
+   Días remunerados (festivo no trabajado o día marcado «Remunerado»): en su semana se abonan las horas que falten para completar la jornada (s.tr). */
 function efDia(id,f){const p=progDe(id,f),nv=novDe(id,f),bloq=nv.some(n=>n.bloquea);let x;
-  if(p)x={prog:true,trabaja:!!p.trabaja,turno:p.turno||'',rol:p.rol||rolSem(id,f)||'',entrada:hT(p.entrada),salida:hT(p.salida),alm_ini:hT(p.almuerzo_inicio),alm:Number(p.almuerzo_min)||0,nota:p.nota||''};
-  else{const b=baseDe(id,f);x={prog:false,trabaja:!!(b&&b.trabaja),turno:'',rol:rolSem(id,f)||'',entrada:hT(b&&b.entrada),salida:hT(b&&b.salida),alm_ini:'',alm:Number(b&&b.almuerzo_min)||0,nota:''};}
-  x.nov=nv;x.bloq=bloq;x.fest=festivo(f);x.dom=dow(f)===7;const h=!bloq&&x.trabaja?horas(x.entrada,x.salida,x.alm):0;x.dmc=!!(x.fest||x.dom);x.hf=x.dmc?h:0;x.h=x.dmc?0:h;x.ht=h;return x;}
+  if(p)x={prog:true,remM:!p.trabaja&&!!p.remunerado,trabaja:!!p.trabaja,turno:p.turno||'',rol:p.rol||rolSem(id,f)||'',entrada:hT(p.entrada),salida:hT(p.salida),alm_ini:hT(p.almuerzo_inicio),alm:Number(p.almuerzo_min)||0,nota:p.nota||''};
+  else{const b=baseDe(id,f),fl=!!festivo(f)&&dow(f)<7;x={prog:false,remM:false,trabaja:!fl&&!!(b&&b.trabaja),turno:'',rol:rolSem(id,f)||'',entrada:hT(b&&b.entrada),salida:hT(b&&b.salida),alm_ini:'',alm:Number(b&&b.almuerzo_min)||0,nota:''};}
+  x.nov=nv;x.bloq=bloq;x.fest=festivo(f);x.dom=dow(f)===7;const h=!bloq&&x.trabaja?horas(x.entrada,x.salida,x.alm):0;x.dmc=!!(x.fest||x.dom);x.hf=x.dmc?h:0;x.h=x.dmc?0:h;x.ht=h;
+  // Remunerado: no se trabaja pero cuenta en la jornada. Un festivo no trabajado lo es solo si ese día le tocaba trabajar según el horario base.
+  const bb=baseDe(id,f);x.rem=!bloq&&!x.trabaja&&(x.remM||(!!x.fest&&!x.dom&&!!(bb&&bb.trabaja)));return x;}
 function semanas(id){const e=empDe(id),j=jornada(e),fs=fechas(),out=[];
-  for(let i=0;i<fs.length;i+=7){const w=fs.slice(i,i+7),xs=w.map(f=>efDia(id,f)),t=xs.reduce((a,x)=>a+x.h,0),tf=xs.reduce((a,x)=>a+x.hf,0),trab=xs.filter(x=>x.trabaja&&!x.bloq).length;
-    out.push({ini:w[0],fin:w[6],t,tf,j,supera:t>j+0.01,sinDesc:trab===7});}
+  for(let i=0;i<fs.length;i+=7){const w=fs.slice(i,i+7),xs=w.map(f=>efDia(id,f)),t=xs.reduce((a,x)=>a+x.h,0),tf=xs.reduce((a,x)=>a+x.hf,0),trab=xs.filter(x=>x.trabaja&&!x.bloq).length,rd=w.filter((f,k)=>xs[k].rem);
+    const tr=rd.length?Math.max(0,j-t):0;
+    out.push({ini:w[0],fin:w[6],t,tf,j,tr,rd,supera:t>j+0.01,sinDesc:trab===7});}
   return out;}
 function alertasDe(id){const enMes=s=>s.fin>=C.mes+'-01'&&s.ini<=finMes(C.mes);const L=[];
   semanas(id).filter(enMes).forEach(s=>{const r=`semana del ${+s.ini.slice(8)} de ${MES[+s.ini.slice(5,7)-1]}`;
     if(s.supera)L.push(`La ${r} suma ${hN(s.t)} h ordinarias: supera la jornada de ${hN(s.j)} h por ${hN(s.t-s.j)} h (posibles horas extras).`);
     if(s.sinDesc)L.push(`La ${r} no tiene día de descanso.`);});
   return L;}
-const totMes=id=>delMes().reduce((a,f)=>{const x=efDia(id,f);a.o+=x.h;a.f+=x.hf;if(x.bloq)a.n++;if(x.prog)a.p++;return a;},{o:0,f:0,n:0,p:0});
+const totMes=id=>{const t=delMes().reduce((a,f)=>{const x=efDia(id,f);a.o+=x.h;a.f+=x.hf;if(x.bloq)a.n++;if(x.prog)a.p++;return a;},{o:0,f:0,n:0,p:0,r:0}),m=C.mes;
+  semanas(id).forEach(s=>{if(!s.tr)return;const k=s.rd.filter(f=>f.slice(0,7)===m).length;t.r+=s.tr*k/s.rd.length;});return t;};
 /* Personas visibles según el filtro de cargo, separadas en asesores comerciales y el resto */
 const visibles=()=>C.emp.filter(e=>!C.fc||String(e.cargo_id)===C.fc);
 const grupos=()=>{const v=visibles();return [['Asesores comerciales',v.filter(esAsesor)],['Logística y demás cargos',v.filter(e=>!esAsesor(e))]].filter(g=>g[1].length);};
@@ -185,39 +190,42 @@ const root=h=>{$('vista').innerHTML=`<div id="thcal">${h}</div>`;};
 const navMes=()=>`<div class="qnav"><button type="button" data-c="mes" data-v="-1" aria-label="Mes anterior">◀</button><b>${esc(nomMes(C.mes))}</b><button type="button" data-c="mes" data-v="1" aria-label="Mes siguiente">▶</button><button type="button" data-c="mes" data-v="0">Este mes</button></div>`;
 /* Dos opciones: botones (no listas desplegables). Tocar la opción marcada la quita. */
 const tg2=(cls,attrs,k,opts,v,lab)=>`<div class="tg2 ${cls}" role="group" aria-label="${lab}">${opts.map(([val,t,ti])=>`<button type="button" ${attrs} data-k="${k}" data-v="${val}" aria-pressed="${String(v)===String(val)}"${ti?` title="${ti}"`:''}>${t}</button>`).join('')}</div>`;
-const OPT_T=[['manana_tarde','Turno 1','Turno 1 · mañana-tarde'],['tarde_noche','Turno 2','Turno 2 · tarde-noche']],OPT_R=[['clientes','Clientes'],['leads','Leads'],['hibrido','Híbrido']],OPT_RC=[['clientes','Cli','Clientes'],['leads','Leads','Leads'],['hibrido','Híb','Híbrido']],OPT_W=[['1','Trabaja'],['0','Descansa']];
+const OPT_T=[['manana_tarde','Turno 1','Turno 1 · mañana-tarde'],['tarde_noche','Turno 2','Turno 2 · tarde-noche']],OPT_R=[['clientes','Clientes'],['leads','Leads'],['hibrido','Híbrido']],OPT_RC=[['clientes','Cli','Clientes'],['leads','Leads','Leads'],['hibrido','Híb','Híbrido']],OPT_W=[['1','Trabaja'],['0','Descansa'],['rem','Remunerado','Día remunerado: no se trabaja, pero cuenta en la jornada semanal']],
+  OPT_WC=[['1','Trab.','Trabaja'],['0','Desc.','Descansa'],['rem','Rem.','Día remunerado: no se trabaja, pero cuenta en la jornada semanal']];
+const vW=x=>x.trabaja?'1':x.rem?'rem':'0';
 function tagsDia(x){let t='';if(x.fest)t+=`<span class="tag f" title="Festivo: ${esc(x.fest)}. Si trabaja, cuenta como jornada dominical, fuera de las ${hN(42)} h">${esc(x.fest)}</span>`;
   x.nov.forEach(n=>t+=`<span class="tag ${n.tipo==='vac_pend'||/por aprobar/.test(n.texto)?'np':'n'}" title="${esc(n.texto)}${n.horas?' · '+n.horas:''}">${esc(n.texto)}${n.horas?' · '+esc(n.horas):''}</span>`);
+  if(x.rem)t+=`<span class="tag r" title="No se trabaja, pero cuenta en la jornada semanal: se abonan las horas que falten para completarla">Remunerado</span>`;
   if(x.dom&&!x.fest&&x.hf>0&&!C.mio)t+=`<span class="tag f" title="Domingo: cuenta como jornada dominical, fuera de las ${hN(42)} h">Dominical</span>`;return t;}
 function celda(id,f,edit){const e=empDe(id),x=efDia(id,f),fuera=f.slice(0,7)!==C.mes,ase=esAsesor(e),hoy=f===hoyCO();
-  const cls=['dia',fuera?'fuera':'',x.bloq?'nov':(!x.trabaja?'desc':''),x.prog?'':'base',hoy?'hoy':'',x.fest?'fest':'',x.trabaja&&!x.bloq&&x.turno==='manana_tarde'?'t1':'',x.trabaja&&!x.bloq&&x.turno==='tarde_noche'?'t2':''].filter(Boolean).join(' ');
+  const cls=['dia',fuera?'fuera':'',x.bloq?'nov':(!x.trabaja?(x.rem?'desc rem':'desc'):''),x.prog?'':'base',hoy?'hoy':'',x.fest?'fest':'',x.trabaja&&!x.bloq&&x.turno==='manana_tarde'?'t1':'',x.trabaja&&!x.bloq&&x.turno==='tarde_noche'?'t2':''].filter(Boolean).join(' ');
   const ed=edit&&!fuera&&!x.bloq;
   let h=`<div class="${cls}" data-f="${f}"><div class="dn">${+f.slice(8)}${x.prog?(ed?`<button type="button" class="rb" data-c="base1" data-f="${f}" title="Volver al horario base este día" aria-label="Volver al horario base el ${+f.slice(8)}">↺</button>`:''):'<span class="tag b" title="No está programado: sigue el horario base">Base</span>'}<span class="hh${x.hf?' f':''}" title="${x.hf?'Horas en domingo o festivo: cuentan como jornada dominical':''}">${x.ht?hN(x.ht)+' h':''}</span></div>${fuera?'':tagsDia(x)}`;
-  if(fuera)return h+`<div class="ro"><small>${x.bloq?'':x.trabaja?`${x.entrada}–${x.salida}`:'Descansa'}</small></div></div>`;
+  if(fuera)return h+`<div class="ro"><small>${x.bloq?'':x.trabaja?`${x.entrada}–${x.salida}`:x.rem?'Remunerado':'Descansa'}</small></div></div>`;
   if(x.bloq)return h+(edit?`<div class="ro"><small>No se programa: tiene novedad.</small></div>`:'')+'</div>';
-  if(!ed)return h+`<div class="ro">${x.trabaja?`<span>${x.entrada}–${x.salida}</span>${x.alm?`<small>Almuerzo ${x.alm_ini?x.alm_ini+' · ':''}${x.alm} min</small>`:''}${ase&&(x.turno||x.rol)?`<small>${[x.turno?(x.turno==='manana_tarde'?'Turno 1':'Turno 2'):'',ROLES[x.rol]].filter(Boolean).join(' · ')}</small>`:''}`:'<span>Descansa</span>'}${x.nota?`<small title="${esc(x.nota)}">✎ ${esc(x.nota)}</small>`:''}</div></div>`;
+  if(!ed)return h+`<div class="ro">${x.trabaja?`<span>${x.entrada}–${x.salida}</span>${x.alm?`<small>Almuerzo ${x.alm_ini?x.alm_ini+' · ':''}${x.alm} min</small>`:''}${ase&&(x.turno||x.rol)?`<small>${[x.turno?(x.turno==='manana_tarde'?'Turno 1':'Turno 2'):'',ROLES[x.rol]].filter(Boolean).join(' · ')}</small>`:''}`:x.rem?'':'<span>Descansa</span>'}${x.nota?`<small title="${esc(x.nota)}">✎ ${esc(x.nota)}</small>`:''}</div></div>`;
   const a=`data-c="dv" data-f="${f}"`,b=`data-c="d" data-f="${f}"`;
-  h+=tg2('tr',a,'trabaja',OPT_W,x.trabaja?'1':'0','Trabaja o descansa');
+  h+=tg2('tr',a,'trabaja',OPT_WC,vW(x),'Trabaja, descansa o remunerado');
   if(x.trabaja){
     if(ase)h+=tg2('tu',a,'turno',OPT_T,x.turno,'Turno')+tg2('ro2',a,'rol',OPT_RC,x.rol,'Rol');
     h+=`<label class="fx">Entra<input type="time" ${b} data-k="entrada" value="${x.entrada}"></label><label class="fx">Sale<input type="time" ${b} data-k="salida" value="${x.salida}"></label>
       <label class="fx" title="Hora en que sale a almorzar">Alm.<input type="time" ${b} data-k="alm_ini" value="${x.alm_ini}" aria-label="Hora de almuerzo"></label><label class="fx" title="Minutos de almuerzo">Min<input type="number" min="0" max="240" step="5" ${b} data-k="alm" value="${x.alm}" aria-label="Minutos de almuerzo"></label>`;}
   return h+'</div>';}
 function calendario(id,edit){const fs=fechas(),ss=semanas(id);let h=`<div class="cal">${DS.map(d=>`<div class="ch">${d}</div>`).join('')}<div class="ch chs">Semana</div>`;
-  for(let i=0;i<fs.length;i+=7){h+=fs.slice(i,i+7).map(f=>celda(id,f,edit)).join('');const s=ss[i/7],pc=Math.min(100,s.j?s.t/s.j*100:0);
-    h+=C.mio?`<div class="sem"><b>${hN(s.t+s.tf)} h</b><span>en la semana</span>${s.tf?`<span class="fe">${hN(s.tf)} h dominicales</span>`:''}</div>`
-      :`<div class="sem${s.supera?' mal':''}" title="Horas ordinarias de la semana frente a la jornada del cargo"><b>${hN(s.t)} h</b><span>de ${hN(s.j)} h</span><div class="bar"><i style="width:${pc}%"></i></div>${s.supera?`<span class="tag w">+${hN(s.t-s.j)} h extra</span>`:''}${s.tf?`<span class="fe">+${hN(s.tf)} h dominical</span>`:''}${s.sinDesc?'<span class="tag w">Sin descanso</span>':''}</div>`;}
+  for(let i=0;i<fs.length;i+=7){h+=fs.slice(i,i+7).map(f=>celda(id,f,edit)).join('');const s=ss[i/7],pc=Math.min(100,s.j?(s.t+s.tr)/s.j*100:0);
+    h+=C.mio?`<div class="sem"><b>${hN(s.t+s.tf)} h</b><span>en la semana</span>${s.tr?`<span class="rm">+${hN(s.tr)} h remuneradas</span>`:''}${s.tf?`<span class="fe">${hN(s.tf)} h dominicales</span>`:''}</div>`
+      :`<div class="sem${s.supera?' mal':''}" title="Horas ordinarias de la semana (trabajadas y remuneradas) frente a la jornada del cargo"><b>${hN(s.t+s.tr)} h</b><span>de ${hN(s.j)} h</span><div class="bar"><i style="width:${pc}%"></i></div>${s.tr?`<span class="rm" title="Trabajadas: ${hN(s.t)} h. Por los días remunerados se abonan las horas que faltan para la jornada.">${hN(s.t)} trabajadas + ${hN(s.tr)} remuneradas</span>`:''}${s.supera?`<span class="tag w">+${hN(s.t-s.j)} h extra</span>`:''}${s.tf?`<span class="fe">+${hN(s.tf)} h dominical</span>`:''}${s.sinDesc?'<span class="tag w">Sin descanso</span>':''}</div>`;}
   return h+'</div>';}
-const leyenda=()=>`<div class="ley"><span><i style="background:var(--t1)"></i>Turno 1</span><span><i style="background:var(--t2)"></i>Turno 2</span><span><i style="border:1px dashed #999"></i>Sigue el horario base</span><span><i style="background:var(--fef);border:1px solid #F2B45A"></i>Domingo o festivo trabajado (cuenta como dominical)</span><span><i style="background:var(--nvf)"></i>Novedad</span></div>`;
+const leyenda=()=>`<div class="ley"><span><i style="background:var(--t1)"></i>Turno 1</span><span><i style="background:var(--t2)"></i>Turno 2</span><span><i style="border:1px dashed #999"></i>Sigue el horario base</span><span><i style="background:var(--fef);border:1px solid #F2B45A"></i>Domingo o festivo trabajado (cuenta como dominical)</span><span><i style="background:var(--rmf);border:1px solid var(--rm)"></i>Remunerado (cuenta en la jornada)</span><span><i style="background:var(--nvf)"></i>Novedad</span></div>`;
 function vMes(){const v=visibles();if(!v.some(e=>e.id===C.sel))C.sel=v.length?v[0].id:null;const e=empDe(C.sel);
   let h=`<div class="thbar">${C.seg}<span class="sp"></span>${navMes()}</div><div class="panel"><h2>Calendario de horarios</h2>
-    <p class="sub">${C.edita?'Elige a la persona y define cada día: trabaja o descansa, turno, rol, horario y almuerzo. Se guarda solo.':'Solo el coordinador de procesos puede editar los horarios.'} Los domingos y festivos se pueden trabajar: esas horas no cuentan en la jornada semanal, se suman como jornada dominical.</p>`;
+    <p class="sub">${C.edita?'Elige a la persona y define cada día: trabaja o descansa, turno, rol, horario y almuerzo. Se guarda solo.':'Solo el coordinador de procesos puede editar los horarios.'} Los domingos y festivos se pueden trabajar: esas horas no cuentan en la jornada semanal, se suman como jornada dominical. Un festivo que no se trabaja, o un día marcado «Remunerado», completa la jornada de la semana.</p>`;
   if(!C.emp.length)return root(h+'<div class="vacio">No hay personas con cargo de Comercial y logística. Asigna los cargos en “Equipo y jerarquía”.</div></div>');
   h+=filtroCargo();
-  grupos().forEach(([t,L])=>{h+=`<div class="grp">${t}</div><div class="per" role="group" aria-label="${t}">${L.map(x=>{const al=alertasDe(x.id).length,tm=totMes(x.id);return `<button type="button" data-c="sel" data-v="${x.id}" aria-pressed="${x.id===C.sel}">${esc(nombre(x))}<small>${esc(nomCargo(x))} · ${hN(tm.o+tm.f)} h</small>${al?`<span class="al">${al} alerta${al>1?'s':''}</span>`:''}</button>`;}).join('')}</div>`;});
+  grupos().forEach(([t,L])=>{h+=`<div class="grp">${t}</div><div class="per" role="group" aria-label="${t}">${L.map(x=>{const al=alertasDe(x.id).length,tm=totMes(x.id);return `<button type="button" data-c="sel" data-v="${x.id}" aria-pressed="${x.id===C.sel}">${esc(nombre(x))}<small>${esc(nomCargo(x))} · ${hN(tm.o+tm.r+tm.f)} h</small>${al?`<span class="al">${al} alerta${al>1?'s':''}</span>`:''}</button>`;}).join('')}</div>`;});
   if(e){const al=alertasDe(e.id),tm=totMes(e.id),ss=semanas(e.id).filter(s=>s.fin>=C.mes+'-01'&&s.ini<=finMes(C.mes)),sup=ss.filter(s=>s.supera).length;
     h+=`<div class="ficha"><b>${esc(nombre(e))}</b><span class="n" style="margin:0">${esc(nomCargo(e))} · jornada de ${hN(jornada(e))} h por semana</span></div>
-      <div class="kp"><div><small>Horas ordinarias del mes</small><b>${hN(tm.o)} h</b></div><div class="f"><small>Horas dominicales (domingos y festivos)</small><b>${hN(tm.f)} h</b></div>
+      <div class="kp"><div><small>Horas ordinarias del mes</small><b>${hN(tm.o)} h</b></div><div class="rm"><small>Horas remuneradas (festivos y días dados)</small><b>${hN(tm.r)} h</b></div><div class="f"><small>Horas dominicales (domingos y festivos)</small><b>${hN(tm.f)} h</b></div>
       <div class="${sup?'w':''}"><small>Semanas sobre la jornada</small><b>${sup}</b></div><div><small>Días programados · con novedad</small><b>${tm.p} · ${tm.n}</b></div></div>
       ${al.length?`<details class="alr"${al.length<=3?' open':''}><summary>⚠ ${al.length} alerta${al.length>1?'s':''} en el mes</summary>${al.map(t=>`<div>${esc(t)}</div>`).join('')}</details>`:''}
       ${leyenda()}${calendario(e.id,C.edita)}${C.edita?panelAplicar(e):''}`;}
@@ -227,7 +235,7 @@ function vMes(){const v=visibles();if(!v.some(e=>e.id===C.sel))C.sel=v.length?v[
 function panelAplicar(e){if(!C.ap.entrada&&!C.ap.salida){const d=porDefecto(e,C.mes+'-01');C.ap.entrada=d.entrada;C.ap.salida=d.salida;C.ap.alm=d.alm;}
   const A=C.ap,ase=esAsesor(e),fs=delMes(),pad=dow(fs[0])-1,n=A.picks.length,hh=A.trabaja?horas(A.entrada,A.salida,A.alm):0,a='data-c="apb"';
   return `<div class="ap"><h3>Aplicar a varios días</h3><p class="n" style="margin:0">1. Define el horario. 2. Marca los días. 3. Aplica.</p><div class="pasos"><div>
-   <div class="ptit">Horario</div><div class="frm">${tg2('tr',a,'trabaja',OPT_W,A.trabaja?'1':'0','Trabaja o descansa')}</div>
+   <div class="ptit">Horario</div><div class="frm">${tg2('tr',a,'trabaja',OPT_W,A.trabaja?'1':A.rem?'rem':'0','Trabaja, descansa o remunerado')}</div>
    ${A.trabaja?`${ase?`<div class="frm" style="margin-top:10px"><label>Turno${tg2('tu',a,'turno',OPT_T,A.turno,'Turno')}</label><label>Rol${tg2('ro2',a,'rol',OPT_R,A.rol,'Rol')}</label></div>`:''}
    <div class="frm" style="margin-top:10px"><label>Entra<input type="time" data-c="ap" data-k="entrada" value="${A.entrada}"></label><label>Sale<input type="time" data-c="ap" data-k="salida" value="${A.salida}"></label>
    <label>Sale a almorzar<input type="time" data-c="ap" data-k="alm_ini" value="${A.alm_ini}"></label><label>Almuerzo (min)<input type="number" min="0" max="240" step="5" data-c="ap" data-k="alm" value="${A.alm}"></label></div>
@@ -237,22 +245,22 @@ function panelAplicar(e){if(!C.ap.entrada&&!C.ap.salida){const d=porDefecto(e,C.
    <label class="n" style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><input type="checkbox" data-c="ap-f" ${A.fest?'checked':''}> Incluir festivos en los atajos</label></div></div>
    <div class="bar" style="margin-top:12px"><button type="button" class="primary" data-c="aplicar" ${n?'':'disabled'}>Aplicar a ${n} día${n===1?'':'s'}</button><button type="button" data-c="abase" ${n?'':'disabled'}>Volver al horario base</button><span class="n" style="margin:0">Los días con novedad no se cambian.</span></div></div>`;}
 function tablaEq(L,ase){const fs=delMes();
-  let h=`<div class="scroll eqw"><table class="eq"><thead><tr><th class="nm">Persona</th>${fs.map(f=>`<th class="${festivo(f)?'fs':''} ${dow(f)===7?'dom':''}" title="${esc(festivo(f)||'')}">${DS[dow(f)-1].slice(0,2)}<br>${+f.slice(8)}</th>`).join('')}<th>Ordin.</th><th title="Horas en domingos y festivos">Domin.</th><th>Alertas</th></tr></thead><tbody>`;
+  let h=`<div class="scroll eqw"><table class="eq"><thead><tr><th class="nm">Persona</th>${fs.map(f=>`<th class="${festivo(f)?'fs':''} ${dow(f)===7?'dom':''}" title="${esc(festivo(f)||'')}">${DS[dow(f)-1].slice(0,2)}<br>${+f.slice(8)}</th>`).join('')}<th>Ordin.</th><th title="Horas remuneradas: festivos no trabajados y días dados">Remun.</th><th title="Horas en domingos y festivos">Domin.</th><th>Alertas</th></tr></thead><tbody>`;
   L.forEach(e=>{const al=alertasDe(e.id).length,tm=totMes(e.id);h+=`<tr><td class="nm">${esc(nombre(e))}<small>${esc(nomCargo(e))}</small></td>${fs.map(f=>{const x=efDia(e.id,f),bn=x.nov.find(n=>n.bloquea);
       if(bn){const Lt={vacaciones:'V',incapacidad:'I',licencia:'L',permiso:'P'}[bn.tipo]||'N';return `<td class="nv${x.fest?' f':''}" data-c="ir" data-v="${e.id}" title="${esc(bn.texto)}">${Lt}</td>`;}
-      if(!x.trabaja)return `<td class="d${x.fest?' f':''}" data-c="ir" data-v="${e.id}" title="Descansa">·</td>`;
+      if(!x.trabaja)return x.rem?`<td class="d rm${x.fest?' f':''}" data-c="ir" data-v="${e.id}" title="Remunerado: no se trabaja, cuenta en la jornada">R</td>`:`<td class="d${x.fest?' f':''}" data-c="ir" data-v="${e.id}" title="Descansa">·</td>`;
       const c=x.turno==='tarde_noche'?'t2':x.turno==='manana_tarde'?'t1':'t0';
       return `<td class="${c}${x.fest?' f':''}" data-c="ir" data-v="${e.id}" title="${esc(`${x.entrada}–${x.salida}${x.turno?' · '+TURNOS[x.turno]:''}${x.rol?' · '+ROLES[x.rol]:''}${x.fest?' · festivo (dominical)':x.dom&&x.trabaja?' · domingo (dominical)':''}`)}">${ase?(x.rol==='clientes'?'C':x.rol==='leads'?'L':x.rol==='hibrido'?'H':'✓'):'✓'}</td>`;}).join('')}
-      <td class="tot">${hN(tm.o)} h</td><td class="tot fe">${tm.f?hN(tm.f)+' h':'—'}</td><td class="tot" style="color:${al?'var(--mal)':'var(--gris)'}">${al||'—'}</td></tr>`;});
+      <td class="tot">${hN(tm.o)} h</td><td class="tot">${tm.r?hN(tm.r)+' h':'—'}</td><td class="tot fe">${tm.f?hN(tm.f)+' h':'—'}</td><td class="tot" style="color:${al?'var(--mal)':'var(--gris)'}">${al||'—'}</td></tr>`;});
   const cnt=(f,fn)=>L.filter(e=>{const x=efDia(e.id,f);return !x.bloq&&x.trabaja&&fn(e,x);}).length;
-  h+=`<tr class="cob"><td class="nm">Trabajan</td>${fs.map(f=>`<td>${cnt(f,()=>true)}</td>`).join('')}<td></td><td></td><td></td></tr>`;
+  h+=`<tr class="cob"><td class="nm">Trabajan</td>${fs.map(f=>`<td>${cnt(f,()=>true)}</td>`).join('')}<td></td><td></td><td></td><td></td></tr>`;
   if(ase)Object.entries(ROLES).forEach(([k,t])=>{const usa=fs.some(f=>cnt(f,(e,x)=>x.rol===k)>0);
-    h+=`<tr class="cob"><td class="nm">En ${t}</td>${fs.map(f=>{const n=cnt(f,(e,x)=>x.rol===k),lab=usa&&dow(f)<7&&!festivo(f);return `<td class="${!n&&lab?'cero':''}" title="${!n&&lab?'Nadie en '+t+' este día':''}">${n}</td>`;}).join('')}<td></td><td></td><td></td></tr>`;});
+    h+=`<tr class="cob"><td class="nm">En ${t}</td>${fs.map(f=>{const n=cnt(f,(e,x)=>x.rol===k),lab=usa&&dow(f)<7&&!festivo(f);return `<td class="${!n&&lab?'cero':''}" title="${!n&&lab?'Nadie en '+t+' este día':''}">${n}</td>`;}).join('')}<td></td><td></td><td></td><td></td></tr>`;});
   return h+'</tbody></table></div>';}
 function vEquipo(){
   let h=`<div class="thbar">${C.seg}<span class="sp"></span>${navMes()}</div><div class="panel"><h2>Equipo · ${esc(nomMes(C.mes))}</h2><p class="sub">Cada fila es una persona y cada columna un día. Toque un día para abrir el calendario de la persona.</p>`;
   if(!C.emp.length)return root(h+'<div class="vacio">No hay personas con cargo de Comercial y logística.</div></div>');
-  h+=filtroCargo()+`<div class="ley"><span><i style="background:var(--t1f);border:1px solid var(--t1)"></i>Turno 1</span><span><i style="background:var(--t2f);border:1px solid var(--t2)"></i>Turno 2</span><span><b>C</b> Clientes · <b>L</b> Leads · <b>✓</b> trabaja</span><span><b>·</b> descansa</span><span><i style="background:var(--nvf)"></i>V vacaciones · I incapacidad · L licencia · P permiso</span><span><i style="box-shadow:inset 0 0 0 2px #F2B45A"></i>Festivo</span><span><i style="background:#FDECEA"></i>Sin nadie en un rol</span></div>`;
+  h+=filtroCargo()+`<div class="ley"><span><i style="background:var(--t1f);border:1px solid var(--t1)"></i>Turno 1</span><span><i style="background:var(--t2f);border:1px solid var(--t2)"></i>Turno 2</span><span><b>C</b> Clientes · <b>L</b> Leads · <b>H</b> Híbrido · <b>✓</b> trabaja</span><span><b>·</b> descansa · <b>R</b> remunerado</span><span><i style="background:var(--nvf)"></i>V vacaciones · I incapacidad · L licencia · P permiso</span><span><i style="box-shadow:inset 0 0 0 2px #F2B45A"></i>Festivo</span><span><i style="background:#FDECEA"></i>Sin nadie en un rol</span></div>`;
   const G=grupos();if(!G.length)h+='<div class="vacio">No hay personas con ese cargo.</div>';
   G.forEach(([t,L],i)=>{h+=`<div class="grp">${t}</div>`+tablaEq(L,i===0&&esAsesor(L[0]));});
   root(h+'</div>');}
@@ -261,7 +269,7 @@ function vMio(){const e=C.emp[0];
   if(!e)return root(h+'<p class="n">Tu usuario no está vinculado a un empleado de Talento humano. Pídele al coordinador que te agregue.</p></div>');
   const tm=totMes(e.id);
   h+=`<p class="sub">${esc(e.cargo||'')} · jornada de ${hN(jornada(e))} h por semana. Los días con borde punteado siguen tu horario base.</p>
-    <div class="kp"><div><small>Horas del mes</small><b>${hN(tm.o)} h</b></div><div class="f"><small>Horas dominicales</small><b>${hN(tm.f)} h</b></div><div><small>Días con novedad</small><b>${tm.n}</b></div></div>
+    <div class="kp"><div><small>Horas del mes</small><b>${hN(tm.o)} h</b></div><div class="rm"><small>Horas remuneradas</small><b>${hN(tm.r)} h</b></div><div class="f"><small>Horas dominicales</small><b>${hN(tm.f)} h</b></div><div><small>Días con novedad</small><b>${tm.n}</b></div></div>
     ${leyenda()}${calendario(e.id,false)}`;
   root(h+'</div>');}
 function pintar(){if(C.mio)return vMio();return C.modo==='equipo'?vEquipo():vMes();}
@@ -272,15 +280,15 @@ async function abrir(modo,seg){C.mio=false;C.modo=modo;C.seg=seg||'';
 async function mio(){C.mio=true;if(C.cargado!==C.mes+'m'){$('vista').innerHTML='<p class="n">Cargando…</p>';try{await cargar();}catch(e){$('vista').innerHTML='<div class="vacio">No se pudo cargar tu horario.</div>';return;}}pintar();}
 
 /* ===== guardar ===== */
-const fila=(id,f,x)=>({empleado_id:id,fecha:f,trabaja:!!x.trabaja,turno:x.trabaja?(x.turno||null):null,rol:x.trabaja?(x.rol||null):null,entrada:x.trabaja?(x.entrada||null):null,salida:x.trabaja?(x.salida||null):null,
+const fila=(id,f,x)=>({empleado_id:id,fecha:f,trabaja:!!x.trabaja,remunerado:!x.trabaja&&!!x.rem,turno:x.trabaja?(x.turno||null):null,rol:x.trabaja?(x.rol||null):null,entrada:x.trabaja?(x.entrada||null):null,salida:x.trabaja?(x.salida||null):null,
   almuerzo_inicio:x.trabaja?(x.alm_ini||null):null,almuerzo_min:x.trabaja?Math.max(0,Math.min(240,Number(x.alm)||0)):0,nota:x.nota||null,actualizado_por:T.yo.id,actualizado_en:new Date().toISOString()});
 function porDefecto(e,f){const b=baseDe(e.id,f);if(b&&b.trabaja&&b.entrada)return {entrada:hT(b.entrada),salida:hT(b.salida),alm:Number(b.almuerzo_min)||0};
   const c=cargoDe(e.cargo_id);if(c&&c.entrada&&c.salida)return {entrada:hT(c.entrada),salida:hT(c.salida),alm:Number(c.almuerzo_min)||60};return {entrada:'07:00',salida:'16:24',alm:60};}
 async function guardar(filas){const y=window.scrollY;await q(sb.from('th_semana_dia').upsert(filas,{onConflict:'empleado_id,fecha'}));
   filas.forEach(r=>{C.dias=C.dias.filter(d=>!(d.empleado_id===r.empleado_id&&d.fecha===r.fecha));C.dias.push(r);});pintar();window.scrollTo(0,y);}
 async function cambiarDia(f,k,val){const e=empDe(C.sel);if(!e||!C.edita)return;const x=efDia(e.id,f);if(x.bloq)return;
-  const n={trabaja:x.trabaja,turno:x.turno,rol:x.rol,entrada:x.entrada,salida:x.salida,alm_ini:x.alm_ini,alm:x.alm,nota:x.nota};
-  if(k==='trabaja'){n.trabaja=val==='1';if(n.trabaja&&(!n.entrada||!n.salida))Object.assign(n,porDefecto(e,f));}else n[k]=val;
+  const n={trabaja:x.trabaja,rem:x.remM,turno:x.turno,rol:x.rol,entrada:x.entrada,salida:x.salida,alm_ini:x.alm_ini,alm:x.alm,nota:x.nota};
+  if(k==='trabaja'){n.trabaja=val==='1';n.rem=val==='rem';if(n.trabaja&&(!n.entrada||!n.salida))Object.assign(n,porDefecto(e,f));}else n[k]=val;
   if(n.trabaja&&(!n.entrada||!n.salida))return aviso('Indica la hora de entrada y de salida.',true);
   try{await guardar([fila(e.id,f,n)]);}catch(err){pintar();}}
 function marcar(v){const e=empDe(C.sel),fs=delMes();
@@ -290,7 +298,7 @@ async function aplicar(){const e=empDe(C.sel),A=C.ap;if(!e||!A.picks.length)retu
   if(A.trabaja&&(!A.entrada||!A.salida))return aviso('Indica la hora de entrada y de salida.',true);
   const dias=A.picks.filter(f=>!efDia(e.id,f).bloq),omit=A.picks.length-dias.length;
   if(!dias.length)return aviso('Los días marcados tienen novedad.',true);
-  try{await guardar(dias.map(f=>fila(e.id,f,{trabaja:A.trabaja,turno:A.turno,rol:A.rol,entrada:A.entrada,salida:A.salida,alm_ini:A.alm_ini,alm:A.alm,nota:''})));
+  try{await guardar(dias.map(f=>fila(e.id,f,{trabaja:A.trabaja,rem:!!A.rem,turno:A.turno,rol:A.rol,entrada:A.entrada,salida:A.salida,alm_ini:A.alm_ini,alm:A.alm,nota:''})));
     A.picks=[];pintar();aviso(`Se aplicó a ${dias.length} día${dias.length>1?'s':''}${omit?` (se omitieron ${omit} con novedad)`:''}.`);}catch(err){}}
 async function aBase(fs){const e=empDe(C.sel);if(!e)return;const L=fs.filter(f=>progDe(e.id,f));if(!L.length){aviso('Esos días ya siguen el horario base.');return;}
   try{await q(sb.from('th_semana_dia').delete().eq('empleado_id',e.id).in('fecha',L));C.dias=C.dias.filter(d=>!(d.empleado_id===e.id&&L.includes(d.fecha)));C.ap.picks=C.ap.picks.filter(f=>!L.includes(f));pintar();
@@ -303,7 +311,7 @@ $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('#thcal
   else if(c==='fc'){C.fc=v||'';C.ap.picks=[];pintar();}
   else if(c==='ir'){C.sel=v;C.modo='mes';if(window.NOMINA&&window.NOMINA.modo)window.NOMINA.modo('mes');else pintar();}
   else if(c==='dv'){const k=b.dataset.k;cambiarDia(b.dataset.f,k,k!=='trabaja'&&b.getAttribute('aria-pressed')==='true'?'':v);}
-  else if(c==='apb'){const k=b.dataset.k;if(k==='trabaja')C.ap.trabaja=v==='1';else C.ap[k]=C.ap[k]===v?'':v;pintar();}
+  else if(c==='apb'){const k=b.dataset.k;if(k==='trabaja'){C.ap.trabaja=v==='1';C.ap.rem=v==='rem';}else C.ap[k]=C.ap[k]===v?'':v;pintar();}
   else if(c==='base1')aBase([b.dataset.f]);
   else if(c==='pk'){const f=b.dataset.f,i=C.ap.picks.indexOf(f);if(i<0)C.ap.picks.push(f);else C.ap.picks.splice(i,1);pintar();}
   else if(c==='pks'){marcar(v);pintar();}
