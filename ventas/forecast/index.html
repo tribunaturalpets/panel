@@ -167,7 +167,8 @@ dialog textarea{width:100%;min-height:70px;border:1px solid var(--borde);border-
     <li>Con los <b>3 últimos meses cargados</b> se traza una línea recta por referencia (regresión lineal) y se prolonga al mes actual y a los dos siguientes. Nunca da menos de 0.</li>
     <li>En cada mes eliges: <b>Aceptar</b> la sugerida, o escribes otra cantidad (queda como <b>manual</b>). Se registra quién y cuándo.</li>
     <li><b>Variable</b>: las ventas de los 3 meses cambian mucho; revisa la sugerida antes de aceptarla. <b>Pocos datos</b>: hubo un mes sin ventas.</li>
-    <li>Envíos y domicilios no se proyectan; los encuentras en «No se proyectan» por si quieres incluir alguno.</li></ul></details>
+    <li>Cajas, combos, envíos y domicilios no se proyectan; los encuentras en «No se proyectan» por si quieres incluir alguno.</li>
+    <li>El nombre de cada referencia sale de la <b>lista de productos de la app</b> según su código. Si un código de Onyx no está en esa lista, se muestra el nombre de Onyx con un aviso.</li></ul></details>
   <div class="rkp" id="kpis"></div>
   <div class="cfil"><input type="search" id="q" placeholder="Buscar referencia o código" aria-label="Buscar referencia">
     <div class="seg" role="group" aria-label="Ver" id="seg"><button type="button" data-v="todas" aria-pressed="true">Se proyectan</button><button type="button" data-v="pend" aria-pressed="false">Con meses pendientes</button><button type="button" data-v="fuera" aria-pressed="false">No se proyectan</button></div></div>
@@ -241,7 +242,7 @@ function pintar(){
   const cnt={todas:si.length,pend:si.filter(f=>f.meses.some(c=>!c.usar)).length,fuera:no.length};
   document.querySelectorAll('#seg button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===T.v));b.innerHTML=b.textContent.replace(/\d+$/,'').trim()+` <span class="n">${cnt[b.dataset.v]}</span>`;});
   const ws=norm(T.q).split(/\s+/).filter(Boolean);
-  const vis=(T.v==='fuera'?no:T.v==='pend'?si.filter(f=>f.meses.some(c=>!c.usar)):si).filter(f=>!ws.length||ws.every(w=>norm(f.codigo+' '+f.articulo).includes(w)));
+  const vis=(T.v==='fuera'?no:T.v==='pend'?si.filter(f=>f.meses.some(c=>!c.usar)):si).filter(f=>!ws.length||ws.every(w=>norm(f.codigo+' '+f.articulo+' '+(f.onyx||'')).includes(w)));
   const fuera=T.v==='fuera';
   if(!vis.length){$('tabla').innerHTML=`<div class="vacio">${T.v==='pend'?'No hay meses pendientes por decidir. ✓':fuera?'Todas las referencias se proyectan.':'No hay referencias con esa búsqueda.'}</div>`;return;}
   const sum=(arr,fn)=>arr.reduce((a,f)=>a+fn(f),0);
@@ -250,7 +251,7 @@ function pintar(){
     ${P.map((m,i)=>`<th class="pm" rowspan="2">${mLarga(m).replace(/^./,c=>c.toUpperCase())}<small>${fuera?'sugerida':(pendDe(i)?pendDe(i)+' pendiente'+(pendDe(i)===1?'':'s'):'decidido ✓')}</small>${!fuera&&pendDe(i)?`<button type="button" class="todo" data-todo="${i}" title="Acepta la sugerida en todas las referencias pendientes de este mes">Aceptar pendientes</button>`:''}</th>`).join('')}</tr>
     <tr>${B.map(m=>`<th class="b">${mLbl(m)}</th>`).join('')}</tr></thead><tbody>
     ${vis.map(f=>{const t=tend(f),av=avisos(f);return `<tr data-c="${esc(f.codigo)}">
-      <td class="ref"><div class="nom">${esc(f.articulo||f.codigo)}</div><div class="cod">${esc(f.codigo)}</div>${fuera?`<button type="button" class="sp" data-pr="1">Proyectar</button>`:''}</td>
+      <td class="ref"><div class="nom">${esc(f.articulo||f.codigo)}</div><div class="cod">${esc(f.codigo)}${f.linea?' · '+esc(f.linea):''}</div>${f.en_lista===false&&f.proyectar?`<span class="av" title="En Onyx: ${esc(f.onyx||'')}">⚠ No está en la lista de productos</span>`:''}${fuera?`<button type="button" class="sp" data-pr="1">Proyectar</button>`:''}</td>
       ${f.base.map(u=>`<td class="n b">${nf(u)}</td>`).join('')}
       <td style="text-align:center"><span class="tend ${t.c}" title="${esc(t.tit||'')}">${t.t}</span>${av.map(a=>`<span class="av" title="${esc(a[1])}">⚠ ${a[0]}</span>`).join('')}</td>
       ${f.meses.map((c,i)=>fuera?`<td class="n">${nf(c.sug)}</td>`:celda(f,c,i)).join('')}</tr>`;}).join('')}
@@ -353,8 +354,8 @@ $('dcForm').addEventListener('submit',async ev=>{ev.preventDefault();if(!carga)r
 // ---- Descargar en Excel ----
 $('bXls').onclick=()=>{const d=T.d;if(!d||!(d.filas||[]).length){msg('No hay datos para descargar.',true);return;}if(!window.XLSX){msg('Aún está cargando el lector de Excel.',true);return;}
   const B=d.base,P=d.proy,est={sugerido:'Aceptada',manual:'Manual'};
-  const enc=['Código','Referencia',...B.map(m=>'Ventas '+mLbl(m)),'Tendencia (und/mes)',...P.flatMap(m=>['Sugerida '+mLbl(m),'Proyección '+mLbl(m),'Estado '+mLbl(m)])];
-  const filas=d.filas.filter(f=>f.proyectar).map(f=>[f.codigo,f.articulo,...f.base.map(Number),Number(f.pend),...f.meses.flatMap(c=>[Number(c.sug),c.usar?Number(c.final):null,est[c.usar]||'Pendiente'])]);
+  const enc=['Código','Referencia','Línea',...B.map(m=>'Ventas '+mLbl(m)),'Tendencia (und/mes)',...P.flatMap(m=>['Sugerida '+mLbl(m),'Proyección '+mLbl(m),'Estado '+mLbl(m)])];
+  const filas=d.filas.filter(f=>f.proyectar).map(f=>[f.codigo,f.articulo,f.linea||'',...f.base.map(Number),Number(f.pend),...f.meses.flatMap(c=>[Number(c.sug),c.usar?Number(c.final):null,est[c.usar]||'Pendiente'])]);
   const ws=XLSX.utils.aoa_to_sheet([enc,...filas]);ws['!cols']=enc.map((h,i)=>({wch:i===1?44:Math.max(12,h.length+2)}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Forecast');XLSX.writeFile(wb,`Forecast ${mLbl(P[0])} a ${mLbl(P[2])}.xlsx`);};
 
