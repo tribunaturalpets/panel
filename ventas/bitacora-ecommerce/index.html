@@ -141,6 +141,17 @@ table.bt{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;min
 .acrow{display:grid;grid-template-columns:1fr 120px auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid #EEF0EA}.acrow:first-of-type{border-top:0}
 .acrow input{height:34px;min-width:0}.acrow .det{grid-column:1/-1}.acrow .bb{display:flex;gap:4px}.acrow .bb button{height:34px;width:34px;padding:0}
 .acnew{display:grid;grid-template-columns:1fr 96px auto;gap:6px;margin-top:8px}.acnew input{height:34px;min-width:0}
+/* Actividades: nota, subactividades, automáticas */
+.alist label.mal{background:var(--malf);border-color:transparent}.alist label.mal .an b{text-decoration:none;color:var(--mal)}
+.alist .fila{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--borde);border-radius:12px;background:#fff}.alist .fila.ok{background:var(--azulf);border-color:transparent}.alist .fila.ok .an b{text-decoration:line-through;color:var(--gris)}.alist .fila.mal{background:var(--malf);border-color:transparent}
+.alist .chk{width:20px;height:20px;flex:none;border-radius:6px;border:2px solid #B7BCB0;display:grid;place-items:center;margin-top:1px;font-size:13px;font-weight:800;color:#fff}.alist .ok .chk{background:var(--azul);border-color:var(--azul)}.alist .mal .chk{background:var(--mal);border-color:var(--mal)}
+.alist .auto{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:#E8F0FB;color:#1F4E8C;font-size:11px;font-weight:700;vertical-align:1px}
+.anota{margin-top:4px;background:#FFF6E0;color:#7A5410;border-radius:8px;padding:5px 9px;font-size:12.5px;line-height:1.35}
+.asub{list-style:none;margin:6px 0 2px 30px;padding:0;display:flex;flex-direction:column;gap:4px}.asub label{padding:7px 10px!important;font-size:14px}
+.acrow .nota{grid-column:1/-1}.acrow .auto{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--gris)}.acrow .auto select{height:32px;flex:1}
+.subs{grid-column:1/-1;margin:2px 0 0 14px;padding-left:10px;border-left:2px solid var(--borde);display:flex;flex-direction:column;gap:4px}
+.subs .sr{display:grid;grid-template-columns:1fr auto;gap:4px}.subs input{height:30px}.subs button{height:30px;width:30px;padding:0}.subs .sn{display:grid;grid-template-columns:1fr auto;gap:4px}.subs .sn button{width:auto;padding:0 10px}
+.subs small{color:var(--gris);font-size:12px}
 @media(max-width:520px){.acrow{grid-template-columns:1fr auto}.acrow [data-k=nombre]{grid-column:1/-1}.acnew{grid-template-columns:1fr 110px}.acnew button{grid-column:1/-1}}
 .msg{font-size:13px;color:var(--gris);margin:8px 0}.msg.err{color:var(--mal)}
 .cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px}.cfg label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.cfg input{display:block;width:100%;margin-top:4px;height:38px}
@@ -460,8 +471,7 @@ function pintarAsesor(){
   const L=ac?(ac.actividades||[]):[],hechas=L.filter(y=>y.hecha_en).length;
   const act=!ac?`<div class="card act"><h3>Actividades del día</h3><p class="msg" style="margin:6px 0 0">${x&&!x.trabaja?'Día de descanso: no hay actividades.':'Sin rol o turno programado en Gestión Humana para este día.'}</p></div>`
     :`<div class="card act"><h3>Actividades del día</h3><p class="sub2">${esc(ROL_N[ac.rol]||ac.rol||'Sin rol')} · ${esc(TUR_N[ac.turno]||ac.turno||'')}${L.length?` · <b>${hechas} de ${L.length}</b> hechas`:''}</p>
-      ${L.length?`<div class="aprog"><i style="width:${Math.round(hechas*100/L.length)}%"></i></div><ul class="alist ro">${L.map(y=>`<li><label class="${y.hecha_en?'ok':''}"><input type="checkbox" disabled ${y.hecha_en?'checked':''} aria-label="${esc(y.nombre)}">
-        <span class="an"><b>${esc(y.nombre)}</b><small>${y.hecha_en?'Hecha a las '+hora(y.hecha_en):y.hora?'Antes de las '+horaT(y.hora)+' · sin marcar':'Sin marcar'}</small></span></label></li>`).join('')}</ul>`:'<p class="msg">No hay actividades configuradas para su rol y turno.</p>'}</div>`;
+      ${L.length?listaAct(L,false):'<p class="msg">No hay actividades configuradas para su rol y turno.</p>'}</div>`;
   $('vAse').innerHTML=`<div class="ase" data-asecab="${B.u}"><div class="card"><div class="cab"><h2>${esc(a.nombre)}</h2><span class="sp"></span>
       <div class="fnav"><button type="button" data-fd="-1" aria-label="Día anterior">◀</button><b>${esc(fLarga(f))}</b><button type="button" data-fd="1" aria-label="Día siguiente" ${f>=hoy?'disabled':''}>▶</button><button type="button" data-fd="hoy" ${f===hoy?'disabled':''}>Hoy</button></div></div>
     <p class="msg" style="margin:6px 0 12px">Bitácora de ${esc(a.nombre.split(' ')[0])}: lo que marcó cada día. Solo consulta.</p>${sem}<div style="margin-top:16px">${cuerpo}</div></div>${act}</div>`;
@@ -471,44 +481,76 @@ $('vAse').addEventListener('click',e=>{const b=e.target.closest('[data-fd],[data
   if(nf<=B.hasta&&nf>=masDias(B.hasta,-6))pintarAsesor();else verAsesor();});   // dentro de la semana cargada solo se repinta
 
 /* ---------- Actividades del día (según rol y turno de la programación de Gestión Humana) ---------- */
+// Un elemento de la lista del día. ed: la persona puede marcar (su propia bitácora de hoy)
+const AUTO_TXT={caja_recibir:'Se marca sola al recibir la caja en Punto de venta',caja_entregar:'Se marca sola al entregar la caja en Punto de venta'};
+function liAct(a,ed){
+  const subs=a.subs||[],hs=subs.filter(x=>x.hecha_en).length,tarde=a.tipo==='entrada'&&a.estado==='tarde';
+  const fijo=a.tipo!=='actividad'||!!a.auto||subs.length>0,cls=a.hecha_en?'ok':tarde?'mal':'';
+  let txt='';
+  if(a.tipo==='entrada')txt=a.marcada_en?`Llegó a las ${hora(a.marcada_en)} · ${tarde?`<b>tarde, ${a.min_tarde} min</b>`:'a tiempo'} (turno desde las ${horaT(a.hora)})`:`Turno desde las ${horaT(a.hora)} · se marca con la entrada`;
+  else if(a.tipo==='salida')txt=a.hecha_en?`Marcó salida a las ${hora(a.hecha_en)}${a.min_antes>0?` · ${a.min_antes} min antes del fin`:''} (fin del turno ${horaT(a.hora)})`:`Fin del turno a las ${horaT(a.hora)} · se marca con la salida`;
+  else if(a.auto)txt=a.hecha_en?`Se marcó sola en Caja a las ${hora(a.hecha_en)}`:AUTO_TXT[a.auto]||'';
+  else if(subs.length)txt=a.hecha_en?`Completa a las ${hora(a.hecha_en)}`:`${hs} de ${subs.length} subactividades`+(a.hora?` · antes de las ${horaT(a.hora)}`:'');
+  else txt=a.hecha_en?'Hecha a las '+hora(a.hecha_en):a.hora?'Antes de las '+horaT(a.hora)+(ed?'':' · sin marcar'):(ed?'':'Sin marcar');
+  const cuerpo=`<span class="an"><b>${esc(a.nombre)}${a.tipo!=='actividad'||a.auto?'<span class="auto">Automática</span>':''}</b>${a.detalle?`<small>${esc(a.detalle)}</small>`:''}<small>${txt}</small>${a.nota?`<span class="anota">${esc(a.nota)}</span>`:''}</span>`;
+  const cab=fijo?`<div class="fila ${cls}"><span class="chk" aria-hidden="true">${a.hecha_en?'✓':tarde?'✕':''}</span>${cuerpo}</div>`
+    :`<label class="${cls}"><input type="checkbox" data-act="${a.id}" ${a.hecha_en?'checked':''} ${ed?'':'disabled'} aria-label="${esc(a.nombre)}">${cuerpo}</label>`;
+  const sl=subs.length?`<ul class="asub">${subs.map(x=>`<li><label class="${x.hecha_en?'ok':''}"><input type="checkbox" data-sub="${x.id}" ${x.hecha_en?'checked':''} ${ed?'':'disabled'} aria-label="${esc(x.nombre)}"><span class="an"><b>${esc(x.nombre)}</b>${x.hecha_en?`<small>Hecha a las ${hora(x.hecha_en)}</small>`:''}</span></label></li>`).join('')}</ul>`:'';
+  return `<li>${cab}${sl}</li>`;
+}
+function listaAct(L,ed){const h=L.filter(a=>a.hecha_en).length;
+  return `<div class="aprog"><i style="width:${L.length?Math.round(h*100/L.length):0}%"></i></div><ul class="alist${ed?'':' ro'}">${L.map(a=>liAct(a,ed)).join('')}</ul>`;}
 function htmlAct(){
   if(!ACT)return '';const L=ACT.actividades||[],hechas=L.filter(a=>a.hecha_en).length;
   if(!ACT.rol||!ACT.turno)return `<div class="card act"><h3>Actividades del día</h3><div class="res info" style="margin-top:8px">${ICO.mal}<span>${!ACT.turno?'Hoy no tienes turno programado':'Esta semana no tienes rol asignado'} en Gestión Humana, así que no hay actividades. Si es un error, avisa a tu coordinador.</span></div></div>`;
-  return `<div class="card act"><h3>Actividades del día</h3><p class="sub2">${esc(ROL_N[ACT.rol]||ACT.rol)} · ${esc(TUR_N[ACT.turno]||ACT.turno)}${L.length?` · <b>${hechas} de ${L.length}</b> hechas`:''}</p>
-    ${L.length?`<div class="aprog"><i style="width:${Math.round(hechas*100/L.length)}%"></i></div><ul class="alist">${L.map(a=>`<li><label class="${a.hecha_en?'ok':''}"><input type="checkbox" data-act="${a.id}" ${a.hecha_en?'checked':''}>
-      <span class="an"><b>${esc(a.nombre)}</b>${a.detalle?`<small>${esc(a.detalle)}</small>`:''}<small>${a.hecha_en?'Hecha a las '+hora(a.hecha_en):a.hora?'Antes de las '+horaT(a.hora):''}</small></span></label></li>`).join('')}</ul>`
-      :'<p class="msg">No hay actividades configuradas para tu rol y turno.</p>'}</div>`;}
-$('vHoy').addEventListener('change',async ev=>{const x=ev.target.closest('[data-act]');if(!x)return;x.disabled=true;
-  const r=await sb.rpc('bit_actividad_marcar',{p_actividad:Number(x.dataset.act),p_hecha:x.checked});
+  return `<div class="card act"><h3>Actividades del día</h3><p class="sub2">${esc(ROL_N[ACT.rol]||ACT.rol)} · ${esc(TUR_N[ACT.turno]||ACT.turno)} · <b>${hechas} de ${L.length}</b> hechas</p>${listaAct(L,true)}</div>`;}
+$('vHoy').addEventListener('change',async ev=>{const x=ev.target.closest('[data-act],[data-sub]');if(!x)return;x.disabled=true;
+  const r=x.dataset.sub?await sb.rpc('bit_subactividad_marcar',{p_sub:Number(x.dataset.sub),p_hecha:x.checked}):await sb.rpc('bit_actividad_marcar',{p_actividad:Number(x.dataset.act),p_hecha:x.checked});
   if(r.error){x.checked=!x.checked;x.disabled=false;RES=`<div class="res mal">${ICO.mal}<span>${esc(errMsg(r.error))}</span></div>`;pintarHoy();return;}
-  const a=(ACT.actividades||[]).find(y=>y.id===Number(x.dataset.act));if(a)a.hecha_en=r.data&&r.data.hecha_en;pintarHoy();});
+  if(r.data&&r.data.actividades)ACT=r.data;pintarHoy();});
 
 /* ---------- Configuración de actividades ---------- */
-const AC={l:[]};
-async function cargarActCfg(){const r=await sb.from('bit_actividades').select('*').eq('activa',true).order('orden').order('id');
-  if(r.error){$('aMsg').textContent='No se pudieron cargar las actividades. '+errMsg(r.error);$('aMsg').className='msg err';return;}AC.l=r.data||[];pintarActCfg();}
+const AC={l:[],s:[]};
+async function cargarActCfg(){const [r,q]=await Promise.all([sb.from('bit_actividades').select('*').eq('activa',true).order('orden').order('id'),sb.from('bit_subactividades').select('*').eq('activa',true).order('orden').order('id')]);
+  if(r.error||q.error){$('aMsg').textContent='No se pudieron cargar las actividades. '+errMsg(r.error||q.error);$('aMsg').className='msg err';return;}AC.l=r.data||[];AC.s=q.data||[];pintarActCfg();}
 function pintarActCfg(){const g=[];Object.keys(ROL_N).forEach(ro=>Object.keys(TUR_N).forEach(tu=>g.push([ro,tu])));
   $('aCfg').innerHTML=g.map(([ro,tu])=>{const l=AC.l.filter(a=>a.rol===ro&&a.turno===tu);
     return `<div class="acg" data-ro="${ro}" data-tu="${tu}"><h3>${ROL_N[ro]} <small>· ${TUR_N[tu]}</small></h3>
-      ${l.map((a,i)=>`<div class="acrow" data-id="${a.id}"><input data-k="nombre" value="${esc(a.nombre)}" maxlength="120" aria-label="Actividad"><input type="time" data-k="hora" value="${a.hora?String(a.hora).slice(0,5):''}" aria-label="Antes de las">
+      <p class="msg" style="margin:0 0 6px;font-size:12.5px">Al inicio y al final de la lista se agregan solas «Llegada puntual» y «Marcar salida».</p>
+      ${l.map((a,i)=>{const ss=AC.s.filter(x=>x.actividad_id===a.id);return `<div class="acrow" data-id="${a.id}"><input data-k="nombre" value="${esc(a.nombre)}" maxlength="120" aria-label="Actividad"><input type="time" data-k="hora" value="${a.hora?String(a.hora).slice(0,5):''}" aria-label="Antes de las" title="Antes de las (opcional)">
         <span class="bb"><button type="button" data-m="-1" ${i?'':'disabled'} title="Subir" aria-label="Subir">↑</button><button type="button" data-m="1" ${i<l.length-1?'':'disabled'} title="Bajar" aria-label="Bajar">↓</button><button type="button" data-del title="Quitar" aria-label="Quitar">×</button></span>
-        <input class="det" data-k="detalle" value="${esc(a.detalle||'')}" maxlength="400" placeholder="Detalle (opcional)" aria-label="Detalle"></div>`).join('')||'<p class="msg" style="margin:0">Sin actividades.</p>'}
+        <input class="det" data-k="detalle" value="${esc(a.detalle||'')}" maxlength="400" placeholder="Descripción (opcional): qué hay que hacer" aria-label="Descripción">
+        <input class="nota" data-k="nota" value="${esc(a.nota||'')}" maxlength="400" placeholder="Nota (opcional): aclaración que se muestra resaltada" aria-label="Nota">
+        <label class="auto">Se completa<select data-k="auto" aria-label="Cómo se completa"><option value="" ${a.auto?'':'selected'}>${ss.length?'al marcar todas sus subactividades':'cuando el asesor la marca'}</option><option value="caja_recibir" ${a.auto==='caja_recibir'?'selected':''}>sola, al recibir la caja (Punto de venta)</option><option value="caja_entregar" ${a.auto==='caja_entregar'?'selected':''}>sola, al entregar la caja (Punto de venta)</option></select></label>
+        ${a.auto?'':`<div class="subs">${ss.length?'<small>Subactividades: la actividad se completa al marcarlas todas</small>':''}${ss.map(x=>`<div class="sr" data-sid="${x.id}"><input data-sk="nombre" value="${esc(x.nombre)}" maxlength="120" aria-label="Subactividad"><button type="button" data-sdel title="Quitar subactividad" aria-label="Quitar subactividad">×</button></div>`).join('')}
+          <div class="sn"><input placeholder="Nueva subactividad" maxlength="120" aria-label="Nueva subactividad"><button type="button" data-sadd>Añadir</button></div></div>`}</div>`;}).join('')||'<p class="msg" style="margin:0">Sin actividades.</p>'}
       <div class="acnew"><input placeholder="Nueva actividad" maxlength="120" aria-label="Nueva actividad"><input type="time" aria-label="Antes de las (opcional)"><button type="button" data-add>Añadir</button></div></div>`;}).join('');}
 const aMsg=(t,err)=>{$('aMsg').textContent=t;$('aMsg').className='msg'+(err?' err':'');};
+const confirma2=(b,txt)=>{if(b.dataset.ok)return true;b.dataset.ok=1;const o=b.textContent;b.textContent='¿?';b.title=txt;setTimeout(()=>{if(b.isConnected){b.dataset.ok='';b.textContent=o;}},3500);return false;};
 $('aCfg').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const g=b.closest('.acg'),row=b.closest('.acrow');
   if(b.hasAttribute('data-add')){const [n,h]=g.querySelectorAll('.acnew input');if(!n.value.trim()){n.focus();return aMsg('Escribe la actividad.',true);}
     const ord=Math.max(0,...AC.l.filter(a=>a.rol===g.dataset.ro&&a.turno===g.dataset.tu).map(a=>a.orden))+1;
     const r=await sb.from('bit_actividades').insert({rol:g.dataset.ro,turno:g.dataset.tu,nombre:n.value.trim(),hora:h.value||null,orden:ord});if(r.error)return aMsg(errMsg(r.error),true);aMsg('Actividad añadida.');return cargarActCfg();}
   const id=Number(row&&row.dataset.id);if(!id)return;
-  if(b.hasAttribute('data-del')){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿?';b.title='Toca otra vez para quitar';setTimeout(()=>{if(b.isConnected){b.dataset.ok='';b.textContent='×';}},3500);return;}
+  if(b.hasAttribute('data-sadd')){const n=b.previousElementSibling;if(!n.value.trim()){n.focus();return aMsg('Escribe la subactividad.',true);}
+    const ord=Math.max(0,...AC.s.filter(x=>x.actividad_id===id).map(x=>x.orden))+1;
+    const r=await sb.from('bit_subactividades').insert({actividad_id:id,nombre:n.value.trim(),orden:ord});if(r.error)return aMsg(errMsg(r.error),true);aMsg('Subactividad añadida.');return cargarActCfg();}
+  if(b.hasAttribute('data-sdel')){if(!confirma2(b,'Toca otra vez para quitar la subactividad'))return;
+    const r=await sb.from('bit_subactividades').update({activa:false}).eq('id',Number(b.closest('[data-sid]').dataset.sid));if(r.error)return aMsg(errMsg(r.error),true);aMsg('Subactividad quitada.');return cargarActCfg();}
+  if(b.hasAttribute('data-del')){if(!confirma2(b,'Toca otra vez para quitar'))return;
     const r=await sb.from('bit_actividades').update({activa:false}).eq('id',id);if(r.error)return aMsg(errMsg(r.error),true);aMsg('Actividad quitada.');return cargarActCfg();}
   if(b.dataset.m){const a=AC.l.find(x=>x.id===id),l=AC.l.filter(x=>x.rol===a.rol&&x.turno===a.turno),i=l.indexOf(a),o=l[i+Number(b.dataset.m)];if(!o)return;
     l.splice(i,1);l.splice(l.indexOf(o)+(Number(b.dataset.m)>0?1:0),0,a);
     const r=await Promise.all(l.map((x,k)=>sb.from('bit_actividades').update({orden:k+1}).eq('id',x.id)));if(r.some(x=>x.error))aMsg('No se pudo cambiar el orden.',true);return cargarActCfg();}});
-$('aCfg').addEventListener('change',async ev=>{const x=ev.target.closest('[data-k]'),row=ev.target.closest('.acrow');if(!x||!row)return;let v=x.value.trim();
+$('aCfg').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.closest('.sn')){ev.preventDefault();ev.target.closest('.sn').querySelector('button').click();}});
+$('aCfg').addEventListener('change',async ev=>{
+  const sx=ev.target.closest('[data-sk]');
+  if(sx){const v=sx.value.trim();if(!v){aMsg('La subactividad no puede quedar vacía.',true);return cargarActCfg();}
+    const r=await sb.from('bit_subactividades').update({nombre:v}).eq('id',Number(sx.closest('[data-sid]').dataset.sid));if(r.error){aMsg(errMsg(r.error),true);return cargarActCfg();}return aMsg('Guardado.');}
+  const x=ev.target.closest('[data-k]'),row=ev.target.closest('.acrow');if(!x||!row)return;let v=x.value.trim();
   if(x.dataset.k==='nombre'&&!v){aMsg('La actividad no puede quedar vacía.',true);return cargarActCfg();}
   const r=await sb.from('bit_actividades').update({[x.dataset.k]:v||null}).eq('id',Number(row.dataset.id));if(r.error){aMsg(errMsg(r.error),true);return cargarActCfg();}
-  aMsg('Guardado.');const a=AC.l.find(y=>y.id===Number(row.dataset.id));if(a)a[x.dataset.k]=v||null;});
+  aMsg('Guardado.');const a=AC.l.find(y=>y.id===Number(row.dataset.id));if(a)a[x.dataset.k]=v||null;if(x.dataset.k==='auto')pintarActCfg();});
 
 /* ---------- Reporte de cumplimiento de actividades ---------- */
 async function cargarActRep(d,h){const r=await sb.rpc('bit_actividades_reporte',{p_desde:d,p_hasta:h,p_usuario:$('rAse').value||null});
