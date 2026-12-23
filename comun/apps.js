@@ -81,7 +81,7 @@
       if (e.ctrlKey || e.metaKey || e.shiftKey || l.a.target === '_blank') { e.preventDefault(); e.stopPropagation(); pedir(l.u.href, (e.ctrlKey || e.metaKey) && !e.shiftKey); } }, true);
     document.addEventListener('auxclick', function (e) { if (e.button !== 1) return; var l = enlace(e); if (!l) return; e.preventDefault(); e.stopPropagation(); pedir(l.u.href, true); }, true);
     document.addEventListener('keydown', function (e) {   // atajos de las pestañas también cuando el foco está dentro de la página
-      if (e.altKey && !e.ctrlKey && /^([tTwW]|[1-9])$/.test(e.key)) { e.preventDefault(); window.parent.postMessage({ tribu: 'tecla', key: e.key }, location.origin); } });
+      if (e.altKey && !e.ctrlKey && (/^([tTwW]|[1-9])$/.test(e.key) || (e.shiftKey && /^Arrow(Left|Right)$/.test(e.key)))) { e.preventDefault(); window.parent.postMessage({ tribu: 'tecla', key: e.key, shift: e.shiftKey }, location.origin); } });
   }
 
   var ICO = {
