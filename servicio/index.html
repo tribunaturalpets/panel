@@ -319,6 +319,29 @@ dialog label select{display:block;width:100%;margin-top:4px;font-weight:400;colo
 .kpi span{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--azul)}
 .kpi b{display:block;font-size:30px;line-height:1.25;font-variant-numeric:tabular-nums}.kpi small{display:block;color:var(--gris);font-size:13px}
 .qg{display:grid;grid-template-columns:480px minmax(0,1fr);gap:14px;align-items:start}
+/* ---- Consulta por asesor ---- */
+#vConsulta{max-width:1200px;margin:0 auto}
+.qmeses{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin:8px 0 4px}.qmeses button{flex:none;border:1px solid var(--borde);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;color:var(--gris);display:inline-flex;gap:6px;align-items:center}
+.qmeses button b{font-size:12px;background:var(--neuf);color:var(--gris);border-radius:99px;padding:0 7px}.qmeses button[aria-pressed="true"]{background:var(--azul);border-color:var(--azul);color:#fff}.qmeses button[aria-pressed="true"] b{background:rgba(255,255,255,.25);color:#fff}
+.qk5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}.qk5 .kpi b{font-size:26px}.kpi.kpen{border-left-color:#E8A317}.kpi.krec{border-left-color:var(--mal)}.kpi.krec b{color:var(--mal)}
+.qfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}.qfil input[type=search]{flex:1;min-width:240px;height:40px}
+.qseg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid var(--borde)}.qseg button{border:0;border-radius:999px;padding:6px 14px;font-size:14px;color:var(--gris);background:none}.qseg button[aria-pressed="true"]{background:var(--azul);color:#fff}
+.qlist{display:flex;flex-direction:column;gap:12px}
+.qn{background:#fff;border:1px solid var(--borde);border-radius:16px;box-shadow:var(--sombra);padding:14px 16px;border-left:6px solid #E8A317}
+.qn.aceptada{border-left-color:#3F6212}.qn.rechazada{border-left-color:var(--mal)}.qn.descartada{border-left-color:#C9CDC4;opacity:.75}
+.qn .h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.qn .h .n{font-size:17px;font-weight:700;color:var(--azul)}.qn .h .f{color:var(--gris);font-size:13px}.qn .h .sp{flex:1}
+.qn .h .imp{font-weight:700;font-size:13px;color:var(--ink)}.qn .h .ded{font-weight:700;font-size:13px;color:var(--mal)}
+.chip.rpt{background:#FFF1DC;color:#8A4B08}.chip.ace{background:#EAF6D5;color:#3F6212}.chip.rch{background:var(--malf);color:var(--mal)}
+.qn .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;margin-top:12px}
+.qn .g>div{min-width:0}.qn .g .w{grid-column:span 2}.qn .g .t{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--gris);margin-bottom:2px}
+.qn .g p{margin:2px 0 0;color:var(--gris);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.qn .g a{overflow-wrap:anywhere}
+.qn .r{margin-top:12px;border-radius:12px;padding:10px 12px;background:#FFF8EA;font-size:14px}.qn.aceptada .r{background:#F2FAEC}.qn.rechazada .r{background:#FFF3F3}
+.qn .r .acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.qn .r textarea{width:100%;min-height:80px;margin-top:8px;border:1px solid var(--borde);border-radius:8px;padding:8px;font:inherit}
+.qn .r .q{display:block;margin-top:4px;white-space:pre-wrap}
+.qn .r small{display:block;color:var(--gris);font-size:12.5px;margin-top:4px}
+@media (max-width:999px){.qk5{grid-template-columns:repeat(2,minmax(0,1fr))}.qn .g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:599px){.qn .g{grid-template-columns:minmax(0,1fr)}.qn .g .w{grid-column:auto}}
 /* ---- Inicio: resumen de tickets ---- */
 #vInicio{max-width:1100px;margin:0 auto}
 .ig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:12px 22px;margin-bottom:22px}
@@ -621,16 +644,13 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
     </div>
     <div id="qAviso" class="vacio fvac" hidden></div>
     <div id="qCont" hidden>
-      <h3 class="qmes" id="qMesT"></h3>
-      <div class="qk">
-        <div class="kpi"><span>Novedades</span><b id="qkN">0</b><small id="qkNd"></small></div>
-        <div class="kpi"><span>Impacto</span><b id="qkI">0</b><small id="qkId"></small></div>
-        <div class="kpi"><span>Deducciones</span><b id="qkD">$ 0</b><small id="qkDd"></small></div>
-      </div>
-      <div class="qg">
-        <div class="tw"><table class="t" aria-label="Indicadores por mes"><thead><tr><th>Mes</th><th class="num">Novedades</th><th class="num">Impacto</th><th class="num">Deducciones</th></tr></thead><tbody id="qMeses"></tbody></table></div>
-        <div class="tw"><table class="t" aria-label="Novedades del mes"><thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Problema</th><th>Motivo</th><th>Acciones</th><th>Impacto</th><th class="num">Deducción</th><th>Estado</th></tr></thead><tbody id="qFilas"></tbody></table><div class="vacio" id="qVacio" hidden>No hay novedades en este mes.</div></div>
-      </div>
+      <div class="qcab"><div><h3 class="qmes" id="qMesT"></h3><p class="nota2" id="qSub" style="margin:0"></p></div></div>
+      <div class="qmeses" id="qMeses" role="group" aria-label="Mes"></div>
+      <div class="qk5" id="qKpis"></div>
+      <div class="qfil"><input type="search" id="qQ" placeholder="Buscar por número, cliente, pedido, guía o motivo" aria-label="Buscar novedades">
+        <div class="qseg" id="qSeg" role="group" aria-label="Respuesta"><button type="button" data-r="" aria-pressed="true">Todas</button><button type="button" data-r="reportada" aria-pressed="false">Por responder</button><button type="button" data-r="aceptada" aria-pressed="false">Aceptadas</button><button type="button" data-r="rechazada" aria-pressed="false">Rechazadas</button></div></div>
+      <div class="qlist" id="qFilas"></div>
+      <div class="vacio fvac" id="qVacio" hidden></div>
     </div>
   </section>
   <section id="vClientes" hidden>
@@ -2179,7 +2199,7 @@ function resumen(filas){const o={n:0,rev:0,res:0,desc:0,pts:0,niv:{},sinImp:0,si
     if(f.deduccion_valor&&f.deduccion_estado!=='No aplica'){const v=Number(f.deduccion_valor);o.ded+=v;if(f.deduccion_estado==='Aplicada')o.dedA+=v;else o.dedP+=v;}});return o;}
 function avisoConsulta(texto){$('qCont').hidden=true;$('qAviso').hidden=false;$('qAviso').textContent=texto;}
 async function cargarConsulta(){
-  $('qTit').textContent=USER.ver?'Novedades por responsable':'Mis novedades';
+  $('qTit').textContent=USER.ver?'Consulta por asesor':'Mis novedades';
   if(USER.ver){const rs=D.listas.sac_responsables||[];$('qRespL').hidden=false;
     if(!rs.length){$('qRespL').hidden=true;return avisoConsulta('Todavía no hay responsables. Agréguelos en Parámetros, en la lista Responsable.');}
     if(!rs.some(r=>r.id===Q.resp))Q.resp=(rs.find(r=>r.usuario_id===USER.id)||rs[0]).id;
@@ -2187,35 +2207,72 @@ async function cargarConsulta(){
     x.id='qResp';x.setAttribute('aria-label','Responsable');$('qRespC').replaceChildren(x);}
   try{Q.data=ok(await sb.rpc('sac_consulta',USER.ver?{p_responsable:Q.resp}:{}));}catch(e){return avisoConsulta('No se pudieron cargar las novedades. '+errMsg(e));}
   if(!Q.data||!Q.data.responsable)return avisoConsulta('Su usuario todavía no está asociado a un responsable. Pida al Coordinador que lo asocie en Parámetros, en la lista Responsable.');
-  const hoy=hoyCol().slice(0,7);Q.mes=Q.data.filas.some(f=>String(f.fecha_reporte).startsWith(hoy))?hoy:'';
+  if(Q.cargado!==Q.resp){Q.cargado=Q.resp;const hoy=hoyCol().slice(0,7);Q.mes=Q.data.filas.some(f=>String(f.fecha_reporte).startsWith(hoy))?hoy:'';}
   pintarConsulta();
 }
+const RESP={reportada:['Reportada','rpt'],aceptada:['Aceptada','ace'],rechazada:['Rechazada','rch']};
+const fHoraC=t=>t?new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(t)):'';
+const activaQ=f=>f.estado!=='Descartada';
 function pintarConsulta(){
-  const d=Q.data,filas=d.filas||[],meses=[...new Set(filas.map(f=>String(f.fecha_reporte).slice(0,7)))].sort().reverse();
+  const d=Q.data,filas=d.filas||[],yo=!!d.responsable.soy_yo,meses=[...new Set(filas.map(f=>String(f.fecha_reporte).slice(0,7)))].sort().reverse();
   if(Q.mes&&!meses.includes(Q.mes))Q.mes='';
-  const delMes=Q.mes?filas.filter(f=>String(f.fecha_reporte).startsWith(Q.mes)):filas,r=resumen(delMes);
+  const delMes=Q.mes?filas.filter(f=>String(f.fecha_reporte).startsWith(Q.mes)):filas,r=resumen(delMes),act=delMes.filter(activaQ);
+  const nRes=k=>act.filter(f=>f.respuesta===k).length,sinDed=sinDeducciones();
   $('qAviso').hidden=true;$('qCont').hidden=false;
   $('qMesT').textContent=d.responsable.nombre+(d.responsable.cargo?' · '+d.responsable.cargo:'')+' · '+(Q.mes?fMes(Q.mes):'Todos los meses');
-  $('qkN').textContent=r.n.toLocaleString('es-CO');
-  $('qkNd').textContent=[r.rev+' en revisión',r.res+(r.res===1?' resuelta':' resueltas')].join(' · ')+(r.desc?' · '+r.desc+(r.desc===1?' descartada (no cuenta)':' descartadas (no cuentan)'):'');
-  $('qkI').textContent=pts(r.pts);
-  $('qkId').textContent=[...Object.entries(r.niv).map(([k,v])=>k+': '+v),r.sinImp?'sin medir: '+r.sinImp:''].filter(Boolean).join(' · ')+(r.sinPts?' · hay impactos sin puntos definidos en Parámetros':'')||'Sin impactos medidos';
-  $('qkD').textContent=fPesos(r.ded)||'$ 0';
-  $('qkDd').textContent='Aplicadas: '+(fPesos(r.dedA)||'$ 0')+' · Pendientes: '+(fPesos(r.dedP)||'$ 0');
-  const filaMes=(ym,etq,fs)=>{const x=resumen(fs);const tr=el('tr',{className:'clic',tabIndex:0},[el('td',{text:etq}),el('td',{className:'num',text:x.n.toLocaleString('es-CO')}),el('td',{className:'num',text:x.pts.toLocaleString('es-CO')}),el('td',{className:'num',text:fPesos(x.ded)||'$ 0'})]);
-    tr.setAttribute('aria-selected',String(Q.mes===ym));tr.onclick=()=>{Q.mes=ym;pintarConsulta();};tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tr.onclick();}};return tr;};
-  $('qMeses').replaceChildren(...meses.map(m=>filaMes(m,fMes(m),filas.filter(f=>String(f.fecha_reporte).startsWith(m)))),filaMes('','Todos los meses',filas));
-  $('qFilas').replaceChildren(...delMes.map(f=>el('tr',{className:f.estado==='Descartada'?'desc':''},[
-    el('td',{className:'nw',text:String(f.numero)}),el('td',{className:'nw',text:fFecha(f.fecha_reporte)}),
-    el('td',null,[f.cliente||'—',el('div',{className:'sub',text:f.identificacion||''})]),
-    el('td',null,[[f.tipo,f.categoria].filter(Boolean).join(' · ')||'—',el('div',{className:'sub',text:f.descripcion||''})]),
-    el('td',null,[f.motivo||'—',el('div',{className:'sub',text:f.explicacion||''})]),
-    el('td',null,[(f.soluciones||[]).join(', ')||'—',el('div',{className:'sub',text:f.solucion_argumento||''})]),
-    el('td',null,[f.impacto||'—',el('div',{className:'sub',text:f.impacto&&f.puntos!=null?pts(f.puntos):''})]),
-    el('td',{className:'num'},[f.deduccion_valor?fPesos(f.deduccion_valor):'—',el('div',{className:'sub',text:[f.deduccion_concepto,f.deduccion_estado].filter(Boolean).join(' · ')})]),
-    el('td',null,[el('span',{className:'chip '+CHIP[f.estado],text:f.estado})])])));
-  $('qVacio').hidden=delMes.length>0;$('qVacio').textContent=filas.length?'No hay novedades en este mes.':'No hay novedades reportadas a nombre de '+d.responsable.nombre+'.';
+  $('qSub').textContent=yo?'Revisa cada novedad reportada a tu nombre y responde si la aceptas. Si no estás de acuerdo, recházala y explica qué ocurrió.'
+    :'Cada novedad pasa por Reportada → Aceptada o Rechazada. La respuesta la da la persona a cuyo nombre está la novedad.';
+  $('qMeses').innerHTML=[['','Todos los meses',filas.length],...meses.map(m=>[m,fMes(m),filas.filter(f=>String(f.fecha_reporte).startsWith(m)).length])]
+    .map(([m,t,n])=>`<button type="button" data-mes="${m}" aria-pressed="${Q.mes===m}">${esc(t)} <b>${n}</b></button>`).join('');
+  $('qKpis').innerHTML=`<div class="kpi"><span>Novedades</span><b>${r.n.toLocaleString('es-CO')}</b><small>${r.rev} en revisión · ${r.res} ${r.res===1?'resuelta':'resueltas'}${r.desc?` · ${r.desc} ${r.desc===1?'descartada':'descartadas'} (no cuentan)`:''}</small></div>
+    <div class="kpi kpen"><span>Por responder</span><b>${nRes('reportada')}</b><small>${yo?'Te falta responderlas':'Sin aceptar ni rechazar'}</small></div>
+    <div class="kpi krec"><span>Rechazadas</span><b>${nRes('rechazada')}</b><small>${nRes('aceptada')} aceptadas</small></div>
+    <div class="kpi"><span>Impacto</span><b>${esc(pts(r.pts))}</b><small>${esc([...Object.entries(r.niv).map(([k,v])=>k+': '+v),r.sinImp?'sin medir: '+r.sinImp:''].filter(Boolean).join(' · ')||'Sin impactos medidos')}</small></div>
+    ${sinDed?'':`<div class="kpi"><span>Deducciones</span><b>${esc(fPesos(r.ded)||'$ 0')}</b><small>Aplicadas ${esc(fPesos(r.dedA)||'$ 0')} · pendientes ${esc(fPesos(r.dedP)||'$ 0')}</small></div>`}`;
+  document.querySelectorAll('#qSeg button').forEach(b=>b.setAttribute('aria-pressed',String((Q.r||'')===b.dataset.r)));
+  const ws=norm(Q.q||'').split(/\s+/).filter(Boolean);
+  const vis=delMes.filter(f=>(!Q.r||activaQ(f)&&f.respuesta===Q.r)&&(!ws.length||ws.every(w=>norm(['#'+f.numero,f.numero,f.cliente,f.identificacion,f.pedido,(f.guias||[]).join(' '),f.tipo,f.categoria,f.motivo,f.descripcion,f.explicacion,f.area].join(' ')).includes(w))));
+  const campo=(t,v,p,cls)=>v||p?`<div class="${cls||''}"><span class="t">${t}</span>${v?esc(v):'—'}${p?`<p>${esc(p)}</p>`:''}</div>`:'';
+  $('qFilas').innerHTML=vis.map(f=>{const des=!activaQ(f),rp=RESP[f.respuesta]||RESP.reportada,ev=(f.evidencias||[]).filter(x=>/^https?:\/\//i.test(x));
+    let resp='';
+    if(des)resp=`<div class="r">Ticket descartado: no cuenta y no requiere respuesta.</div>`;
+    else if(f.respuesta==='reportada')resp=`<div class="r"><b>${yo?'¿Estás de acuerdo con esta novedad?':'Pendiente de respuesta de '+esc(d.responsable.nombre)}</b>
+      ${yo?`<div class="acc"><button type="button" class="primary" data-acep="${f.id}">Aceptar</button><button type="button" data-rech="${f.id}">Rechazar y explicar</button></div>
+        <div data-form="${f.id}" hidden><textarea maxlength="1500" placeholder="Explica qué ocurrió y por qué no estás de acuerdo"></textarea><div class="acc"><button type="button" class="primary" data-env="${f.id}">Enviar rechazo</button><button type="button" data-can="${f.id}">Cancelar</button></div></div>`:''}</div>`;
+    else resp=`<div class="r"><b>${f.respuesta==='aceptada'?'Aceptada':'Rechazada'}</b> por ${esc(f.respuesta_por||'')} · ${esc(fHoraC(f.respuesta_en))}${f.respuesta_explicacion?`<span class="q">${esc(f.respuesta_explicacion)}</span>`:''}
+      ${d.coordina?`<div class="acc"><button type="button" data-reab="${f.id}" title="Borra la respuesta para que la persona vuelva a responder">Volver a Reportada</button></div>`:''}</div>`;
+    return `<article class="qn ${des?'descartada':f.respuesta}">
+      <div class="h"><span class="n">#${esc(f.numero)}</span><span class="f">${esc(fFecha(f.fecha_reporte))}</span><span class="chip ${CHIP[f.estado]||''}">${esc(f.estado)}</span>${des?'':`<span class="chip ${rp[1]}">${rp[0]}</span>`}
+        <span class="sp"></span>${f.impacto?`<span class="imp">Impacto ${esc(f.impacto)}${f.puntos!=null?' · '+esc(pts(f.puntos)):''}</span>`:''}${!sinDed&&f.deduccion_valor&&f.deduccion_estado!=='No aplica'?`<span class="ded">Deducción ${esc(fPesos(f.deduccion_valor))}</span>`:''}</div>
+      <div class="g">
+        ${campo('Cliente',f.cliente,f.identificacion?'Identificación '+f.identificacion:'')}
+        ${campo('Pedido y guías',[f.pedido&&'Pedido '+f.pedido,(f.guias||[]).length&&'Guía '+(f.guias||[]).join(', ')].filter(Boolean).join(' · '),(f.notas_credito||[]).length?'Notas crédito: '+f.notas_credito.join(', '):'')}
+        ${campo('Área responsable',f.area,'')}
+        ${campo('Problema',[f.tipo,f.categoria].filter(Boolean).join(' · '),f.descripcion,'w')}
+        ${campo('Motivo',f.motivo,f.explicacion)}
+        ${campo('Acciones',(f.soluciones||[]).join(', '),f.solucion_argumento,'w')}
+        ${campo('Resultado',f.resultado,f.estado==='Resuelta'&&f.cerrado_por_nombre?'Cerrado por '+f.cerrado_por_nombre:'')}
+        ${!sinDed&&f.deduccion_valor?campo('Deducción',fPesos(f.deduccion_valor),[f.deduccion_concepto,f.deduccion_estado].filter(Boolean).join(' · ')):''}
+        ${ev.length?`<div><span class="t">Evidencias</span>${ev.map((u,k)=>`<a href="${esc(u)}" target="_blank" rel="noopener">Evidencia ${k+1}</a>`).join(' · ')}</div>`:''}
+        ${campo('Reportado por',f.creado_por_nombre,'')}
+      </div>${resp}</article>`;}).join('');
+  $('qVacio').hidden=vis.length>0;
+  $('qVacio').textContent=!filas.length?'No hay novedades reportadas a nombre de '+d.responsable.nombre+'.':Q.r?'No hay novedades con ese filtro.':'No hay novedades en este mes.';
 }
+$('qMeses').addEventListener('click',e=>{const b=e.target.closest('[data-mes]');if(!b)return;Q.mes=b.dataset.mes;pintarConsulta();});
+$('qSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Q.r=b.dataset.r;pintarConsulta();});
+{let t=0;$('qQ').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{Q.q=$('qQ').value;pintarConsulta();},150);});}
+async function responderQ(id,estado,txt,b){if(b)b.disabled=true;
+  const r=await sb.rpc('sac_responder',{p_novedad:Number(id),p_estado:estado,p_explicacion:txt||null});
+  if(r.error){if(b)b.disabled=false;toast(errMsg(r.error),'err');return;}
+  toast(estado==='aceptada'?'Novedad aceptada.':estado==='rechazada'?'Rechazo enviado con tu explicación.':'La novedad volvió a Reportada.');await cargarConsulta();}
+$('qFilas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.acep)return responderQ(b.dataset.acep,'aceptada',null,b);
+  if(b.dataset.rech||b.dataset.can){const id=b.dataset.rech||b.dataset.can,f=$('qFilas').querySelector(`[data-form="${id}"]`);f.hidden=!!b.dataset.can;b.closest('.acc')&&b.dataset.rech&&(b.closest('.acc').hidden=true);
+    if(b.dataset.can)f.previousElementSibling.hidden=false;else f.querySelector('textarea').focus();return;}
+  if(b.dataset.env){const t=b.closest('[data-form]').querySelector('textarea').value.trim();if(t.length<10){toast('Explica qué ocurrió (al menos 10 caracteres).','err');return;}return responderQ(b.dataset.env,'rechazada',t,b);}
+  if(b.dataset.reab)return responderQ(b.dataset.reab,'reportada',null,b);
+});
 
 /* ----- Pestañas e inicio ----- */
 /* ----- Inicio: resumen de tickets -----
