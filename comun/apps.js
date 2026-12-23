@@ -95,6 +95,7 @@
     talento: '<circle cx="9" cy="8" r="3.5"/><path d="M2 21a7 7 0 0114 0"/><path d="M17 11a3 3 0 100-6M22 21a6 6 0 00-5-5.9"/>',
     gestion: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.4"/><path d="M5.5 16.5a3.5 3.5 0 017 0M15 10h3M15 14h3"/>',
     compras: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1 1 0 001 .8h9.7a1 1 0 001-.8L21 7H6"/>',
+    politicas: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/><path d="M4 7v14h3"/>',
     calidad: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 13l2 2 4-4"/>',
     mercadeo: '<path d="M3 11v2a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1z"/><path d="M15 9a3 3 0 010 6M18 6a7 7 0 010 12"/>',
     usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0110-5.5"/><path d="M15 14.5l3-1.5 3 1.5v2.5c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4z"/>'
@@ -113,6 +114,7 @@
     ['mercadeo', 'mercadeo/', 'Mercadeo', 'Ir a Mercadeo'],
     ['gestion', 'gestion/', 'Gesti\u00f3n Humana (anterior)', 'Ir a la versi\u00f3n anterior de Gesti\u00f3n Humana'],
     ['talento', 'talento/', 'Talento humano', 'Ir a Talento humano'],
+    ['politicas', 'politicas/', 'Pol\u00edticas', 'Ir a Pol\u00edticas de la empresa'],
     ['usuarios', 'usuarios/', 'Usuarios', 'Usuarios, roles y permisos']
   ];
 
@@ -130,7 +132,7 @@
     'nav.apps a[data-app]{color:var(--ac)!important;background:var(--af)!important;border-color:transparent!important}' +
     'nav.apps a[data-app]:hover{border-color:var(--ac)!important;background:#fff!important}nav.apps a[data-app] svg{stroke:currentColor}' +
     'nav.apps a[data-app=apps]{--ac:#25332A;--af:#DEF5C3}nav.apps a[data-app=usuarios]{--ac:#52525B;--af:#EAEAEC}nav.apps a[data-app=produccion]{--ac:#B34400;--af:#FFE0CF}' +
-    'nav.apps a[data-app=ventas]{--ac:#106E20;--af:#D6F3D5}nav.apps a[data-app=b2b]{--ac:#0B6E8A;--af:#D2F1F8}nav.apps a[data-app=logistica]{--ac:#145EC1;--af:#D5EBFF}nav.apps a[data-app=servicio]{--ac:#985700;--af:#FFE5B5}nav.apps a[data-app=talento]{--ac:#7945AB;--af:#F1E2FF}nav.apps a[data-app=contabilidad]{--ac:#362E7E;--af:#E3E6FF}nav.apps a[data-app=gestion]{--ac:#7945AB;--af:#F1E2FF}nav.apps a[data-app=mercadeo]{--ac:#B0288F;--af:#FFDDF4}nav.apps a[data-app=compras]{--ac:#96173A;--af:#FFDDE1}nav.apps a[data-app=calidad]{--ac:#007472;--af:#C4F5F2}' +
+    'nav.apps a[data-app=ventas]{--ac:#106E20;--af:#D6F3D5}nav.apps a[data-app=b2b]{--ac:#0B6E8A;--af:#D2F1F8}nav.apps a[data-app=logistica]{--ac:#145EC1;--af:#D5EBFF}nav.apps a[data-app=servicio]{--ac:#985700;--af:#FFE5B5}nav.apps a[data-app=talento]{--ac:#7945AB;--af:#F1E2FF}nav.apps a[data-app=contabilidad]{--ac:#362E7E;--af:#E3E6FF}nav.apps a[data-app=gestion]{--ac:#7945AB;--af:#F1E2FF}nav.apps a[data-app=mercadeo]{--ac:#B0288F;--af:#FFDDF4}nav.apps a[data-app=compras]{--ac:#96173A;--af:#FFDDE1}nav.apps a[data-app=calidad]{--ac:#007472;--af:#C4F5F2}nav.apps a[data-app=politicas]{--ac:#25332A;--af:#E9F6D6}' +
     'nav.apps.apps-ico a{gap:0!important;padding:8px!important}nav.apps.apps-ico a span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
   document.head.appendChild(est);
 
@@ -140,6 +142,7 @@
       var k = a[0];
       if (actual === 'inicio') return k === 'usuarios' && ok.usuarios;   // en el inicio las apps ya est\u00e1n en las tarjetas
       if (k === 'apps') return true;
+      if (k === 'politicas') return actual !== 'politicas';   // Pol\u00edticas: para todos
       if (k === actual && esRaiz) return false;
       if (k === 'talento') return !!(ok.talento !== undefined ? ok.talento : ok.gestion);   // Talento humano: permiso gestion.acceso
       return !!ok[k];   // gestion = app anterior de Gesti\u00f3n Humana (solo coordinaci\u00f3n)
