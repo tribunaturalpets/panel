@@ -39,10 +39,11 @@ const hN=n=>(Math.round(n*100)/100).toLocaleString('es-CO');
 const nombreDe=id=>{const u=G.users.find(x=>x.id===id);return u?(u.nombre||u.email):'—';};
 const empDe=id=>G.emp.find(e=>e.empleado_id===id);
 const cargoDe=id=>id==null||id===''?undefined:G.cargos.find(c=>Number(c.id)===Number(id));
-const grupoDe=uid=>{const c=cargoDe((empDe(uid)||{}).cargo_id),a=c&&c.area;return a?Object.keys(GRUPOS).find(g=>GRUPOS[g].areas.includes(a))||null:null;};
-const enGrupo=(uid,g=G.grupo)=>!g||!grupoDe(uid)||grupoDe(uid)===g;   // quien no tiene área aparece en las dos partes
+const grupoDe=uid=>{const c=cargoDe((empDe(uid)||{}).cargo_id),a=c&&c.area;return (a&&Object.keys(GRUPOS).find(g=>GRUPOS[g].areas.includes(a)))||'sin';};   // sin cargo, o con un cargo sin área válida: van aparte
+const enGrupo=(uid,g=G.grupo)=>!g||grupoDe(uid)===g;
+const PARTES=()=>[['','Todos'],['adm','Administrativo y producción'],['com','Comercial y logística']].concat(activos().some(e=>grupoDe(e.empleado_id)==='sin')||G.grupo==='sin'||G.rg==='sin'?[['sin','Sin cargo o área']]:[]);
 const activosG=()=>activos().filter(e=>enGrupo(e.empleado_id));
-function cabG(){return `<div class="thbar"><div class="seg" role="group" aria-label="Parte del equipo">${[['','Todos'],['adm','Administrativo y producción'],['com','Comercial y logística']].map(([k,v])=>`<button type="button" data-a="grupo" data-id="${k}" aria-pressed="${(G.grupo||'')===k}">${v}</button>`).join('')}</div></div>`;}
+function cabG(){return `<div class="thbar"><div class="seg" role="group" aria-label="Parte del equipo">${PARTES().map(([k,v])=>`<button type="button" data-a="grupo" data-id="${k}" aria-pressed="${(G.grupo||'')===k}">${v}</button>`).join('')}</div></div>`;}
 const activos=()=>G.emp.filter(e=>e.activo).sort((a,b)=>nombreDe(a.empleado_id).localeCompare(nombreDe(b.empleado_id),'es'));
 async function cargarQ(){
   const [a,b]=G.q;
@@ -290,7 +291,7 @@ function filasResumen(){
 }
 function vQuincena(){
   const R=filasResumen(),s=k=>R.reduce((a,x)=>a+x[k],0);
-  $('vista').innerHTML=`<div class="panel"><div class="bar">${navQ()}<span class="sp"></span><div class="seg2 gfil" role="group" aria-label="Parte">${[['','Todos'],['adm','Administrativo y producción'],['com','Comercial y logística']].map(([k,v])=>`<button type="button" data-a="rg" data-id="${k}" aria-pressed="${G.rg===k}">${v}</button>`).join('')}</div><button type="button" data-a="q-excel">Exportar a Excel</button></div>
+  $('vista').innerHTML=`<div class="panel"><div class="bar">${navQ()}<span class="sp"></span><div class="seg2 gfil" role="group" aria-label="Parte">${PARTES().map(([k,v])=>`<button type="button" data-a="rg" data-id="${k}" aria-pressed="${G.rg===k}">${v}</button>`).join('')}</div><button type="button" data-a="q-excel">Exportar a Excel</button></div>
     <p class="n">Horas extras aprobadas, días de incapacidad, vacaciones (días hábiles según el horario), licencia y suspensión dentro de la quincena, bonificaciones y descuentos de préstamos.</p>
     ${R.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Persona</th><th>Cargo</th><th class="num">Extra diurna</th><th class="num">Extra nocturna</th><th class="num">Dom./fest. diurna</th><th class="num">Dom./fest. nocturna</th><th class="num">Por aprobar</th><th class="num">Incapacidad (días)</th><th class="num">Vacaciones (días)</th><th class="num">Licencia (días)</th><th class="num">Suspensión (días)</th><th class="num">Bonificación</th><th class="num">Desc. préstamo</th></tr></thead><tbody>
       ${R.map(x=>`<tr><td><b>${esc(x.nombre)}</b>${x.jefe?`<br><small style="color:var(--gris)">Jefe: ${esc(x.jefe)}</small>`:''}</td><td>${esc(x.cargo)}</td><td class="num">${x.d?hN(x.d):''}</td><td class="num">${x.n?hN(x.n):''}</td><td class="num">${x.dd?hN(x.dd):''}</td><td class="num">${x.dn?hN(x.dn):''}</td><td class="num">${x.pend?`<span class="chip pen">${hN(x.pend)}</span>`:''}</td><td class="num">${x.inc||''}</td><td class="num">${x.vac||''}</td><td class="num">${x.lic||''}</td><td class="num">${x.sus||''}</td><td class="num">${x.bon?cop(x.bon):''}</td><td class="num">${x.pres?cop(x.pres):''}</td></tr>`).join('')}</tbody>
@@ -302,7 +303,7 @@ function excelQ(){
   const X=G.extras.filter(x=>!G.rg||enGrupo(x.empleado_id,G.rg)).map(x=>({'Fecha':x.fecha,'Persona':nombreDe(x.empleado_id),'Horas':Number(x.horas),'Tipo':TIPO_EXTRA[x.tipo],'Motivo':x.motivo||'','Reportó':x.reportado_nombre||'','Estado':x.estado}));
   const N=G.novs.filter(n=>!G.rg||enGrupo(n.empleado_id,G.rg)).map(n=>({'Persona':nombreDe(n.empleado_id),'Tipo':(TIPO_NOV[n.tipo]||n.tipo),'Clase':n.subtipo||'','Desde':n.desde,'Hasta':n.hasta||'','Días':n.dias||'','Valor':n.valor||'','Cuotas':n.cuotas||'','Descripción':n.descripcion||''}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(R),'Resumen');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(X.length?X:[{'Fecha':''}]),'Horas extras');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(N.length?N:[{'Persona':''}]),'Novedades');
-  XLSX.writeFile(wb,`Nomina quincena ${G.q[0]} a ${G.q[1]}${G.rg?' - '+GRUPOS[G.rg].n:''}.xlsx`);
+  XLSX.writeFile(wb,`Nomina quincena ${G.q[0]} a ${G.q[1]}${G.rg?' - '+(G.rg==='sin'?'Sin cargo o area':GRUPOS[G.rg].n):''}.xlsx`);
 }
 
 /* ===== acciones ===== */
