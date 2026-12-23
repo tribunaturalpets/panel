@@ -254,6 +254,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .field input.req{border-color:var(--bad);box-shadow:0 0 0 2px rgba(180,35,24,.15)}
 .tot .r .free{display:inline-block;background:var(--soft);color:var(--accent);font-weight:700;border-radius:99px;padding:1px 12px;font-size:13.5px}
 .tot .r{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}
+.tot .r .envv{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}.tot .r .envv small{font:400 11.5px var(--body,inherit);color:var(--muted);white-space:nowrap}.tot .r .envv small[hidden]{display:none}
 .tot .r>span:first-child{color:var(--muted)}
 .tot .r.total{border-bottom:0;margin-top:12px;background:var(--accent);color:#fff;border-radius:12px;padding:14px 18px;font:700 20px var(--display)}
 .tot .r.total>span:first-child{color:#fff;font-weight:600;font-size:15px;letter-spacing:.02em}
@@ -273,7 +274,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
     <div class="r safa" id="rSafaP" hidden><span id="safaPL">Producto con saldo a favor</span><span class="num" id="safaPV">$ 0</span></div>
     <div class="r safa" id="rSafaD" hidden><span id="safaDL">Saldo a favor</span><span class="num" id="safaDV">− $ 0</span></div>
     <div class="r real" id="rReal" hidden title="Descuento total frente al precio público sin descuento, sin contar el envío. No sale en la imagen ni en el texto para el cliente."><span>Descuento real aplicado</span><span class="num" id="tReal">0 %</span></div>
-    <div class="r"><span id="envLbl">Envío</span><span class="num" id="tEnv">$ 0</span></div>
+    <div class="r"><span id="envLbl">Envío</span><span class="num envv"><span id="tEnv">$ 0</span><small id="envNota">Tarifa cobrada por la transportadora</small></span></div>
     <div class="r total"><span>Total</span><span class="num" id="tTot">$ 0</span></div>
   </div>
   </div>
@@ -740,6 +741,7 @@ function update(){
   pintaSafa(c.safa);
   const te=$('tEnv');te.textContent='';
   if(c.free)te.appendChild(el('span',{className:'free',text:'Gratis'}));else te.textContent=c.env===null?'Por confirmar':money(c.env);
+  $('envNota').hidden=!!c.free;   // aclaración discreta: el valor del envío lo cobra la transportadora
   $('tTot').textContent=money(c.total);
   // Descuento real: precio público sin descuento frente a lo que paga el cliente por los productos (subtotal menos cupón), sin el envío
   {const pag=c.sub-c.cup,real=c.bruto>0?(c.bruto-pag)/c.bruto*100:0;$('rReal').hidden=!(c.bruto>0&&real>0.05);$('tReal').textContent=(Math.round(real*100)/100).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';}
@@ -846,7 +848,7 @@ function bindQuote(){
     L.push('');L.push('Subtotal: '+money(c.sub));
     if(c.cup>0)L.push('Cupón'+(S.q.cupNombre?' '+S.q.cupNombre:'')+': − '+money(c.cup));
     if(c.safa){L.push(c.safa.q+' × '+c.safa.name+' ('+c.safa.c+') con tu saldo a favor: '+money(c.safa.val));L.push('Saldo a favor (cupón '+c.safa.codigo+'): − '+money(c.safa.val));}
-    L.push('Envío ('+kgTxt(c.peso)+'): '+(c.free?'gratis':c.env===null?'por confirmar':money(c.env)));
+    L.push('Envío ('+kgTxt(c.peso)+'): '+(c.free?'gratis':(c.env===null?'por confirmar':money(c.env))+' · tarifa de la transportadora'));
     L.push('*Total: '+money(c.total)+'*');L.push('');
     if(c.ahorro>=AHORRO_MIN){L.push('Con este plan ahorras '+money(c.ahorro)+' (ya descontados del total).');L.push('');}
     L.push('Peso del paquete: '+kgTxt(c.peso));
