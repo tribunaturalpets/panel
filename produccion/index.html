@@ -1002,7 +1002,7 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),D
         h+=`<tr class="${r.status==='cancelado'?'dim':r.status==='sugerido'?'sug':''}">${refCell(p)}
          <td class="n"><input type="number" min="0" step="${p&&soloEnteros(p.line)?1:'any'}" class="bach${p&&bachErr(p.line,+r.batches||0)?' bad':''}" title="${p&&bachErr(p.line,+r.batches||0)?esc(bachErr(p.line,+r.batches||0)):''}" id="r-b-${r.id}" data-f="row" data-id="${r.id}" data-k="batches" value="${r.batches}" aria-label="Baches"></td>
          <td class="n und"><b>${N(planned(r))}</b></td>${dspCell(DSP(r.pid))}
-         <td><input type="date" class="${due?'':'bad'}" id="r-d-${r.id}" data-f="row" data-id="${r.id}" data-k="due" value="${esc(due||'')}" min="${esc(r.date)}" aria-label="Fecha de entrega"></td>
+         <td><input type="date" class="${due||(r.status==='sugerido'&&!(me&&me.acepta))?'':'bad'}" id="r-d-${r.id}" data-f="row" data-id="${r.id}" data-k="due" value="${esc(due||'')}" min="${esc(r.date)}" aria-label="Fecha de entrega"></td>
          <td>${r.status==='cancelado'?'—':pe?`<span class="chip ${late>0?'urg':'crit'}">Faltan ${N(pe)}${late>0?' · '+dias(late)+' tarde':''}</span>`:de!==planned(r)?difChip(de-planned(r)):'<span class="chip ok">Entregado</span>'}</td>
          <td>${r.status==='sugerido'?sugCell(r):effSt(r,de)==='completado'?'<span class="chip ok stfix" title="Se entregó toda la cantidad en Entregas">Entregado</span>':`<select id="r-st-${r.id}" data-f="row" data-id="${r.id}" data-k="status" title="Pasa a Entregado solo al entregar toda la cantidad en Entregas">${STM.map(o=>`<option value="${o[0]}"${o[0]===effSt(r,de)?' selected':''}${(o[0]==='proceso'||o[0]==='producido')&&!puedeProc(r)&&effSt(r,de)!==o[0]?' disabled':''}>${o[1]}</option>`).join('')}</select>`}${(effSt(r,de)==='proceso'||effSt(r,de)==='producido')&&!puedeProc(r)?'<span class="chip urg" title="La fecha de producción es futura">Revisar</span>':''}</td><td>${delBtn('r'+r.id,'delrow',r.id)}</td></tr>`});
       h+=`</tbody></table></div>`}
@@ -1010,7 +1010,7 @@ function vProg(){const w0=ui.week,dl=delivered(),ps=prods(),td=today(),i=inv(),D
     else if(wk)h+=`<div class="addrow"><input type="search" list="plist" id="np-${d}" data-f="draft" data-date="${d}" data-k="q" value="${esc(dr.q!=null?dr.q:dr.pid&&D.products[dr.pid]?pLabel(D.products[dr.pid]):'')}" placeholder="Buscar producto por código o nombre" autocomplete="off" class="psearch${dr.q&&!dr.pid?' bad':''}" aria-label="Producto a programar el ${fdx(d)}">
       <input type="hidden" id="nc-${d}" value="${esc(fch)}">
       <input type="number" min="0" step="${dr.pid&&D.products[dr.pid]&&soloEnteros(D.products[dr.pid].line)?1:'any'}" class="n" id="nb-${d}" data-f="draft" data-date="${d}" data-k="b" value="${esc(dr.b)}" placeholder="Baches" aria-label="Baches">
-      <label class="nota">Entrega <input type="date" id="nd-${d}" data-f="draft" data-date="${d}" data-k="due" value="${esc(dr.due||'')}" min="${d}" aria-label="Fecha de entrega"></label>
+      <label class="nota">Entrega${fijaFecha()?'':' (opcional)'} <input type="date" id="nd-${d}" data-f="draft" data-date="${d}" data-k="due" value="${esc(dr.due||'')}" min="${d}" aria-label="Fecha de entrega"></label>
       <button class="btn pri" data-act="addrow" data-date="${d}" id="add-${d}">Agregar</button></div>`;
     h+=`</section>`});
   h+=plist;
@@ -1358,14 +1358,14 @@ function findProd(txt){const t=fold(txt).trim();if(!t)return{pid:'',n:0};const o
 function addRow(date){const dr=ui.draft[date]||{},p=D.products[dr.pid];let b=num(dr.b);
   if(!p)return toast('Elige el producto a programar.');if(!b)return toast('Indica cuántos baches.');
   const ch=dr.ch||chFor(p),due=dr.due;if(!inCh(p,ch))return toast(chansOf(p).length?`${p.ref} solo está habilitado para ${chList(p)}. Cambia el canal o habilítalo en Productos.`:`${p.ref} no tiene canales habilitados. Habilítalos en Productos.`);
-  if(!due)return toast('Indica la fecha de entrega.');if(due<date)return toast('La fecha de entrega no puede ser anterior al día de producción.');
+  if(!due&&fijaFecha())return toast('Indica la fecha de entrega.');if(due&&due<date)return toast('La fecha de entrega no puede ser anterior al día de producción.');
   const mx=dayInfo(date).max(p.line,ch),used=usedB(date,p.line,ch),LC=LN[p.line]+' '+CHN[ch];
   if(mx===0)return toast(`${LC} no produce el ${fdx(date)}. Se cambia en Capacidad.`);
   if(mx!=null&&used+b>mx){const left=Math.max(0,mx-used);
     return toast(left?`No se registró: ${LC} permite ${N1(mx)} baches el ${fdx(date)}${used?` y ya hay ${N1(used)} programados`:''}. Puedes programar hasta ${N1(left)}.`:`No se registró: ${LC} ya tiene sus ${N1(mx)} baches del ${fdx(date)}.`)}
   if(bachErr(p.line,b))return toast(bachErr(p.line,b));
   const st=fijaFecha()?'programado':'sugerido';
-  if(put('schedule',uid(),{date,pid:dr.pid,ch,due,batches:b,upb:+p.upb||0,status:st,at:new Date().toISOString()})){delete ui.draft[date];if(st==='sugerido')toast(`${p.ref} quedó sugerido para el ${fdx(date)}. El líder de producción lo acepta y fija la fecha.`)}render()}
+  if(put('schedule',uid(),{date,pid:dr.pid,ch,due:due||null,batches:b,upb:+p.upb||0,status:st,at:new Date().toISOString()})){delete ui.draft[date];if(st==='sugerido')toast(`${p.ref} quedó sugerido para el ${fdx(date)}. El líder de producción lo acepta y fija la fecha.`)}render()}
 /* Programación sugerida: quien tiene «Aceptar la programación» (líder de producción) programa directo; los demás sugieren */
 const fijaFecha=()=>!!(me&&me.acepta&&!['coordinador','coord_administrativa'].includes(me.rol));
 function aceptarSug(id){const r=D.schedule[id];if(!r||r.status!=='sugerido')return;if(!(me&&me.acepta))return toast('Solo el líder de producción acepta la programación sugerida.');
@@ -1375,7 +1375,8 @@ function aceptarSug(id){const r=D.schedule[id];if(!r||r.status!=='sugerido')retu
   const mx=dayInfo(nd).max(p.line,ch),used=usedB(nd,p.line,ch,id),LC=LN[p.line]+' '+CHN[ch];
   if(mx===0)return toast(`${LC} no produce el ${fdx(nd)}. Elige otra fecha o cámbialo en Capacidad.`);
   if(mx!=null&&used+b>mx)return toast(`No cabe el ${fdx(nd)}: ${LC} permite ${N1(mx)} baches${used?` y ya hay ${N1(used)} programados`:''}. Elige otra fecha.`);
-  if(r.due&&r.due<nd)return toast(`La fecha de entrega (${fdx(r.due)}) quedaría antes de la producción. Cambia primero la fecha de entrega.`);
+  if(!r.due)return toast('Indica la fecha de entrega antes de aceptar (en la vista Por día, columna Fecha de entrega).');
+  if(r.due<nd)return toast(`La fecha de entrega (${fdx(r.due)}) quedaría antes de la producción. Cambia primero la fecha de entrega.`);
   if(put('schedule',id,Object.assign({},r,{date:nd,status:'programado'})))toast(`${p.ref} aceptado: se produce el ${fdx(nd)}.`+(nd!==r.date?' Se movió a ese día.':''))}
 /* Días de stock disponible por producto, con la misma cuenta de Disponibilidad: inventario + producción por entregar − pedidos pendientes */
 function dispoFn(){const o=ords(),i=inv(),pend=pendByPid(),td=today(),m={};
