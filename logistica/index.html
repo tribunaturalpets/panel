@@ -2371,7 +2371,7 @@ async function accionEntregas(a, b) {
   else if (a === 'e-pago-quitar' && p) {
     const ok = await pedir(`¿Quitar el pago del pedido ${p.numero}?`, [{ id:'c', type:'checkbox', label:`El pedido vuelve a quedar para cobrar ${cop(Number(p.valor || 0))} al entregar.` }], 'Quitar pago');
     if (ok && !ok.c) return aviso('Marca la casilla para confirmar.', 'mal');
-    if (ok) intentar(async () => { await rpc('ent_quitar_pago', { p_pedido:p.id }); Object.assign(p, { pago_valor:null, pago_comprobante:null, pago_nota:null, pago_nombre:null, pago_en:null }); aviso('Pago quitado.' + (p.ruta_id ? ' Le llegó un aviso urgente al domiciliario: debe cobrar el valor completo.' : ''), 'ok', 7000); pintarEntregas(); });
+    if (ok) intentar(async () => { await rpc('ent_quitar_pago', { p_pedido:p.id }); Object.assign(p, { pago_valor:null, pago_comprobante:null, pago_nota:null, pago_nombre:null, pago_en:null }); aviso('Pago quitado.' + (p.ruta_id ? ' Se le avisó al domiciliario: debe cobrar el valor completo.' : ''), 'ok', 7000); pintarEntregas(); });
   }
 }
 // Pago anticipado de un pedido en efectivo: valor y comprobante (imagen o PDF)
@@ -2393,7 +2393,7 @@ function registrarPagoAnt(p) {
     try {
       await rpc('ent_registrar_pago', { p_pedido:p.id, p_valor:v, p_comprobante:url, p_nota:f.nota.value.trim() || null });
       Object.assign(p, { pago_valor:v, pago_comprobante:url, pago_nota:f.nota.value.trim() || null, pago_nombre:S.perfil.nombre || S.perfil.email, pago_en:new Date().toISOString() });
-      d.close(''); aviso(`Pedido ${p.numero} marcado como pagado${porCobrar(p) ? `: falta cobrar ${cop(porCobrar(p))}` : ''}.${p.ruta_id ? ' Le llegó un aviso urgente al domiciliario de la ruta.' : ' Cuando tenga ruta, el domiciliario lo verá como pagado.'}`, 'ok', 7000); pintarEntregas();
+      d.close(''); aviso(`Pedido ${p.numero} marcado como pagado${porCobrar(p) ? `: falta cobrar ${cop(porCobrar(p))}` : ''}.${p.ruta_id ? ' Se le avisó al domiciliario de la ruta.' : ' Cuando tenga ruta, el domiciliario lo verá como pagado.'}`, 'ok', 7000); pintarEntregas();
     } catch (e) { $('#pgErr').textContent = traducir(e); } finally { btn.disabled = false; } };
   d.showModal();
 }
