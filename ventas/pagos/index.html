@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" href="../../comun/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="../../comun/icon-192.png">
+<link rel="apple-touch-icon" href="../../comun/apple-touch-icon.png">
+<script src="../../comun/avisos.js"></script>
+<script src="../../comun/apps.js" defer></script>
+<script src="../menu.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribu · Ventas · Validación de pagos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F6F8F2;--paper:#fff;--ink:#313030;--muted:#676565;--line:#E3E6DD;--accent:#106E20;--accent-ink:#fff;--soft:#D6F3D5;--zebra:#FAFCF6;--warn:#a4560a;--warn-bg:#fff1dc;--bad:#B00C19;
+  --display:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+/* Visual de la app Logística (Tribu) */
+:root{--azul:#106E20;--azul2:#005C0A;--azulf:#D6F3D5;--fondo:#F6F8F2;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--verde:#94D32C;--verde2:#A9DB57;--verde3:#C9E996;--mal:#B00C19;--malf:#FCCFD3;--neuf:#EEEDED;
+  --sombra:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.05)}
+.lh{background:#fff;color:var(--texto);border-bottom:4px solid var(--verde);padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.lh h1{font-size:17px;font-weight:600;margin:0;display:flex;align-items:center;gap:14px;color:var(--azul)}
+.lh h1 img{height:30px;width:auto;display:block}.lh h1 span{border-left:2px solid var(--verde3);padding-left:14px}
+.lh .usr{font-size:14px;display:flex;gap:12px;align-items:center}
+.lh .rolp{display:inline-block;background:var(--azulf);color:var(--azul);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:bold}.lh .rolp::first-letter{text-transform:uppercase}
+.lh button{background:#fff;color:var(--gris);border-color:var(--borde);padding:6px 10px;font-weight:400}
+.ln{background:#fff;border-bottom:1px solid var(--borde);padding:0 12px;display:flex;flex-wrap:wrap;align-items:center}
+.ln button,.ln a{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 14px;background:none;color:var(--gris);font-weight:400;text-decoration:none;display:inline-flex;gap:7px;align-items:center;font-size:15px}
+.ln button[aria-selected="true"],.ln .act{color:var(--azul);border-bottom-color:var(--verde);font-weight:500}
+.ln .state{margin-left:auto;font-size:13px;color:var(--gris);padding:0 8px}
+.ico{width:1.2em;height:1.2em;vertical-align:-.22em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#login{max-width:360px;margin:9vh auto;background:#fff;border-radius:16px;padding:30px;box-shadow:var(--sombra);text-align:center}
+#login .logo{height:54px;width:auto;margin:4px 0 14px}
+#login h1{font-size:20px;color:var(--azul);margin:0 0 18px}
+#login form{text-align:left;display:block;background:none;border:0;padding:0;width:auto}
+#login label{display:block;margin-bottom:12px;font-size:14px;color:var(--gris)}
+#login input{display:block;width:100%;margin-top:4px}
+#login button{width:100%;margin-top:6px;justify-content:center;padding:11px}
+#login .error{color:var(--mal);font-size:14px;min-height:18px;margin-top:10px}
+.lh nav.apps{display:flex;gap:6px;padding:0 12px 0 0;margin:0;background:none;border:0;border-right:1px solid var(--borde)}
+.lh nav.apps a{display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--azul);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--azulf);border:1px solid transparent}
+.lh nav.apps a:hover{border-color:var(--verde);background:#fff}
+.lh #bCuenta{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:6px 8px;color:var(--texto);font-weight:500;text-decoration:none}.lh #bCuenta:hover{background:var(--azulf)}
+@media (max-width:700px){.lh nav.apps{border:0;padding:0;flex-wrap:wrap}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+input,select,button{font:inherit;color:inherit}
+input,select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--azul2);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 14px;font-weight:500}
+button:hover{border-color:var(--azul2)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}button.primary:hover{background:var(--azul2)}
+[hidden]{display:none!important}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.canal{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid var(--borde);box-shadow:var(--sombra);margin:0 auto 14px}
+.canal a{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:999px;font-weight:600;font-size:14px;color:var(--gris);text-decoration:none}
+.canal a[aria-current="page"]{background:var(--azul);color:#fff}.canal a:not([aria-current]):hover{background:var(--azulf);color:var(--azul)}
+.saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 64%,rgba(255,206,0,.42) 64%,rgba(255,206,0,.42) 92%,transparent 92%)}
+.rv{max-width:1840px;margin:10px auto 0;padding:0 16px 50px}
+.rcab{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;margin:6px 0 14px}.rcab h2{margin:0;font-size:24px;color:var(--azul);font-weight:600}.rsub{margin:3px 0 0;color:var(--gris);font-size:14px}
+.rnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rnav .flecha{width:38px;height:38px;padding:0;border-radius:10px;font-size:18px;display:grid;place-items:center}.rnav input[type=date]{height:38px;font-weight:600}
+.est{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:700}.est::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}
+.est.pen{background:#FFF1DC;color:#8A4B08}.est.rec{background:var(--azulf);color:var(--azul)}.est.nada{background:var(--neuf);color:var(--gris)}
+.rcaja{background:#fff;border-radius:16px;box-shadow:var(--sombra);padding:16px 18px;margin-bottom:14px}
+.rper{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px;align-items:end}.rper label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.rper select,.rper .val{display:block;width:100%;margin-top:4px;height:38px}
+.rper .val{display:flex;align-items:center;font-size:15px;font-weight:600;color:var(--texto)}
+.rkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}.rkp div{background:#fff;border-radius:14px;box-shadow:var(--sombra);padding:12px 16px}.rkp small{display:block;color:var(--gris);font-size:12.5px}.rkp b{display:block;font-size:22px;color:var(--azul);font-variant-numeric:tabular-nums}.rkp b.mal{color:var(--mal)}
+.tw{overflow:auto;border-radius:12px;border:1px solid var(--borde)}
+table.rt{border-collapse:separate;border-spacing:0;width:100%;min-width:1760px;table-layout:fixed;font-size:13.5px}
+.rt th{background:#F3F5EF;color:#4A4848;font-size:12px;font-weight:700;padding:6px 6px;border-bottom:1px solid var(--borde);border-right:1px solid #E9ECE4;text-align:center;line-height:1.2}
+.rt thead tr:first-child th{font-size:12.5px;color:var(--azul)}.rt th.p1{background:#EEF6E4}.rt th.p2{background:#EAF1FB}
+.rt td{padding:3px 4px;border-bottom:1px solid #EEF0EA;border-right:1px solid #F1F3EE;vertical-align:middle}
+.rt td.p1{background:#F8FBF3}.rt td.p2{background:#F5F8FD}
+.rt input,.rt select{width:100%;height:32px;border:1px solid transparent;border-radius:6px;padding:4px 6px;background:transparent;font-size:13.5px}
+.rt input:hover:not(:disabled),.rt select:hover:not(:disabled){border-color:var(--borde);background:#fff}.rt input:focus,.rt select:focus{background:#fff;border-color:var(--azul2)}
+.rt input.n{text-align:right;font-variant-numeric:tabular-nums}.rt input:disabled,.rt select:disabled{color:var(--texto);opacity:1;-webkit-text-fill-color:var(--texto)}
+.rt input[type=date]{padding-right:22px!important;background-size:13px!important;background-position:right 5px center!important;min-width:0}
+.rt td.ok{text-align:center}.rt td.ok input{width:18px;height:18px;accent-color:var(--azul)}
+.rt tr.dif td:first-child{box-shadow:inset 3px 0 0 #E8890C}.rt .difm{display:block;font-size:11px;color:#8A4B08;text-align:right;padding:0 6px 2px}
+.rt tfoot td{font-weight:700;background:#FAFBF8;padding:8px 10px;border-top:2px solid var(--borde);font-variant-numeric:tabular-nums}.rt tfoot td.n{text-align:right}
+.rt .x{border:0;background:none;color:var(--gris);font-size:17px;width:28px;height:28px;padding:0;border-radius:6px}.rt .x:hover{color:var(--mal);background:var(--malf)}
+.rmas{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rmas .nota{color:var(--gris);font-size:13px}
+.rpie{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px;margin-top:4px}.rpie label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.rpie select,.rpie .val{display:block;width:100%;margin-top:4px;height:38px}.rpie .val{display:flex;align-items:center;font-weight:600;color:var(--texto);padding:0 10px;background:#F7F8F4;border-radius:8px}
+.racc{display:flex;gap:8px;flex-wrap:wrap}.vacio{color:var(--gris);text-align:center;padding:26px}
+.msg{font-size:13px;color:var(--gris)}.msg.err{color:var(--mal)}
+#imp{display:none}
+@media print{@page{size:landscape;margin:10mm}
+  body{background:#fff!important}#app>*:not(#imp){display:none!important}#imp{display:block}
+  #imp h1{text-align:center;font-size:15px;margin:0 0 8px}#imp table{border-collapse:collapse;width:100%;font-size:9.5px;margin-bottom:8px}
+  #imp th,#imp td{border:1px solid #888;padding:3px 4px}#imp th{background:#e8e8e8}#imp .n{text-align:right}#imp .g1{background:#eef6e4}#imp .g2{background:#eaf1fb}#imp .lg{display:flex;justify-content:space-between;align-items:flex-start}#imp .lg img{height:34px}}
+</style>
+<style>
+.cfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cfil input[type=search]{flex:1;min-width:240px;height:40px}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid var(--borde)}.seg button{border:0;border-radius:999px;padding:6px 14px;font-size:14px;color:var(--gris);background:none}.seg button[aria-pressed="true"]{background:var(--azul);color:#fff}
+table.ct{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}.ct th{background:#F3F5EF;color:#4A4848;font-size:12px;font-weight:700;padding:8px;text-align:left;border-bottom:1px solid var(--borde);white-space:nowrap}
+.ct td{padding:8px;border-bottom:1px solid #EEF0EA;vertical-align:top}.ct tr.off td{color:var(--gris)}.ct td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ccod{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:600;word-break:break-all}.ct small{display:block;color:var(--gris);font-size:12px;margin-top:2px}
+.ce{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}.ce.activo{background:var(--azulf);color:var(--azul)}.ce.desactivado{background:var(--malf);color:var(--mal)}.ce.anulado{background:var(--neuf);color:var(--gris)}
+.cbtn{padding:5px 10px;font-size:13px;white-space:nowrap}.cbtn.mal{color:var(--mal)}.cbtn.mal:hover{border-color:var(--mal)}
+.cact{display:flex;gap:6px;flex-wrap:wrap}
+dialog{border:0;border-radius:16px;padding:22px;max-width:440px;width:92vw;box-shadow:0 10px 40px rgba(0,0,0,.2)}dialog h3{margin:0 0 6px;color:var(--azul)}dialog p{margin:0 0 12px;color:var(--gris);font-size:14px}dialog textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}dialog .dbt{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+
+/* Validación de pagos */
+.pgrid{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:900px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.pform{display:grid;gap:12px}.pform h3,.rcaja h3{margin:0;font-size:16px;color:var(--azul)}
+.pform label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}
+.pform input,.pform select,.pform textarea{display:block;width:100%;margin-top:4px;height:40px}.pform textarea{height:64px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;resize:vertical}
+.pdos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.parch{border:2px dashed var(--borde);border-radius:12px;padding:14px;text-align:center;cursor:pointer;background:#FAFCF6;color:var(--gris);font-size:14px;position:relative}
+.parch:hover,.parch.sobre{border-color:var(--verde);background:#F3FAE8}.parch input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.parch img{max-width:100%;max-height:220px;border-radius:8px;display:block;margin:0 auto 6px}
+.pres{border-radius:12px;padding:12px 14px;font-size:14px}.pres.ok{background:var(--azulf);color:var(--azul)}.pres.esp{background:#FFF6E0;color:#7A4D00}.pres.mal{background:var(--malf);color:var(--mal)}.pres b{display:block;font-size:15px;margin-bottom:2px}
+.pe{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.pe.pendiente{background:#FFF0C7;color:#7A4D00}.pe.validado{background:var(--azulf);color:var(--azul)}.pe.rechazado{background:var(--malf);color:var(--mal)}
+.ct td small{display:block;color:var(--gris);font-size:12px;margin-top:2px}
+.pcards{display:grid;gap:12px}
+.pcard{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;border:1px solid var(--borde);border-radius:14px;padding:12px;background:#fff}
+.pcard.tarde{border:2px solid var(--mal);background:#FFF8F8}
+@media (max-width:640px){.pcard{grid-template-columns:minmax(0,1fr)}}
+.pthumb{width:150px;height:190px;border-radius:10px;background:#F3F5EF;display:grid;place-items:center;overflow:hidden;border:1px solid var(--borde);cursor:zoom-in;padding:0}
+.pthumb img{width:100%;height:100%;object-fit:cover}.pthumb span{font-size:13px;color:var(--gris);padding:8px;text-align:center}
+.pdat{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}.pdat .v{font-size:22px;font-weight:700;color:var(--texto)}.pdat span{color:var(--gris);font-size:14px}
+.pesp{font-size:13px;font-weight:600;color:#7A4D00}.pesp.mal{color:var(--mal)}
+.pcand{margin:10px 0 0;display:grid;gap:6px}.pcand label{display:flex;gap:10px;align-items:center;border:1px solid var(--borde);border-radius:10px;padding:8px 10px;font-size:14px;cursor:pointer}
+.pcand label:has(input:checked){border-color:var(--azul);background:var(--azulf)}.pcand small{color:var(--gris)}
+.pacc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pacc .mal{color:var(--mal)}.pacc .mal:hover{border-color:var(--mal)}
+.pnota{font-size:13px;color:var(--gris);margin:8px 0 0}
+dialog{border:0;border-radius:16px;padding:22px;max-width:460px;width:92vw;box-shadow:0 10px 40px rgba(0,0,0,.2)}dialog h3{margin:0 0 6px;color:var(--azul)}dialog p{margin:0 0 12px;color:var(--gris);font-size:14px}
+dialog textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}.dbt{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+#dImg{max-width:min(900px,94vw);padding:10px;background:#111}#dImg img{max-width:100%;max-height:85vh;display:block;margin:auto}#dImg button{margin-top:8px}
+.pbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+</style>
+</head>
+<body class="en-inicio">
+<div id="login" hidden>
+  <img class="logo" src="../logo.png" alt="Tribu">
+  <h1>Validación de pagos</h1>
+  <form id="lForm">
+    <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" required></label>
+    <label for="lPass">Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <button class="primary" id="lBtn" type="submit">Ingresar</button>
+  </form>
+  <div class="error" id="lErr" role="alert"></div>
+</div>
+<div id="app" hidden>
+<header class="lh"><h1><a href="../../" title="Todas las apps"><img src="../logo.png" alt="Tribu"></a><span>Validación de pagos</span></h1>
+  <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"><a href="../../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg> Apps</a><a href="../../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a><a href="../../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a><a href="../../usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0110-5.5"/><path d="M15 14.5l3-1.5 3 1.5v2.5c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4z"/></svg> Usuarios</a></nav><a id="bCuenta" href="../../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
+<style>
+body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63,98,18,.09) 1.1px,transparent 1.4px),radial-gradient(rgba(63,98,18,.05) 1.1px,transparent 1.4px);background-size:22px 22px,22px 22px;background-position:0 0,11px 11px;background-attachment:fixed}
+.home{max-width:880px;margin:4vh auto 0;text-align:center;padding:0 16px}.home h2{font-size:24px;font-weight:500;color:var(--azul);margin:0}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:20px}
+.mod{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 18px;border-radius:18px;border:2px solid transparent;box-shadow:var(--sombra);background:#fff;text-align:center;text-decoration:none;color:var(--texto)}
+.mod:hover{border-color:var(--verde)}
+.mod .mico{width:78px;height:78px;border-radius:22px;background:#5B8C1A;color:#fff;display:grid;place-items:center;font-size:38px}.mod .mico .ico{stroke-width:2.2}
+.mod b{font-size:19px;color:var(--azul);font-weight:600}.mod small{color:var(--gris);font-size:14px}
+</style>
+<style>.sin{max-width:420px;margin:8vh auto;background:#fff;border-radius:16px;padding:28px;box-shadow:var(--sombra);text-align:center}.sin b{display:block;font-size:18px;color:var(--azul);margin-bottom:6px}.sin p{color:var(--gris);margin:0 0 16px}.sin a{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:10px 16px;text-decoration:none;font-weight:600}
+.miga{max-width:1840px;margin:14px auto 0;padding:0 16px;text-align:left}</style><div class="miga"><a class="tb-volver" href="../ecommerce/" title="Volver a Ecommerce"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ecommerce</a></div>
+
+<main class="rv" id="home">
+  <div class="rcab"><div><h2>Validación de pagos</h2><p class="rsub" id="rsub">Sube el comprobante del cliente. Se valida solo cuando llega el aviso del banco; si no, Contabilidad lo revisa.</p></div>
+    <div class="seg" role="group" aria-label="Sección" id="segV" hidden><button type="button" data-v="pend" aria-pressed="true">Por validar <b id="nPend"></b></button><button type="button" data-v="hist" aria-pressed="false">Historial</button><button type="button" data-v="mov" aria-pressed="false">Avisos del banco</button><button type="button" data-v="env" aria-pressed="false">Enviar comprobante</button></div></div>
+
+  <section id="sEnv">
+    <div class="pgrid">
+      <div class="rcaja"><form class="pform" id="pForm" novalidate>
+        <h3>Enviar comprobante</h3>
+        <div class="parch" id="pArch"><input type="file" id="pFile" accept="image/*,application/pdf" aria-label="Imagen del comprobante"><div id="pPrev">📎 Toca para subir la imagen del comprobante<br><small>Foto o captura (JPG, PNG) o PDF</small></div></div>
+        <label for="pBanco">Banco o medio de pago<select id="pBanco" required><option value="">Elige…</option></select></label>
+        <div class="pdos"><label for="pFecha">Fecha del pago<input type="date" id="pFecha" required></label><label for="pHora">Hora del pago<input type="time" id="pHora" required></label></div>
+        <label for="pValor">Valor pagado<input type="text" id="pValor" inputmode="numeric" placeholder="$ 0" required autocomplete="off"></label>
+        <label for="pCliente">Cliente <small>(nombre o celular)</small><input type="text" id="pCliente" autocomplete="off"></label>
+        <label for="pNota">Nota <small>(opcional)</small><textarea id="pNota"></textarea></label>
+        <button class="primary" type="submit" id="pBtn">Enviar comprobante</button>
+        <div id="pRes" role="status" aria-live="polite"></div>
+      </form></div>
+      <div class="rcaja"><div class="pbar"><h3>Mis comprobantes</h3><span class="msg">Últimos 30 días</span></div><div class="tw"><table class="ct" id="tMios"></table></div></div>
+    </div>
+  </section>
+
+  <section id="sPend" hidden>
+    <div class="rcaja"><div class="pbar"><h3>Por validar</h3><div class="racc"><span class="msg" id="sync"></span><button type="button" id="bSync" title="Trae ya los avisos nuevos de Bancolombia y Mercado Pago">Buscar avisos nuevos</button></div></div>
+      <div class="pcards" id="lPend"></div></div>
+  </section>
+
+  <section id="sHist" hidden>
+    <div class="rcaja"><div class="pbar"><div class="seg" role="group" aria-label="Estado" id="segH"><button type="button" data-e="validado" aria-pressed="true">Validados</button><button type="button" data-e="rechazado" aria-pressed="false">Rechazados</button></div>
+      <input type="search" id="qH" placeholder="Buscar por asesor, cliente, valor o banco" aria-label="Buscar" style="flex:1;min-width:220px;height:40px"></div>
+      <div class="tw"><table class="ct" id="tHist"></table></div></div>
+  </section>
+
+  <section id="sMov" hidden>
+    <div class="rcaja"><div class="pbar"><h3>Avisos del banco <span class="msg">· últimos 3 días</span></h3><span class="msg">Llegan solos cada 5 minutos desde el correo (Bancolombia) y Mercado Pago.</span></div>
+      <div class="tw"><table class="ct" id="tMov"></table></div></div>
+  </section>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+</main>
+<div class="sin" id="sin" hidden><b>Sin acceso a la validación de pagos</b><p>Su usuario no tiene permiso. Pídalo al coordinador.</p><a href="../ecommerce/">Volver a Ventas</a></div>
+<dialog id="dRech"><form method="dialog" id="dRForm"><h3>Rechazar comprobante</h3><p id="dRTxt"></p><label for="dRMot" style="font-size:13px;font-weight:600;color:var(--gris)">Motivo (le llega al asesor)</label>
+  <textarea id="dRMot" required placeholder="Ej.: el pago no aparece en el banco; el valor no coincide; comprobante repetido"></textarea>
+  <div class="dbt"><button type="button" id="dRNo">Cancelar</button><button type="submit" class="primary" id="dRSi" style="background:var(--mal);border-color:var(--mal)">Rechazar</button></div></form></dialog>
+<dialog id="dVal"><form method="dialog" id="dVForm"><h3>Validar sin aviso del banco</h3><p id="dVTxt">Confirmas que revisaste el pago en el banco.</p><label for="dVNota" style="font-size:13px;font-weight:600;color:var(--gris)">Nota (opcional)</label>
+  <textarea id="dVNota" placeholder="Ej.: revisado en la app de Davivienda"></textarea>
+  <div class="dbt"><button type="button" id="dVNo">Cancelar</button><button type="submit" class="primary" id="dVSi">Validar</button></div></form></dialog>
+<dialog id="dImg"><img id="dImgI" alt="Comprobante"><div class="dbt"><a id="dImgA" target="_blank" rel="noopener" style="color:#fff;margin-right:auto;align-self:center">Abrir en otra pestaña</a><button type="button" id="dImgC">Cerrar</button></div></dialog>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=id=>document.getElementById(id);
+const sb=supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co','sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
+const show=id=>['login','app'].forEach(x=>$(x).hidden=x!==id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pesos=n=>n==null||n===''?'':'$ '+Number(n).toLocaleString('es-CO',{maximumFractionDigits:2});
+const fHora=t=>t?new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(t)):'';
+const hoyCO=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date());
+const horaCO=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const numDe=t=>{const s=String(t||'').replace(/[^\d]/g,'');return s?Number(s):null;};
+const hace=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'');};
+const errMsg=e=>{const m=String(e&&e.message||e||'');if(/row-level security|permission denied|42501/i.test(m))return 'Su usuario no tiene permiso para hacer esto.';if(/Failed to fetch|NetworkError/i.test(m))return 'No hay conexión. Revise el internet e intente de nuevo.';return m;};
+let msgT=0;function msg(t,err){const m=$('msg');m.textContent=t||'';m.className='msg'+(err?' err':'');clearTimeout(msgT);if(t&&!err)msgT=setTimeout(()=>{if(m.textContent===t)m.textContent='';},6000);}
+// Los mismos medios del campo «Cuenta de destino» de respond.io (sin efectivo). Bancolombia y Mercado Pago se validan solos con el aviso del banco.
+const BANCOS=['Bancolombia','Mercado Pago','Davivienda','Wompi','Bold','Addi','Rappi','Banco de Bogotá','Redeban','Caja Social'];
+const AUTO={'Bancolombia':1,'Mercado Pago':1};
+let USER=null;
+const P={val:false,vista:'env',mios:[],pend:[],hist:[],movs:[],nombres:{},urls:{},cand:{},sel:{},estH:'validado',qH:'',archivo:null};
+
+async function entrar(ses){
+  $('lErr').textContent='';
+  const a=await sb.rpc('ventas_accesos');
+  if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revise la conexión.';show('login');return;}
+  const ac=a.data||{};
+  const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
+  USER={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol};
+  $('uNombre').textContent=USER.nombre;$('uRol').textContent=USER.rol==='coordinador'?'coordinador de procesos':USER.rol==='asesor'?'asesor comercial':USER.rol==='contable'?'auxiliar contable':(USER.rol||'');$('uRol').hidden=!USER.rol;
+  show('app');const okA=!!ac.pagos;$('home').hidden=!okA;$('sin').hidden=okA;if(!okA)return;
+  P.val=!!ac.pagos_validar;
+  $('pBanco').innerHTML='<option value="">Elige…</option>'+BANCOS.map(b=>`<option>${esc(b)}</option>`).join('');
+  $('pFecha').value=hoyCO();$('pFecha').max=hoyCO();
+  if(P.val){$('segV').hidden=false;$('rsub').textContent='Comprobantes que no se validaron solos con el aviso del banco. Revisa el pago, valídalo o recházalo.';
+    const v=new URLSearchParams(location.search).get('vista');irV(v==='env'?'env':'pend');}
+  else irV('env');
+  await cargar();
+  setInterval(()=>{if(document.visibilityState==='visible')cargar(true);},30000);
+}
+$('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
+  const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
+  if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
+$('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
+
+function irV(v){P.vista=v;document.querySelectorAll('#segV button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+  $('sEnv').hidden=v!=='env';$('sPend').hidden=v!=='pend';$('sHist').hidden=v!=='hist';$('sMov').hidden=v!=='mov';pintar();}
+$('segV').addEventListener('click',e=>{const b=e.target.closest('button');if(b)irV(b.dataset.v);});
+
+async function nombres(ids){const f=[...new Set(ids.filter(x=>x&&!P.nombres[x]))];if(!f.length)return;
+  const r=await sb.from('perfiles').select('id,nombre').in('id',f);(r.data||[]).forEach(x=>P.nombres[x.id]=x.nombre);}
+async function urlDe(path){if(P.urls[path])return P.urls[path];const r=await sb.storage.from('comprobantes').createSignedUrl(path,3600);const u=r.data&&r.data.signedUrl;if(u)P.urls[path]=u;return u;}
+
+async function cargar(callado){
+  try{
+    const desde=new Date(Date.now()-30*86400e3).toISOString();
+    const q=[sb.from('pag_comprobantes').select('*').eq('asesor_id',USER.id).gte('creado_en',desde).order('creado_en',{ascending:false}).limit(200)];
+    if(P.val){q.push(sb.from('pag_comprobantes').select('*').eq('estado','pendiente').order('creado_en').limit(200));
+      q.push(sb.from('pag_comprobantes').select('*, mov:pag_movimientos(fecha,valor,pagador,cuenta,medio)').neq('estado','pendiente').gte('creado_en',desde).order('validado_en',{ascending:false}).limit(500));
+      q.push(sb.from('pag_movimientos').select('*').gte('fecha',new Date(Date.now()-3*86400e3).toISOString()).order('fecha',{ascending:false}).limit(500));
+      q.push(sb.from('pag_comprobantes').select('id,movimiento_id,asesor_id').not('movimiento_id','is',null).gte('creado_en',new Date(Date.now()-10*86400e3).toISOString()));}
+    const r=await Promise.all(q);r.forEach(x=>{if(x.error)throw x.error;});
+    P.mios=r[0].data||[];
+    if(P.val){P.pend=r[1].data||[];P.hist=r[2].data||[];P.movs=r[3].data||[];P.usoMov={};(r[4].data||[]).forEach(x=>P.usoMov[x.movimiento_id]=x);
+      await nombres([...P.pend,...P.hist,...(r[4].data||[])].flatMap(x=>[x.asesor_id,x.validado_por]));
+      await Promise.all(P.pend.filter(x=>!P.cand[x.id]&&AUTO[x.banco]).map(async x=>{const c=await sb.rpc('pag_candidatos',{p_id:x.id});P.cand[x.id]=c.data||[];}));}
+    pintar();if(!callado)msg('');
+  }catch(e){msg(errMsg(e),true);}
+}
+
+// ---------- Enviar ----------
+function marcaValor(){const n=numDe($('pValor').value);$('pValor').value=n==null?'':'$ '+n.toLocaleString('es-CO');}
+$('pValor').addEventListener('input',marcaValor);
+async function comprimir(f){   // las fotos se reducen (máx. 1800 px) para que suban rápido; el PDF va tal cual
+  if(!/^image\/(jpeg|png|webp|heic|heif)/i.test(f.type))return {blob:f,ext:(f.name.split('.').pop()||'bin').toLowerCase().slice(0,5),tipo:f.type||'application/octet-stream'};
+  try{const bmp=await createImageBitmap(f);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(b)return {blob:b,ext:'jpg',tipo:'image/jpeg'};}catch(e){}
+  return {blob:f,ext:(f.name.split('.').pop()||'jpg').toLowerCase().slice(0,5),tipo:f.type||'image/jpeg'};}
+function verArchivo(f){P.archivo=f||null;const pv=$('pPrev');if(!f){pv.innerHTML='📎 Toca para subir la imagen del comprobante<br><small>Foto o captura (JPG, PNG) o PDF</small>';return;}
+  if(f.size>15e6){P.archivo=null;pv.innerHTML='<b style="color:var(--mal)">El archivo pesa más de 15 MB.</b><br><small>Toma una captura de pantalla del comprobante.</small>';return;}
+  if(/^image\//.test(f.type)){const u=URL.createObjectURL(f);pv.innerHTML=`<img src="${u}" alt="Vista previa del comprobante"><small>${esc(f.name)} · toca para cambiarla</small>`;}
+  else pv.innerHTML=`📄 <b>${esc(f.name)}</b><br><small>Toca para cambiarlo</small>`;}
+$('pFile').addEventListener('change',e=>verArchivo(e.target.files[0]));
+['dragenter','dragover'].forEach(t=>$('pArch').addEventListener(t,e=>{e.preventDefault();$('pArch').classList.add('sobre');}));
+['dragleave','drop'].forEach(t=>$('pArch').addEventListener(t,()=>$('pArch').classList.remove('sobre')));
+$('pArch').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)verArchivo(f);});
+document.addEventListener('paste',e=>{if(P.vista!=='env')return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>/^image\//.test(i.type));if(it){const f=it.getAsFile();if(f)verArchivo(new File([f],'captura.png',{type:f.type}));}});
+$('pForm').addEventListener('submit',async ev=>{ev.preventDefault();const res=$('pRes');res.innerHTML='';
+  const banco=$('pBanco').value,f=$('pFecha').value,h=$('pHora').value,valor=numDe($('pValor').value);
+  const falta=!P.archivo?'Sube la imagen del comprobante.':!banco?'Elige el banco.':!f?'Escribe la fecha del pago.':!h?'Escribe la hora del pago (la que aparece en el comprobante).':!valor?'Escribe el valor pagado.':'';
+  if(falta){res.innerHTML=`<div class="pres mal">${esc(falta)}</div>`;return;}
+  const fecha=new Date(`${f}T${h}:00-05:00`);if(fecha.getTime()>Date.now()+10*60e3){res.innerHTML='<div class="pres mal">La fecha y hora del pago no pueden ser futuras.</div>';return;}
+  $('pBtn').disabled=true;$('pBtn').textContent='Enviando…';
+  try{const a=await comprimir(P.archivo);const path=`pagos/${USER.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${a.ext}`;
+    const up=await sb.storage.from('comprobantes').upload(path,a.blob,{contentType:a.tipo,upsert:false});if(up.error)throw up.error;
+    const r=await sb.rpc('pag_enviar',{p_banco:banco,p_fecha:fecha.toISOString(),p_valor:valor,p_cliente:$('pCliente').value,p_nota:$('pNota').value,p_archivo:path});if(r.error)throw r.error;
+    const c=r.data;
+    res.innerHTML=c.estado==='validado'?`<div class="pres ok"><b>✓ Pago validado</b>Coincide con el aviso de ${esc(c.banco)}. Ya puedes registrar el pedido.</div>`
+      :AUTO[c.banco]?`<div class="pres esp"><b>Enviado · esperando el aviso del banco</b>Se valida solo cuando llegue el aviso de ${esc(c.banco)}. Si en 10 minutos no llega, Contabilidad lo revisa. Te avisamos en la campana.</div>`
+      :`<div class="pres esp"><b>Enviado a Contabilidad</b>${esc(c.banco)} no envía avisos a la app: Contabilidad lo revisa y te avisamos en la campana.</div>`;
+    $('pForm').reset();verArchivo(null);$('pFecha').value=hoyCO();await cargar(true);
+  }catch(e){res.innerHTML=`<div class="pres mal">${esc(errMsg(e))}</div>`;}
+  $('pBtn').disabled=false;$('pBtn').textContent='Enviar comprobante';});
+
+// ---------- Pintar ----------
+const chip=x=>x.estado==='validado'?`<span class="pe validado">Validado</span><small>${x.forma==='auto'?'Automático (aviso del banco)':'Por '+esc(P.nombres[x.validado_por]||'Contabilidad')}</small>`
+  :x.estado==='rechazado'?`<span class="pe rechazado">Rechazado</span><small>${esc(x.motivo||'')}</small>`
+  :`<span class="pe pendiente">${AUTO[x.banco]&&!x.avisado_en?'Esperando aviso del banco':'En revisión'}</span><small>Hace ${hace(x.creado_en)}</small>`;
+function pintar(){
+  $('nPend').textContent=P.val&&P.pend.length?'('+P.pend.length+')':'';
+  if(P.vista==='env')pintarMios();if(P.vista==='pend')pintarPend();if(P.vista==='hist')pintarHist();if(P.vista==='mov')pintarMov();}
+function pintarMios(){const L=P.mios;
+  $('tMios').innerHTML=!L.length?'<tr><td class="vacio">Aún no has enviado comprobantes.</td></tr>'
+    :`<thead><tr><th>Pago</th><th>Banco</th><th class="n">Valor</th><th>Cliente</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(x=>`<tr>
+      <td>${fHora(x.fecha_pago)}<small>Enviado ${fHora(x.creado_en)}</small></td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b></td><td>${esc(x.cliente||'')}</td><td>${chip(x)}</td>
+      <td><button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver</button></td></tr>`).join('')}</tbody>`;}
+function pintarPend(){const L=P.pend;
+  if(!L.length){$('lPend').innerHTML='<p class="vacio">No hay comprobantes por validar. 🎉</p>';return;}
+  $('lPend').innerHTML=L.map(x=>{const min=(Date.now()-new Date(x.creado_en))/60000,tarde=min>=60,c=P.cand[x.id]||[];
+    if(P.sel[x.id]==null&&c.length===1)P.sel[x.id]=c[0].id;
+    return `<article class="pcard${tarde?' tarde':''}" id="c${x.id}">
+      <button type="button" class="pthumb" data-img="${esc(x.archivo)}" aria-label="Ver el comprobante">${/\.pdf$/i.test(x.archivo)?'<span>📄 PDF<br>Ver comprobante</span>':`<img data-src="${esc(x.archivo)}" alt="">`}</button>
+      <div><div class="pdat"><span class="v">${pesos(x.valor)}</span><span><b>${esc(x.banco)}</b> · pagó ${fHora(x.fecha_pago)}</span></div>
+        <div class="pdat"><span>Asesor: <b>${esc(P.nombres[x.asesor_id]||'')}</b></span>${x.cliente?`<span>Cliente: <b>${esc(x.cliente)}</b></span>`:''}<span class="pesp${tarde?' mal':''}">${tarde?'⏰ ':''}Hace ${hace(x.creado_en)}</span></div>
+        ${x.nota?`<p class="pnota">Nota: ${esc(x.nota)}</p>`:''}
+        ${AUTO[x.banco]?(c.length?`<div class="pcand" role="radiogroup" aria-label="Avisos del banco con el mismo valor">${c.map(m=>`<label><input type="radio" name="m${x.id}" value="${m.id}" ${P.sel[x.id]===m.id?'checked':''}>
+            <span><b>${pesos(m.valor)}</b> · ${fHora(m.fecha)} · ${esc(m.pagador||'')}<br><small>${esc([m.cuenta,m.medio].filter(Boolean).join(' · '))} · ${Math.round(Math.abs(new Date(m.fecha)-new Date(x.fecha_pago))/60000)} min de diferencia con la hora digitada</small></span></label>`).join('')}</div>`
+          :`<p class="pnota">No hay avisos de ${esc(x.banco)} por ese valor (±3 días). Revisa la hora y el valor, o valida si lo ves en el banco.</p>`)
+          :`<p class="pnota">${esc(x.banco)} no envía avisos a la app: revisa el pago en su plataforma.</p>`}
+        <div class="pacc">${c.length?`<button type="button" class="primary" data-ok="${x.id}">Validar con el aviso marcado</button>`:''}
+          <button type="button" data-man="${x.id}">${c.length?'Validar sin aviso':'Validar'}</button><button type="button" class="mal" data-no="${x.id}">Rechazar</button></div></div></article>`;}).join('');
+  $('lPend').querySelectorAll('img[data-src]').forEach(async im=>{const u=await urlDe(im.dataset.src);if(u)im.src=u;});}
+function pintarHist(){document.querySelectorAll('#segH button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.e===P.estH)));
+  const ws=norm(P.qH).split(/\s+/).filter(Boolean);
+  const L=P.hist.filter(x=>x.estado===P.estH&&(!ws.length||ws.every(w=>norm([P.nombres[x.asesor_id],x.cliente,x.banco,x.valor,pesos(x.valor),x.motivo].join(' ')).includes(w))));
+  $('tHist').innerHTML=!L.length?'<tr><td class="vacio">No hay comprobantes con ese filtro en los últimos 30 días.</td></tr>'
+    :`<thead><tr><th>Pago</th><th>Asesor</th><th>Banco</th><th class="n">Valor</th><th>Cliente</th><th>${P.estH==='validado'?'Validación':'Motivo'}</th><th>Aviso del banco</th><th></th></tr></thead><tbody>${L.map(x=>`<tr>
+      <td>${fHora(x.fecha_pago)}<small>Enviado ${fHora(x.creado_en)}</small></td><td>${esc(P.nombres[x.asesor_id]||'')}</td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b></td><td>${esc(x.cliente||'')}</td>
+      <td>${x.estado==='validado'?(x.forma==='auto'?'Automático':esc(P.nombres[x.validado_por]||''))+`<small>${fHora(x.validado_en)}</small>`+(x.motivo?`<small>${esc(x.motivo)}</small>`:''):esc(x.motivo||'')+`<small>${esc(P.nombres[x.validado_por]||'')} · ${fHora(x.validado_en)}</small>`}</td>
+      <td>${x.mov?`${esc(x.mov.pagador||'')}<small>${fHora(x.mov.fecha)} · ${esc(x.mov.cuenta||'')}</small>`:'<small>—</small>'}</td>
+      <td><button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver</button></td></tr>`).join('')}</tbody>`;}
+function pintarMov(){const L=P.movs;
+  $('tMov').innerHTML=!L.length?'<tr><td class="vacio">No han llegado avisos en los últimos 3 días.</td></tr>'
+    :`<thead><tr><th>Fecha</th><th>Cuenta</th><th>Medio</th><th>Quién pagó</th><th class="n">Valor</th><th>Comprobante</th></tr></thead><tbody>${L.map(m=>{const u=P.usoMov[m.id];return `<tr${m.leido?'':' class="off"'}>
+      <td>${fHora(m.fecha)}</td><td>${esc(m.cuenta||'')}</td><td>${esc(m.medio||'')}${m.fuente==='mercadopago'&&m.estado!=='approved'?`<small>${esc(m.estado||'')}</small>`:''}</td><td>${esc(m.pagador||'')}${m.leido?'':`<small>No se pudo leer: ${esc((m.texto||'').slice(0,120))}</small>`}</td>
+      <td class="n"><b>${pesos(m.valor)}</b></td><td>${u?`<span class="pe validado">Asignado</span><small>${esc(P.nombres[u.asesor_id]||'')}</small>`:'<small>Sin comprobante</small>'}</td></tr>`;}).join('')}</tbody>`;}
+
+// ---------- Acciones de quien valida ----------
+let dId=null;
+document.addEventListener('change',e=>{const r=e.target.closest('.pcand input');if(r){const id=Number(r.name.slice(1));P.sel[id]=Number(r.value);}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-img]');if(!b)return;
+  if(b.dataset.img){const u=await urlDe(b.dataset.img);if(!u){msg('No se pudo abrir el comprobante.',true);return;}
+    if(/\.pdf$/i.test(b.dataset.img)){window.open(u,'_blank','noopener');return;}$('dImgI').src=u;$('dImgA').href=u;$('dImg').showModal();return;}
+  if(b.dataset.ok){const id=Number(b.dataset.ok),m=P.sel[id];if(!m){msg('Marca el aviso del banco que corresponde.',true);return;}b.disabled=true;
+    const r=await sb.rpc('pag_resolver',{p_id:id,p_accion:'validar',p_mov:m,p_motivo:null});b.disabled=false;if(r.error){msg(errMsg(r.error),true);return;}
+    delete P.cand[id];msg('Pago validado. Se le avisó al asesor.');await cargar(true);return;}
+  if(b.dataset.man){dId=Number(b.dataset.man);const x=P.pend.find(y=>y.id===dId);$('dVTxt').textContent=`${pesos(x.valor)} · ${x.banco} · ${fHora(x.fecha_pago)}. Confirma que lo viste en el banco.`;$('dVNota').value='';$('dVal').showModal();return;}
+  if(b.dataset.no){dId=Number(b.dataset.no);const x=P.pend.find(y=>y.id===dId);$('dRTxt').textContent=`${pesos(x.valor)} · ${x.banco} · ${fHora(x.fecha_pago)} · ${P.nombres[x.asesor_id]||''}`;$('dRMot').value='';$('dRech').showModal();return;}
+});
+$('dImgC').onclick=()=>$('dImg').close();
+$('dRNo').onclick=()=>$('dRech').close();$('dVNo').onclick=()=>$('dVal').close();
+$('dRForm').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('dRMot').value.trim();if(!m){$('dRMot').focus();return;}$('dRSi').disabled=true;
+  const r=await sb.rpc('pag_resolver',{p_id:dId,p_accion:'rechazar',p_mov:null,p_motivo:m});$('dRSi').disabled=false;$('dRech').close();
+  if(r.error){msg(errMsg(r.error),true);return;}msg('Comprobante rechazado. Se le avisó al asesor.');await cargar(true);});
+$('dVForm').addEventListener('submit',async ev=>{ev.preventDefault();$('dVSi').disabled=true;
+  const r=await sb.rpc('pag_resolver',{p_id:dId,p_accion:'validar',p_mov:null,p_motivo:$('dVNota').value.trim()||null});$('dVSi').disabled=false;$('dVal').close();
+  if(r.error){msg(errMsg(r.error),true);return;}msg('Pago validado. Se le avisó al asesor.');await cargar(true);});
+document.querySelector('#segH').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.estH=b.dataset.e;pintarHist();});
+let qT=0;$('qH').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{P.qH=$('qH').value;pintarHist();},150);});
+$('bSync').onclick=async()=>{const b=$('bSync');b.disabled=true;$('sync').textContent='Buscando…';
+  try{const s=(await sb.auth.getSession()).data.session;const r=await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/pagos-sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({accion:'sync'})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);const n=(j.bancolombia&&j.bancolombia.nuevos||0)+(j.mercadopago&&j.mercadopago.leidos||0);
+    $('sync').textContent=j.bancolombia&&j.bancolombia.error?'Bancolombia: '+j.bancolombia.error:(j.bancolombia&&j.bancolombia.nuevos?j.bancolombia.nuevos+' avisos nuevos':'Sin avisos nuevos');
+    P.cand={};await cargar(true);}catch(e){$('sync').textContent=errMsg(e);}
+  b.disabled=false;};
+(async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
+</script>
+</body>
+</html>

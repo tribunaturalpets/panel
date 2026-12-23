@@ -288,6 +288,14 @@
         o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + n[1]); o.stop(audio.currentTime + n[1] + 0.4); });
     } catch (e) {}
   }
+  function alarma5s() {   // alarma de 5 segundos (sirena de dos tonos), p. ej. un pago sin validar después de 1 hora
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
+      var t0 = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(); o.type = 'square';
+      for (var i = 0; i < 20; i++) o.frequency.setValueAtTime(i % 2 ? 660 : 990, t0 + i * 0.25);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.05); g.gain.setValueAtTime(0.18, t0 + 4.9); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 5);
+      o.connect(g); g.connect(audio.destination); o.start(t0); o.stop(t0 + 5.05);
+    } catch (e) {}
+  }
   document.addEventListener('pointerdown', function () { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} }, { once: true });
 
   function iconoConNumero(n) {   // número rojo sobre el ícono de la pestaña
@@ -321,7 +329,7 @@
   function avisar(nuevas, recordar) {
     if (!nuevas.length) return;
     var urg = nuevas.filter(function (x) { return x.urgente; }); if (urg.length) { nuevas = urg; ULT_URG = Date.now(); }
-    sonar(!!urg.length); boton().classList.remove('nueva'); void btn.offsetWidth; btn.classList.add('nueva');
+    if (nuevas.some(function (x) { return x.tipo === 'pag_alarma'; }) && !recordar) alarma5s(); else sonar(!!urg.length); boton().classList.remove('nueva'); void btn.offsetWidth; btn.classList.add('nueva');
     if (ABIERTO) return;   // con el panel abierto basta el sonido: la solicitud ya se ve en la lista
     if (aviso) aviso.remove(); aviso = document.createElement('div'); aviso.className = 'solav' + (urg.length ? ' urg' : ''); aviso.setAttribute('role', 'alert');
     var nA = nuevas.filter(esAviso).length, nS = nuevas.length - nA;
