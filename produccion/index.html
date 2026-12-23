@@ -1470,7 +1470,7 @@ document.addEventListener('click',e=>{const tzb=e.target.closest('[data-tzver]')
   case 'month':ui.month=+d.v?addM(ui.month,+d.v):today().slice(0,7);render();break;
   case 'addprod':{const g=k=>$('#np-'+k).value.trim(),ref=g('ref');if(!ref)return toast('Escribe el código del producto.');
     if(prods().some(x=>norm(x.ref)===norm(ref)))return toast('Ya existe un producto con ese código.');
-    const np={ref,name:g('name'),line:g('line'),chs:ui.np.chs?ui.np.chs.slice():CH.map(c=>c[0]),upb:num(g('upb'))||0},gw=num(g('gross'));if(gw)np.gross=gw;constw=num(g('net'))||parseNet(np.name)||parseNet(ref);if(w)np.net=w;
+    const np={ref,name:g('name'),line:g('line'),chs:ui.np.chs?ui.np.chs.slice():CH.map(c=>c[0]),upb:num(g('upb'))||0},gw=num(g('gross'));if(gw)np.gross=gw;const w=num(g('net'))||parseNet(np.name)||parseNet(ref);if(w)np.net=w;
     if(put('products',uid(),np)){ui.np={};dirtyId=null;render();setTimeout(()=>{const n=$('#np-ref');if(n)n.focus()},30)}break}
   case 'delprod':if(Object.values(D.schedule).some(r=>r.pid===d.id)){toast('Este producto tiene producción programada. Elimina o cancela esas filas primero.');render();break}
     if(D.forecast[d.id]){delete D.forecast[d.id];persist('forecast',d.id)}del('products',d.id);break;
