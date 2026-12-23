@@ -588,7 +588,10 @@ function pendByPid(){const dl=delivered(),m={};rows().forEach(r=>{m[r.pid]=(m[r.
 const w0_=monday(today());
 const ui={dr:{t:'',d:'',h:''},pg:{ch:'',line:[]},msOpen:null,ds:{k:'c',dir:1},df:{st:[],q:'',line:[],min:'',max:'',hasta:'',ped:false},is:{k:'c',dir:1},if:{st:[],q:'',line:[],min:'',max:'',hasta:''},ps:{k:'ref',dir:1},pf:{ref:'',name:'',line:[],ch:[]},pcfg:false,accq:'',fch:null,capv:'ch',nm:{},imf:w0_,imt:addD(w0_,6),imv:'dia',acc:null,month:today().slice(0,7),tab:'programacion',week:monday(today()),year:new Date().getFullYear(),chan:null,confirm:null,draft:{},np:{},dl:{date:today()},cfgOpen:false,pgv:(()=>{try{return localStorage.getItem('aspm-pgv')||'dia'}catch(e){return 'dia'}})(),pgsc:'pend',iv:(()=>{try{return localStorage.getItem('aspm-iv')||'l'}catch(e){return 'l'}})(),prf:{est:'pend',desde:'',hasta:'',edesde:'',ehasta:''},prfOpen:false,prs:{k:'next',dir:1},prOpen:null};
 let imp=null,dirtyId=null,rq=0;
-function route(){const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))ui.tab=h}
+/* Al cambiar de sección se recuerda dónde ibas en cada una: al volver, la página queda en el mismo punto y no al principio */
+const SCR={};let scrPend=null;try{history.scrollRestoration='manual'}catch(e){}
+function irTab(v){if(v===ui.tab)return;SCR[ui.tab]=scrollY;ui.tab=v;scrPend=SCR[v]||0}
+function route(){const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))irTab(h)}
 addEventListener('hashchange',()=>{route();render()});
 function render(){if(rq)return;rq=setTimeout(()=>{rq=0;draw()},0)}
 function draw(){rateCache={};loadLists();
@@ -601,6 +604,7 @@ function draw(){rateCache={};loadLists();
   const a=document.activeElement,aid=a&&a.id&&$('#view').contains(a)?a.id:null,av=aid?a.value:null;let s0,s1;try{s0=a.selectionStart;s1=a.selectionEnd}catch(e){}
   $('#view').innerHTML=VIEWS[ui.tab]();
   placeMs();if(ui.tab==='control')setTimeout(tzFotos,0);
+  if(scrPend!=null){const y=scrPend;scrPend=null;const f=()=>{if(Math.abs(scrollY-y)>1)scrollTo(0,y)};f();requestAnimationFrame(f);setTimeout(f,150)}
   if(aid){const n=document.getElementById(aid);if(n){n.focus();if(dirtyId===aid&&av!=null)n.value=av;try{if(s0!=null)n.setSelectionRange(s0,s1)}catch(e){}}}}
 const opts=(list,sel)=>list.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(sel==null?'':sel)?' selected':''}>${esc(o[1])}</option>`).join('');
 const delBtn=(key,act,id)=>`<button class="btn x${ui.confirm===key?' sure':''}" data-act="${act}" data-id="${esc(id)}" data-ck="${esc(key)}" id="x-${esc(key)}" aria-label="Eliminar">${ui.confirm===key?'¿Eliminar?':'✕'}</button>`;
@@ -1459,7 +1463,7 @@ view.addEventListener('paste',e=>{const t=e.target;if(!t.dataset||t.dataset.f!==
 document.addEventListener('click',e=>{const tzb=e.target.closest('[data-tzver]');if(tzb&&!e.target.closest('#tzdlg')){tzDlg(`<div class="tzform"><img class="tzbig" data-tzf="${esc(tzb.dataset.tzver)}" alt="Foto de evidencia"><div class="tzbtns"><button type="button" class="btn pri" data-tz="cerrar">Cerrar</button></div></div>`);tzFotos();return}if(ui.msOpen&&!e.target.closest('details.ms')){ui.msOpen=null;const o=document.querySelector('details.ms[open]');if(o)o.open=false}const b=e.target.closest('[data-act]');if(!b){if(ui.confirm){ui.confirm=null;render()}return}const d=b.dataset,a=d.act;
   if(d.ck){if(ui.confirm!==d.ck){ui.confirm=d.ck;render();return}ui.confirm=null}else if(ui.confirm)ui.confirm=null;
   switch(a){
-  case 'tab':ui.tab=d.v;try{location.hash=d.v}catch(e){}render();break;
+  case 'tab':irTab(d.v);try{location.hash=d.v}catch(e){}render();break;
   case 'chan':ui.chan=d.v;render();break;
   case 'week':ui.week=+d.v?addD(ui.week,+d.v):monday(today());render();break;
   case 'month':ui.month=+d.v?addM(ui.month,+d.v):today().slice(0,7);render();break;
