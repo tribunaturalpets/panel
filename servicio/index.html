@@ -240,6 +240,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .fr>span{font-size:13px;color:#4A4848;line-height:1.15}
 .pedrel{display:grid;gap:inherit}.pedrx{display:flex;gap:6px;min-width:0}.pedrx input{flex:1;min-width:0}.pedq{border:0;background:none;color:var(--gris);font-size:18px;line-height:1;padding:0 6px;cursor:pointer}.pedq:hover{color:var(--mal)}
 .trs{border:0;padding:0;margin:0;min-width:0;display:grid;gap:6px}.trf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;gap:6px;align-items:center}.trf input,.trf select{min-width:0;width:100%}
+.rmb{border:0;padding:0;margin:0;min-width:0;display:grid;gap:6px}.rmbr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rmbb{font-size:13px}.rmbv{font-size:13px;color:var(--azul);font-weight:600}.rmb:disabled .rmbb,.rmb:disabled .trq{display:none}
 .trq{border:0;background:none;color:var(--gris);font-size:18px;line-height:1;padding:0 6px;cursor:pointer}.trq:hover{color:var(--mal)}.trm{justify-self:start;background:none;border:0;color:var(--azul);font-weight:600;font-size:13px;padding:2px 0;cursor:pointer}.trm:hover{text-decoration:underline}.trs:disabled .trm,.trs:disabled .trq{display:none}.trn{color:#8A5A00;font-size:12px;line-height:1.3}
 .masp{justify-self:start;align-self:start;background:none;border:0;color:var(--azul);font-weight:600;font-size:13px;margin:-2px 0 2px;padding:2px 0;cursor:pointer}.masp:hover{text-decoration:underline}
 /* La ficha va en 4 columnas alineadas entre bloques: la etiqueta va encima del campo para que el campo tenga todo el ancho */
@@ -689,6 +690,7 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
     <p class="nota2">Cada día del calendario es una fecha de producción (fecha del lote) y muestra las unidades reportadas como no conformes en los tickets de ese lote. No se cuentan los tickets descartados. Toque un día para ver el detalle.</p>
     <div id="rKpis"></div><div id="rCal"></div><div id="rDet"></div><div id="rRefs"></div>
     <section class="rres" id="rRes" aria-labelledby="rResT"></section>
+    <section class="rres" id="rReem" aria-labelledby="rReemT"></section>
   </section>
   <section id="vRevision" hidden>
     <div class="barra"><h2 class="tit">Revisión del coordinador</h2><span class="sp"></span><div class="fl" id="rvF" role="group" aria-label="Qué revisar"><button type="button" data-f="" aria-pressed="true">Todos</button><button type="button" data-f="cierre" aria-pressed="false">Resueltos</button><button type="button" data-f="creacion" aria-pressed="false">Creados en la app</button></div><button type="button" id="rvRef">Actualizar</button></div>
@@ -1197,9 +1199,26 @@ async function pintarResultado(){
     dif.length?el('div',{className:'rdif'},[el('h4',{text:'Tickets donde el cliente no coincide con el resultado registrado'}),el('ul',null,dif.map(t=>{const b=el('button',{type:'button',className:'lnk',text:'Ticket '+t.numero});b.onclick=()=>abrirTicket?abrirTicket(t.id):null;
       return el('li',null,[b,' · registrado «'+t.resultado+'», el cliente dijo «'+enc.get(t.id)+'»']);}))]):'');
 }
+/* ----- Informe: reembolsos de dinero del mes (por la fecha del reembolso). No cuentan los tickets descartados ----- */
+function pintarReembolsos(){const box=$('rReem');if(!box)return;const mes=RI.mes,[y,m]=mes.split('-').map(Number);
+  const L=D.tickets.filter(t=>enArea(t)&&t.estado!=='Descartada'&&t.reembolso_valor!=null&&String(t.reembolso_fecha||'').startsWith(mes)).sort((a,b)=>String(b.reembolso_fecha).localeCompare(String(a.reembolso_fecha)));
+  const tot=L.reduce((a,t)=>a+Number(t.reembolso_valor||0),0),pend=L.filter(t=>t.estado!=='Resuelta').length;
+  const g=new Map();L.forEach(t=>{const k=t.motivo_id??'';const x=g.get(k)||{n:0,v:0};x.n++;x.v+=Number(t.reembolso_valor||0);g.set(k,x);});
+  const nomM=k=>k===''?'Sin motivo':(nomLista('sac_motivos',k)||'#'+k);
+  const kp=(l,v,sub)=>el('div',null,[el('small',{text:l}),el('b',{text:v}),sub?el('span',{text:sub}):'']);
+  const abrir=async t=>{if(t.reembolso_archivo){const r=await sb.storage.from('novedades').createSignedUrl(t.reembolso_archivo,3600);if(r.data&&r.data.signedUrl)window.open(r.data.signedUrl,'_blank','noopener');}else if(t.reembolso_url)window.open(t.reembolso_url,'_blank','noopener');};
+  box.replaceChildren(el('div',{className:'barra'},[el('h3',{id:'rReemT',className:'tit',text:'Reembolsos de dinero en '+MESES[m-1]+' '+y})]),
+    el('div',{className:'rkpis'},[kp('Total reembolsado',fPesos(tot)),kp('Tickets con reembolso',String(L.length),pend?pend+' sin resolver todavía':''),kp('Promedio por ticket',L.length?fPesos(Math.round(tot/L.length)):'—')]),
+    !L.length?el('div',{className:'nada',text:'No hay reembolsos registrados con fecha en este mes.'}):
+    el('div',{className:'tw'},[el('table',{className:'t'},[el('thead',null,[el('tr',null,[el('th',{text:'Motivo'}),el('th',{className:'num',text:'Tickets'}),el('th',{className:'num',text:'Total'}),el('th',{className:'num',text:'% del total'})])]),
+      el('tbody',null,[...g.entries()].sort((a,b)=>b[1].v-a[1].v).map(([k,x])=>el('tr',null,[el('td',{text:nomM(k)}),el('td',{className:'num',text:String(x.n)}),el('td',{className:'num',text:fPesos(x.v)}),el('td',{className:'num',text:tot?Math.round(x.v/tot*100)+' %':'—'})])))])]),
+    L.length?el('div',{className:'tw',style:'margin-top:10px'},[el('table',{className:'t'},[el('thead',null,[el('tr',null,['Ticket','Fecha','Cliente','Motivo','Valor','Comprobante'].map((h,i)=>el('th',{className:i===4?'num':'',text:h})))]),
+      el('tbody',null,L.map(t=>{const tb=el('button',{type:'button',className:'lnk',text:'Ticket '+t.numero});tb.onclick=()=>abrirTicket(t.id);
+        const cb=t.reembolso_archivo||t.reembolso_url?el('button',{type:'button',className:'lnk',text:t.reembolso_archivo?'Ver archivo':'Abrir enlace'}):el('span',{className:'falta',text:'Falta'});if(cb.tagName==='BUTTON')cb.onclick=()=>abrir(t);
+        return el('tr',null,[el('td',null,[tb]),el('td',{text:fFecha(t.reembolso_fecha)}),el('td',{text:(cliDe(t)||{}).nombre||''}),el('td',{text:nomM(t.motivo_id??'')}),el('td',{className:'num',text:fPesos(t.reembolso_valor)}),el('td',null,[cb])]);}))])]):'');}
 function pintarInforme(){
   if(!RI.mes)RI.mes=hoyCol().slice(0,7);
-  pintarResultado();
+  pintarResultado();pintarReembolsos();
   const todas=filasInforme(),[y,m]=RI.mes.split('-').map(Number),prev=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7),[py,pm]=prev.split('-').map(Number);
   const desde=prev+'-01',hasta=RI.mes+'-'+String(new Date(Date.UTC(y,m,0)).getUTCDate()).padStart(2,'0');
   const conLote=D.productos.filter(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);return t&&t.estado!=='Descartada';});
@@ -1297,7 +1316,9 @@ const pideProductos=t=>{const c=cond('evidencia_productos');if(!c)return true;
   if(D.productos.some(p=>p.novedad_id===t.id)||esDeProduccion(t)||trasladoPNC(t))return true;
   if(t.tipo_id!=null&&(c.problemas||[]).includes(t.tipo_id))return true;if(t.categoria_id!=null&&(c.categorias||[]).includes(t.categoria_id))return true;
   const rm=reglasMot();return !!(rm&&t.motivo_id!=null&&(rm[String(t.motivo_id)]||[]).includes('productos'));};
-const SOL_OCULTABLES=['notas_credito','saldo_favor','cupon','cupon_url','traslados'];
+const SOL_OCULTABLES=['notas_credito','saldo_favor','cupon','cupon_url','traslados','reembolso_comp','reembolso_valor','reembolso_fecha'];
+// El comprobante del reembolso puede ser un enlace o un archivo subido
+const valorDe=(t,k)=>k==='reembolso_comp'?(t.reembolso_url||t.reembolso_archivo||''):t[k];
 /* Segundo pedido, factura y guías: con la condición «campos_visibles», los que estén marcados para ocultar solo aparecen cuando el problema,
    la categoría o una solución del ticket los muestran (Parámetros), cuando el motivo los exige, cuando una solución o retención los habilita
    o cuando ya tienen datos. Los no marcados se ven siempre. */
@@ -1309,7 +1330,7 @@ function muestraPor(t){const c=cond('campos_visibles'),m=new Set();if(!c)return 
   de('problemas',t.tipo_id);de('categorias',t.categoria_id);[1,2,3,4].forEach(n=>de('soluciones',t['solucion'+n+'_id']));return m;}
 function campoVisible(t,k,hab){const c=cond('campos_visibles');if(!c||!(c.ocultar||[]).includes(k))return true;
   return !vacioCampo(t[k])||!!(hab&&hab.has(k))||muestraPor(t).has(k);}
-const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['cupon_url','Enlace del cupón en Shopify'],['pedido2','Segundo pedido'],['guias','Guías asociadas'],['traslados','Documento de traslado']];
+const CAMPOS_SOL=[['notas_credito','Notas crédito'],['saldo_favor','Saldo a favor'],['cupon','Cupón'],['cupon_url','Enlace del cupón en Shopify'],['pedido2','Segundo pedido'],['guias','Guías asociadas'],['traslados','Documento de traslado'],['reembolso_comp','Comprobante del reembolso'],['reembolso_valor','Valor reembolsado'],['reembolso_fecha','Fecha del reembolso']];
 const reglasSol=()=>{const c=cond('campos_por_solucion');return c?(c.reglas||{}):null;};
 // Campos que muestra cada retención (se guardan en la misma condición, en «reglas_ret»; no son obligatorios)
 const reglasRet=()=>{const c=cond('campos_por_solucion');return c?(c.reglas_ret||{}):null;};
@@ -1392,7 +1413,7 @@ function problemasCierre(t,destino){const out=[];
 const vacioCampo=v=>v==null||v===''||(Array.isArray(v)&&!v.length);
 function faltanPorSol(t){const rg=reglasSol();if(!rg)return [];const out=[],ya=new Set();
   [1,2,3,4].forEach(n=>{const id=t['solucion'+n+'_id'];if(id==null)return;const sol=((D.listas.sac_soluciones||[]).find(x=>x.id===id)||{}).nombre||'la acción '+n;
-    (rg[String(id)]||[]).forEach(k=>{if(ya.has(k)||!vacioCampo(t[k]))return;ya.add(k);out.push({k,campo:(CAMPOS_SOL.find(c=>c[0]===k)||[,k])[1].toLowerCase(),sol});});});
+    (rg[String(id)]||[]).forEach(k=>{if(ya.has(k)||!vacioCampo(valorDe(t,k)))return;ya.add(k);out.push({k,campo:(CAMPOS_SOL.find(c=>c[0]===k)||[,k])[1].toLowerCase(),sol});});});
   const rm=reglasMot(),mot=t.motivo_id!=null?((D.listas.sac_motivos||[]).find(x=>x.id===t.motivo_id)||{}).nombre:null;
   if(rm&&mot)(rm[String(t.motivo_id)]||[]).forEach(k=>{if(ya.has(k)||tieneCampo(t,k))return;ya.add(k);out.push({k,campo:(CAMPOS_MOT.find(c=>c[0]===k)||[,k])[1].toLowerCase(),sol:'el motivo '+mot});});
   [['categoria_id','la categoría','al problema'],['area_id','el área','al motivo'],['responsable_id','el responsable','al motivo'],['solucion1_id','la acción 1','al motivo'],['solucion2_id','la acción 2','al motivo'],['solucion3_id','la acción 3','al motivo'],['solucion4_id','la acción 4','al motivo']]
@@ -1409,7 +1430,7 @@ const FICHA=[
    {t:'Acciones',ayuda:'Lo que se hizo o se debe hacer para resolver el problema.',campos:[SOL(1),SOL(2),SOL(3),Object.assign(SOL(4),{soloSiValor:1}),{k:'solucion_argumento',l:'Detalle de las acciones',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
    {t:'Retención',ayuda:'Lo que hizo servicio al cliente para que el cliente quede contento y siga comprando.',campos:[{k:'retencion_id',l:'Estrategia usada',tipo:'lista',tabla:'sac_retenciones'},{k:'retencion_nota',l:'Detalle',tipo:'area',alto:2}]}],
   [{t:'Pedidos, factura y guías',campos:[{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedidos_rel',l:'Pedido relacionado',tipo:'pedrel'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'},{k:'guias',l:'Guías asociadas',tipo:'guias'},{k:'traslados',l:'Documento de traslado',tipo:'traslados'}]},
-   {t:'Nota crédito y cupón',span:2,campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
+   {t:'Nota crédito, cupón y reembolso',span:2,campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'},{k:'reembolso_valor',l:'Valor reembolsado',tipo:'money'},{k:'reembolso_fecha',l:'Fecha del reembolso',tipo:'date'},{k:'reembolso_comp',l:'Comprobante del reembolso',tipo:'reemb'}]},
    {t:'Deducciones',ocultar:sinDeducciones,campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
 /* ----- Áreas que gestionan tickets -----
    Cada ticket lo gestiona Servicio al cliente (sac) o B2B. Todos los que entran ven los de ambas áreas; cada quien crea y edita los de la suya.
@@ -1574,6 +1595,7 @@ function resumenCRM(t){
   ln('Pedidos y factura',j(t.pedido?'Pedido '+t.pedido:'',(t.pedidos_rel||[]).length?'Otros pedidos '+t.pedidos_rel.join(', '):'',t.factura?'Factura '+t.factura:'',(t.guias||[]).length?'Guías '+t.guias.join(', '):'',t.pedido2?'Segundo pedido '+t.pedido2:''));
   ln('Notas crédito',j((t.notas_credito||[]).join(', '),t.saldo_favor!=null?'Saldo a favor '+fPesos(t.saldo_favor)+' sin IVA':''));
   ln('Cupón',j(t.cupon,t.cupon_url));
+  ln('Reembolso',j(t.reembolso_valor!=null?fPesos(t.reembolso_valor):'',t.reembolso_fecha?fFecha(t.reembolso_fecha):'',t.reembolso_url||(t.reembolso_archivo?'comprobante adjunto en el ticket':'')));
   ln('Documento de traslado',txtTraslados(t));
   if(!sinDeducciones())ln('Deducción',j(t.deduccion_concepto,t.deduccion_valor!=null?fPesos(t.deduccion_valor):'',t.deduccion_estado));
   ln('Observaciones',t.observaciones);
@@ -1854,7 +1876,7 @@ function fichaTicket(t){
     Object.entries(R.campos||{}).forEach(([k,x])=>{const porSol=gob.has(k)&&!hab.has(k)&&!mu.has(k),porNc=k==='saldo_favor'&&!!sn&&!(t.notas_credito||[]).length;
       x.disabled=!ed||porSol||porNc;const fr=x.closest('.fr');if(fr)fr.classList.toggle('bloq',ed&&porSol);
       // Nota crédito, saldo a favor, cupón y su enlace solo se muestran si la solución elegida los usa (si ya tienen datos, se siguen viendo)
-      if(fr&&SOL_OCULTABLES.includes(k)){const sinNc=gob.has('notas_credito')&&!hab.has('notas_credito'),v=t[k],vacio=v==null||v===''||(Array.isArray(v)&&!v.length);
+      if(fr&&SOL_OCULTABLES.includes(k)){const sinNc=gob.has('notas_credito')&&!hab.has('notas_credito'),v=valorDe(t,k),vacio=v==null||v===''||(Array.isArray(v)&&!v.length);
         fr.style.display=(porSol||(k==='saldo_favor'&&sinNc))&&vacio?'none':'';}
       x.title=porSol?'Se habilita al elegir: '+(nomSol[k]||[]).join(' o '):k==='saldo_favor'?'Valor de la nota crédito sin IVA'+(porNc?'. Se habilita al registrar una nota crédito':''):k==='cupon'?'Cantidad y código del producto que el cliente va a redimir, por ejemplo 1NC300':'';});
     Object.entries(R.vis||{}).forEach(([k,x])=>{const fr=x.closest('.fr');if(fr)fr.style.display=campoVisible(t,k,hab)?'':'none';});};
@@ -2034,6 +2056,24 @@ function fichaTicket(t){
       x.addEventListener('change',()=>{const v=limpio(x.value)||null;
         if(ped&&v&&!RE_PED.test(v)){avisoCampo(x,'El pedido es un número de 5 dígitos.');x.value=t[c.k]||'';return;}if(ped)quitaAviso(x);
         guardar({[c.k]:v},x,()=>{x.value=t[c.k]||'';});});}
+    else if(c.tipo==='reemb'){ // comprobante del reembolso: enlace o archivo (imagen o PDF)
+      x=el('fieldset',{className:'rmb'});
+      const u=el('input',{type:'text',autocomplete:'off',value:t.reembolso_url||'',placeholder:'Enlace del comprobante (https://…)'});u.setAttribute('inputmode','url');u.setAttribute('aria-label','Enlace del comprobante del reembolso');
+      const fi=el('input',{type:'file',accept:'image/*,application/pdf'});fi.hidden=true;
+      const sub=el('button',{type:'button',className:'rmbb'}),ver=el('a',{href:'#',className:'rmbv'}),qu=el('button',{type:'button',className:'trq',text:'×',title:'Quitar el archivo'});qu.setAttribute('aria-label','Quitar el archivo del comprobante');
+      const pinta=()=>{ver.hidden=!t.reembolso_archivo&&!t.reembolso_url;ver.textContent=t.reembolso_archivo?'Ver archivo ↗':'Abrir enlace ↗';qu.hidden=!t.reembolso_archivo;sub.textContent=t.reembolso_archivo?'Cambiar archivo':'Subir archivo';};
+      ver.onclick=async e=>{e.preventDefault();if(t.reembolso_archivo){const r=await sb.storage.from('novedades').createSignedUrl(t.reembolso_archivo,3600);if(r.data&&r.data.signedUrl)window.open(r.data.signedUrl,'_blank','noopener');else toast('No se pudo abrir el archivo.','err');}
+        else if(t.reembolso_url)window.open(t.reembolso_url,'_blank','noopener');};
+      u.addEventListener('change',async()=>{const v=limpio(u.value)||null;if(v&&!/^https:\/\/\S+$/i.test(v)){avisoCampo(u,'Pegue el enlace completo (empieza por https://).');u.value=t.reembolso_url||'';return;}quitaAviso(u);
+        await guardar({reembolso_url:v},u,()=>{u.value=t.reembolso_url||'';});pinta();vacios();});
+      sub.onclick=()=>fi.click();
+      fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;if(f.size>10e6){toast('El archivo pesa más de 10 MB.','err');return;}
+        const ext=((f.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5))||(f.type==='application/pdf'?'pdf':'jpg'),path='reembolsos/'+t.id+'/'+Date.now()+'.'+ext;
+        sub.disabled=true;sub.textContent='Subiendo…';
+        try{const up=await sb.storage.from('novedades').upload(path,f,{contentType:f.type||undefined,upsert:false});if(up.error)throw up.error;await guardar({reembolso_archivo:path},sub);}catch(e){toast('No se pudo subir el comprobante: '+errMsg(e),'err');}
+        sub.disabled=false;pinta();vacios();};
+      qu.onclick=async()=>{await guardar({reembolso_archivo:null},qu);pinta();vacios();};
+      x.append(u,el('div',{className:'rmbr'},[sub,ver,qu]),fi);pinta();}
     else if(c.tipo==='traslados'){ // documento de traslado: número (1 a 10.000) y bodega de destino; puede haber varios
       x=el('fieldset',{className:'trs'});
       const bodegas=()=>(D.listas.sac_bodegas||[]).filter(b=>b.activo!==false);
@@ -2154,7 +2194,7 @@ function fichaTicket(t){
     col.campos.forEach(c=>{if(c.soloSiValor&&t[c.k]==null)return; // la solución 4 ya no se usa: solo se ve en los tickets que la tienen
       if(c.tipo==='pedrel'){rs.appendChild(pedidosRel(c,col));return;}
       const [x,extra]=control(c);x.setAttribute('aria-label',col.t+': '+c.l+' (ticket '+t.numero+')');
-      const fr=el(c.tipo==='imp'||c.k==='resultado'||c.tipo==='traslados'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);if(c.k==='resultado_nota')R.frNota=fr;if(c.k==='estado')rs.appendChild(indic);});
+      const fr=el(c.tipo==='imp'||c.k==='resultado'||c.tipo==='traslados'||c.tipo==='reemb'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);if(c.k==='resultado_nota')R.frNota=fr;if(c.k==='estado')rs.appendChild(indic);});
     if(col.t==='Deducciones')rs.appendChild(notaDed);
     return el('div',{className:'col'+(col.span?' s'+col.span:'')},[el('h4',{text:col.t}),...(col.ayuda?[el('p',{className:'colay',text:col.ayuda})]:[]),rs]);}));
     art.appendChild(sec);});
