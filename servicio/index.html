@@ -1381,7 +1381,7 @@ function problemasCierre(t,destino){const out=[];
   if(!t.impacto_id)out.push({k:'impacto_id',m:'Falta el impacto'});
   if(!t.tipo_id)out.push({k:'tipo_id',m:'Falta el problema (tipo)'});
   if(!t.motivo_id&&!t.sin_motivo)out.push({k:'motivo_id',m:'Falta el motivo, o marcar «Sin motivo identificado»'});
-  if(![t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(v=>v!=null)&&!t.sin_solucion)out.push({k:'solucion1_id',m:'Faltan las acciones, o marcar «No hay acción posible»'});
+  if(![t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(v=>v!=null))out.push({k:'solucion1_id',m:'Faltan las acciones (si no hay ninguna, elija «Ninguna: no hay acción posible» o «Ninguna: el cliente no la pidió»)'});
   if(destino==='Resuelta'){
     if(!t.resultado)out.push({k:'resultado',m:'Falta el resultado final: si el problema se solucionó o no'});
     else if(t.resultado==='No se pudo solucionar'&&!String(t.resultado_nota||'').trim())out.push({k:'resultado_nota',m:'Explique por qué no se pudo solucionar'});
@@ -1406,7 +1406,7 @@ const FICHA=[
   // Problema, motivo, solución y retención van juntos, en un solo bloque, porque se llenan a la vez
   [{t:'Problema',campos:[{k:'tipo_id',l:'Tipo',tipo:'lista',tabla:'sac_problemas'},{k:'categoria_id',l:'Categoría',tipo:'lista',tabla:'sac_categorias'},{k:'descripcion',l:'Descripción',tipo:'area',alto:2},{k:'evidencias',l:'Evidencia: enlaces',tipo:'links',alto:2}],productos:1},
    {t:'Motivo',campos:[{k:'motivo_id',l:'Categoría',tipo:'lista',tabla:'sac_motivos'},{k:'sin_motivo',l:'Sin motivo identificado',tipo:'chk'},{k:'explicacion',l:'Explicación',tipo:'area',alto:3},{k:'area_id',l:'Área responsable',tipo:'lista',tabla:'sac_areas'},{k:'responsable_id',l:'Responsable',tipo:'lista',tabla:'sac_responsables'}]},
-   {t:'Acciones',ayuda:'Lo que se hizo o se debe hacer para resolver el problema.',campos:[{k:'sin_solucion',l:'No hay acción posible',tipo:'chk'},SOL(1),SOL(2),SOL(3),Object.assign(SOL(4),{soloSiValor:1}),{k:'solucion_argumento',l:'Detalle de las acciones',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
+   {t:'Acciones',ayuda:'Lo que se hizo o se debe hacer para resolver el problema.',campos:[SOL(1),SOL(2),SOL(3),Object.assign(SOL(4),{soloSiValor:1}),{k:'solucion_argumento',l:'Detalle de las acciones',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
    {t:'Retención',ayuda:'Lo que hizo servicio al cliente para que el cliente quede contento y siga comprando.',campos:[{k:'retencion_id',l:'Estrategia usada',tipo:'lista',tabla:'sac_retenciones'},{k:'retencion_nota',l:'Detalle',tipo:'area',alto:2}]}],
   [{t:'Pedidos, factura y guías',campos:[{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedidos_rel',l:'Pedido relacionado',tipo:'pedrel'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'},{k:'guias',l:'Guías asociadas',tipo:'guias'},{k:'traslados',l:'Documento de traslado',tipo:'traslados'}]},
    {t:'Nota crédito y cupón',span:2,campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'}]},
@@ -1569,7 +1569,7 @@ function resumenCRM(t){
   ln('Evidencia',(t.evidencias||[]).join(' '));
   ln('Motivo',j(t.sin_motivo&&!t.motivo_id?'Sin motivo identificado':lst('sac_motivos',t.motivo_id),t.explicacion));
   ln('Responsable',j(lst('sac_areas',t.area_id),lst('sac_responsables',t.responsable_id)));
-  ln('Acciones',t.sin_solucion?'No hay acción posible':[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].filter(Boolean).map(id=>nomLista('sac_soluciones',id)).join(', '));
+  ln('Acciones',[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].filter(Boolean).map(id=>nomLista('sac_soluciones',id)).join(', '));
   ln('Argumento',t.solucion_argumento);
   ln('Pedidos y factura',j(t.pedido?'Pedido '+t.pedido:'',(t.pedidos_rel||[]).length?'Otros pedidos '+t.pedidos_rel.join(', '):'',t.factura?'Factura '+t.factura:'',(t.guias||[]).length?'Guías '+t.guias.join(', '):'',t.pedido2?'Segundo pedido '+t.pedido2:''));
   ln('Notas crédito',j((t.notas_credito||[]).join(', '),t.saldo_favor!=null?'Saldo a favor '+fPesos(t.saldo_favor)+' sin IVA':''));
@@ -1586,7 +1586,7 @@ function cajaCRM(t){
     const txt=resumenCRM(t),ta=el('textarea',{readOnly:true,value:txt,rows:Math.min(16,txt.split('\n').length+1)});ta.setAttribute('aria-label','Resumen del ticket '+t.numero+' para el CRM');
     const cp=el('button',{type:'button',className:'primary',text:'Copiar resumen'});
     cp.onclick=async()=>{try{await navigator.clipboard.writeText(ta.value);cp.textContent='¡Copiado!';}catch(e){ta.select();document.execCommand('copy');cp.textContent='¡Copiado!';}setTimeout(()=>cp.textContent='Copiar resumen',1600);};
-    const falt=CRM_CLAVE.filter(([k])=>!(k==='motivo_id'&&t.sin_motivo)&&!(k==='solucion1_id'&&t.sin_solucion)&&(t[k]==null||String(t[k]).trim()==='')).map(([,n])=>n);
+    const falt=CRM_CLAVE.filter(([k])=>!(k==='motivo_id'&&t.sin_motivo)&&(t[k]==null||String(t[k]).trim()==='')).map(([,n])=>n);
     caja.replaceChildren(el('div',{className:'crmh'},[el('h4',{text:'Resumen para el CRM'}),cp]),
       el('p',{className:'crmn',text:'Pégalo en la nota del contacto en el CRM. Sirve para revisar que el ticket quedó bien registrado.'}),ta,
       falt.length?el('p',{className:'crmf',text:'Sin registrar: '+falt.join(', ')+'.'}):el('p',{className:'crmok',text:'Los campos principales están completos.'}));
@@ -2020,7 +2020,6 @@ function fichaTicket(t){
       x=el('input',{type:'checkbox',className:'chkf'});x.checked=!!t[c.k];
       x.addEventListener('change',async()=>{
         if(x.checked&&c.k==='sin_motivo'&&t.motivo_id){toast('Quite primero la categoría del motivo para marcar «Sin motivo identificado».','err');x.checked=false;return;}
-        if(x.checked&&c.k==='sin_solucion'&&[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean)){toast('Quite primero las acciones para marcar «No hay acción posible».','err');x.checked=false;return;}
         await guardar({[c.k]:x.checked},x,()=>{x.checked=!!t[c.k];});ajustaSinMS();});
       (R.chk=R.chk||{})[c.k]=x;}
     else if(c.tipo==='area'){x=el('textarea',{value:t[c.k]||''});x.addEventListener('change',()=>guardar({[c.k]:x.value.trim()||null},x,()=>{x.value=t[c.k]||'';}));}
@@ -2187,9 +2186,9 @@ function fichaTicket(t){
   function ajustaSinMS(){if(!ed)return;const L=R.lis||{},C=R.chk||{};
     if(L.motivo_id){L.motivo_id.disabled=!!t.sin_motivo;if(t.sin_motivo)L.motivo_id.title='Desmarque «Sin motivo identificado» para elegir el motivo';else L.motivo_id.removeAttribute('title');}
     const S=['solucion1_id','solucion2_id','solucion3_id','solucion4_id'],nin=S.find(k=>esNinguna(t[k]));
-    S.forEach(k=>{if(!L[k])return;const tapa=!!nin&&nin!==k&&t[k]==null;L[k].disabled=!!t.sin_solucion||tapa;
+    S.forEach(k=>{if(!L[k])return;const tapa=!!nin&&nin!==k&&t[k]==null;L[k].disabled=tapa;
       if(tapa)L[k].title='No se combina con «'+nomLista('sac_soluciones',t[nin])+'»';else L[k].removeAttribute('title');});
-    if(C.sin_motivo)C.sin_motivo.disabled=!!t.motivo_id;if(C.sin_solucion)C.sin_solucion.disabled=[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean);}
+    if(C.sin_motivo)C.sin_motivo.disabled=!!t.motivo_id;}
   pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();ajustaSinMS();ajustaNota();ajustaProd();vacios();pintaIndic();pintaDup();
   const crm=cajaCRM(t);art.appendChild(crm);R.crm=crm;
   const enc=cajaEncuesta(t);art.appendChild(enc);R.enc=enc;R_ACTUAL=R;
