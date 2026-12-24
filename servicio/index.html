@@ -1371,7 +1371,7 @@ function reglasCierre(t,destino){const out=[],aC=idCliente('sac_areas'),rC=idCli
   if((t.traslados||[]).some(d=>!trasladoOk(d)))out.push({k:'traslados',m:'Cada documento de traslado debe tener un número entre 1 y 10.000 y la bodega de destino'});
   if(norm(nomLista('sac_problemas',t.tipo_id))==='logistico'&&!String(t.pedido||'').trim()&&!(t.guias||[]).length)out.push({k:'pedido',m:'En los problemas logísticos hay que registrar el pedido afectado o la guía'});
   const cdn=D.productos.filter(p=>p.novedad_id===t.id&&RE_CDN_RESPOND.test(p.enlace||'')).length;
-  if(cdn)out.push({k:'productos',m:'El enlace de '+cdn+(cdn===1?' producto':' productos')+' de la evidencia es de cdn.respond.io: cámbielo por otro enlace'});
+  if(cdn)out.push({k:'productos',m:'El enlace de '+cdn+(cdn===1?' producto':' productos')+' de la evidencia es del archivo (imagen o video) en cdn.respond.io: cámbielo por el enlace del mensaje en la conversación de respond.io'});
   if(trasladoPNC(t)&&!D.productos.some(p=>p.novedad_id===t.id))out.push({k:'productos',m:'Con traslado a la bodega PNC hay que registrar los productos trasladados en «Evidencia del problema: productos»'});
   const sinC=D.productos.filter(p=>p.novedad_id===t.id&&!(Number(p.cantidad)>0)).length;
   if(sinC)out.push({k:'cantidad',m:'Falta la cantidad en '+sinC+(sinC===1?' producto':' productos')+' de la evidencia'});
@@ -1903,7 +1903,7 @@ function fichaTicket(t){
       const pintaEnl=()=>{abrir.hidden=!p.enlace;if(p.enlace)abrir.href=p.enlace;else abrir.removeAttribute('href');};pintaEnl();
       enl.addEventListener('change',async()=>{const v=limpio(enl.value);
         if(v&&!/^https?:\/\/\S+$/i.test(v)){toast('El enlace del producto debe ir completo (que empiece por https://).','err');enl.value=p.enlace||'';return;}
-        if(v&&RE_CDN_RESPOND.test(v)){avisoCampo(enl,'El enlace no puede ser de cdn.respond.io: suba el archivo a otro lugar y pegue ese enlace.');enl.value=p.enlace||'';return;}quitaAviso(enl);
+        if(v&&RE_CDN_RESPOND.test(v)){avisoCampo(enl,'Ese enlace es del archivo (imagen o video) en cdn.respond.io y no sirve. Pegue el enlace del mensaje en la conversación de respond.io.');enl.value=p.enlace||'';return;}quitaAviso(enl);
         await gp({enlace:v||null},enl,()=>{});enl.value=p.enlace||'';pintaEnl();vacios();});
       const quitar=el('button',{type:'button',className:'x2',text:'Quitar',title:'Quitar este producto'});quitar.setAttribute('aria-label',etq('quitar'));
       quitar.onclick=async()=>{if(!quitar.dataset.seguro){quitar.dataset.seguro='1';quitar.textContent='¿Seguro?';quitar.classList.add('seg');setTimeout(()=>{if(quitar.isConnected){quitar.dataset.seguro='';quitar.textContent='Quitar';quitar.classList.remove('seg');}},4000);return;}
