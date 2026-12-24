@@ -1336,6 +1336,7 @@ const armarCupon=(t,red)=>{const nc=ncCupon(t),v=t.saldo_favor!=null&&t.saldo_fa
 const esNinguna=id=>id!=null&&/^ninguna/i.test(((D.listas.sac_soluciones||[]).find(x=>x.id===id)||{}).nombre||'');
 const idCliente=tabla=>((D.listas[tabla]||[]).find(x=>norm(x.nombre)==='cliente')||{}).id;
 const mpOk=(m,p)=>{const c=cond('relaciones'),a=c&&m!=null&&p!=null?(c.mp||{})[String(m)]:null;return !Array.isArray(a)||!a.length||a.includes(p);};
+const RE_CDN_RESPOND=/cdn\.respond\.io/i; // los archivos de respond.io no sirven como enlace de evidencia del producto
 const RE_PED=/^\d{5}$/,RE_NC=/^\d{4}$/,soloNumeros=v=>/^[\d\s.,\-]+$/.test(String(v||''));
 const PEND_CAMPOS=[['observaciones','Observaciones'],['descripcion','Descripción'],['explicacion','Explicación del motivo'],['solucion_argumento','Detalle de las acciones'],['resultado_nota','Por qué no se solucionó'],
   ['retencion_nota','Detalle de la retención'],['pedido','Pedido afectado'],['factura','Factura'],['pedido2','Segundo pedido'],['cupon','Cupón'],['deduccion_concepto','Concepto de la deducción'],['deduccion_estado','Estado de la deducción'],
@@ -1367,6 +1368,8 @@ function reglasCierre(t,destino){const out=[],aC=idCliente('sac_areas'),rC=idCli
   if(cli&&soloNumeros(cli.nombre))out.push({k:'cliNom',m:'El nombre del cliente no puede ser solo números'});
   if(cli&&cli.whatsapp&&!/^\d+$/.test(cli.whatsapp))out.push({k:'cliWa',m:'El WhatsApp del cliente solo puede tener números'});
   if((t.traslados||[]).some(d=>!trasladoOk(d)))out.push({k:'traslados',m:'Cada documento de traslado debe tener un número entre 1 y 10.000 y la bodega de destino'});
+  const cdn=D.productos.filter(p=>p.novedad_id===t.id&&RE_CDN_RESPOND.test(p.enlace||'')).length;
+  if(cdn)out.push({k:'productos',m:'El enlace de '+cdn+(cdn===1?' producto':' productos')+' de la evidencia es de cdn.respond.io: cámbielo por otro enlace'});
   if(trasladoPNC(t)&&!D.productos.some(p=>p.novedad_id===t.id))out.push({k:'productos',m:'Con traslado a la bodega PNC hay que registrar los productos trasladados en «Evidencia del problema: productos»'});
   const sinC=D.productos.filter(p=>p.novedad_id===t.id&&!(Number(p.cantidad)>0)).length;
   if(sinC)out.push({k:'cantidad',m:'Falta la cantidad en '+sinC+(sinC===1?' producto':' productos')+' de la evidencia'});
@@ -1879,6 +1882,7 @@ function fichaTicket(t){
       const pintaEnl=()=>{abrir.hidden=!p.enlace;if(p.enlace)abrir.href=p.enlace;else abrir.removeAttribute('href');};pintaEnl();
       enl.addEventListener('change',async()=>{const v=limpio(enl.value);
         if(v&&!/^https?:\/\/\S+$/i.test(v)){toast('El enlace del producto debe ir completo (que empiece por https://).','err');enl.value=p.enlace||'';return;}
+        if(v&&RE_CDN_RESPOND.test(v)){avisoCampo(enl,'El enlace no puede ser de cdn.respond.io: suba el archivo a otro lugar y pegue ese enlace.');enl.value=p.enlace||'';return;}quitaAviso(enl);
         await gp({enlace:v||null},enl,()=>{});enl.value=p.enlace||'';pintaEnl();vacios();});
       const quitar=el('button',{type:'button',className:'x2',text:'Quitar',title:'Quitar este producto'});quitar.setAttribute('aria-label',etq('quitar'));
       quitar.onclick=async()=>{if(!quitar.dataset.seguro){quitar.dataset.seguro='1';quitar.textContent='¿Seguro?';quitar.classList.add('seg');setTimeout(()=>{if(quitar.isConnected){quitar.dataset.seguro='';quitar.textContent='Quitar';quitar.classList.remove('seg');}},4000);return;}
