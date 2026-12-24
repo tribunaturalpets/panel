@@ -943,7 +943,7 @@ function pedir(titulo, campos, textoOk = 'Guardar') {
     d.innerHTML = `<form method="dialog"><h3>${esc(titulo)}</h3>` + campos.map(c => {
       if (c.type === 'checkbox') return `<label class="chk"><input type="checkbox" name="${c.id}" ${c.value ? 'checked' : ''}> ${esc(c.label)}</label>`;
       if (c.type === 'textarea') return `<label>${esc(c.label)}<textarea name="${c.id}" rows="${c.rows || 6}" ${c.required ? 'required' : ''} ${c.attrs || ''}>${esc(c.value ?? '')}</textarea></label>`;
-      if (c.type === 'select') return `<label>${esc(c.label)}<select name="${c.id}">${c.options.map(([v, l]) => `<option value="${esc(v)}" ${String(c.value ?? '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+      if (c.type === 'select') return `<label>${esc(c.label)}<select name="${c.id}" ${c.attrs || ''}>${c.options.map(([v, l]) => `<option value="${esc(v)}" ${String(c.value ?? '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
       const num = c.type === 'number' ? `step="${c.step || 'any'}" min="0" inputmode="decimal"` : '';
       return `<label>${esc(c.label)}<input name="${c.id}" type="${c.type || 'text'}" value="${esc(c.value ?? '')}" ${c.required ? 'required' : ''} ${num} ${c.attrs || ''}></label>`;
     }).join('') + `<div class="acc"><button type="button" id="dlgNo">Cancelar</button><button class="pri" value="ok">${esc(textoOk)}</button></div></form>`;
@@ -1606,6 +1606,7 @@ $('#vista').addEventListener('click', async ev => {
   else if (a === 'exp-cat') exportarCatalogo(b.dataset.t);
   else if (a === 'confirmar-prod') confirmarProductos();
   else if (a === 'nuevo-cat') fichaCatalogo(b.dataset.t, null);
+  else if (a === 'panel-prod') location.href = '../productos/?desde=logistica';
   else if (a === 'editar-cat') fichaCatalogo(b.dataset.t, id);
   else if (a === 'cat-orden') { const o = CATV.orden, k = b.dataset.k; CATV.orden = o.k !== k ? { k, d:1 } : o.d > 0 ? { k, d:-1 } : { k:'', d:1 }; pintarTablaCat(b.dataset.t); }
 });
@@ -1736,11 +1737,13 @@ async function verHistorial() {
 
 // ====================== CATÁLOGOS (solo Coordinación) ======================
 const CAT = {
-  productos: { titulo:'Productos', uno:'producto', nota:'Tabla única de productos de la app: aquí se editan código, nombre, pesos, tolerancia y canasta; el precio de venta se edita en el cotizador y las unidades por bache, la línea y la receta en Producción. Los productos de maquila están en Producción. El peso bruto incluye el empaque propio. Al cambiar el peso o la tolerancia se actualizan los pedidos de hoy en adelante; los de días anteriores conservan el peso con que se pesaron.',
+  productos: { titulo:'Productos', uno:'producto', nota:'Aquí Logística registra el peso bruto y la tolerancia. Los productos los crea Producción (código, nombre, línea, peso neto y canasta) y el precio se edita en el cotizador; las cajas de productos y los combos los arma Ventas. Todo está en el Panel de productos. Los productos de maquila están en Producción. El peso bruto incluye el empaque propio. Al cambiar el peso o la tolerancia se actualizan los pedidos de hoy en adelante; los de días anteriores conservan el peso con que se pesaron.',
     cols:[['codigo','Código','text',true], ['nombre','Nombre','text',false], ['peso_bruto_g','Peso bruto unitario (g)','number',true], ['peso_neto_g','Peso neto unitario (g)','number',false], ['tolerancia_g','Tolerancia por unidad (g)','number',true],
           ['unidades_canasta','Unidades por canasta','entero',false], ['linea','Línea','linea',false]] },
-  insumos: { titulo:'Insumos de empaque', uno:'insumo', nota:'Su peso se suma aparte del peso de los productos.',
-    cols:[['codigo','Código','text',true], ['descripcion','Descripción','text',false], ['peso_g','Peso unitario (g)','number',true]] } };
+  insumos: { titulo:'Insumos de empaque', uno:'insumo', nota:'Insumos, cajas y bolsas de empaque. Su peso se suma aparte del peso de los productos. También se ven en el Panel de productos.',
+    cols:[['codigo','Código','text',true], ['descripcion','Descripción','text',false], ['tipo','Tipo','tipo',true], ['peso_g','Peso unitario (g)','number',true]] } };
+const TIPO_INS = { insumo:'Insumo', caja:'Caja', bolsa:'Bolsa' };
+let PRD = null;     // permisos del panel de productos (prd_permisos): quién edita qué campo
 let catDatos = [];
 const CATV = { q:'', linea:'', estado:'', neto:'', orden:{ k:'', d:1 } };     // filtros y orden de la tabla del catálogo
 
@@ -1748,7 +1751,8 @@ async function verCatalogo(t) {
   await intentar(async () => {
     let { data, error } = await sb.from(t).select('*').order('codigo');
     if (error) throw error;
-    if (t === 'productos') data = data.filter(x => !x.maquila);     // la maquila se maneja en Producción
+    if (t === 'productos') data = data.filter(x => !x.maquila && (x.tipo || 'producto') === 'producto');     // la maquila se maneja en Producción; cajas de productos y combos, en el panel
+    if (!PRD) { const pr = await sb.rpc('prd_permisos'); PRD = pr.error ? {} : (pr.data || {}); }
     catDatos = data; const c = CAT[t];
     let tara = null;
     if (t === 'productos') { const aj = await sb.from('ajustes').select('*').eq('clave', 'tara_canasta_g').maybeSingle(); if (!aj.error && aj.data) tara = Number(aj.data.valor); }
@@ -1756,7 +1760,8 @@ async function verCatalogo(t) {
       ${data.length ? `<button data-a="exp-cat" data-t="${t}" title="Descarga en Excel lo que muestra la tabla (con los filtros aplicados)">${ico('descargar')} Exportar Excel</button>` : ''}
       ${t === 'productos' ? `<button data-a="formato-prod">${ico('descargar')} Formato</button><button data-a="imp-prod">${ico('subir')} Importar Excel</button>
         <input type="file" id="fProd" accept=".xlsx,.xls,.csv" hidden>` : ''}
-      <button class="pri" data-a="nuevo-cat" data-t="${t}">${ico('mas')} Nuevo</button></div></div>
+      <button data-a="panel-prod" title="Panel único de productos e insumos (Producción, Logística y Ventas)">${ico('etiqueta')} Panel de productos</button>
+      ${t === 'insumos' ? `<button class="pri" data-a="nuevo-cat" data-t="${t}">${ico('mas')} Nuevo</button>` : ''}</div></div>
       <p class="nota">${c.nota}</p>
       ${tara != null ? `<div class="barra"><span class="hoyp">${ico('caja')} Canasta vacía: ${g(tara)}</span><button class="mini" data-a="tara" data-v="${tara}">${ico('lapiz')} Cambiar</button></div>` : ''}
       <div id="previaProd"></div>`;
@@ -1788,9 +1793,9 @@ function pintarTablaCat(t) {
     return (ty === 'number' || ty === 'entero' || o.k === 'activo' ? Number(va) - Number(vb) : String(va).localeCompare(String(vb), 'es', { numeric:true })) * o.d; });
   else if (t === 'productos') l.sort(ordenProd);
   const th = (k, lab, cls) => `<th class="${cls}"><button class="ord" data-a="cat-orden" data-t="${t}" data-k="${k}">${lab}${o.k === k ? (o.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
-  let h = `<div class="caja sin"><div class="scroll"><table class="cattab"><tr>${c.cols.map(([k, lab, ty]) => th(k, { peso_bruto_g:'Peso bruto', peso_neto_g:'Peso neto', tolerancia_g:'Tolerancia', unidades_canasta:'Und. por canasta' }[k] || lab, ty === 'text' || ty === 'linea' ? '' : 'n')).join('')}${th('activo', 'Estado', '')}<th></th></tr>`, lin = null;
+  let h = `<div class="caja sin"><div class="scroll"><table class="cattab"><tr>${c.cols.map(([k, lab, ty]) => th(k, { peso_bruto_g:'Peso bruto', peso_neto_g:'Peso neto', tolerancia_g:'Tolerancia', unidades_canasta:'Und. por canasta' }[k] || lab, ty === 'text' || ty === 'linea' || ty === 'tipo' ? '' : 'n')).join('')}${th('activo', 'Estado', '')}<th></th></tr>`, lin = null;
   if (!l.length) h += `<tr><td colspan="${c.cols.length + 2}" class="nota">Ningún registro coincide con los filtros.</td></tr>`;
-  l.forEach(x => h += (t === 'productos' && !o.k && lineaProd(x) !== lin ? (lin = lineaProd(x), `<tr class="sep lin"><td colspan="${c.cols.length + 2}"><span>${lin}</span></td></tr>`) : '') + `<tr>${c.cols.map(([k, , ty], i) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : ty === 'entero' ? `<td class="n">${x[k] ?? '—'}</td>` : ty === 'linea' ? `<td>${esc(lineaProd(x))}</td>` : `<td class="${i ? '' : 'nw'}">${i ? esc(x[k] ?? '') : (t === 'productos' ? cuadroProd(x, 'sm') : '') + '<b>' + esc(x[k]) + '</b>'}</td>`).join('')}
+  l.forEach(x => h += (t === 'productos' && !o.k && lineaProd(x) !== lin ? (lin = lineaProd(x), `<tr class="sep lin"><td colspan="${c.cols.length + 2}"><span>${lin}</span></td></tr>`) : '') + `<tr>${c.cols.map(([k, , ty], i) => ty === 'number' ? `<td class="n">${g(x[k])}</td>` : ty === 'entero' ? `<td class="n">${x[k] ?? '—'}</td>` : ty === 'linea' ? `<td>${esc(lineaProd(x))}</td>` : ty === 'tipo' ? `<td>${esc(TIPO_INS[x[k]] || x[k] || '')}</td>` : `<td class="${i ? '' : 'nw'}">${i ? esc(x[k] ?? '') : (t === 'productos' ? cuadroProd(x, 'sm') : '') + '<b>' + esc(x[k]) + '</b>'}</td>`).join('')}
     <td><span class="chip ${x.activo ? 'activo' : 'inactivo'}">${x.activo ? 'Activo' : 'Inactivo'}</span></td>
     <td class="n"><button class="icb" data-a="editar-cat" data-t="${t}" data-id="${x.id}" title="Editar" aria-label="Editar ${esc(x.codigo)}">${ico('lapiz')}</button>${t === 'productos' && puede('productos.eliminar') ? `<button class="icb pel" data-a="borrar-prod" data-id="${x.id}" title="Eliminar" aria-label="Eliminar ${esc(x.codigo)}">${ico('basura')}</button>` : ''}</td></tr>`);
   $('#catTabla').innerHTML = h + `</table></div></div>`;
@@ -1802,15 +1807,19 @@ async function cambiarTara() {
 }
 async function fichaCatalogo(t, id) {
   const c = CAT[t], x = id ? catDatos.find(d => d.id === id) : { activo:true };
+  const soloLog = t === 'productos' && !(PRD && PRD.produccion), LOG_CAMPOS = ['peso_bruto_g', 'tolerancia_g'];     // Logística solo cambia peso bruto y tolerancia
   const r = await pedir((id ? 'Editar ' : 'Nuevo ') + c.uno, [
-    ...c.cols.map(([k, l, ty, req]) => ty === 'linea' ? { id:k, label:l + ' (para la lista de empaque)', type:'select', value:x[k] || '', options:[['', 'Automática, según el nombre'], ...LINEAS.map(n => [n, n])] }
-      : ({ id:k, label:l, type:ty === 'entero' ? 'number' : ty, step:ty === 'entero' ? '1' : undefined, value:x[k], required:req })),
+    ...c.cols.map(([k, l, ty, req]) => { const ro = soloLog && !LOG_CAMPOS.includes(k);
+      return ty === 'linea' ? { id:k, label:l + ' (para la lista de empaque)', type:'select', value:x[k] || '', options:[['', 'Automática, según el nombre'], ...LINEAS.map(n => [n, n])], attrs:ro ? 'disabled' : undefined }
+      : ty === 'tipo' ? { id:k, label:l, type:'select', value:x[k] || 'insumo', options:Object.entries(TIPO_INS) }
+      : ({ id:k, label:l + (ro ? ' (lo edita Producción)' : ''), type:ty === 'entero' ? 'number' : ty, step:ty === 'entero' ? '1' : undefined, value:x[k], required:req && !ro, attrs:ro ? 'readonly' : undefined }); }),
     ...(t === 'productos' && id ? [{ id:'_precio', label:'Precio de venta con IVA (se edita en el cotizador)', value:x.precio != null ? cop(x.precio) : 'Sin precio', attrs:'readonly' },
       { id:'_prod', label:'Producción (se edita en Producción)', value:x.prod && (x.prod.upb || x.prod.line) ? [x.prod.upb ? `${x.prod.upb} unidades por bache` : '', x.prod.rid ? 'con receta' : 'sin receta'].filter(Boolean).join(' · ') : 'Sin datos de producción', attrs:'readonly' }] : []),
-    { id:'activo', label:'Activo', type:'checkbox', value:x.activo }]);
+    ...(soloLog ? [] : [{ id:'activo', label:'Activo', type:'checkbox', value:x.activo }])]);
   if (!r) return;
-  const fila = { activo: r.activo };
-  c.cols.forEach(([k, , ty]) => fila[k] = ty === 'number' ? (r[k] === '' || r[k] == null ? null : Number(r[k])) : ty === 'entero' ? (r[k] === '' ? null : parseInt(r[k], 10)) : (r[k] || null));
+  const fila = soloLog ? {} : { activo: r.activo };
+  c.cols.forEach(([k, , ty]) => { if (soloLog && !LOG_CAMPOS.includes(k)) return;
+    fila[k] = ty === 'number' ? (r[k] === '' || r[k] == null ? null : Number(r[k])) : ty === 'entero' ? (r[k] === '' ? null : parseInt(r[k], 10)) : (r[k] || null); });
   await intentar(async () => {
     const q = id ? sb.from(t).update(fila).eq('id', id) : sb.from(t).insert(fila);
     const { error } = await q; if (error) throw error;

@@ -399,12 +399,12 @@ const ST=[['sugerido','Sugerido'],['programado','Programado'],['proceso','En pro
 const effSt=(r,de)=>r.status==='cancelado'?'cancelado':r.cierre?'completado':planned(r)>0&&(de||0)>=planned(r)?'completado':r.status==='sugerido'?'sugerido':r.status==='producido'?'producido':r.status==='completado'||(de||0)>0?'proceso':(r.status||'programado');
 const difLbl=(u,pe)=>u==null||u===''||!(pe>=0)||num(u)===pe?'':`<label>Esperado ${N(pe)}<span style="padding:5px 0">${difChip((num(u)||0)-pe)}</span></label>`;
 const difChip=(d,cls='')=>!d?'':d>0?`<span class="chip sel ${cls}" title="Se entregó más de lo esperado">Exceso +${N(d)}</span>`:`<span class="chip urg ${cls}" title="Se entregó menos de lo esperado">Faltante ${N(-d)}</span>`;
-const TABS=[['productos','Productos',1],['ventas','Plan de ventas',1],['inventario','Inventario actual',1],['proyeccion','Disponibilidad',1],['capacidad','Capacidad',1],['programacion','Programación',1],['control','Control de procesos',1],['entregas','Entregas',1],['materias','Materias primas',2],['recetas','Recetas',2],['implosion','Requerimiento',2]],GRP={1:'Planeación de producción',2:'Materiales'};
+const TABS=[['productos','Productos',1],['ventas','Plan de ventas',1],['inventario','Inventario actual',1],['proyeccion','Disponibilidad',1],['capacidad','Capacidad',1],['programacion','Programación',1],['control','Control de procesos',1],['entregas','Entregas',1],['materias','Materias primas',2],['insumos','Insumos',2],['recetas','Recetas',2],['implosion','Requerimiento',2]],GRP={1:'Planeación de producción',2:'Materiales'};
 const TICO={productos:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',ventas:'<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
   inventario:'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M8 7h2M8 17h2"/>',proyeccion:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   capacidad:'<path d="M4 18a8 8 0 1116 0"/><path d="M12 18l4-6"/>',programacion:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   control:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/>',entregas:'<path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>',
-  materias:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/>',recetas:'<path d="M4 4h11a3 3 0 013 3v13H7a3 3 0 01-3-3z"/><path d="M8 8h6M8 12h6"/>',
+  materias:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/>',insumos:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',recetas:'<path d="M4 4h11a3 3 0 013 3v13H7a3 3 0 01-3-3z"/><path d="M8 8h6M8 12h6"/>',
   implosion:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'};
 const SOLO_PROG=['programacion','inventario','proyeccion','entregas'];   // asesores: consulta de la programación (sin recetas ni materias primas)
 const tabs=()=>{if(me&&me.solo)return TABS.filter(t=>SOLO_PROG.includes(t[0]));const P=tzPerm();if(!P.consulta)return TABS.filter(t=>t[0]==='control');return P.consulta||P.registra?TABS:TABS.filter(t=>t[0]!=='control')};   // usuarios y accesos: app aparte ../usuarios/
@@ -624,7 +624,7 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
   const ps=all.filter(p=>(!pf.ref||fold(p.ref).includes(fold(pf.ref)))&&(!pf.name||fold(p.name).includes(fold(pf.name)))&&(!msSel('pf','line').length||msSel('pf','line').includes(p.line&&LN[p.line]?p.line:'-'))&&(!msSel('pf','ch').length||msSel('pf','ch').some(c=>c==='-'?!chansOf(p).length:inCh(p,c))))
     .sort((a,b)=>{const x=val(a,so.k),y=val(b,so.k);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'es',{numeric:true}))*so.dir||String(a.ref).localeCompare(String(b.ref),'es',{numeric:true})});
   const th=(k,t,n)=>`<th class="${n?'n ':''}ord" aria-sort="${so.k===k?(so.dir>0?'ascending':'descending'):'none'}"><button data-act="psort" data-v="${k}" id="ps-${k}">${t}<span aria-hidden="true">${so.k===k?(so.dir>0?' ▲':' ▼'):''}</span></button></th>`;
-  let h=`<div class="cabv"><h2>Productos</h2><div class="acc2"><button class="btn" data-act="pcfg" id="pcfg" aria-expanded="${ui.pcfg}">Líneas y canales</button>${impBtn('products','Importar productos')}</div></div><p class="nota" style="margin:0 0 10px">Tabla única de productos de la app. En los productos Tribu, el código, el nombre y los pesos se editan en Logística → Productos, y el precio en el cotizador; aquí se editan la línea, los canales, las unidades por bache y la receta. Los productos de maquila se crean y editan completos aquí.</p>${impPanel('products')}`;
+  let h=`<div class="cabv"><h2>Productos</h2><div class="acc2"><a class="btn" href="../productos/?desde=produccion" id="p-panel" title="Panel único de productos e insumos (Producción, Logística y Ventas)">Panel de productos</a><button class="btn" data-act="pcfg" id="pcfg" aria-expanded="${ui.pcfg}">Líneas y canales</button>${impBtn('products','Importar productos')}</div></div><p class="nota" style="margin:0 0 10px">Tabla única de productos de la app. Producción crea los productos y edita su código, nombre, línea, peso neto, canales, unidades por bache y receta. El peso bruto y la tolerancia los registra Logística (en maquila, aquí mismo) y el precio se edita en el cotizador. Las cajas de productos y los combos los arma Ventas en el Panel de productos.</p>${impPanel('products')}`;
   if(ui.pcfg){const ls=cfgLines(),cs=cfgChans();
     h+=`<div class="caja"><div class="cfg2"><div><h3 style="text-transform:none;margin-bottom:8px">Líneas</h3><table><thead><tr><th>Nombre</th><th>Letra</th><th></th></tr></thead><tbody>
      ${ls.map((l,i)=>`<tr><td><input type="text" id="cl-n-${i}" data-f="cfl" data-i="${i}" data-k="name" value="${esc(l.name)}" aria-label="Nombre de la línea"></td><td><input type="text" id="cl-l-${i}" data-f="cfl" data-i="${i}" data-k="letter" value="${esc(l.letter||'')}" maxlength="2" style="width:56px;text-align:center" aria-label="Letra"></td><td>${delBtn('cl'+l.id,'delline',l.id)}</td></tr>`).join('')}
@@ -639,11 +639,11 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
    <th>${ms('pf','line',LINES.concat([['-','Sin línea']]),'Todas','Filtrar por línea')}</th>
    <th>${ms('pf','ch',CH.concat([['-','Sin canal']]),'Todos','Filtrar por canal')}</th>
    <th colspan="2" class="n" style="text-transform:none;letter-spacing:0;font-weight:500">${ps.length} de ${all.length}</th><th>${pf.ref||pf.name||msSel('pf','line').length||msSel('pf','ch').length?'<button class="btn mini" data-act="pfclear" id="pf-clear">Quitar</button>':''}</th></tr></thead><tbody>`;
-  ps.forEach(p=>{h+=`<tr><td>${sq(p)}<input type="text" id="p-ref-${p.id}" data-f="p" data-id="${p.id}" data-k="ref" value="${esc(p.ref)}" style="width:120px"${p.maquila===false?' readonly title="Se edita en Logística → Productos"':''}></td>
-   <td><input type="text" class="w" id="p-name-${p.id}" data-f="p" data-id="${p.id}" data-k="name" value="${esc(p.name)}"${p.maquila===false?' readonly title="Se edita en Logística → Productos"':''}></td>
+  ps.forEach(p=>{h+=`<tr><td>${sq(p)}<input type="text" id="p-ref-${p.id}" data-f="p" data-id="${p.id}" data-k="ref" value="${esc(p.ref)}" style="width:120px"></td>
+   <td><input type="text" class="w" id="p-name-${p.id}" data-f="p" data-id="${p.id}" data-k="name" value="${esc(p.name)}"></td>
    <td><select id="p-line-${p.id}" data-f="p" data-id="${p.id}" data-k="line" class="${p.line&&LN[p.line]?'':'bad'}"><option value="">Sin línea</option>${opts(LINES,p.line)}</select></td>
    <td><div class="chk">${CH.map(c=>`<label class="${inCh(p,c[0])?'on':''}"><input type="checkbox" id="p-ch-${p.id}-${c[0]}" data-f="pch" data-id="${p.id}" data-c="${c[0]}"${inCh(p,c[0])?' checked':''}> ${esc(CHN[c[0]])}</label>`).join('')}</div></td>
-   <td class="n"><input type="number" min="0" class="n" id="p-net-${p.id}" data-f="p" data-id="${p.id}" data-k="net" value="${netOf(p)==null?'':netOf(p)}"${p.maquila===false?' readonly title="Se edita en Logística → Productos"':''}></td>
+   <td class="n"><input type="number" min="0" class="n" id="p-net-${p.id}" data-f="p" data-id="${p.id}" data-k="net" value="${netOf(p)==null?'':netOf(p)}"></td>
    <td class="n">${grossCell(p)}</td>
    <td class="n"><input type="number" min="0" class="n${p.upb?'':' bad'}" id="p-upb-${p.id}" data-f="p" data-id="${p.id}" data-k="upb" value="${p.upb||''}"></td>
    <td>${delBtn('p'+p.id,'delprod',p.id)}</td></tr>`});
@@ -796,9 +796,9 @@ function doImport(){if(!canWrite())return;
     saveMap(['ref','name','ch','mcol','qcol']);const mks=[...R.mks].sort();if(mks.length){ui.year=+mks[0].slice(0,4);const c=today().slice(0,7),f=fcMonths();if(!mks.some(m=>m>=f[0]&&m<=f[6]))ui.vOff=(+mks[0].slice(0,4)-+c.slice(0,4))*12+(+mks[0].slice(5,7)-+c.slice(5,7))+3}
     toast(`Plan de ventas importado: ${R.vals.size} valores de ${R.pids.size} productos.`);imp=null;render();return}
   if(imp.kind==='materials'){const agg=impMats(),byN={},byR={};mats().forEach(m=>{byN[norm(m.name)]=m.id;if(m.ref)byR[norm(m.ref)]=m.id});let nu=0;
-    agg.forEach((v,k)=>{let id=(v.ref&&byR[norm(v.ref)])||byN[k];const cur=id?Object.assign({},D.materials[id]):{ref:'',name:v.name,unit:'kg'};
+    agg.forEach((v,k)=>{let id=(v.ref&&byR[norm(v.ref)])||byN[k];const cur=id?Object.assign({},D.materials[id]):{ref:'',name:v.name,unit:'kg',kind:ui.tab==='insumos'?'ins':'mp'};
       cur.name=v.name;if(v.ref)cur.ref=v.ref;if(v.unit)cur.unit=v.unit;if(!id){id=uid()+nu;nu++}D.materials[id]=cur;persist('materials',id)});
-    saveMap(['ref','name','unit']);toast(`${nu} materias primas nuevas, ${agg.size-nu} actualizadas.`);imp=null;render();return}
+    saveMap(['ref','name','unit']);toast(ui.tab==='insumos'?`${nu} insumos nuevos, ${agg.size-nu} actualizados.`:`${nu} materias primas nuevas, ${agg.size-nu} actualizadas.`);imp=null;render();return}
   if(imp.kind==='products'){const byRef={};prods().forEach(p=>byRef[norm(p.ref)]=p.id);const m=impProds();let nu=0;
     m.forEach((v,k)=>{let pid=byRef[k];const cur=pid?Object.assign({},D.products[pid]):{ref:v.ref,name:'',line:'',upb:0};
       if(v.name)cur.name=v.name;if(v.line)cur.line=v.line;if(v.upb)cur.upb=v.upb;if(v.net)cur.net=v.net;if(v.chs){cur.chs=v.chs;delete cur.ch}if(v.gross)cur.gross=v.gross;
@@ -1188,15 +1188,19 @@ function vImplosion(){const f=ui.imf,t=ui.imt<ui.imf?ui.imf:ui.imt,R=impList(f,t
   R.list.forEach(x=>{h+=`<tr><td style="white-space:normal;min-width:160px"><b>${esc(x.m.name)}</b>${x.m.ref?` <small>${esc(x.m.ref)}</small>`:''}</td>${days.map(d=>`<td class="n">${x.d[d]?N2(x.d[d]):'<span class="nota">·</span>'}</td>`).join('')}<td class="n"><b>${N2(x.tot)}</b></td><td>${esc(x.m.unit)}</td></tr>`});
   return h+`</tbody></table></div></div>`}
 
-function vMaterias(){const ms=mats(),nm=ui.nm;
-  let h=`<div class="cabv"><h2>Materias primas</h2><div class="acc2">${impBtn('materials','Importar materias primas')}</div></div>${impPanel('materials')}<div class="caja sin"><div class="scroll"><table class="q"><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th></th></tr></thead><tbody>`;
+// Materias primas (ingredientes) e insumos de compra (empaques, stickers, aseo) se guardan juntos; cada uno tiene su clase.
+// Sin clase guardada: por el código (EMP, STK, INS → insumo). Son distintos de los insumos de empaque de Logística.
+const claseMat=m=>m.kind==='ins'||m.kind==='mp'?m.kind:/^(EMP|STK|INS)/i.test(String(m.ref||'').trim())?'ins':'mp';
+function vMaterias(k){const ms=mats().filter(m=>claseMat(m)===k),nm=ui.nm,ins=k==='ins',otro=ins?'materias primas':'insumos';
+  let h=`<div class="cabv"><h2>${ins?'Insumos':'Materias primas'}</h2><div class="acc2">${impBtn('materials',ins?'Importar insumos':'Importar materias primas')}</div></div><p class="nota" style="margin:0 0 10px">${ins?'Insumos de compra de Producción: empaques, stickers, elementos de aseo. No son los insumos de empaque de Logística.':'Ingredientes de las recetas: vegetales, proteínas y otros.'} Si uno quedó en la pestaña equivocada, pásalo con «Mover a ${otro}».</p>${impPanel('materials')}<div class="caja sin"><div class="scroll"><table class="q"><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th></th></tr></thead><tbody>`;
   ms.forEach(m=>{h+=`<tr><td><input type="text" id="m-ref-${m.id}" data-f="mat" data-id="${m.id}" data-k="ref" value="${esc(m.ref)}" style="width:130px" aria-label="Código"></td>
    <td><input type="text" class="w" id="m-name-${m.id}" data-f="mat" data-id="${m.id}" data-k="name" value="${esc(m.name)}" aria-label="Nombre"></td>
-   <td><select id="m-unit-${m.id}" data-f="mat" data-id="${m.id}" data-k="unit" aria-label="Unidad">${opts(UNITS,m.unit||'kg')}</select></td><td>${delBtn('m'+m.id,'delmat',m.id)}</td></tr>`});
+   <td><select id="m-unit-${m.id}" data-f="mat" data-id="${m.id}" data-k="unit" aria-label="Unidad">${opts(UNITS,m.unit||'kg')}</select></td><td style="white-space:nowrap"><button class="lnk" data-act="matkind" data-id="${m.id}" data-v="${ins?'mp':'ins'}" id="mk-${m.id}">Mover a ${otro}</button> ${delBtn('m'+m.id,'delmat',m.id)}</td></tr>`});
+  if(!ms.length)h+=`<tr><td colspan="4" class="vacio">Aún no hay ${ins?'insumos':'materias primas'}.</td></tr>`;
   h+=`<tr class="nw"><td><input type="text" id="nm-ref" data-f="nm" data-k="ref" value="${esc(nm.ref)}" placeholder="Código" style="width:130px"></td>
-   <td><input type="text" class="w" id="nm-name" data-f="nm" data-k="name" value="${esc(nm.name)}" placeholder="Nombre de la materia prima"></td>
-   <td><select id="nm-unit" data-f="nm" data-k="unit" aria-label="Unidad">${opts(UNITS,nm.unit||'kg')}</select></td>
-   <td><button class="btn pri mini" data-act="addmat" id="nm-add">Agregar</button></td></tr></tbody></table></div></div>`;
+   <td><input type="text" class="w" id="nm-name" data-f="nm" data-k="name" value="${esc(nm.name)}" placeholder="Nombre ${ins?'del insumo':'de la materia prima'}"></td>
+   <td><select id="nm-unit" data-f="nm" data-k="unit" aria-label="Unidad">${opts(UNITS,nm.unit||(ins?'und':'kg'))}</select></td>
+   <td><button class="btn pri mini" data-act="addmat" data-v="${k}" id="nm-add">Agregar</button></td></tr></tbody></table></div></div>`;
   return h}
 
 /* ---------- Control de procesos: trazabilidad de materia prima a producto ---------- */
@@ -1343,7 +1347,7 @@ async function tzDlgClick(ev){const b=ev.target.closest('[data-tz]'),d=$('#tzdlg
       await tzApi.mp(p);toast(p.aceptada?'Llegada registrada.':'Llegada registrada como rechazada.')})}
   if(a==='anular-etapa'){const mo=prompt('Motivo para anular este registro:');if(mo==null)return;if(!mo.trim())return toast('Escribe el motivo.');return go(async()=>{await tzApi.anular('etapa',b.dataset.id,mo.trim());toast('Registro anulado.')})}}
 
-const VIEWS={control:vControl,materias:vMaterias,productos:vProductos,recetas:vRecetas,ventas:vVentas,inventario:vInventario,capacidad:vCapacidad,programacion:vProg,implosion:vImplosion,entregas:vEntregas,proyeccion:vProy};
+const VIEWS={control:vControl,materias:()=>vMaterias('mp'),insumos:()=>vMaterias('ins'),productos:vProductos,recetas:vRecetas,ventas:vVentas,inventario:vInventario,capacidad:vCapacidad,programacion:vProg,implosion:vImplosion,entregas:vEntregas,proyeccion:vProy};
 
 /* ---------- acciones ---------- */
 function setFc(pid,mk,ch,v){const f=JSON.parse(JSON.stringify(D.forecast[pid]||{m:{}}));f.m=f.m||{};const x=f.m[mk]||{};if(v==null)delete x[ch];else x[ch]=v;
@@ -1563,9 +1567,10 @@ document.addEventListener('click',e=>{const tzb=e.target.closest('[data-tzver]')
   case 'imx':{const f=ui.imf,t=ui.imt<ui.imf?ui.imf:ui.imt,R=impList(f,t),nd=dDiff(t,f)+1,days=nd<=62?[...Array(nd)].map((_,k)=>addD(f,k)):[];
     const aoa=[['Código','Materia prima','Unidad'].concat(days,['Total'])];R.list.forEach(x=>aoa.push([x.m.ref||'',x.m.name,x.m.unit].concat(days.map(dd=>x.d[dd]||0),[x.tot])));
     const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Materia prima');bajar(new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})),`Materia prima ${f} a ${t}.xlsx`);break}
-  case 'addmat':{const g=k=>$('#nm-'+k).value.trim(),name=g('name');if(!name)return toast('Escribe el nombre de la materia prima.');
-    if(mats().some(m=>norm(m.name)===norm(name)))return toast('Ya existe una materia prima con ese nombre.');
-    if(put('materials',uid(),{ref:g('ref'),name,unit:g('unit')||'kg'})){ui.nm={};dirtyId=null;render();setTimeout(()=>{const n=$('#nm-ref');if(n)n.focus()},30)}break}
+  case 'addmat':{const g=k=>$('#nm-'+k).value.trim(),name=g('name'),ins=d.v==='ins';if(!name)return toast(ins?'Escribe el nombre del insumo.':'Escribe el nombre de la materia prima.');
+    if(mats().some(m=>norm(m.name)===norm(name)))return toast('Ya existe una materia prima o insumo con ese nombre.');
+    if(put('materials',uid(),{ref:g('ref'),name,unit:g('unit')||(ins?'und':'kg'),kind:ins?'ins':'mp'})){ui.nm={};dirtyId=null;render();setTimeout(()=>{const n=$('#nm-ref');if(n)n.focus()},30)}break}
+  case 'matkind':{const m=D.materials[d.id];if(m){put('materials',d.id,Object.assign({},m,{kind:d.v}));toast(d.v==='ins'?'Pasó a Insumos.':'Pasó a Materias primas.');}break}
   case 'delmat':if(Object.values(D.recipes).some(r=>(r.items||[]).some(x=>x.mid===d.id))){toast('Esta materia prima está en una receta. Quítala de la receta primero.');render();break}del('materials',d.id);break;
   case 'addrec':put('recipes',uid(),{name:'Receta nueva',items:[]});break;
   case 'delrec':Object.keys(D.products).forEach(pid=>{const p=D.products[pid];if(p.rid===d.id){const n=Object.assign({},p);delete n.rid;D.products[pid]=n;persist('products',pid)}});del('recipes',d.id);break;
