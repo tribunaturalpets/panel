@@ -477,6 +477,7 @@ table.rcal td.con{cursor:pointer}table.rcal td.sel{outline:3px solid var(--azul)
 .cierreF ul{margin:8px 0 0;padding-left:20px}.cierreF li{margin:3px 0}
 .cierreF li button{border:0;background:none;padding:0;color:#7A1F17;text-align:left;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .cierreF .cfn{margin:8px 0 0;font-size:12px;color:var(--gris)}
+.dupF{display:grid;gap:8px;margin:12px 0}.dupF:empty{display:none}.dupF>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border:1.5px solid #E0A100;border-radius:10px;background:#FFF8E1;font-size:13.5px}.dupF>div>span{flex:1;min-width:220px}.dupF button{font-size:13px}
 .cind{display:block;width:100%;margin:-2px 0 8px;padding:5px 9px;border-radius:7px;font-size:12px;font-weight:600;text-align:left;border:1px solid;cursor:pointer}
 .cind.ok{background:#EEF7EE;border-color:#B9DDB9;color:#2E6B2E;cursor:default}.cind.mal{background:#FFF6E5;border-color:#F0D29A;color:#8A4B08}
 .rvi .rvmal{color:var(--mal);font-weight:600}.rvreg{margin:8px 0;padding:10px 12px;border:1px solid var(--mal);border-radius:8px;background:#FDF1F0;font-size:13px}.rvreg b{color:var(--mal)}.rvreg ul{margin:6px 0 0;padding-left:20px}.pbreq.falta{color:var(--mal);font-weight:600}.pbreq.opc{font-style:italic}
@@ -1368,6 +1369,7 @@ function reglasCierre(t,destino){const out=[],aC=idCliente('sac_areas'),rC=idCli
   if(cli&&soloNumeros(cli.nombre))out.push({k:'cliNom',m:'El nombre del cliente no puede ser solo números'});
   if(cli&&cli.whatsapp&&!/^\d+$/.test(cli.whatsapp))out.push({k:'cliWa',m:'El WhatsApp del cliente solo puede tener números'});
   if((t.traslados||[]).some(d=>!trasladoOk(d)))out.push({k:'traslados',m:'Cada documento de traslado debe tener un número entre 1 y 10.000 y la bodega de destino'});
+  if(norm(nomLista('sac_problemas',t.tipo_id))==='logistico'&&!String(t.pedido||'').trim()&&!(t.guias||[]).length)out.push({k:'pedido',m:'En los problemas logísticos hay que registrar el pedido afectado o la guía'});
   const cdn=D.productos.filter(p=>p.novedad_id===t.id&&RE_CDN_RESPOND.test(p.enlace||'')).length;
   if(cdn)out.push({k:'productos',m:'El enlace de '+cdn+(cdn===1?' producto':' productos')+' de la evidencia es de cdn.respond.io: cámbielo por otro enlace'});
   if(trasladoPNC(t)&&!D.productos.some(p=>p.novedad_id===t.id))out.push({k:'productos',m:'Con traslado a la bodega PNC hay que registrar los productos trasladados en «Evidencia del problema: productos»'});
@@ -1699,7 +1701,7 @@ function cajaHistorial(t){
       const dias={};r.forEach(x=>{const d=String(x.en).slice(0,10);(dias[d]=dias[d]||[]).push(x);});
       cuerpo.replaceChildren(...Object.entries(dias).map(([d,xs])=>el('div',{className:'histd'},[el('div',{className:'histf',text:fFecha?fFecha(d):d}),
         el('ul',null,xs.map(x=>{const h=new Date(x.en).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
-          const que=x.accion==='creado'?'Creó el ticket':x.accion==='importado'?'Importó el ticket':x.accion==='producto_agregado'?'Agregó un producto: '+(x.despues||''):
+          const que=x.accion==='creado'?'Creó el ticket':x.accion==='seguimiento'?(x.despues||'Novedad del seguimiento de envíos'):x.accion==='importado'?'Importó el ticket':x.accion==='producto_agregado'?'Agregó un producto: '+(x.despues||''):
             x.accion==='producto_quitado'?'Quitó un producto: '+(x.antes||''):x.accion==='producto_cambiado'?'Cambió el producto '+(x.antes||'')+' ('+(x.despues||'')+')':null;
           return el('li',null,[el('span',{className:'histh',text:h}),el('b',{text:x.por_nombre||'—'}),' ',
             que?el('span',{text:que}):el('span',null,['cambió ',el('i',{text:logCampo(x.campo)}),': ',el('s',{text:logValor(x.campo,x.antes)}),' → ',el('span',{className:'histn',text:logValor(x.campo,x.despues)})])]);}))])));}
@@ -1800,6 +1802,25 @@ function fichaTicket(t){
   const art=el('article',{className:'ficha'},[cab]);art.setAttribute('aria-label','Ticket '+t.numero);
   // Lo que impide cerrar: recuadro arriba de la ficha (al intentar resolver o descartar) e indicador debajo del estado
   const cierreF=el('div',{className:'cierreF',role:'alert'});cierreF.hidden=true;art.appendChild(cierreF);
+  /* Duplicados con el seguimiento de envíos: si otro ticket abierto tiene la misma guía o el mismo pedido, se avisa y se puede marcar como duplicado */
+  const dupF=el('div',{className:'dupF'});art.appendChild(dupF);
+  const abiertoT=x=>['Preliminar','En revisión','Objetada'].includes(x.estado)&&!x.duplicado_de;
+  const pedidosDe=x=>[x.pedido,x.pedido2,...(x.pedidos_rel||[])].filter(Boolean);
+  async function marcarDup(dup,principal,btn){btn.disabled=true;
+    try{ok(await sb.rpc('sac_marcar_duplicado',{p_dup:dup,p_principal:principal}));const r=ok(await sb.from('sac_novedades').select('*').in('id',[dup,principal]));
+      r.forEach(n=>{const e=D.tickets.find(x=>x.id===n.id);if(e)Object.assign(e,n);actualizaItem(e||n);});
+      toast('Ticket '+(r.find(n=>n.id===dup)||{}).numero+' marcado como duplicado.','ok');pintarFicha();}
+    catch(e){btn.disabled=false;toast(errMsg(e),'err');}}
+  function pintaDup(){const fila=(txt,botones)=>el('div',{role:'status'},[el('span',{text:txt}),...botones]),abrirB=o=>{const b=el('button',{type:'button',text:'Abrir ticket '+o.numero});b.onclick=()=>abrirTicket(o.id);return b;};
+    if(t.duplicado_de){const m=D.tickets.find(x=>x.id===t.duplicado_de);dupF.replaceChildren(fila('Este ticket es un duplicado del ticket '+(m?m.numero:'#'+t.duplicado_de)+'. No cuenta en los indicadores.',m?[abrirB(m)]:[]));return;}
+    if(!abiertoT(t)){dupF.replaceChildren();return;}
+    const gs=new Set(t.guias||[]),ps=new Set(pedidosDe(t)),auto=t.origen==='envios',puede=USER.edita||USER.editaSac||USER.editaB2b;
+    const L=D.tickets.filter(o=>o.id!==t.id&&abiertoT(o)&&(o.origen==='envios')!==auto&&((o.guias||[]).some(g=>gs.has(g))||pedidosDe(o).some(x=>ps.has(x))));
+    dupF.replaceChildren(...L.map(o=>{const b=el('button',{type:'button'});
+      if(auto){b.textContent='Marcar este ticket como duplicado del '+o.numero;b.onclick=()=>marcarDup(t.id,o.id,b);
+        return fila('Ya existe el ticket '+o.numero+', creado a mano, con esta guía o este pedido.',[abrirB(o),...(puede?[b]:[])]);}
+      b.textContent='Marcar el '+o.numero+' como duplicado';b.onclick=()=>marcarDup(o.id,t.id,b);
+      return fila('El seguimiento de envíos ya creó el ticket '+o.numero+' para esta guía o este pedido.',[abrirB(o),...(puede?[b]:[])]);}));}
   let cierreDest=null;
   const campoDe=k=>{if(k==='cliNom')return R.nom;if(k==='cliWa')return R.wa;
     if(k==='cantidad')return cajaP.querySelector('input[data-cant=""]');if(k==='productos')return cajaP.querySelector('input[data-prod]')||cajaP.querySelector('.mas');
@@ -1821,7 +1842,7 @@ function fichaTicket(t){
   function pintaIndic(){const ver=ed&&t.estado==='En revisión';indic.hidden=!ver;if(!ver)return;const L=problemasCierre(t,'Resuelta');
     indic.className='cind '+(L.length?'mal':'ok');indic.textContent=L.length?(L.length===1?'1 cosa por corregir':L.length+' cosas por corregir')+' para resolver ›':'✓ Listo para resolver';
     indic.title=L.length?L.map(z=>'• '+z.m).join('\n'):'Cumple todo lo necesario para marcarlo como resuelto';indic.disabled=!L.length;}
-  R.refrescaCierre=()=>{pintaIndic();if(cierreDest)pintaCierre();};
+  R.refrescaCierre=()=>{pintaIndic();if(cierreDest)pintaCierre();pintaDup();};
   const ajustaSaldo=()=>ajustaCampos();
   const ajustaCampos=()=>{const rg=reglasSol(),gob=new Set(),hab=new Set(),nomSol={};
     if(rg){Object.entries(rg).forEach(([id,cs])=>(cs||[]).forEach(k=>{gob.add(k);const s=(D.listas.sac_soluciones||[]).find(x=>String(x.id)===id);if(s)(nomSol[k]=nomSol[k]||[]).push(s.nombre);}));
@@ -2169,7 +2190,7 @@ function fichaTicket(t){
     S.forEach(k=>{if(!L[k])return;const tapa=!!nin&&nin!==k&&t[k]==null;L[k].disabled=!!t.sin_solucion||tapa;
       if(tapa)L[k].title='No se combina con «'+nomLista('sac_soluciones',t[nin])+'»';else L[k].removeAttribute('title');});
     if(C.sin_motivo)C.sin_motivo.disabled=!!t.motivo_id;if(C.sin_solucion)C.sin_solucion.disabled=[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].some(Boolean);}
-  pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();ajustaSinMS();ajustaNota();ajustaProd();vacios();pintaIndic();
+  pintaProductos();pintaCliente();ajustaSaldo();ajustaDed();ajustaSinMS();ajustaNota();ajustaProd();vacios();pintaIndic();pintaDup();
   const crm=cajaCRM(t);art.appendChild(crm);R.crm=crm;
   const enc=cajaEncuesta(t);art.appendChild(enc);R.enc=enc;R_ACTUAL=R;
   const hist=cajaHistorial(t);art.appendChild(hist);R.hist=hist;
@@ -2394,7 +2415,7 @@ const fDiaMes=iso=>Number(iso.slice(8,10))+' de '+MESES[Number(iso.slice(5,7))-1
 let iHora=null,iListo=false;
 function pintarInicio(){
   const hoy=hoyCol(),dias=Array.from({length:DIAS_INICIO},(_,i)=>sumaDias(hoy,-i)),desde=dias[DIAS_INICIO-1],enRango=d=>!!d&&d>=desde&&d<=hoy,n=x=>x.toLocaleString('es-CO');
-  const T=D.tickets.filter(enArea),ab=T.filter(t=>t.estado==='En revisión'||t.estado==='Objetada'); // solo los tickets del área que se está viendo
+  const T=D.tickets.filter(t=>enArea(t)&&!t.duplicado_de),ab=T.filter(t=>t.estado==='En revisión'||t.estado==='Objetada'); // solo los tickets del área que se está viendo
   const cerrados=e=>T.filter(t=>t.estado===e).map(t=>diaCol(t.estado_desde||t.actualizado_en||t.creado_en)).filter(enRango);
   const rep=T.map(t=>t.fecha_reporte).filter(enRango),res=cerrados('Resuelta'),des=cerrados('Descartada');
   $('iTitulo').textContent='Resumen de tickets de '+(gArea==='todas'?'las dos áreas':AREAS[gArea]);
