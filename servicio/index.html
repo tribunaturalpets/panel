@@ -269,7 +269,7 @@ button.peligro{color:var(--bad);border-color:#EDB9BE}button.peligro:hover{border
 .cbop li.on{background:var(--azulf)}.cbop li.nuevo{color:var(--azul);font-weight:700;border-top:1px dashed var(--borde);margin-top:2px}.cbop li.nuevo:first-child{border-top:0;margin-top:0}.cbop li.ayuda{color:var(--gris);font-size:12.5px;cursor:default;border-top:1px dashed var(--borde);margin-top:2px}.cbop li[aria-selected="true"]{font-weight:700;color:var(--azul)}
 .cbop li.nada{color:var(--gris);cursor:default}
 /* ---- Productos como evidencia: franja de ancho completo bajo problema, motivo y solución; crece hacia abajo ---- */
-.pb{grid-column:1 / -1;min-width:0;border-top:1px solid var(--borde)}
+.pb{grid-column:1 / -1;min-width:0;border-top:1px solid var(--borde)}.blp .pb{border-top:0}
 .pbc{padding:10px 14px 12px}
 .prt{display:grid;grid-template-columns:minmax(96px,.9fr) minmax(140px,1fr) minmax(190px,2.4fr) minmax(76px,.7fr) minmax(150px,1.5fr) 78px;gap:10px;align-items:center;margin:0 -4px 6px;padding:0 4px;border-radius:8px}
 .prt:not(.prc):focus-within{background:var(--azulf);box-shadow:0 0 0 3px var(--azulf)}
@@ -2157,8 +2157,8 @@ function fichaTicket(t){
       const fr=el(c.tipo==='imp'||c.k==='resultado'||c.tipo==='traslados'?'div':'label',{className:'fr'+(c.alto?' a'+c.alto:'')+(c.solo?' solo':'')+(c.apila?' st':'')},c.solo?[]:[el('span',{text:c.l})]);fr.appendChild(extra||x);rs.appendChild(fr);if(c.k==='resultado_nota')R.frNota=fr;if(c.k==='estado')rs.appendChild(indic);});
     if(col.t==='Deducciones')rs.appendChild(notaDed);
     return el('div',{className:'col'+(col.span?' s'+col.span:'')},[el('h4',{text:col.t}),...(col.ayuda?[el('p',{className:'colay',text:col.ayuda})]:[]),rs]);}));
-    if(bloque.some(col=>col.productos))sec.appendChild(cajaP); // los productos van al pie del mismo bloque, a todo el ancho
     art.appendChild(sec);});
+  art.appendChild(el('section',{className:'bl angosto blp'},[cajaP])); // la evidencia de productos va al final del ticket, a todo el ancho
   /* Con «Sin motivo identificado» no se elige categoría de motivo; con «No existe solución» no se eligen soluciones (y viceversa) */
   /* Otros pedidos relacionados: un campo por pedido; «+ Relacionar otro pedido» agrega uno más. Se guardan todos juntos en pedidos_rel */
   function pedidosRel(c,col){const caja=el('div',{className:'pedrel'});let filas=[];R.pedRel=caja;
