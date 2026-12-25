@@ -192,7 +192,7 @@ table.it{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}.
 .ro input,.ro select,.ro textarea,.ro button.ed{pointer-events:none}.ro .solo-ed{display:none!important}
 dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-weight:600;color:var(--gris);margin-top:10px}dialog.dp input,dialog.dp select{display:block;width:100%;height:40px;margin-top:4px}
 .lc{max-height:260px;overflow:auto;display:grid;gap:6px;margin-top:8px}.lc button{text-align:left;display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
-.rlist td{cursor:pointer}.rlist tr:hover td{background:#FAFCF6}
+.rlist td{cursor:pointer}.chips.dias button.lleno{border-color:var(--mal);color:var(--mal)}.chips.dias button.lleno[aria-pressed="true"]{background:var(--mal);color:#fff}.rlist tr:hover td{background:#FAFCF6}
 </style>
 <div class="miga"><a class="tb-volver" href="../ecommerce/" title="Volver a Ecommerce"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ecommerce</a></div>
 
@@ -238,7 +238,8 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
         <span class="lbl">Forma de envío</span><div class="chips" id="cDes"></div>
         <div id="rutaW" hidden><span class="lbl">Ruta</span><div class="chips" id="cRut"></div></div>
         <span class="lbl">Fecha de despacho <small style="font-weight:400">· de lunes a sábado, sin festivos</small></span><div class="chips dias" id="cFec"></div>
-        <div class="fila" style="margin-top:8px"><label for="fFec" style="max-width:220px">Otra fecha<input id="fFec" type="date"></label></div></div>
+        <div class="fila" style="margin-top:8px"><label for="fFec" style="max-width:220px">Otra fecha<input id="fFec" type="date"></label></div>
+        <div id="cupoInfo"></div></div>
 
       <div class="rcaja blq" id="b5"><h3><span class="n">5</span>Pago<span id="k5"></span></h3>
         <div class="fg2"><label for="fVal">Valor del pedido <small>(con IVA y envío)</small><input id="fVal" inputmode="numeric" placeholder="$ 0" autocomplete="off"></label></div>
@@ -283,6 +284,11 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
   <div id="sRes"></div><label for="sVal">Valor que cubre <small>(con IVA)</small><input id="sVal" inputmode="numeric"></label>
   <div class="msg err" id="sErr"></div>
   <div class="dbt"><button type="button" id="sNo">Cancelar</button><button type="submit" class="primary" id="sSi" disabled>Agregar pago</button></div></form></dialog>
+<dialog id="dCupo" class="dp"><form method="dialog" id="fCupo"><h3>Pedir aumento de cupo</h3><p id="cuTxt"></p>
+  <div class="pdos"><label for="cuCan">Pedidos más<input id="cuCan" type="number" min="0" step="1"></label><label for="cuKg">Kg más<input id="cuKg" type="number" min="0" step="any"></label></div>
+  <label for="cuMot">Motivo <small>(opcional)</small><input id="cuMot" autocomplete="off"></label>
+  <div class="msg err" id="cuErr"></div>
+  <div class="dbt"><button type="button" id="cuNo">Cancelar</button><button type="submit" class="primary" id="cuSi">Enviar solicitud</button></div></form></dialog>
 <dialog id="dMot" class="dp"><form method="dialog" id="fMot"><h3 id="mTit"></h3><p id="mTxt"></p><label for="mMot">Motivo<textarea id="mMot" required style="width:100%;min-height:70px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit"></textarea></label>
   <div class="dbt"><button type="button" id="mNo">Cancelar</button><button type="submit" class="primary" id="mSi">Aceptar</button></div></form></dialog>
 </div>
@@ -369,7 +375,7 @@ $('bVolver').onclick=()=>{history.replaceState(null,'',location.pathname);cargar
 /* ---------- Editor ---------- */
 const vacio=()=>({id:null,numero:null,estado:'edicion',origen:'Respond',contacto_id:null,cliente:{},vendedor1:USER.id,vendedor2:null,despacho:null,ruta:null,fecha_despacho:null,items:[],valor:null,condiciones_ok:false,fecha_recompra:null,recompra_auto:false,cotizacion:null,nota:null});
 function nuevo(cot){
-  S.ped=vacio();S.pagos=[];S.comps={};
+  S.ped=vacio();S.pagos=[];S.comps={};S.solCupo=[];S.cupo=null;
   if(cot&&Array.isArray(cot.items)){S.ped.items=cot.items;S.ped.valor=cot.valor||null;S.ped.cotizacion=cot.cotizacion||null;if(cot.cliente)S.ped.cliente=cot.cliente;}
   history.replaceState(null,'',location.pathname);pintarEd();
 }
@@ -381,6 +387,7 @@ async function abrir(id){
   if(ids.length){const c=await sb.from('pag_comprobantes').select('*').in('id',ids);(c.data||[]).forEach(x=>S.comps[x.id]=x);}
   const cupIds=S.pagos.filter(x=>x.cupon_id).map(x=>x.cupon_id);S.cupones={};
   if(cupIds.length){const c=await sb.from('sac_cupones').select('id,codigo,saldo,estado').in('id',cupIds);(c.data||[]).forEach(x=>S.cupones[x.id]=x);}
+  const sc=await sb.from('lg_cap_solicitudes').select('id,fecha,tipo,estado').eq('pedido_id',id);S.solCupo=sc.data||[];S.cupo=null;
   history.replaceState(null,'',location.pathname+'?id='+id);pintarEd();
 }
 const editable=()=>S.ped.estado==='edicion';
@@ -410,7 +417,8 @@ function pintarChips(){
   $('cRut').innerHTML=RUTAS.map(([k,l])=>`<button type="button" class="ed" data-r="${k}" aria-pressed="${(P.ruta||'no_aplica')===k}">${l}</button>`).join('');
   const dias=[];let f=hoyCO();while(dias.length<8){if(diaDespacho(f))dias.push(f);f=addD(f,1);}
   if(P.fecha_despacho&&!dias.includes(P.fecha_despacho))dias.push(P.fecha_despacho);
-  $('cFec').innerHTML=dias.map(d=>`<button type="button" class="ed" data-f="${d}" aria-pressed="${P.fecha_despacho===d}">${d===hoyCO()?'Hoy':d===addD(hoyCO(),1)?'Mañana':fDia(d).split(' ')[0].replace(',','')}<small>${new Date(d+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short'})}</small></button>`).join('');
+  $('cFec').innerHTML=dias.map(d=>{const c=cupoDe(d);return `<button type="button" class="ed${c&&c.lleno?' lleno':''}" data-f="${d}" aria-pressed="${P.fecha_despacho===d}">${d===hoyCO()?'Hoy':d===addD(hoyCO(),1)?'Mañana':fDia(d).split(' ')[0].replace(',','')}<small>${new Date(d+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short'})}${c?' · '+(c.lleno?'lleno':c.txt):''}</small></button>`;}).join('');
+  pintarCupo();if(!S.cupo)cargarCupo();
   $('condW').hidden=!S.pagos.some(x=>x.tipo==='contraentrega');
 }
 $('cOri').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||!editable())return;S.ped.origen=b.dataset.o;if(S.ped.origen!=='Punto de venta'&&S.ped.despacho==='punto_venta')S.ped.despacho=null;pintarChips();pintarPagos();resumen();});
@@ -461,7 +469,7 @@ function leerOnyx(txt){
 $('bLeer').onclick=()=>{const r=leerOnyx($('fPeg').value);
   if(!r.items.length){msg('No se reconoció ninguna fila. Copia la tabla de ítems del pedido en Onyx (con todas sus columnas) y pégala.',true);return;}
   S.ped.items=r.items;$('fPeg').value='';if(!S.ped.valor)S.ped.valor=totalItems();$('fVal').value=pesos(S.ped.valor);
-  msg(`${r.items.length} productos leídos.`+(r.errs.length?` No se leyeron las filas ${r.errs.join(', ')}.`:''),!!r.errs.length);pintarItems();pintarPagos();recompraAuto();resumen();};
+  pintarChips();msg(`${r.items.length} productos leídos.`+(r.errs.length?` No se leyeron las filas ${r.errs.join(', ')}.`:''),!!r.errs.length);pintarItems();pintarPagos();recompraAuto();resumen();};
 function pintarItems(){
   const it=S.ped.items,ed=editable();$('itPegar').hidden=!ed||it.length>0;
   if(!it.length){$('itTabla').innerHTML='';return;}
@@ -473,6 +481,33 @@ function pintarItems(){
     (ed?`<div class="mas"><button type="button" id="bRepeg">Pegar otra vez</button></div>`:'');
   const b=$('bRepeg');if(b)b.onclick=()=>{S.ped.items=[];pintarItems();resumen();};
 }
+
+/* ---------- Cupo de despacho del día (Logística → Capacidad de entrega) ---------- */
+async function cargarCupo(){if(S.cupoCargando)return;S.cupoCargando=true;
+  const [c,p]=await Promise.all([sb.rpc('lg_cupo',{p_desde:hoyCO(),p_hasta:addD(hoyCO(),40)}),S.pesos?null:sb.from('productos').select('codigo,peso_bruto_g')]);
+  S.cupoCargando=false;if(c.error)return;S.cupo=Object.fromEntries((c.data||[]).map(x=>[x.fecha,x]));
+  if(p&&p.data)S.pesos=Object.fromEntries(p.data.map(x=>[String(x.codigo).toUpperCase(),Number(x.peso_bruto_g)||0]));
+  if(S.ped&&!$('vEd').hidden)pintarChips();}
+function pesoPedido(){return S.pesos?S.ped.items.reduce((a,x)=>a+(S.pesos[String(x.codigo).toUpperCase()]||0)*Number(x.cantidad||0),0)/1000:0;}
+function cupoDe(f){const P=S.ped,t=P&&P.despacho,c=S.cupo&&S.cupo[f];if(!c||!['domicilio','nacional'].includes(t))return null;
+  const dom=t==='domicilio',cap=dom?c.dom_cap:c.nac_cap,kcap=dom?c.dom_kg_cap:c.nac_kg_cap;let n=dom?c.dom_usados:c.nac_usados,k=Number(dom?c.dom_kg:c.nac_kg);
+  const yaCuenta=P.id&&!['edicion','anulado'].includes(P.estado)&&P.fecha_despacho===f;const extraN=yaCuenta?0:1,extraK=yaCuenta?0:pesoPedido();
+  const fN=cap!=null&&n+extraN>cap,fK=kcap!=null&&k+extraK>Number(kcap);
+  return {cap,kcap,n,k,peso:pesoPedido(),fN,fK,lleno:fN||fK,dom,txt:cap==null&&kcap==null?'sin límite':cap!=null?`quedan ${Math.max(0,cap-n)}`:`quedan ${Math.max(0,Math.round((kcap-k)*10)/10)} kg`};}
+function pintarCupo(){const P=S.ped,f=P.fecha_despacho,c=f&&cupoDe(f),el=$('cupoInfo');if(!el)return;
+  if(!c){el.innerHTML='';return;}const tipo=c.dom?'Domicilios':'Envíos nacionales',sol=(S.solCupo||[]).find(x=>x.fecha===f&&x.estado==='pendiente');
+  const lin=`${tipo} del ${fDia(f)}: ${c.n}${c.cap!=null?' de '+c.cap:''} pedidos · ${c.k.toLocaleString('es-CO',{maximumFractionDigits:1})}${c.kcap!=null?' de '+Number(c.kcap).toLocaleString('es-CO'):''} kg. Este pedido pesa ${c.peso.toLocaleString('es-CO',{maximumFractionDigits:1})} kg.`;
+  el.innerHTML=`<div class="cli${c.lleno?' mal':''}">${esc(lin)}${c.lleno?`<br><b>Ese día no tiene cupo.</b> ${sol?'Ya pediste aumento de cupo: espera la aprobación de Logística o elige otro día.':'Elige otro día o pide aumento de cupo.'}`:''}</div>`+
+    (c.lleno&&!sol&&editable()?'<div class="mas"><button type="button" id="bCupo">Pedir aumento de cupo</button></div>':'');
+  const b=$('bCupo');if(b)b.onclick=abrirCupo;}
+function abrirCupo(){const c=cupoDe(S.ped.fecha_despacho);$('cuTxt').textContent=`${c.dom?'Domicilios':'Envíos nacionales'} del ${fDia(S.ped.fecha_despacho)}. Le llega a Logística para aprobar, al coordinador de procesos y al canal #despachos-clientes de Slack.`;
+  $('cuCan').value=c.fN?c.n+1-c.cap:0;$('cuKg').value=c.fK?Math.ceil(c.k+c.peso-Number(c.kcap)):0;$('cuMot').value='';$('cuErr').textContent='';$('dCupo').showModal();}
+$('cuNo').onclick=()=>$('dCupo').close();
+$('fCupo').addEventListener('submit',async e=>{e.preventDefault();$('cuSi').disabled=true;
+  try{if(!S.ped.id&&!await guardar(false))return;
+    const r=await sb.rpc('lg_cupo_solicitar',{p_fecha:S.ped.fecha_despacho,p_tipo:S.ped.despacho,p_cantidad:Math.round(Number($('cuCan').value)||0),p_kg:Number($('cuKg').value)||0,p_motivo:$('cuMot').value,p_pedido:S.ped.id});
+    if(r.error){$('cuErr').textContent=errMsg(r.error);return;}S.solCupo=(S.solCupo||[]).concat([r.data]);$('dCupo').close();msg('Solicitud enviada. Te avisamos cuando Logística responda.');pintarCupo();}
+  finally{$('cuSi').disabled=false;}});
 
 /* ---------- Recompra: automática si la cotización trae la ración (gramos al día) ---------- */
 async function recompraAuto(){
