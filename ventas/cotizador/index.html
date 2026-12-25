@@ -361,7 +361,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 </style>
 <aside class="params" aria-label="Parámetros">
   <div class="phead"><h2>Parámetros</h2><button id="clear" type="button" title="Vaciar esta cotización"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Limpiar</button></div>
-  <div class="pacts"><button class="primary" id="copyImg"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Copiar imagen</button><button id="dlImg" hidden title="Descargar imagen" aria-label="Descargar imagen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg></button></div>
+  <div class="pacts"><button class="primary" id="copyImg"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Copiar imagen</button><button id="dlImg" hidden title="Descargar imagen" aria-label="Descargar imagen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg></button><button id="aPedido" type="button" title="Crea el pedido de venta con los productos y el valor de esta cotización"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/></svg>Pasar a pedido</button></div>
   <div class="msg" id="copiado" role="status"></div>
 
   <section class="psec" aria-label="Cajas y combos">
@@ -857,6 +857,19 @@ function bindQuote(){
     try{navigator.clipboard.writeText(L.join('\n')).then(()=>say('Texto copiado. Péguelo en WhatsApp o en un correo.'),()=>say('El navegador no permitió copiar.'));}catch(e){say('El navegador no permitió copiar.');}
   };
   // Mientras se arma y copia la imagen el botón queda bloqueado: un segundo clic cancelaba la primera copia
+  // Pasar a pedido: lleva los productos (precio con IVA y descuento), el envío, el cupón y la ración a Ventas → Pedidos
+  $('aPedido').onclick=()=>{
+    const c=calc(),items=[];
+    S.q.rows.forEach((r,i)=>{const p=prod(r.c),q=num(r.q);if(!p||!(q>0))return;const x=c.rows[i];
+      items.push({codigo:r.c,nombre:p.n,cantidad:q,precio:x.price,desc:x.pct,iva:ivaDe(r.c),total:x.sub});});
+    if(!items.length){$('copiado').textContent='Agrega productos a la cotización antes de pasarla a pedido.';return;}
+    if(c.safa&&!c.safa.falta)items.push({codigo:c.safa.c,nombre:c.safa.name+' (saldo a favor '+(c.safa.codigo||'')+')',cantidad:c.safa.q,precio:c.safa.unit,desc:0,iva:c.safa.iva,total:c.safa.val});
+    if(c.cup>0)items.push({codigo:'DESCUENTO',nombre:'Cupón '+(S.q.cupNombre||''),cantidad:1,precio:-Math.round(c.cup),desc:0,iva:0,total:-Math.round(c.cup)});
+    if(c.env>0)items.push({codigo:'ENVIO',nombre:'Envío',cantidad:1,precio:c.env,desc:0,iva:0,total:c.env});
+    const valor=Math.round(c.total+(c.safa&&!c.safa.falta?c.safa.val:0));
+    try{localStorage.setItem('vt_desde_cot',JSON.stringify({items,valor,cotizacion:{gd:num(S.q.gd)||null,ge:S.q.ge,depto:S.q.depto,lista:S.q.lista,total:valor,en:new Date().toISOString()}}));}catch(e){}
+    location.href='../pedidos/?cot=1';
+  };
   $('copyImg').onclick=()=>{
     const bt=$('copyImg');if(bt.disabled)return;bt.disabled=true;bt.setAttribute('aria-busy','true');const libera=()=>{bt.disabled=false;bt.removeAttribute('aria-busy');};
     say('Preparando imagen…');
