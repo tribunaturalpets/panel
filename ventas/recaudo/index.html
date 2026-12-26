@@ -125,10 +125,22 @@ table.ct{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;fo
 .msg{font-size:13px;color:var(--gris)}.msg.err{color:var(--mal)}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;max-width:min(640px,calc(100vw - 32px));margin:0;background:#2F3A2F;color:#fff;border-radius:12px;padding:11px 16px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2)}#msg:empty{display:none}#msg.err{background:#9B1C1F;color:#fff}
 #imp{display:none}
-@media print{@page{size:landscape;margin:10mm}
+/* Impresión según el estándar de formatos ASPM: carta horizontal, solo negro, encabezado en tres bloques, Aptos Display */
+@media print{@page{size:letter landscape;margin:9mm 10mm}
   body{background:#fff!important}#app>*:not(#imp){display:none!important}#imp{display:block}
-  #imp h1{text-align:center;font-size:15px;margin:0 0 8px}#imp table{border-collapse:collapse;width:100%;font-size:9.5px;margin-bottom:8px}
-  #imp th,#imp td{border:1px solid #888;padding:3px 4px}#imp th{background:#e8e8e8}#imp .n{text-align:right}#imp .g1{background:#eef6e4}#imp .g2{background:#eaf1fb}#imp .lg{display:flex;justify-content:space-between;align-items:flex-start}#imp .lg img{height:34px}}
+  #imp{font-family:'Aptos Display',Aptos,Calibri,Arial,sans-serif;color:#000;font-size:9pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #imp table{border-collapse:collapse;width:100%;margin:0 0 7pt}#imp th,#imp td{border:.5pt solid #000;padding:2.5pt 4pt;vertical-align:middle;color:#000;background:none}
+  #imp .n{text-align:right;white-space:nowrap}#imp .c{text-align:center}
+  #imp .cab td{border:.8pt solid #000;padding:4pt 6pt}#imp .cab .lgo{width:22%;text-align:center}#imp .cab .lgo img{height:38pt;filter:grayscale(1) brightness(0)}
+  #imp .cab .tit{text-align:center}#imp .cab .tit b{display:block;font-size:14pt}#imp .cab .tit span{display:block;font-size:9pt;margin-top:2pt}
+  #imp .cab .cod{width:22%;font-size:8.5pt;padding:0}#imp .cab .cod div{border-bottom:.5pt solid #000;padding:3pt 6pt}#imp .cab .cod div:last-child{border-bottom:0}
+  #imp .dat th{width:1%;white-space:nowrap;text-align:left;font-weight:700}
+  #imp .reg{font-size:8.5pt}#imp .reg thead th{font-weight:700;font-size:8.5pt;text-align:center;border-top:1.6pt solid #000;border-bottom:1.6pt solid #000}
+  #imp .reg thead tr:first-child th{border-bottom:.5pt solid #000}#imp .reg thead tr+tr th{border-top:.5pt solid #000}
+  #imp .reg tbody tr{page-break-inside:avoid}#imp .reg td{height:15pt}#imp .reg .tot td{border-top:1.6pt solid #000;font-weight:700}
+  #imp .duo{display:flex;gap:10pt;align-items:flex-start}#imp .duo>div{flex:1;max-width:38%}#imp .duo>div+div{flex:2;max-width:none}
+  #imp h3{font-size:9.5pt;margin:6pt 0 3pt;font-weight:700}
+  #imp .fir{display:flex;gap:14pt;margin-top:16pt;page-break-inside:avoid}#imp .fir div{flex:1;border-top:.8pt solid #000;padding-top:3pt;font-size:8.5pt}#imp .fir b{display:block;font-size:9pt;min-height:11pt}}
 </style>
 </head>
 <body class="en-inicio">
@@ -508,16 +520,25 @@ $('dFecha').addEventListener('change',()=>{if($('dFecha').value)irA($('dFecha').
 
 // Impresión: el mismo formato del Excel «Formato registro de ventas»
 $('bImp').onclick=()=>window.print();
-window.addEventListener('beforeprint',()=>{const d=R.dia||{},rs=d.responsables||[],c=v=>esc(v==null?'':v),tv=R.peds.reduce((a,p)=>a+(Number(p.valor)||0),0),t1=R.peds.reduce((a,p)=>a+(Number(p.pago1_valor)||0),0),t2=R.peds.reduce((a,p)=>a+(Number(p.pago2_valor)||0),0);
-  $('imp').innerHTML=`<div class="lg"><span></span><h1>Formato registro de ventas</h1><img src="../logo.png" alt="Tribu"></div>
-  <table><tr><th>Periodo</th><td>${c(fLarga(R.fecha))}</td><th>Responsables</th><td>${c(rs[0]||'')}</td><td>${c(rs[1]||'')}</td></tr></table>
-  <table><thead><tr><th rowspan="2">Hora</th><th rowspan="2">Nombre del cliente</th><th colspan="3">Información del pedido</th><th colspan="3" class="g1">Pago 1 (transferencias y otros medios)</th><th class="g2">Pago 2</th><th rowspan="2">Peso (g)</th><th rowspan="2">Entregado por</th><th rowspan="2">Recibo de caja</th></tr>
-  <tr><th>Pedido</th><th>Factura</th><th>Valor</th><th class="g1">Medio de pago</th><th class="g1">Valor</th><th class="g1">Fecha de comprobante</th><th class="g2">Efectivo</th></tr></thead><tbody>
-  ${R.peds.map(p=>`<tr><td>${h12(p.hora)}</td><td>${c(p.cliente)}</td><td>${c(p.pedido)}</td><td>${c(p.factura)}</td><td class="n">${pesos(p.valor)}</td>
-    <td class="g1">${c(p.pago1_medio)}</td><td class="g1 n">${pesos(p.pago1_valor)}</td><td class="g1">${p.pago1_fecha?p.pago1_fecha.split('-').reverse().join('/'):''}</td><td class="g2 n">${pesos(p.pago2_valor)}</td>
-    <td class="n">${p.peso==null?'':Number(p.peso).toLocaleString('es-CO')+' g'}</td><td>${c(p.entregado_por)}</td><td>${c(p.recibo)}</td></tr>`).join('')}
-  <tr><td colspan="4"></td><td class="n"><b>${pesos(tv)}</b></td><td></td><td class="n"><b>${pesos(t1)}</b></td><td></td><td class="n"><b>${pesos(t2)}</b></td><td colspan="4"></td></tr></tbody></table>
-  <table style="width:auto"><tr><th>Recaudo entregado por:</th><td style="min-width:200px">${c(d.entregado_por)}</td></tr><tr><th>Enviado por:</th><td>${c(d.enviado_por)}</td></tr><tr><th>Cruzado por (Contabilidad):</th><td>${c(d.recibido_por)}</td></tr></table>`+(R.caja&&movimientos().length?`<table><thead><tr><th colspan="7">Movimientos de caja</th></tr><tr><th>Hora</th><th>Movimiento</th><th>Quién</th><th>Debería haber</th><th>Contado / valor</th><th>Diferencia</th><th>Detalle</th></tr></thead><tbody>${movimientos().map(e=>`<tr><td>${e.h}</td><td>${e.mov.replace(/<[^>]+>/g,'')}</td><td>${c(e.quien)}</td><td class="n">${e.esp==null?'':pesos(e.esp)}</td><td class="n">${(e.neg?'− ':'')+pesos(e.val)}</td><td class="n">${e.dif?pesos(e.dif):''}</td><td>${(e.det||'').replace(/<[^>]+>/g,' ')}</td></tr>`).join('')}</tbody></table>`:'');});
+const FORMATO={codigo:'',version:'1',emision:''};   // código, versión y fecha de emisión del formato (estándar ASPM); vacío = «Por asignar»
+window.addEventListener('beforeprint',()=>{const d=R.dia||{},rs=(d.responsables||[]).filter(Boolean),c=v=>esc(v==null?'':v),sum=k=>R.peds.reduce((a,p)=>a+(Number(p[k])||0),0);
+  const tv=sum('valor'),t1=sum('pago1_valor'),t2=sum('pago2_valor'),fD=f=>f?f.split('-').reverse().join('/'):'';
+  // Resumen por medio de pago (para cuadrar la caja y los bancos)
+  const med=new Map();R.peds.forEach(p=>{if(Number(p.pago1_valor))med.set(p.pago1_medio||'Sin medio',(med.get(p.pago1_medio||'Sin medio')||0)+Number(p.pago1_valor));if(Number(p.pago2_valor))med.set('Efectivo',(med.get('Efectivo')||0)+Number(p.pago2_valor));});
+  const mv=R.caja?movimientos():[];
+  $('imp').innerHTML=`<table class="cab"><tr><td class="lgo"><img src="../logo.png" alt="Tribu"></td>
+    <td class="tit"><b>Registro de ventas – Punto de venta</b><span>Proceso comercial</span><span>Alimentos Saludables Para Mascotas S.A.S.</span></td>
+    <td class="cod"><div>Código: ${c(FORMATO.codigo||'Por asignar')}</div><div>Versión: ${c(FORMATO.version)}</div><div>Fecha de emisión: ${c(FORMATO.emision||'—')}</div></td></tr></table>
+  <table class="dat"><tr><th>Fecha</th><td>${c(fLarga(R.fecha))}</td><th>Responsables</th><td>${c(rs.join(' · ')||'—')}</td><th>Pedidos</th><td class="c">${R.peds.length}</td><th>Total vendido</th><td class="n"><b>${pesos(tv)||'$ 0'}</b></td></tr></table>
+  <table class="reg"><thead><tr><th rowspan="2">Hora</th><th rowspan="2">Cliente</th><th colspan="3">Pedido</th><th colspan="3">Pago 1 · transferencias y otros medios</th><th>Pago 2</th><th rowspan="2">Peso</th><th rowspan="2">Entregado por</th><th rowspan="2">Recibo de caja</th></tr>
+    <tr><th>N.º pedido</th><th>Factura</th><th>Valor</th><th>Medio</th><th>Valor</th><th>Fecha comprobante</th><th>Efectivo</th></tr></thead><tbody>
+  ${R.peds.map(p=>`<tr><td class="c">${h12(p.hora)}</td><td>${c(p.cliente)}</td><td class="c">${c(p.pedido)}</td><td class="c">${c(p.factura)}</td><td class="n">${pesos(p.valor)}</td>
+    <td>${c(p.pago1_medio)}</td><td class="n">${pesos(p.pago1_valor)}</td><td class="c">${fD(p.pago1_fecha)}</td><td class="n">${pesos(p.pago2_valor)}</td>
+    <td class="n">${p.peso==null?'':Number(p.peso).toLocaleString('es-CO')+' g'}</td><td>${c(p.entregado_por)}</td><td class="c">${c(p.recibo)}</td></tr>`).join('')||'<tr><td colspan="12" class="c">Sin ventas registradas este día.</td></tr>'}
+  <tr class="tot"><td colspan="4">Totales</td><td class="n">${pesos(tv)}</td><td></td><td class="n">${pesos(t1)}</td><td></td><td class="n">${pesos(t2)}</td><td colspan="3"></td></tr></tbody></table>
+  <div class="duo">${med.size?`<div><h3>Resumen por medio de pago</h3><table><thead><tr><th>Medio</th><th>Valor</th></tr></thead><tbody>${[...med.entries()].sort((a,b)=>b[1]-a[1]).map(([m,v])=>`<tr><td>${c(m)}</td><td class="n">${pesos(v)}</td></tr>`).join('')}<tr class="tot"><td><b>Total</b></td><td class="n"><b>${pesos(t1+t2)}</b></td></tr></tbody></table></div>`:''}
+    ${mv.length?`<div><h3>Movimientos de caja</h3><table><thead><tr><th>Hora</th><th>Movimiento</th><th>Quién</th><th>Debería haber</th><th>Contado / valor</th><th>Diferencia</th><th>Detalle</th></tr></thead><tbody>${mv.map(e=>`<tr><td class="c">${e.h}</td><td>${e.mov.replace(/<[^>]+>/g,'')}</td><td>${c(e.quien)}</td><td class="n">${e.esp==null?'':pesos(e.esp)}</td><td class="n">${(e.neg?'− ':'')+pesos(e.val)}</td><td class="n">${e.dif?(e.dif>0?'+ ':'− ')+pesos(Math.abs(e.dif)):''}</td><td>${(e.det||'').replace(/<[^>]+>/g,' ')}</td></tr>`).join('')}</tbody></table></div>`:''}</div>
+  <div class="fir"><div><b>${c(d.entregado_por)}</b>Recaudo entregado por</div><div><b>${c(d.enviado_por)}</b>Enviado por</div><div><b>${c(d.recibido_por)}</b>Cruzado por (Contabilidad)</div></div>`;});
 
 /* ===== Ancho de columnas: lo define un solo usuario (permiso pv.disenar) y lo ven todos ===== */
 const W0=[118,170,110,76,96,108,96,132,96,70,112,92];
