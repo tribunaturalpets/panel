@@ -326,7 +326,10 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .phead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .phead button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;font-size:13px;color:var(--muted);border-color:transparent}
 .phead button:hover{border-color:var(--line);color:var(--bad)}
-.pacts{display:flex;gap:8px}.pacts button{flex:1;white-space:nowrap;padding:9px 10px;display:inline-flex;align-items:center;justify-content:center;gap:7px}.pacts .primary{flex:1}.pacts #dlImg{flex:none;width:42px;padding:9px 0}
+.pacts{display:flex;gap:8px;flex-wrap:wrap}.pacts .sec{flex:1 1 calc(50% - 4px);min-width:0;white-space:normal;font-size:13.5px;line-height:1.2}
+#dEnv{border:0;border-radius:14px;padding:0;max-width:430px;width:94vw;box-shadow:0 10px 40px rgba(0,0,0,.2)}#dEnv form{padding:18px 20px}#dEnv h3{margin:0 0 4px}#dEnv p{margin:0 0 10px;font-size:13.5px;color:#555}
+#dEnv label{display:block;font-size:12.5px;font-weight:600;margin-top:10px}#dEnv input{display:block;width:100%;height:40px;margin-top:4px;box-sizing:border-box}#dEnv .fila{display:flex;gap:8px;align-items:flex-end}#dEnv .fila label{flex:1}#dEnv .fila button{height:40px}
+#dEnv .res{border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px;background:#EEF6E8}#dEnv .res.mal{background:#FCE4E6;color:#9B1C24}#dEnv .bts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.pacts button{flex:1;white-space:nowrap;padding:9px 10px;display:inline-flex;align-items:center;justify-content:center;gap:7px}.pacts .primary{flex:1}.pacts #dlImg{flex:none;width:42px;padding:9px 0}
 .params>.msg{font-size:13px;color:var(--accent);font-weight:500;min-height:0;margin-top:-6px}.params>.msg:empty{display:none}
 .psec .two{display:flex;gap:8px}.psec .two button{flex:1}
 .psec .msg{font-size:13px;color:var(--muted);min-height:1.2em}
@@ -361,8 +364,12 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 </style>
 <aside class="params" aria-label="Parámetros">
   <div class="phead"><h2>Parámetros</h2><button id="clear" type="button" title="Vaciar esta cotización"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Limpiar</button></div>
-  <div class="pacts"><button class="primary" id="copyImg"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Copiar imagen</button><button id="dlImg" hidden title="Descargar imagen" aria-label="Descargar imagen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg></button><button id="aPedido" type="button" title="Crea el pedido de venta con los productos y el valor de esta cotización"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/></svg>Pasar a pedido</button></div>
+  <div class="pacts"><button class="primary" id="copyImg"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Copiar imagen</button><button id="dlImg" hidden title="Descargar imagen" aria-label="Descargar imagen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg></button><button id="aEnviar" class="sec" type="button" title="Envía la imagen de la cotización al cliente por WhatsApp (respond.io), con los botones «Si, estoy de acuerdo» y «Tengo una pregunta»"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>Enviar al cliente</button><button id="aPedido" class="sec" type="button" title="Crea el pedido de venta con los productos y el valor de esta cotización"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/></svg>Pasar a pedido</button></div>
   <div class="msg" id="copiado" role="status"></div>
+  <dialog id="dEnv"><form id="fEnv" method="dialog" novalidate><h3>Enviar cotización al cliente</h3><p>Le llega la imagen de esta cotización por WhatsApp con los botones «Si, estoy de acuerdo» y «Tengo una pregunta». Cuando responda, te avisamos en la campana.</p>
+    <div class="fila"><label for="eTel">Celular del cliente<input id="eTel" inputmode="tel" placeholder="3001234567" autocomplete="off"></label><button type="button" id="eBus">Buscar en respond.io</button></div>
+    <label for="eNom">Nombre<input id="eNom" autocomplete="off"></label><div id="eRes"></div>
+    <div class="bts"><button type="button" id="eNo">Cancelar</button><button type="submit" class="primary" id="eSi">Enviar</button></div></form></dialog>
 
   <section class="psec" aria-label="Cajas y combos">
     <div class="field"><label>Cajas y combos</label></div>
@@ -858,18 +865,45 @@ function bindQuote(){
   };
   // Mientras se arma y copia la imagen el botón queda bloqueado: un segundo clic cancelaba la primera copia
   // Pasar a pedido: lleva los productos (precio con IVA y descuento), el envío, el cupón y la ración a Ventas → Pedidos
-  $('aPedido').onclick=()=>{
+  function cotPayload(){
     const c=calc(),items=[];
     S.q.rows.forEach((r,i)=>{const p=prod(r.c),q=num(r.q);if(!p||!(q>0))return;const x=c.rows[i];
       items.push({codigo:r.c,nombre:p.n,cantidad:q,precio:x.price,desc:x.pct,iva:ivaDe(r.c),total:x.sub});});
-    if(!items.length){$('copiado').textContent='Agrega productos a la cotización antes de pasarla a pedido.';return;}
+    if(!items.length)return null;
     if(c.safa&&!c.safa.falta)items.push({codigo:c.safa.c,nombre:c.safa.name+' (saldo a favor '+(c.safa.codigo||'')+')',cantidad:c.safa.q,precio:c.safa.unit,desc:0,iva:c.safa.iva,total:c.safa.val});
     if(c.cup>0)items.push({codigo:'DESCUENTO',nombre:'Cupón '+(S.q.cupNombre||''),cantidad:1,precio:-Math.round(c.cup),desc:0,iva:0,total:-Math.round(c.cup)});
     if(c.env>0)items.push({codigo:'ENVIO',nombre:'Envío',cantidad:1,precio:c.env,desc:0,iva:0,total:c.env});
     const valor=Math.round(c.total+(c.safa&&!c.safa.falta?c.safa.val:0));
-    try{localStorage.setItem('vt_desde_cot',JSON.stringify({items,valor,cotizacion:{gd:num(S.q.gd)||null,ge:S.q.ge,depto:S.q.depto,lista:S.q.lista,total:valor,en:new Date().toISOString()}}));}catch(e){}
+    return {items,valor,cotizacion:{gd:num(S.q.gd)||null,ge:S.q.ge,depto:S.q.depto,lista:S.q.lista,total:valor,en:new Date().toISOString(),oportunidad_id:S.q.opId||null}};
+  }
+  $('aPedido').onclick=()=>{
+    const x=cotPayload();if(!x){$('copiado').textContent='Agrega productos a la cotización antes de pasarla a pedido.';return;}
+    if(S.q.opId){x.oportunidad_id=S.q.opId;x.cliente={telefono:S.q.opTel||'',nombre:S.q.opNom||''};}
+    try{localStorage.setItem('vt_desde_cot',JSON.stringify(x));}catch(e){}
     location.href='../pedidos/?cot=1';
   };
+  // Enviar al cliente: guarda la oportunidad (cotización + contacto), sube la imagen y la envía por respond.io con la plantilla aprobada
+  const fnUrl='https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/respond-pedido';
+  const llamar=async(body)=>{const s=(await sb.auth.getSession()).data.session;const r=await fetch(fnUrl,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify(body)});return r.json();};
+  const eRes=(t,mal)=>{$('eRes').innerHTML=t?`<div class="res${mal?' mal':''}"></div>`:'';if(t)$('eRes').firstChild.textContent=t;};
+  $('aEnviar').onclick=()=>{if(!sb){$('copiado').textContent='En modo local no se puede enviar.';return;}
+    if(!cotPayload()){$('copiado').textContent='Agrega productos a la cotización antes de enviarla.';return;}
+    $('eTel').value=S.q.opTel||'';$('eNom').value=S.q.opNom||'';eRes(S.q.opId?'Esta cotización ya se envió antes: se enviará de nuevo con los cambios.':'');$('eSi').disabled=false;$('dEnv').showModal();};
+  $('eNo').onclick=()=>$('dEnv').close();
+  $('eBus').onclick=async()=>{eRes('Buscando…');try{const d=await llamar({accion:'contacto',telefono:$('eTel').value});
+    if(d.error)return eRes(d.error,true);if(!d.existe){S.q.opCid=null;return eRes('Ese celular no está en respond.io. Igual se le puede enviar: se crea el contacto.');}
+    S.q.opCid=d.contacto.id;if(d.contacto.nombre)$('eNom').value=d.contacto.nombre;eRes('Contacto encontrado en respond.io.');}catch(e){eRes('No hay conexión. Intente de nuevo.',true);}};
+  $('fEnv').addEventListener('submit',async ev=>{ev.preventDefault();const tel=$('eTel').value.replace(/\D/g,'');if(!/^3\d{9}$/.test(tel.replace(/^57/,'')))return eRes('Escribe un celular colombiano de 10 dígitos.',true);
+    const x=cotPayload();if(!x)return eRes('La cotización no tiene productos.',true);
+    $('eSi').disabled=true;eRes('Preparando la imagen…');
+    try{const blob=await snapshot();const path=`cotizaciones/${window.UID}/${Date.now()}.png`;
+      const up=await sb.storage.from('ventas').upload(path,blob,{contentType:'image/png',upsert:false});if(up.error)throw up.error;
+      const g=await sb.rpc('vt_oportunidad_guardar',{p_id:S.q.opId||null,p_data:{telefono:tel,contacto_id:S.q.opCid||null,nombre:$('eNom').value.trim(),cotizacion:x.cotizacion&&Object.assign({},x.cotizacion,{items:x.items}),valor:x.valor,imagen:path}});
+      if(g.error)throw g.error;S.q.opId=g.data.id;S.q.opTel=tel;S.q.opNom=$('eNom').value.trim();saveDraft();
+      eRes('Enviando por WhatsApp…');const d=await llamar({accion:'enviar_cotizacion',oportunidad_id:g.data.id});
+      if(d.error){eRes(d.error,true);$('eSi').disabled=false;return;}
+      eRes(d.prueba?'Enviada al número de prueba (modo prueba).':'Cotización enviada. Te avisamos cuando el cliente responda.');$('copiado').textContent='Cotización enviada al cliente.';setTimeout(()=>{if($('dEnv').open)$('dEnv').close();},1800);
+    }catch(e){eRes(String(e&&e.message||e),true);$('eSi').disabled=false;}});
   $('copyImg').onclick=()=>{
     const bt=$('copyImg');if(bt.disabled)return;bt.disabled=true;bt.setAttribute('aria-busy','true');const libera=()=>{bt.disabled=false;bt.removeAttribute('aria-busy');};
     say('Preparando imagen…');
@@ -1065,7 +1099,7 @@ async function entrar(ses){
   document.querySelectorAll('.cfgtab').forEach(b=>b.hidden=!edita);
   ['logoFile','logoDel'].forEach(i=>$(i).hidden=!edita);
   /* cotizaciones propias de este usuario: las de la base de datos, o las de este navegador si son más recientes */
-  const uid=ses.user.id;draftKey='tribu-cotizador-cotizaciones-v3-'+uid;
+  const uid=ses.user.id;window.UID=uid;draftKey='tribu-cotizador-cotizaciones-v3-'+uid;
   for(let i=0;i<NQ;i++)S.qs[i]=NEWQ();S.qi=0;loadLocalDrafts();
   const br=await sb.from('cot_borradores').select('slot,data').eq('usuario_id',uid);
   if(!br.error)(br.data||[]).forEach(x=>{const i=x.slot-1;if(i<0||i>=NQ)return;const r=fixQ(x.data);
