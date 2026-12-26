@@ -246,7 +246,8 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
         <div id="valAviso"></div>
         <div class="pgs" id="lPag"></div>
         <div class="mas solo-ed" id="masPag"></div>
-        <label class="chk" id="condW" hidden><input type="checkbox" id="fCond"><span>El cliente aceptó las <b>condiciones del servicio contraentrega</b>.<br><small class="msg">Pronto la app se las enviará por WhatsApp y marcará esto sola cuando las acepte.</small></span></label></div>
+        <div id="condW" hidden><div id="condEst"></div><div class="mas solo-ed"><button type="button" id="bCond">Enviar condiciones por WhatsApp</button></div>
+          <label class="chk"><input type="checkbox" id="fCond"><span>Marcar manualmente que el cliente aceptó las <b>condiciones del servicio contraentrega</b>.<br><small class="msg">Al enviarlas por WhatsApp se marca solo cuando el cliente toca «Acepto».</small></span></label></div></div>
 
       <div class="rcaja blq" id="b6"><h3><span class="n">6</span>Recompra y nota<span id="k6"></span></h3>
         <div class="fg2"><label for="fRec">Fecha de recompra<input id="fRec" type="date"></label><div id="recInfo" class="msg" style="align-self:end"></div>
@@ -321,7 +322,7 @@ const diaDespacho=f=>new Date(f+'T12:00:00').getDay()!==0&&!esFestivo(f);
 
 const ORIGENES=['Respond','Shopify','Treli','Punto de venta','Mercado Libre','Rappi','Garantía'];
 const ESTADOS={edicion:'En edición',confirmado:'Confirmado',alist_local:'En alistamiento local',alist_nacional:'En alistamiento nacional',alist_pv:'En alistamiento en punto de venta',empacado:'Empacado',enviado:'Enviado',anulado:'Anulado'};
-const SEGS=[['abiertos','Abiertos'],['edicion','En edición'],['confirmado','Confirmados'],['alist','En alistamiento'],['empacado','Empacados'],['enviado','Enviados'],['anulado','Anulados']];
+const SEGS=[['op','Oportunidades'],['abiertos','Abiertos'],['edicion','En edición'],['confirmado','Confirmados'],['alist','En alistamiento'],['empacado','Empacados'],['enviado','Enviados'],['anulado','Anulados']];
 const DESP={nacional:'Envío nacional',domicilio:'Domicilio',punto_venta:'Punto de venta'};
 const RUTAS=[['no_aplica','No aplica'],['1','Ruta 1'],['2','Ruta 2']];
 const TIPO_PAGO={anticipado:'Pago anticipado',saldo_favor:'Saldo a favor',contraentrega:'Contraentrega',pagar_recibir:'Pagar al recibir'};
@@ -345,19 +346,22 @@ async function entrar(ses){
   $('aBan').innerHTML='<option value="">Elige…</option>'+BANCOS.map(b=>`<option>${esc(b)}</option>`).join('');
   const prm=new URLSearchParams(location.search);
   if(prm.get('id'))await abrir(+prm.get('id'));
+  else if(prm.get('op')){const o=await sb.from('vt_oportunidades').select('*').eq('id',+prm.get('op')).maybeSingle();if(o.data&&o.data.estado!=='convertida')convertir(o.data);else{if(o.data&&o.data.pedido_id)await abrir(o.data.pedido_id);else await cargarLista();}}
   else if(prm.get('cot')){let c=null;try{c=JSON.parse(localStorage.getItem('vt_desde_cot')||'null');localStorage.removeItem('vt_desde_cot');}catch(e){}nuevo(c);}
   else await cargarLista();
 }
 
 /* ---------- Lista ---------- */
 async function cargarLista(){
+  const o=await sb.from('vt_oportunidades').select('*').in('estado',['abierta','enviada','aceptada','pregunta']).order('actualizado_en',{ascending:false}).limit(200);S.ops=o.data||[];
   const r=await sb.from('vt_pedidos').select('id,numero,estado,origen,cliente,despacho,ruta,fecha_despacho,valor,forma_pago,vendedor1,vendedor2,actualizado_en').order('actualizado_en',{ascending:false}).limit(400);
   if(r.error){msg(errMsg(r.error),true);return;}S.lista=r.data||[];pintarLista();
 }
 function enSeg(p,s){return s==='abiertos'?!['enviado','anulado'].includes(p.estado):s==='alist'?p.estado.startsWith('alist'):p.estado===s;}
 function pintarLista(){
   $('vLista').hidden=false;$('vEd').hidden=true;
-  $('segE').innerHTML=SEGS.map(([k,l])=>`<button type="button" data-s="${k}" aria-pressed="${S.seg===k}">${l} <b>${S.lista.filter(p=>enSeg(p,k)).length||''}</b></button>`).join('');
+  $('segE').innerHTML=SEGS.map(([k,l])=>`<button type="button" data-s="${k}" aria-pressed="${S.seg===k}">${l} <b>${(k==='op'?(S.ops||[]).length:S.lista.filter(p=>enSeg(p,k)).length)||''}</b></button>`).join('');
+  if(S.seg==='op'){pintarOps();return;}
   const q=norm(S.q),vn=id=>(S.vend.find(v=>v.id===id)||{}).nombre||'';
   const l=S.lista.filter(p=>enSeg(p,S.seg)&&(!q||norm([p.numero,p.cliente.nombre,p.cliente.telefono,p.cliente.ciudad].join(' ')).includes(q)));
   $('tL').innerHTML=`<thead><tr><th>Pedido</th><th>Estado</th><th>Cliente</th><th>Despacho</th><th>Fecha</th><th class="n">Valor</th><th>Pago</th><th>Vendedor</th></tr></thead><tbody>`+
@@ -366,6 +370,18 @@ function pintarLista(){
       <td>${fDia(p.fecha_despacho)}</td><td class="n">${pesos(p.valor)}</td><td>${esc(FORMA[p.forma_pago]||'—')}</td><td>${esc(vn(p.vendedor1))}${p.vendedor2?`<small>${esc(vn(p.vendedor2))}</small>`:''}</td></tr>`).join('')
     :`<tr><td colspan="8" class="vacio">${S.q?'Ningún pedido coincide con la búsqueda.':'No hay pedidos aquí.'}</td></tr>`)+'</tbody>';
 }
+const OPEST={abierta:['Sin enviar',''],enviada:['Esperando respuesta','esp'],aceptada:['Aceptada','ok'],pregunta:['Tiene una pregunta','esp']};
+function pintarOps(){const q=norm(S.q),vn=id=>(S.vend.find(v=>v.id===id)||{}).nombre||'';
+  const l=(S.ops||[]).filter(o=>!q||norm([o.nombre,o.telefono].join(' ')).includes(q)).sort((a,b)=>(b.estado==='aceptada')-(a.estado==='aceptada'));
+  $('tL').innerHTML=`<thead><tr><th>Cliente</th><th>Estado</th><th class="n">Valor</th><th>Enviada</th><th>Asesor</th><th></th></tr></thead><tbody>`+
+    (l.length?l.map(o=>`<tr data-op="${o.id}"><td>${esc(o.nombre||'—')}<small>${esc(o.telefono||'')}</small></td><td><span class="est ${OPEST[o.estado][1]==='ok'?'confirmado':OPEST[o.estado][1]==='esp'?'edicion':''}">${OPEST[o.estado][0]}</span>${o.respondida_en?`<small>${fHora(o.respondida_en)}</small>`:''}</td>
+      <td class="n">${pesos(o.valor)}</td><td>${o.enviada_en?fHora(o.enviada_en):'—'}</td><td>${esc(vn(o.asesor_id))}</td>
+      <td class="n" style="white-space:nowrap"><button type="button" class="primary" data-conv="${o.id}">Convertir en pedido</button> <button type="button" data-perd="${o.id}" title="El cliente no compró">Perdida</button></td></tr>`).join('')
+    :`<tr><td colspan="6" class="vacio">No hay oportunidades abiertas. Se crean al enviar una cotización al cliente desde el cotizador.</td></tr>`)+'</tbody>';}
+function convertir(o){const c=o.cotizacion||{};nuevo({items:c.items||[],valor:o.valor,cotizacion:c,oportunidad_id:o.id,cliente:{telefono:String(o.telefono||'').replace(/^\+?57/,''),nombre:o.nombre||''},contacto_id:o.contacto_id});}
+$('tL').addEventListener('click',async e=>{const c=e.target.closest('[data-conv]'),pd=e.target.closest('[data-perd]');
+  if(c){e.stopPropagation();const o=(S.ops||[]).find(x=>String(x.id)===c.dataset.conv);if(o)convertir(o);return;}
+  if(pd){e.stopPropagation();pedirMotivo('Oportunidad perdida','El cliente no compró. Sale de la lista de oportunidades.',async m=>{const r=await sb.rpc('vt_oportunidad_perdida',{p_id:+pd.dataset.perd,p_motivo:m});if(r.error){msg(errMsg(r.error),true);return;}msg('Oportunidad marcada como perdida.');cargarLista();});}},true);
 $('segE').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b){S.seg=b.dataset.s;pintarLista();}});
 $('qL').addEventListener('input',e=>{S.q=e.target.value;pintarLista();});
 $('tL').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)abrir(+tr.dataset.id);});
@@ -376,7 +392,8 @@ $('bVolver').onclick=()=>{history.replaceState(null,'',location.pathname);cargar
 const vacio=()=>({id:null,numero:null,estado:'edicion',origen:'Respond',contacto_id:null,cliente:{},vendedor1:USER.id,vendedor2:null,despacho:null,ruta:null,fecha_despacho:null,items:[],valor:null,condiciones_ok:false,fecha_recompra:null,recompra_auto:false,cotizacion:null,nota:null});
 function nuevo(cot){
   S.ped=vacio();S.pagos=[];S.comps={};S.solCupo=[];S.cupo=null;
-  if(cot&&Array.isArray(cot.items)){S.ped.items=cot.items;S.ped.valor=cot.valor||null;S.ped.cotizacion=cot.cotizacion||null;if(cot.cliente)S.ped.cliente=cot.cliente;}
+  if(cot&&Array.isArray(cot.items)){S.ped.items=cot.items;S.ped.valor=cot.valor||null;S.ped.cotizacion=cot.cotizacion||null;if(cot.cliente)S.ped.cliente=cot.cliente;
+    S.ped.oportunidad_id=cot.oportunidad_id||(cot.cotizacion&&cot.cotizacion.oportunidad_id)||null;if(cot.contacto_id)S.ped.contacto_id=cot.contacto_id;}
   history.replaceState(null,'',location.pathname);pintarEd();
 }
 async function abrir(id){
@@ -535,8 +552,21 @@ function pintarPagos(){
     `<button type="button" data-add="saldo_favor">+ Saldo a favor</button>`,
     P.despacho==='nacional'&&!usado('contraentrega')?`<button type="button" data-add="contraentrega">+ Contraentrega</button>`:'',
     (P.despacho==='domicilio'||P.despacho==='punto_venta')&&!usado('pagar_recibir')?`<button type="button" data-add="pagar_recibir">+ ${P.despacho==='punto_venta'?'Paga al reclamar':'Pagar al recibir'}</button>`:''].join(''):'';
-  $('condW').hidden=!usado('contraentrega');
+  $('condW').hidden=!usado('contraentrega');pintarCond();
 }
+function pintarCond(){const P=S.ped,e=P.cond_estado,el=$('condEst');if(!el)return;
+  el.innerHTML=P.condiciones_ok?`<div class="cli">✓ El cliente aceptó las condiciones${P.condiciones_en?' · '+fHora(P.condiciones_en):''}.</div>`
+    :e==='enviadas'?`<div class="cli esp">Condiciones enviadas ${fHora(P.cond_enviadas_en)}. Esperando que el cliente toque «Acepto» (se revisa cada 2 minutos).</div>`
+    :e==='pagar_ahora'?'<div class="cli mal">El cliente tocó «Pagar ahora»: envíale los medios de pago y cambia el pago a anticipado.</div>'
+    :e==='error'?'<div class="cli mal">No se pudieron enviar las condiciones. Intenta de nuevo.</div>':'';
+  const b=$('bCond');if(b){b.hidden=!!P.condiciones_ok;b.textContent=e==='enviadas'?'Enviar condiciones otra vez':'Enviar condiciones por WhatsApp';}}
+async function llamarFn(body){const s=(await sb.auth.getSession()).data.session;
+  const r=await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/respond-pedido',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify(body)});return r.json();}
+$('bCond').onclick=async()=>{const b=$('bCond');b.disabled=true;
+  try{if(!await guardar(false))return;const d=await llamarFn({accion:'enviar_condiciones',pedido_id:S.ped.id});
+    if(d.error){msg(d.error,true);return;}const p=await sb.from('vt_pedidos').select('cond_estado,cond_enviadas_en,condiciones_ok,condiciones_en').eq('id',S.ped.id).maybeSingle();if(p.data)Object.assign(S.ped,p.data);
+    msg(d.prueba?'Condiciones enviadas al número de prueba (modo prueba).':'Condiciones enviadas por WhatsApp.');pintarCond();}
+  catch(e){msg(errMsg(e),true);}finally{b.disabled=false;}};
 $('lPag').addEventListener('input',e=>{const i=e.target.dataset.pi;if(i==null)return;S.pagos[+i].valor=numDe(e.target.value)||0;resumen();});
 $('lPag').addEventListener('change',e=>{if(e.target.dataset.pi!=null)pintarPagos();});
 $('lPag').addEventListener('click',e=>{const b=e.target.closest('[data-px]');if(!b)return;S.pagos.splice(+b.dataset.px,1);pintarPagos();resumen();});
@@ -611,7 +641,7 @@ function resumen(){
   else ['k1','k2','k3','k4','k5','k6'].forEach(k=>$(k).innerHTML='');
   const btns=[];
   if(editable()){btns.push(`<button type="button" class="primary" id="bConf"${f.length?' disabled':''}>Confirmar pedido</button>`,`<button type="button" id="bGuar">Guardar y seguir después</button>`);}
-  else if(P.estado!=='anulado'){btns.push(`<button type="button" id="bReab">Corregir el pedido</button>`);}
+  else if(P.estado!=='anulado'){btns.push(`<button type="button" class="primary" id="bNotif">${P.notif_estado==='enviado'?'Notificar al cliente otra vez':'Notificar al cliente'}</button>`,`<button type="button" id="bReab">Corregir el pedido</button>`);}
   if(P.id&&['edicion','confirmado'].includes(P.estado)||P.id&&S.gest&&P.estado!=='anulado')btns.push(`<button type="button" id="bAnu" style="color:var(--mal)">Anular pedido</button>`);
   $('rBtns').innerHTML=btns.join('');
   $('rResp').innerHTML=P.respond_estado?`respond.io: ${esc(P.respond_detalle||P.respond_estado)}`+(P.respond_estado==='error'?` <button type="button" class="lnk" id="bResp2" style="border:0;background:none;color:var(--azul);text-decoration:underline">Reintentar</button>`:''):'';
@@ -619,11 +649,13 @@ function resumen(){
   const br=$('bReab');if(br)br.onclick=()=>pedirMotivo('Corregir el pedido','El pedido vuelve a «En edición». Si ya está en alistamiento, Logística debe saberlo.',reabrir);
   const ba=$('bAnu');if(ba)ba.onclick=()=>pedirMotivo('Anular pedido','El pedido queda anulado; si tenía cupón de saldo a favor, el cupón vuelve a quedar activo.',anular);
   const b2=$('bResp2');if(b2)b2.onclick=()=>actualizarRespond(P.id);
+  const bn=$('bNotif');if(bn)bn.onclick=notificar;
+  if(P.notif_estado)$('rResp').innerHTML+=`<br>Cliente: ${P.notif_estado==='enviado'?'notificado '+fHora(P.notif_en):esc(P.notif_detalle||'no se pudo notificar')}`;
 }
 function formaDe(){const t=[...new Set(S.pagos.map(x=>x.tipo))];return !t.length?'':t.length>1?'Mixto':FORMA[t[0]];}
 function datos(){leerCliente();const P=S.ped;
   return {numero:P.numero,origen:P.origen,contacto_id:P.contacto_id,cliente:P.cliente,vendedor1:P.vendedor1,vendedor2:P.vendedor2,despacho:P.despacho,ruta:P.ruta,fecha_despacho:P.fecha_despacho,
-    items:P.items,valor:P.valor,condiciones_ok:!!P.condiciones_ok,fecha_recompra:P.fecha_recompra,recompra_auto:!!P.recompra_auto,cotizacion:P.cotizacion,nota:$('fNota').value,
+    items:P.items,valor:P.valor,oportunidad_id:P.oportunidad_id||null,condiciones_ok:!!P.condiciones_ok,fecha_recompra:P.fecha_recompra,recompra_auto:!!P.recompra_auto,cotizacion:P.cotizacion,nota:$('fNota').value,
     pagos:S.pagos.map(x=>({tipo:x.tipo,valor:x.valor,comprobante_id:x.comprobante_id||null,cupon_id:x.cupon_id||null}))};}
 async function guardar(aviso){const r=await sb.rpc('vt_pedido_guardar',{p_id:S.ped.id,p_data:datos()});
   if(r.error){msg(errMsg(r.error),true);return null;}S.ped=Object.assign(S.ped,r.data);history.replaceState(null,'',location.pathname+'?id='+S.ped.id);
@@ -637,6 +669,32 @@ async function actualizarRespond(id){$('rResp').textContent='Actualizando respon
     const r=await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/respond-pedido',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({accion:'actualizar',pedido_id:id})});
     await r.json();}catch(e){}
   const p=await sb.from('vt_pedidos').select('respond_estado,respond_detalle').eq('id',id).maybeSingle();if(p.data)Object.assign(S.ped,p.data);resumen();}
+/* Imagen de la orden de pedido (para avisarle al cliente) */
+async function imagenOrden(){const P=S.ped,c=P.cliente||{},W=1080,pad=64,cv=document.createElement('canvas'),x=cv.getContext('2d');
+  const items=P.items.filter(i=>Number(i.total)>=0||i.codigo==='DESCUENTO');const H=560+items.length*58+(P.despacho!=='punto_venta'?60:0);cv.width=W;cv.height=H;
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#106E20';x.fillRect(0,0,W,14);
+  const logo=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='../logo.png';});
+  if(logo){const h=64,w=logo.width*h/logo.height;x.drawImage(logo,pad,48,w,h);}
+  const F=(s,w)=>`${w||400} ${s}px Inter, Arial, sans-serif`;x.textAlign='right';x.fillStyle='#676565';x.font=F(26);x.fillText('Orden de pedido',W-pad,72);x.fillStyle='#313030';x.font=F(40,700);x.fillText('N.º '+(P.numero||''),W-pad,118);x.textAlign='left';
+  let y=190;const lin=(a,b)=>{x.fillStyle='#676565';x.font=F(24);x.fillText(a,pad,y);x.fillStyle='#313030';x.font=F(28,600);x.fillText(String(b||'').slice(0,60),pad+230,y);y+=50;};
+  const horario=P.despacho==='domicilio'?{'1':S.horas&&S.horas.r1,'2':S.horas&&S.horas.r2}[P.ruta]||(S.horas&&S.horas.g)||'':'';
+  lin('Cliente',c.nombre);lin(P.despacho==='punto_venta'?'Reclama':P.despacho==='domicilio'?'Entrega':'Despacho',fDia(P.fecha_despacho)+(horario?' · '+horario:''));
+  if(P.despacho!=='punto_venta'){lin('Dirección',c.direccion);lin('Ciudad',String(c.ciudad||'').split(',')[0]);}else lin('Dónde','Punto de venta Tribu');
+  lin('Forma de pago',formaDe());y+=10;x.fillStyle='#F3F5EF';x.fillRect(pad,y,W-2*pad,50);x.fillStyle='#4A4848';x.font=F(22,700);x.fillText('Producto',pad+18,y+33);x.textAlign='right';x.fillText('Total',W-pad-18,y+33);x.textAlign='left';y+=50;
+  items.forEach(i=>{x.font=F(24);x.fillStyle='#313030';const t=(Number(i.cantidad)!==1||!/ENVIO|DESCUENTO/.test(i.codigo)?Number(i.cantidad)+' × ':'')+String(i.nombre||i.codigo);x.fillText(t.length>52?t.slice(0,51)+'…':t,pad+18,y+38);
+    x.textAlign='right';x.fillText(pesos(i.total),W-pad-18,y+38);x.textAlign='left';x.strokeStyle='#EEF0EA';x.beginPath();x.moveTo(pad,y+58);x.lineTo(W-pad,y+58);x.stroke();y+=58;});
+  y+=50;x.font=F(30,700);x.fillStyle='#106E20';x.fillText('Total',pad+18,y);x.textAlign='right';x.font=F(40,700);x.fillText(pesos(P.valor),W-pad-18,y+4);x.textAlign='left';
+  y+=60;x.font=F(22);x.fillStyle='#676565';x.fillText('Revisa que todo esté correcto. Si hay que cambiar algo, respóndenos por WhatsApp.',pad,y);
+  return await new Promise(r=>cv.toBlob(r,'image/png'));}
+async function notificar(){const b=$('bNotif');b.disabled=true;b.textContent='Preparando la imagen…';
+  try{if(!S.horas){const h=await sb.from('vt_respond_config').select('horario_ruta1,horario_ruta2,horario_general').eq('id',1).maybeSingle();S.horas=h.data?{r1:h.data.horario_ruta1,r2:h.data.horario_ruta2,g:h.data.horario_general}:{};}
+    const blob=await imagenOrden(),path=`pedidos/${USER.id}/${S.ped.id}-${Date.now()}.png`;
+    const up=await sb.storage.from('ventas').upload(path,blob,{contentType:'image/png',upsert:false});if(up.error)throw up.error;
+    const r=await sb.rpc('vt_pedido_imagen',{p_id:S.ped.id,p_path:path});if(r.error)throw r.error;
+    b.textContent='Enviando…';const d=await llamarFn({accion:'notificar_pedido',pedido_id:S.ped.id});
+    if(d.error)msg(d.error,true);else msg(d.prueba?'Orden enviada al número de prueba (modo prueba).':'Orden enviada al cliente por WhatsApp.');
+    const p=await sb.from('vt_pedidos').select('notif_estado,notif_en,notif_detalle').eq('id',S.ped.id).maybeSingle();if(p.data)Object.assign(S.ped,p.data);resumen();}
+  catch(e){msg(errMsg(e),true);}finally{const x=$('bNotif');if(x){x.disabled=false;}}}
 let MOT=null;function pedirMotivo(t,x,fn){MOT=fn;$('mTit').textContent=t;$('mTxt').textContent=x;$('mMot').value='';$('dMot').showModal();}
 $('mNo').onclick=()=>$('dMot').close();
 $('fMot').addEventListener('submit',async e=>{e.preventDefault();const m=$('mMot').value.trim();if(!m)return;$('dMot').close();if(MOT)await MOT(m);});
