@@ -684,6 +684,7 @@ input.chkf{width:20px;height:20px;justify-self:start;accent-color:var(--azul,#7a
   </section>
   <section id="vInformes" hidden>
     <div class="barra"><h2 class="tit">Unidades no conformes por fecha del lote</h2><span class="sp"></span>
+      <select id="rArea" aria-label="Área responsable"><option value="">Todas las áreas</option></select>
       <select id="rProd" aria-label="Producto"><option value="">Todos los productos</option></select>
       <div class="msel" id="rMot"><button type="button" id="rMotB" aria-haspopup="true" aria-expanded="false" aria-controls="rMotP">Todos los motivos</button><div class="mselp" id="rMotP" role="group" aria-label="Motivos del ticket" hidden></div></div>
       <div class="rnav"><button type="button" id="rAnt" aria-label="Mes anterior">◀</button><b id="rMes"></b><button type="button" id="rSig" aria-label="Mes siguiente">▶</button><button type="button" id="rHoy">Últimos dos meses</button></div></div>
@@ -1146,8 +1147,10 @@ $('kImpT').onclick=()=>{cerrarMenuK();$('kArchT').click();};$('kImpP').onclick=(
 
 /* ===================== Informes: unidades no conformes por fecha del lote (calendario) ===================== */
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const RI={mes:null,dia:null,prod:'',mot:new Set(),vista:'refs'}; // vista del detalle del día: 'refs' (por referencia) o 'tickets' // mot: motivos del ticket elegidos (vacío = todos; '' = sin motivo)
-const okMot=t=>!RI.mot.size||RI.mot.has(t.motivo_id==null?'':String(t.motivo_id));
+const RI={mes:null,dia:null,prod:'',area:'',mot:new Set(),vista:'refs'}; // vista del detalle del día: 'refs' (por referencia) o 'tickets' // mot: motivos del ticket elegidos (vacío = todos; '' = sin motivo)
+// Área responsable elegida en Informes ('' = todas; '-' = sin área). Aplica a los tres informes
+const okArea=t=>!RI.area||(RI.area==='-'?t.area_id==null:String(t.area_id)===RI.area);
+const okMot=t=>(!RI.mot.size||RI.mot.has(t.motivo_id==null?'':String(t.motivo_id)))&&okArea(t);
 function filasInforme(){const tk=new Map(D.tickets.map(t=>[t.id,t]));
   return D.productos.map(p=>{const t=tk.get(p.novedad_id);if(!t||t.estado==='Descartada')return null;
     const f=p.fecha_lote||fechaDeLote(p.lote,t.fecha_reporte);if(!f)return null;return {f,cant:Number(p.cantidad)||0,prod:p.producto_id,lote:p.lote,motivo:p.motivo,t};}).filter(Boolean)
@@ -1174,7 +1177,7 @@ let RR={por:'motivo_id',enc:null,encMes:null};
 async function pintarResultado(){
   const box=$('rRes');if(!box)return;const mes=RI.mes,[y,m]=mes.split('-').map(Number),desde=mes+'-01',hasta=mes+'-'+String(new Date(Date.UTC(y,m,0)).getUTCDate()).padStart(2,'0');
   const cierre=t=>t.estado_desde?new Date(new Date(t.estado_desde).getTime()-5*3600e3).toISOString().slice(0,10):'';
-  const L=D.tickets.filter(t=>enArea(t)&&t.estado==='Resuelta'&&cierre(t)>=desde&&cierre(t)<=hasta);
+  const L=D.tickets.filter(t=>enArea(t)&&okArea(t)&&t.estado==='Resuelta'&&cierre(t)>=desde&&cierre(t)<=hasta);
   if(RR.encMes!==mes){RR.encMes=mes;RR.enc=null;try{const r=await sb.rpc('sac_encuestas_resumen',{p_desde:desde,p_hasta:hasta});RR.enc=r.error?[]:(r.data||[]);}catch(_){RR.enc=[];}if(RI.mes!==mes)return;}
   const enc=new Map((RR.enc||[]).map(e=>[e.novedad_id,e.resuelto]));
   const cnt=xs=>{const c={Solucionado:0,'No se pudo solucionar':0,'':0};xs.forEach(t=>{const k=c[t.resultado]!==undefined?t.resultado:'';c[k]++;});return c;};
@@ -1201,7 +1204,7 @@ async function pintarResultado(){
 }
 /* ----- Informe: reembolsos de dinero del mes (por la fecha del reembolso). No cuentan los tickets descartados ----- */
 function pintarReembolsos(){const box=$('rReem');if(!box)return;const mes=RI.mes,[y,m]=mes.split('-').map(Number);
-  const L=D.tickets.filter(t=>enArea(t)&&t.estado!=='Descartada'&&t.reembolso_valor!=null&&String(t.reembolso_fecha||'').startsWith(mes)).sort((a,b)=>String(b.reembolso_fecha).localeCompare(String(a.reembolso_fecha)));
+  const L=D.tickets.filter(t=>enArea(t)&&okArea(t)&&t.estado!=='Descartada'&&t.reembolso_valor!=null&&String(t.reembolso_fecha||'').startsWith(mes)).sort((a,b)=>String(b.reembolso_fecha).localeCompare(String(a.reembolso_fecha)));
   const tot=L.reduce((a,t)=>a+Number(t.reembolso_valor||0),0),pend=L.filter(t=>t.estado!=='Resuelta').length;
   const g=new Map();L.forEach(t=>{const k=t.motivo_id??'';const x=g.get(k)||{n:0,v:0};x.n++;x.v+=Number(t.reembolso_valor||0);g.set(k,x);});
   const nomM=k=>k===''?'Sin motivo':(nomLista('sac_motivos',k)||'#'+k);
@@ -1224,6 +1227,12 @@ function pintarInforme(){
   const conLote=D.productos.filter(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);return t&&t.estado!=='Descartada';});
   const sel=$('rProd'),usados=[...new Set(conLote.map(p=>p.producto_id).filter(Boolean))];
   sel.innerHTML='<option value="">Todos los productos</option>'+usados.map(id=>[id,nomRef(id)]).sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([id,n])=>`<option value="${id}" ${RI.prod===id?'selected':''}>${esc(n)}</option>`).join('');
+  // Áreas responsables que aparecen en los tickets (no descartados)
+  const areas=[...new Set(D.tickets.filter(t=>t.estado!=='Descartada').map(t=>t.area_id==null?'-':String(t.area_id)))];
+  if(RI.area&&!areas.includes(RI.area))areas.push(RI.area);
+  $('rArea').innerHTML='<option value="">Todas las áreas</option>'+areas.filter(k=>k!=='-').map(k=>[k,nomLista('sac_areas',Number(k))||'Área '+k]).sort((a,b)=>a[1].localeCompare(b[1],'es'))
+    .map(([k,n])=>`<option value="${esc(k)}" ${RI.area===k?'selected':''}>${esc(n)}</option>`).join('')+(areas.includes('-')?`<option value="-" ${RI.area==='-'?'selected':''}>Sin área</option>`:'');
+  $('rArea').classList.toggle('on',!!RI.area);
   pintaMotivos();
   $('rMes').textContent=py===y?`${MESES[pm-1]} – ${MESES[m-1]} ${y}`:`${MESES[pm-1]} ${py} – ${MESES[m-1]} ${y}`;
   const per=todas.filter(x=>x.f>=desde&&x.f<=hasta),porDia={};per.forEach(x=>{(porDia[x.f]=porDia[x.f]||[]).push(x);});
@@ -1255,9 +1264,10 @@ $('rDet').addEventListener('click',ev=>{const v=ev.target.closest('[data-vista]'
 const moverMes=n=>{const [y,m]=RI.mes.split('-').map(Number),d=new Date(Date.UTC(y,m-1+n,1));RI.mes=d.toISOString().slice(0,7);RI.dia=null;pintarInforme();};
 $('rAnt').onclick=()=>moverMes(-1);$('rSig').onclick=()=>moverMes(1);$('rHoy').onclick=()=>{RI.mes=hoyCol().slice(0,7);RI.dia=null;pintarInforme();};$('rHoy').textContent='Últimos dos meses';
 $('rProd').onchange=()=>{RI.prod=$('rProd').value;RI.dia=null;pintarInforme();};
+$('rArea').onchange=()=>{RI.area=$('rArea').value;RI.dia=null;pintarInforme();};
 $('rRefs').addEventListener('click',ev=>{const b=ev.target.closest('[data-ref]');if(!b)return;RI.prod=RI.prod===b.dataset.ref?'':b.dataset.ref;RI.dia=null;pintarInforme();window.scrollTo({top:0,behavior:'smooth'});});
 // Filtro de motivos (selección múltiple): lista con casillas de los motivos que tienen productos reportados
-function pintaMotivos(){const usados=new Map();D.productos.forEach(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);if(!t||t.estado==='Descartada')return;const k=t.motivo_id==null?'':String(t.motivo_id);
+function pintaMotivos(){const usados=new Map();D.productos.forEach(p=>{const t=D.tickets.find(k=>k.id===p.novedad_id);if(!t||t.estado==='Descartada'||!okArea(t))return;const k=t.motivo_id==null?'':String(t.motivo_id);
     const x=usados.get(k)||{k,n:k?(nomLista('sac_motivos',t.motivo_id)||'Motivo '+k):'Sin motivo',u:0};x.u+=Number(p.cantidad)||0;usados.set(k,x);});
   const l=[...usados.values()].sort((a,b)=>b.u-a.u||a.n.localeCompare(b.n,'es'));[...RI.mot].forEach(k=>{if(!usados.has(k))RI.mot.delete(k);});
   $('rMotP').innerHTML=`<div class="mselh"><button type="button" data-m="todos" ${RI.mot.size?'':'disabled'}>Ver todos los motivos</button></div>`+(l.length?l.map(x=>`<label><input type="checkbox" value="${esc(x.k)}" ${RI.mot.has(x.k)?'checked':''}><span>${esc(x.n)}</span><small>${x.u.toLocaleString('es-CO')}</small></label>`).join(''):'<p class="nada">No hay productos reportados.</p>');
