@@ -2169,7 +2169,10 @@ function fichaTicket(t){
       const red=el('input',{type:'text',autocomplete:'off',value:redDeCupon(t.cupon),placeholder:'Producto a redimir: ej. 1NC300'});red.setAttribute('autocapitalize','characters');
       red.title='Cantidad y código del producto que el cliente va a redimir, por ejemplo 1NC300';
       const cod=el('code',{className:'cupc'}),cp=el('button',{type:'button',className:'cupb',text:'Copiar'});cp.setAttribute('aria-label','Copiar el cupón');
-      const pinta=msg=>{cod.title=t.cupon||'';cod.textContent=t.cupon||msg||'Se arma solo con las NC, el producto y el saldo';cod.classList.toggle('vacio',!t.cupon);cp.disabled=!t.cupon;};
+      // Un cupón que no es SAFA (importado o mal digitado) se puede quitar con «Quitar»
+      const qt=el('button',{type:'button',className:'cupb',text:'Quitar'});qt.setAttribute('aria-label','Quitar el cupón');qt.title='Quita este cupón del ticket (no tiene el formato SAFA)';
+      qt.onclick=async ev=>{ev.preventDefault();if(red.disabled)return;await guardar({cupon:null},red);red.value='';pinta(armarCupon(t,'').falta.length?'Falta '+armarCupon(t,'').falta.join(', ').replace(/, ([^,]*)$/,' y $1'):'');est.textContent='';vacios();};
+      const pinta=msg=>{cod.title=t.cupon||'';cod.textContent=t.cupon||msg||'Se arma solo con las NC, el producto y el saldo';cod.classList.toggle('vacio',!t.cupon);cp.disabled=!t.cupon;qt.hidden=!t.cupon||/^SAFA-/i.test(t.cupon);};
       cp.onclick=async ev=>{ev.preventDefault();try{await navigator.clipboard.writeText(t.cupon);cp.textContent='¡Copiado!';setTimeout(()=>{cp.textContent='Copiar';},1600);}catch(e){toast('No se pudo copiar. Selecciónelo y cópielo a mano: '+t.cupon,'err');}};
       // Arma el cupón con lo que haya y lo guarda. Sin el producto a redimir no se toca un cupón anterior que no sea SAFA (los importados)
       R.recup=async()=>{const r=redCupon(red.value);red.value=r;if(red.disabled)return;
@@ -2183,7 +2186,7 @@ function fichaTicket(t){
       if(t.cupon)sb.from('sac_cupones').select('estado,desactivado_por,motivo').eq('novedad_id',t.id).maybeSingle().then(({data})=>{if(!data)return;
         est.textContent=data.estado==='activo'?'Activo en el repositorio de cupones':data.estado==='desactivado'?'Desactivado'+(data.desactivado_por?' por '+data.desactivado_por:'')+(data.motivo?': '+data.motivo:''):'';
         est.className='cupest '+data.estado;}).catch(()=>{});
-      x=red;extra=el('div',{className:'cup'},[red,el('div',{className:'cupr'},[cod,cp]),est]);}
+      x=red;extra=el('div',{className:'cup'},[red,el('div',{className:'cupr'},[cod,cp,qt]),est]);}
     if(c.k)(R.ctl=R.ctl||{})[c.k]=x;
     if(!ed)x.disabled=true;if(c.k==='estado')x.disabled=!mia||pre||t.estado==='Objetada'; // el estado sigue disponible para poder reabrir; de preliminar se sale con «Recibir ticket»
     if(c.k&&c.k.startsWith('deduccion_'))R.ded.push(x);if(c.k&&CAMPOS_SOL.some(([k])=>k===c.k))(R.campos=R.campos||{})[c.k]=x;if(c.k&&VIS_CAMPOS.some(([k])=>k===c.k))(R.vis=R.vis||{})[c.k]=x;return [x,extra];
