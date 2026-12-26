@@ -373,7 +373,7 @@ function pintarExtPed(){const P=S.ped,d=P.ext_datos,el=$('extBan');if(!el)return
     (pt?`<div class="mas"><button type="button" class="primary" id="bTomar">Tomar este pedido</button> <span class="msg">Nadie lo ha tomado. Al tomarlo quedas como vendedor.</span></div>`:'')+
     (sm.length?`<div class="cli mal">Productos de la tienda que no están en el panel de Productos: ${sm.map(x=>esc(x.codigo)).join(', ')}. Crea el pedido en Onyx y pega sus ítems.</div>`:'')+
     (P.items&&P.items.length&&!P.numero?'<div class="cli esp">Los productos vienen de la tienda. Cuando crees el pedido en Onyx, toca «Pegar otra vez» y pega los ítems de Onyx.</div>':'')+
-    (d.condiciones_shopify&&!P.condiciones_ok?'<div class="cli esp">La tienda ya le envió al cliente las condiciones del contraentrega (formulario de la página). Revisa en respond.io que las aceptó y márcalo en Pagos.</div>':'')+'</div>';
+    (d.condiciones_shopify&&!P.condiciones_ok&&!P.cond_estado?'<div class="cli esp">En Shopify ya tenía la etiqueta «Contraentrega enviada»: un asesor le envió las condiciones a mano. Revisa en respond.io que las aceptó y márcalo en Pagos.</div>':'')+'</div>';
   const b=$('bTomar');if(b)b.onclick=()=>tomar(P.id);}
 
 /* ---------- Lista ---------- */
