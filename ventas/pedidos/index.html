@@ -422,7 +422,7 @@ function pintarEd(){
   $('fFec').min=hoyCO();$('fFec').value=P.fecha_despacho||'';$('fVal').value=P.valor?pesos(P.valor):'';$('fCond').checked=!!P.condiciones_ok;
   $('fRec').value=P.fecha_recompra||'';$('fNota').value=P.nota||'';
   $('bHist').hidden=!(S.log&&S.log.length&&P.id);
-  if(P.id&&S.log)$('lHist').innerHTML=S.log.map(h=>`<li><b>${esc({creado:'Creado',confirmado:'Confirmado',reabierto:'Vuelto a edición',anulado:'Anulado'}[h.accion]||h.accion)}</b>${h.detalle?' · '+esc(h.detalle):''}<br><small>${esc(h.usuario_nombre||'')} · ${fHora(h.creado_en)}</small></li>`).join('');
+  if(P.id&&S.log)$('lHist').innerHTML=S.log.map(h=>`<li><b>${esc({creado:'Creado',confirmado:'Confirmado',reabierto:'Vuelto a edición',anulado:'Anulado',reclamado:'Reclamado en el punto de venta'}[h.accion]||ESTADOS[h.accion]||(h.accion.charAt(0).toUpperCase()+h.accion.slice(1)))}</b>${h.detalle?' · '+esc(h.detalle):''}<br><small>${esc(h.usuario_nombre||'')} · ${fHora(h.creado_en)}</small></li>`).join('');
   pintarChips();pintarItems();pintarPagos();resumen();
 }
 function pintarChips(){

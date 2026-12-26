@@ -4936,6 +4936,7 @@ function pintarValidacion() {
       <label class="drop" for="vArch">${ico('subir')}<b>${V.agregar ? 'Seleccionar los archivos del pedido adicional' : `Seleccionar los archivos de ${esc(GRUPOS[V.grupo].toLowerCase())}`}</b>
         <span class="cols3" style="flex-wrap:wrap;justify-content:center">${Object.entries(ARCH).map(([k, l]) => `<i class="${V.arch[k] ? 'listo' : ''}">${V.arch[k] ? '✓ ' : ''}${l}${V.arch[k] ? ` · ${V.arch[k].partes ? Object.entries(V.arch[k].partes).map(([t, x]) => `${x.filas.length} ${t === 'local' ? 'locales' : 'nacionales'}`).join(' y ') : V.arch[k].filas.length + ' filas'}` : ''}</i>`).join('')}</span></label>
       <div class="fila centro"><span class="nota" style="margin:0">Descargar formatos:</span>${[['respond', 'Respond nacionales'], ['respondLocal', 'Respond locales'], ['onyx', ARCH.onyx], ['items', ARCH.items]].map(([k, l]) => `<button class="mini" data-a="v-formato" data-t="${k}">${ico('descargar')} ${l}</button>`).join('')}</div>
+      ${V.grupo !== 'distribuidores' ? `<div class="fila centro"><button class="mini" data-a="v-app" title="Trae los pedidos de venta confirmados en la app para esta fecha, en lugar del Excel de Respond. Sube igual Onyx e ítems.">${ico('descargar')} Traer de la app (en vez del Excel de Respond)</button></div>` : ''}
       <p class="nota centro" style="margin:4px 0 0">${V.grupo === 'nacional' ? 'Sube aquí los Respond nacionales con su Onyx: todo pedido de Onyx debe estar en Respond.' : `Sube aquí los Respond locales de ${esc(GRUPOS[V.grupo].toLowerCase())} con su Onyx: solo se valida lo que está en Respond.`} Cada grupo se valida, se envía a preparación y tiene su lista de empaque por separado.</p>
       ${cargados.length ? `<div class="fila centro"><button class="pri" data-a="v-cargar">${ico('check')} ${V.agregar ? 'Agregar y validar' : 'Validar'} ${cargados.length === 3 ? 'los 3 archivos' : cargados.length + ' archivo' + (cargados.length === 1 ? '' : 's')}</button>
         <button data-a="v-descartar">Descartar</button>${cargados.length < 3 ? `<span class="nota" style="margin:0">Faltan: ${Object.keys(ARCH).filter(k => !V.arch[k]).map(k => ARCH[k]).join(', ')}. ${V.agregar ? 'Sin los 3 archivos el pedido nuevo queda con inconsistencias.' : 'Lo que no subas se conserva como está.'}</span>` : ''}</div>` : ''}</div>`;
@@ -5292,6 +5293,12 @@ async function accionValidacion(a, b) {
   if (a.startsWith('vi-')) return accionInconsistencias(a, b);
   const id = b.dataset.id, v = V.filas.find(x => x.id === id);
   if (a === 'v-formato') return descargarFormatoVal(b.dataset.t);
+  if (a === 'v-app') return intentar(async () => {
+    const fmt = V.grupo === 'nacional' ? 'nacional' : 'local', filas = await rpc('vt_para_validacion', { p_fecha:V.fecha, p_formato:fmt }) || [];
+    if (!filas.length) return aviso(`No hay pedidos de venta confirmados en la app para ${fmt === 'local' ? 'domicilios' : 'envíos nacionales'} de esta fecha.`, 'mal', 6000);
+    const partes = { ...((V.arch.respond || {}).partes || {}), [fmt]:{ nombre:'Pedidos de la app', filas } };
+    V.arch.respond = { partes, nombre:Object.values(partes).map(x => x.nombre).join(' + '), filas:Object.values(partes).flatMap(x => x.filas) };
+    aviso(`${filas.length} pedido${filas.length === 1 ? '' : 's'} traído${filas.length === 1 ? '' : 's'} de la app en lugar del Excel de Respond. Sube Onyx e ítems y valida.`, 'ok', 6000); pintarValidacion(); });
   if (a === 'v-abrir') { V.abierto = V.abierto === id ? null : id; pintarValidacion(); }
   else if (a === 'v-filtro') { V.filtro = b.dataset.e; pintarValidacion(); }
   else if (a === 'v-limpiar-sel') { V.sel.clear(); pintarValidacion(); }

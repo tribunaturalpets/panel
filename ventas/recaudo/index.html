@@ -167,6 +167,8 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
   <div id="avisoDia"></div>
   <div class="rcaja" id="bandejaC" hidden></div>
   <div class="rkp" id="kpis"></div>
+  <div class="rcaja" id="porRec" hidden><div class="rbar"><h3>Por reclamar<span class="sub">Pedidos de venta para recoger aquí. Se pueden ir alistando; pasan al recaudo cuando el cliente viene por ellos.</span></h3></div>
+    <div class="tw"><table class="ct" id="porRecT"></table></div></div>
   <div class="rcaja tab">
     <div class="rbar"><h3>Pedidos del día<span class="sub" id="rSub">Los cambios se guardan solos.</span></h3>
       <div class="racc"><button type="button" id="bCols" hidden title="Solo tú: el ancho que definas lo ven todos">Ajustar columnas</button><button type="button" id="bEmp" title="Añade el pedido al recaudo y pide a Logística que lo empaque para que el cliente lo recoja aquí"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Pedido para recoger</button><button type="button" class="primary" id="bMas">+ Añadir pedido</button></div></div>
@@ -285,10 +287,29 @@ $('tabla').addEventListener('click',async ev=>{const b=ev.target.closest('[data-
   const r=await sb.rpc('pv_empaque_cancelar',{p_id:e.id,p_motivo:m.trim()||null});if(r.error){msg(errMsg(r.error),true);await pvRefrescar();return;}
   msg(`Solicitud de empaque del pedido ${e.pedido} cancelada. La fila se conserva: bórrala o úsala si la necesitas.`);await pvRefrescar();});
 
+/* ---------- Por reclamar: pedidos de venta con despacho «Punto de venta» ---------- */
+const PREST={confirmado:'Por alistar',alist_pv:'Alistando en Logística',empacado:'Empacado'};
+async function cargarPorReclamar(){const r=await sb.rpc('pv_por_reclamar');R.porRec=r.error?[]:(r.data||[]);pintarPorReclamar();}
+function pintarPorReclamar(){const l=R.porRec||[],el=$('porRec');if(!el)return;el.hidden=!l.length;if(!l.length)return;
+  const hoy=hoyCO(),edita=R.reg&&R.fecha===hoyCO()&&!enviado()&&!recibido();
+  $('porRecT').innerHTML=`<thead><tr><th>Pedido</th><th>Cliente</th><th>Desde</th><th class="n">Valor</th><th>Pago</th><th>Estado</th><th></th></tr></thead><tbody>`+l.map(p=>{const e=p.empaque;
+    const est=p.en_recaudo?`En el recaudo del ${fCorta(p.en_recaudo)}`:e&&e.estado==='empacado'?`Empacado${e.empacado_nombre?' por '+esc(e.empacado_nombre):''}`:e&&e.estado==='pendiente'?`Alistando en Logística${e.urgente?' (urgente)':''}`:'Por alistar';
+    const pago=Number(p.por_pagar)>0?`Paga al reclamar ${pesos(p.por_pagar)}`:'Pagado';
+    const acc=[!e&&R.reg?`<button type="button" data-al="${p.id}" title="Logística lo empaca y avisa cuando esté listo">Pedir alistamiento</button><button type="button" data-al="${p.id}" data-urg="1" title="Urgente: suena la alarma en Logística">Urgente</button>`:'',
+      edita&&!p.en_recaudo?`<button type="button" class="primary" data-rc="${p.id}" title="El cliente vino por el pedido: pasa al recaudo de hoy">Reclamado</button>`:''].join(' ');
+    return `<tr><td class="ccod">${esc(p.numero)}</td><td>${esc(p.cliente||'')}<small>${[p.telefono,p.vendedor].filter(Boolean).map(esc).join(' · ')}</small></td><td>${fCorta(p.fecha)}${p.fecha>hoy?' <small>(programado)</small>':''}</td>
+      <td class="n">${pesos(p.valor)}</td><td>${pago}</td><td>${est}</td><td class="n" style="white-space:nowrap">${acc}</td></tr>`;}).join('')+'</tbody>';}
+$('porRecT')&&$('porRecT').addEventListener('click',async ev=>{const a=ev.target.closest('[data-al]'),c=ev.target.closest('[data-rc]');if(!a&&!c)return;
+  const b=a||c;b.disabled=true;
+  try{if(a){const urg=a.dataset.urg==='1';
+      const r=ok(await sb.rpc('pv_alistar',{p_pedido_id:+a.dataset.al,p_urgente:urg,p_nota:null}));msg(`Pedido enviado a Logística para alistar${r.avisados?' ('+r.avisados+' avisados)':''}.`);}
+    else{ok(await sb.rpc('pv_reclamar',{p_pedido_id:+c.dataset.rc,p_fecha:R.fecha}));msg('El pedido pasó al recaudo de hoy. Completa los pagos y «Entregado por».');await irA(R.fecha);}
+    await cargarPorReclamar();}catch(e){msg(errMsg(e),true);b.disabled=false;}});
+
 async function irA(f){R.fecha=f;$('dFecha').value=f;msg('Cargando…');
   try{const [d,p,e]=await Promise.all([sb.from('ven_pv_dias').select('*').eq('fecha',f).maybeSingle(),sb.from('ven_pv_pedidos').select('*').eq('fecha',f).order('id'),sb.rpc('pv_de_recaudo',{p_fecha:f})]);
     R.dia=ok(d);R.peds=ok(p)||[];R.pv=pvMapa(e.data);msg('');}catch(e){R.dia=null;R.peds=[];R.pv={};msg('No se pudo cargar el recaudo. '+errMsg(e),true);}
-  await cargarCaja(true);pintar();}
+  cargarPorReclamar();await cargarCaja(true);pintar();}
 const recibido=()=>!!(R.dia&&R.dia.recibido_en);
 const enviado=()=>!!(R.dia&&R.dia.enviado_en);
 // El asesor registra el recaudo de hoy; otro día solo si Coordinación lo habilitó (o es Coordinación). Enviado o cruzado: ya no se edita
