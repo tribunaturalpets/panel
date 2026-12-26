@@ -202,11 +202,13 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
     <div class="racc"><button class="primary" type="button" id="bNuevo">+ Nuevo pedido</button></div></div>
   <div class="rcaja"><div class="cfil" style="margin-bottom:10px"><div class="seg" role="group" aria-label="Estado" id="segE"></div>
     <input type="search" id="qL" placeholder="Buscar por número, cliente o celular" aria-label="Buscar"></div>
+    <div id="extEst"></div>
     <div class="tw"><table class="ct rlist" id="tL"></table></div></div>
 </section>
 
 <section id="vEd" hidden>
   <div class="rcab"><div><button type="button" class="lnk" id="bVolver" style="border:0;background:none;color:var(--azul);font-weight:600;padding:0">‹ Pedidos</button><h2 id="eTit">Nuevo pedido</h2><p class="rsub" id="eSub"></p></div></div>
+  <div id="extBan"></div>
   <div class="pgr" id="eForm">
     <div>
       <div class="rcaja blq" id="b1"><h3><span class="n">1</span>Cliente<span id="k1"></span></h3>
@@ -322,7 +324,7 @@ const diaDespacho=f=>new Date(f+'T12:00:00').getDay()!==0&&!esFestivo(f);
 
 const ORIGENES=['Respond','Shopify','Treli','Punto de venta','Mercado Libre','Rappi','Garantía'];
 const ESTADOS={edicion:'En edición',confirmado:'Confirmado',alist_local:'En alistamiento local',alist_nacional:'En alistamiento nacional',alist_pv:'En alistamiento en punto de venta',empacado:'Empacado',enviado:'Enviado',anulado:'Anulado'};
-const SEGS=[['op','Oportunidades'],['abiertos','Abiertos'],['edicion','En edición'],['confirmado','Confirmados'],['alist','En alistamiento'],['empacado','Empacados'],['enviado','Enviados'],['anulado','Anulados']];
+const SEGS=[['tomar','Por tomar'],['op','Oportunidades'],['abiertos','Abiertos'],['edicion','En edición'],['confirmado','Confirmados'],['alist','En alistamiento'],['empacado','Empacados'],['enviado','Enviados'],['anulado','Anulados']];
 const DESP={nacional:'Envío nacional',domicilio:'Domicilio',punto_venta:'Punto de venta'};
 const RUTAS=[['no_aplica','No aplica'],['1','Ruta 1'],['2','Ruta 2']];
 const TIPO_PAGO={anticipado:'Pago anticipado',saldo_favor:'Saldo a favor',contraentrega:'Contraentrega',pagar_recibir:'Pagar al recibir'};
@@ -351,23 +353,49 @@ async function entrar(ses){
   else await cargarLista();
 }
 
+/* ---------- Pedidos que entran solos (Shopify) ---------- */
+const EXT_EST={ok:'al día',sin_llaves:'falta conectar la app de Shopify',error:'con error'};
+function pintarExt(){const c=S.ext,el=$('extEst');if(!el)return;if(!S.gest||!c){el.innerHTML='';return;}
+  const n=S.lista.filter(porTomar).length;
+  el.innerHTML=`<div class="cli${c.shopify_estado==='error'?' mal':c.shopify_estado==='ok'?'':' esp'}" style="margin-bottom:10px">Pedidos de Shopify: ${esc(EXT_EST[c.shopify_estado]||'aún sin revisar')}${c.shopify_detalle&&c.shopify_estado!=='ok'?' · '+esc(c.shopify_detalle.replace(/\.\s*$/,'')):''}. Se revisan solos cada 5 minutos${n?` · ${n} por tomar`:''}.
+    <button type="button" class="lnk" id="bTraer" style="border:0;background:none;color:var(--azul);font-weight:600;padding:0 0 0 6px">Traer ahora</button></div>`;
+  $('bTraer').onclick=traerAhora;}
+async function traerAhora(){const b=$('bTraer');b.disabled=true;b.textContent='Trayendo…';
+  try{const ss=(await sb.auth.getSession()).data.session;const d=await (await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/pedidos-externos',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ss.access_token},body:JSON.stringify({accion:'shopify'})})).json();
+    if(d.error)msg(d.error,true);else if(d.sin_llaves)msg('Falta conectar la app de Shopify (llaves en los secretos de Supabase).',true);
+    else msg(`${d.revisados} pedidos revisados en Shopify, ${d.nuevos} ${d.nuevos===1?'nuevo':'nuevos'}.`+(d.errores&&d.errores.length?' Errores: '+d.errores.join(' · '):''),!!(d.errores&&d.errores.length));}
+  catch(e){msg(errMsg(e),true);}await cargarLista();}
+async function tomar(id){const r=await sb.rpc('vt_pedido_tomar',{p_id:id});if(r.error){msg(errMsg(r.error),true);await cargarLista();return;}msg('Tomaste el pedido. Créalo en Onyx y completa lo que falte.');await abrir(id);}
+function pintarExtPed(){const P=S.ped,d=P.ext_datos,el=$('extBan');if(!el)return;if(!d){el.innerHTML='';return;}
+  const sm=(P.items||[]).filter(x=>x.sin_mapear),pt=porTomar(P);
+  el.innerHTML=`<div class="rcaja" style="margin-bottom:12px"><div class="cli${pt?' esp':''}">Llegó de ${esc(P.origen)}: pedido <b>${esc(d.pedido||'')}</b> · ${esc(d.estado_pago==='PAID'?'Pagado':d.estado_pago==='PENDING'?'Pago pendiente':d.estado_pago==='PARTIALLY_PAID'?'Pago parcial':d.estado_pago||'')}${d.pasarelas?' · '+esc(d.pasarelas):''} · ${fHora(d.creado)}
+    ${d.enlace?` · <a href="${esc(d.enlace)}" target="_blank" rel="noopener">Ver en Shopify</a>`:''}</div>`+
+    (pt?`<div class="mas"><button type="button" class="primary" id="bTomar">Tomar este pedido</button> <span class="msg">Nadie lo ha tomado. Al tomarlo quedas como vendedor.</span></div>`:'')+
+    (sm.length?`<div class="cli mal">Productos de la tienda que no están en el panel de Productos: ${sm.map(x=>esc(x.codigo)).join(', ')}. Crea el pedido en Onyx y pega sus ítems.</div>`:'')+
+    (P.items&&P.items.length&&!P.numero?'<div class="cli esp">Los productos vienen de la tienda. Cuando crees el pedido en Onyx, toca «Pegar otra vez» y pega los ítems de Onyx.</div>':'')+
+    (d.condiciones_shopify&&!P.condiciones_ok?'<div class="cli esp">La tienda ya le envió al cliente las condiciones del contraentrega (formulario de la página). Revisa en respond.io que las aceptó y márcalo en Pagos.</div>':'')+'</div>';
+  const b=$('bTomar');if(b)b.onclick=()=>tomar(P.id);}
+
 /* ---------- Lista ---------- */
+const porTomar=p=>p.estado==='edicion'&&!p.vendedor1&&!!p.ext_ref;
 async function cargarLista(){
+  if(S.gest){const c=await sb.from('vt_ext_config').select('*').eq('id',1).maybeSingle();S.ext=c.data||null;}
   const o=await sb.from('vt_oportunidades').select('*').in('estado',['abierta','enviada','aceptada','pregunta']).order('actualizado_en',{ascending:false}).limit(200);S.ops=o.data||[];
-  const r=await sb.from('vt_pedidos').select('id,numero,estado,origen,cliente,despacho,ruta,fecha_despacho,valor,forma_pago,vendedor1,vendedor2,actualizado_en').order('actualizado_en',{ascending:false}).limit(400);
+  const r=await sb.from('vt_pedidos').select('id,numero,estado,origen,cliente,despacho,ruta,fecha_despacho,valor,forma_pago,vendedor1,vendedor2,actualizado_en,ext_ref,ext_datos').order('actualizado_en',{ascending:false}).limit(400);
   if(r.error){msg(errMsg(r.error),true);return;}S.lista=r.data||[];pintarLista();
 }
-function enSeg(p,s){return s==='abiertos'?!['enviado','anulado'].includes(p.estado):s==='alist'?p.estado.startsWith('alist'):p.estado===s;}
+function enSeg(p,s){return s==='tomar'?porTomar(p):s==='abiertos'?!['enviado','anulado'].includes(p.estado):s==='alist'?p.estado.startsWith('alist'):p.estado===s;}
 function pintarLista(){
   $('vLista').hidden=false;$('vEd').hidden=true;
   $('segE').innerHTML=SEGS.map(([k,l])=>`<button type="button" data-s="${k}" aria-pressed="${S.seg===k}">${l} <b>${(k==='op'?(S.ops||[]).length:S.lista.filter(p=>enSeg(p,k)).length)||''}</b></button>`).join('');
+  pintarExt();
   if(S.seg==='op'){pintarOps();return;}
   const q=norm(S.q),vn=id=>(S.vend.find(v=>v.id===id)||{}).nombre||'';
   const l=S.lista.filter(p=>enSeg(p,S.seg)&&(!q||norm([p.numero,p.cliente.nombre,p.cliente.telefono,p.cliente.ciudad].join(' ')).includes(q)));
   $('tL').innerHTML=`<thead><tr><th>Pedido</th><th>Estado</th><th>Cliente</th><th>Despacho</th><th>Fecha</th><th class="n">Valor</th><th>Pago</th><th>Vendedor</th></tr></thead><tbody>`+
-    (l.length?l.map(p=>`<tr data-id="${p.id}"><td class="ccod">${p.numero||'<span class="msg">Sin número</span>'}</td><td><span class="est ${p.estado}">${ESTADOS[p.estado]}</span></td>
+    (l.length?l.map(p=>`<tr data-id="${p.id}"><td class="ccod">${p.numero||'<span class="msg">Sin número</span>'}${p.ext_datos&&p.ext_datos.pedido?`<small>${esc(p.origen)} ${esc(p.ext_datos.pedido)}</small>`:''}</td><td><span class="est ${p.estado}">${ESTADOS[p.estado]}</span></td>
       <td>${esc(p.cliente.nombre||'—')}<small>${esc(p.cliente.ciudad||'')}</small></td><td>${esc(DESP[p.despacho]||'—')}${p.despacho==='domicilio'&&p.ruta&&p.ruta!=='no_aplica'?`<small>Ruta ${p.ruta}</small>`:''}</td>
-      <td>${fDia(p.fecha_despacho)}</td><td class="n">${pesos(p.valor)}</td><td>${esc(FORMA[p.forma_pago]||'—')}</td><td>${esc(vn(p.vendedor1))}${p.vendedor2?`<small>${esc(vn(p.vendedor2))}</small>`:''}</td></tr>`).join('')
+      <td>${fDia(p.fecha_despacho)}</td><td class="n">${pesos(p.valor)}</td><td>${esc(FORMA[p.forma_pago]||'—')}</td><td>${porTomar(p)?`<button type="button" class="primary" data-tomar="${p.id}">Tomar</button>`:esc(vn(p.vendedor1))}${p.vendedor2?`<small>${esc(vn(p.vendedor2))}</small>`:''}</td></tr>`).join('')
     :`<tr><td colspan="8" class="vacio">${S.q?'Ningún pedido coincide con la búsqueda.':'No hay pedidos aquí.'}</td></tr>`)+'</tbody>';
 }
 const OPEST={abierta:['Sin enviar',''],enviada:['Esperando respuesta','esp'],aceptada:['Aceptada','ok'],pregunta:['Tiene una pregunta','esp']};
@@ -379,7 +407,8 @@ function pintarOps(){const q=norm(S.q),vn=id=>(S.vend.find(v=>v.id===id)||{}).no
       <td class="n" style="white-space:nowrap"><button type="button" class="primary" data-conv="${o.id}">Convertir en pedido</button> <button type="button" data-perd="${o.id}" title="El cliente no compró">Perdida</button></td></tr>`).join('')
     :`<tr><td colspan="6" class="vacio">No hay oportunidades abiertas. Se crean al enviar una cotización al cliente desde el cotizador.</td></tr>`)+'</tbody>';}
 function convertir(o){const c=o.cotizacion||{};nuevo({items:c.items||[],valor:o.valor,cotizacion:c,oportunidad_id:o.id,cliente:{telefono:String(o.telefono||'').replace(/^\+?57/,''),nombre:o.nombre||''},contacto_id:o.contacto_id});}
-$('tL').addEventListener('click',async e=>{const c=e.target.closest('[data-conv]'),pd=e.target.closest('[data-perd]');
+$('tL').addEventListener('click',async e=>{const tm=e.target.closest('[data-tomar]');if(tm){e.stopPropagation();await tomar(+tm.dataset.tomar);return;}
+  const c=e.target.closest('[data-conv]'),pd=e.target.closest('[data-perd]');
   if(c){e.stopPropagation();const o=(S.ops||[]).find(x=>String(x.id)===c.dataset.conv);if(o)convertir(o);return;}
   if(pd){e.stopPropagation();pedirMotivo('Oportunidad perdida','El cliente no compró. Sale de la lista de oportunidades.',async m=>{const r=await sb.rpc('vt_oportunidad_perdida',{p_id:+pd.dataset.perd,p_motivo:m});if(r.error){msg(errMsg(r.error),true);return;}msg('Oportunidad marcada como perdida.');cargarLista();});}},true);
 $('segE').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b){S.seg=b.dataset.s;pintarLista();}});
@@ -399,7 +428,7 @@ function nuevo(cot){
 async function abrir(id){
   const [p,g,l]=await Promise.all([sb.from('vt_pedidos').select('*').eq('id',id).maybeSingle(),sb.from('vt_pedido_pagos').select('*').eq('pedido_id',id).order('id'),sb.from('vt_pedido_log').select('*').eq('pedido_id',id).order('id',{ascending:false})]);
   if(p.error||!p.data){msg(p.error?errMsg(p.error):'El pedido no existe o es de otro asesor.',true);cargarLista();return;}
-  S.ped=p.data;S.pagos=(g.data||[]).map(x=>({tipo:x.tipo,valor:Number(x.valor),comprobante_id:x.comprobante_id,cupon_id:x.cupon_id}));S.log=l.data||[];
+  S.ped=p.data;S.pagos=(g.data||[]).map(x=>({tipo:x.tipo,valor:Number(x.valor),comprobante_id:x.comprobante_id,cupon_id:x.cupon_id,referencia:x.referencia,medio:x.medio}));S.log=l.data||[];
   const ids=S.pagos.filter(x=>x.comprobante_id).map(x=>x.comprobante_id);S.comps={};
   if(ids.length){const c=await sb.from('pag_comprobantes').select('*').in('id',ids);(c.data||[]).forEach(x=>S.comps[x.id]=x);}
   const cupIds=S.pagos.filter(x=>x.cupon_id).map(x=>x.cupon_id);S.cupones={};
@@ -407,11 +436,11 @@ async function abrir(id){
   const sc=await sb.from('lg_cap_solicitudes').select('id,fecha,tipo,estado').eq('pedido_id',id);S.solCupo=sc.data||[];S.cupo=null;
   history.replaceState(null,'',location.pathname+'?id='+id);pintarEd();
 }
-const editable=()=>S.ped.estado==='edicion';
+const editable=()=>S.ped.estado==='edicion'&&!porTomar(S.ped);
 function totalItems(){return S.ped.items.reduce((a,x)=>a+(Number(x.total)||0),0);}
 function pintarEd(){
   const P=S.ped,ed=editable();$('vLista').hidden=true;$('vEd').hidden=false;window.scrollTo(0,0);
-  $('eForm').classList.toggle('ro',!ed);
+  $('eForm').classList.toggle('ro',!ed);pintarExtPed();
   $('eTit').textContent=P.id?('Pedido '+(P.numero||'sin número')):'Nuevo pedido';
   $('eSub').textContent=P.id?`Creado ${fHora(P.creado_en)}`+(P.confirmado_en?` · confirmado ${fHora(P.confirmado_en)}`:''):'Completa las 6 secciones. Puedes guardar y seguir después.';
   const c=P.cliente||{};$('fTel').value=c.telefono||'';$('fNom').value=c.nombre||'';$('fDoc').value=c.documento||'';$('fCor').value=c.correo||'';$('fCiu').value=c.ciudad||'';$('fDir').value=c.direccion||'';
@@ -542,9 +571,9 @@ const restante=()=>Math.max(0,(Number(S.ped.valor)||0)-cubierto());
 function pintarPagos(){
   const ed=editable(),P=S.ped;
   $('lPag').innerHTML=S.pagos.length?S.pagos.map((x,i)=>{const c=x.comprobante_id&&S.comps[x.comprobante_id],cu=x.cupon_id&&S.cupones&&S.cupones[x.cupon_id];
-    const det=x.tipo==='anticipado'?(c?`${esc(c.banco)} · ${fHora(c.fecha_pago)} · <span class="pe ${c.estado}">${{pendiente:'Por validar',validado:'Validado',rechazado:'Rechazado'}[c.estado]||c.estado}</span>`:'Comprobante')
+    const det=x.tipo==='anticipado'&&x.referencia?`Pasarela · ${esc(x.medio||'')} · ${esc(String(x.referencia).replace(/^shopify:/,'Shopify '))}`:x.tipo==='anticipado'?(c?`${esc(c.banco)} · ${fHora(c.fecha_pago)} · <span class="pe ${c.estado}">${{pendiente:'Por validar',validado:'Validado',rechazado:'Rechazado'}[c.estado]||c.estado}</span>`:'Comprobante')
       :x.tipo==='saldo_favor'?`Cupón ${esc(cu?cu.codigo:x.codigo||'')}`:x.tipo==='contraentrega'?'Lo cobra la transportadora al entregar':P.despacho==='punto_venta'?'Lo paga al reclamar en el punto de venta':'El domiciliario lo cobra y registra la forma de pago';
-    return `<div class="pg"><div><b>${TIPO_PAGO[x.tipo]}</b><small>${det}</small></div><input inputmode="numeric" data-pi="${i}" value="${pesos(x.valor)}"${x.tipo==='anticipado'||!ed?' readonly':''} aria-label="Valor">${ed?`<button type="button" class="x" data-px="${i}" title="Quitar" aria-label="Quitar pago">✕</button>`:'<span></span>'}</div>`;}).join('')
+    return `<div class="pg"><div><b>${TIPO_PAGO[x.tipo]}</b><small>${det}</small></div><input inputmode="numeric" data-pi="${i}" value="${pesos(x.valor)}"${x.tipo==='anticipado'||!ed?' readonly':''} aria-label="Valor">${ed&&!x.referencia?`<button type="button" class="x" data-px="${i}" title="Quitar" aria-label="Quitar pago">✕</button>`:'<span></span>'}</div>`;}).join('')
     :'<p class="msg" style="margin:4px 0 0">Aún no hay pagos. Agrega cómo se paga el pedido: puede combinar varios (por ejemplo, un anticipo y el resto contraentrega).</p>';
   const usado=t=>S.pagos.some(x=>x.tipo===t);
   $('masPag').innerHTML=ed?[
@@ -656,7 +685,7 @@ function formaDe(){const t=[...new Set(S.pagos.map(x=>x.tipo))];return !t.length
 function datos(){leerCliente();const P=S.ped;
   return {numero:P.numero,origen:P.origen,contacto_id:P.contacto_id,cliente:P.cliente,vendedor1:P.vendedor1,vendedor2:P.vendedor2,despacho:P.despacho,ruta:P.ruta,fecha_despacho:P.fecha_despacho,
     items:P.items,valor:P.valor,oportunidad_id:P.oportunidad_id||null,condiciones_ok:!!P.condiciones_ok,fecha_recompra:P.fecha_recompra,recompra_auto:!!P.recompra_auto,cotizacion:P.cotizacion,nota:$('fNota').value,
-    pagos:S.pagos.map(x=>({tipo:x.tipo,valor:x.valor,comprobante_id:x.comprobante_id||null,cupon_id:x.cupon_id||null}))};}
+    pagos:S.pagos.map(x=>({tipo:x.tipo,valor:x.valor,comprobante_id:x.comprobante_id||null,cupon_id:x.cupon_id||null,referencia:x.referencia||null}))};}
 async function guardar(aviso){const r=await sb.rpc('vt_pedido_guardar',{p_id:S.ped.id,p_data:datos()});
   if(r.error){msg(errMsg(r.error),true);return null;}S.ped=Object.assign(S.ped,r.data);history.replaceState(null,'',location.pathname+'?id='+S.ped.id);
   if(aviso)msg('Pedido guardado. Puedes seguir después desde la lista (En edición).');$('eTit').textContent='Pedido '+(S.ped.numero||'sin número');resumen();return r.data;}
