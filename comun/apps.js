@@ -238,6 +238,10 @@
    y aviso del navegador si el usuario lo activó. Se consulta cada 30 s (cada 2 min con la pestaña oculta). */
 (function () {
   'use strict';
+  /* Una sola campana: si esta página está dentro de otra página de la app que ya tiene la suya (p. ej. el cotizador dentro del contenedor de Ventas,
+     que a su vez está en la ventana de pestañas), aquí no se muestra ni se consulta. La página directamente dentro de las pestañas sí consulta y avisa a la ventana. */
+  try { if (window.parent !== window && (window.parent.__tribuSol || window.parent.__ventasShell)) return; } catch (e) {}
+  window.__tribuSol = true;
   var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY_SB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
   var RAIZ = ((document.currentScript && document.currentScript.src) || '').replace(/comun\/apps\.js.*$/, '');
   var LISTA = [], ABIERTO = false, VISTA = 'pend', SEC = null, T0 = null, iconos = null, tituloBase = null, audio = null;

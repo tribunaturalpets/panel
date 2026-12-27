@@ -5,7 +5,8 @@
    Dentro de la ventana de pestañas las muestra la ventana principal (no cada pestaña). */
 (function () {
   if (window.__tribuAlertas) return; window.__tribuAlertas = true;
-  try { if (window.top !== window && window.parent.__tribuPestanas) return; } catch (e) {}
+  /* una sola ventana muestra las alertas: si alguna página superior de la app ya las maneja (pestañas o contenedor), aquí no */
+  try { var w = window; while (w !== w.parent) { w = w.parent; if (w.__tribuPestanas || w.__tribuAlertas) return; } } catch (e) {}
   if (!/^https?:$/.test(location.protocol)) return;
   var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v', LS = 'sb-qmtbjeexervjkmjflfnl-auth-token';
   var TAB = Math.random().toString(36).slice(2), L = {}, ocultas = {}, cli = null, canal = null, uid = null, token = null, audio = null, tituloBase = null, parpadeo = 0;
