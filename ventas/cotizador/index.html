@@ -396,7 +396,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .phead button:hover{border-color:var(--line);color:var(--bad)}
 .pacts{display:flex;gap:8px;flex-wrap:wrap}.pacts .sec{flex:1 1 calc(50% - 4px);min-width:0;white-space:normal;font-size:13.5px;line-height:1.2}
 #dShop{border:0;border-radius:14px;padding:0;max-width:470px;width:94vw;box-shadow:0 10px 40px rgba(0,0,0,.2)}#dShop form{padding:18px 20px}#dShop h3{margin:0 0 4px}#dShop p{margin:0 0 10px;font-size:13.5px;color:#555}
-#dShop label{display:block;font-size:12.5px;font-weight:600;margin-top:10px}#dShop input{display:block;width:100%;height:40px;margin-top:4px;box-sizing:border-box}#dShop .fila{display:flex;gap:8px}#dShop .fila label{flex:1;min-width:0}
+#dShop label{display:block;font-size:12.5px;font-weight:600;margin-top:10px}#dShop input,#dShop select{display:block;width:100%;height:40px;margin-top:4px;box-sizing:border-box}#dShop .fila{display:flex;gap:8px}#dShop .fila label{flex:1;min-width:0}
 #dShop .res{border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px;background:#EEF6E8}#dShop .res.mal{background:#FCE4E6;color:#9B1C24}#dShop .res.av{background:#FFF4E0;color:#7A4B00}#dShop .bts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 #dShop .lnk{display:flex;gap:8px;margin-top:10px}#dShop .lnk input{margin:0;flex:1;font-size:12.5px}#dShop .lnk button{white-space:nowrap}#dShop .mini{margin:8px 0 0;font-size:13px}
 #dEnv{border:0;border-radius:14px;padding:0;max-width:430px;width:94vw;box-shadow:0 10px 40px rgba(0,0,0,.2)}#dEnv form{padding:18px 20px}#dEnv h3{margin:0 0 4px}#dEnv p{margin:0 0 10px;font-size:13.5px;color:#555}
@@ -443,7 +443,8 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
     <div id="sDatos"><label for="sNom">Nombre del cliente<input id="sNom" autocomplete="off"></label>
     <div class="fila"><label for="sCel">Celular<input id="sCel" inputmode="tel" autocomplete="off"></label><label for="sDoc">Documento<input id="sDoc" inputmode="numeric" autocomplete="off"></label></div>
     <label for="sMail">Correo (opcional)<input id="sMail" type="email" autocomplete="off"></label>
-    <div class="fila"><label for="sDir">Dirección<input id="sDir" autocomplete="off"></label><label for="sCiu">Ciudad<input id="sCiu" autocomplete="off"></label></div></div>
+    <label for="sDir">Dirección<input id="sDir" autocomplete="off"></label>
+    <div class="fila"><label for="sCiu">Ciudad<input id="sCiu" autocomplete="off"></label><label for="sDep">Departamento<select id="sDep"></select></label></div></div>
     <div id="sRes"></div><div id="sOk" hidden><div class="lnk"><input id="sLink" readonly aria-label="Enlace de pago"><button type="button" id="sCopy" class="primary">Copiar enlace</button></div><p class="mini"><a id="sAdmin" target="_blank" rel="noopener">Ver en Shopify</a></p></div>
     <div class="bts"><button type="button" id="sNo">Cerrar</button><button type="submit" class="primary" id="sSi">Crear pedido preliminar</button></div></form></dialog>
   <dialog id="dEnv"><form id="fEnv" method="dialog" novalidate><h3>Enviar cotización al cliente</h3><p>Le llega la imagen de esta cotización por WhatsApp con los botones «Si, estoy de acuerdo» y «Tengo una pregunta». Cuando responda, te avisamos en la campana.</p>
@@ -1065,12 +1066,19 @@ function bindQuote(){
   // Pedido preliminar en Shopify: crea el draft order con los productos, descuentos, cupón y envío, y devuelve el enlace de pago
   const fnShop='https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/shopify-preliminar';
   const sRes=(t,cls)=>{$('sRes').innerHTML=t?`<div class="res ${cls||''}"></div>`:'';if(t)$('sRes').firstChild.textContent=t;};
+  // código de departamento de Shopify (CO) a partir del destino o de la ciudad del cliente («Medellín, ANT»)
+  const depShop=()=>Object.assign({RIS:'Risaralda'},DEP_COD);
+  const provCod=(...vs)=>{const DEP_SHOP=depShop();for(const v of vs){const t=String(v||'');if(!t)continue;const cod=(t.match(/,\s*([A-Za-z]{2,3})\s*$/)||[])[1];if(cod&&DEP_SHOP[cod.toUpperCase()])return cod.toUpperCase();
+      const n=norm(t);if(/^(pereira|dosquebradas)|zona urbana|^risaralda/.test(n))return 'RIS';if(/^bogota|^d\.?c\b/.test(n))return 'DC';
+      const k=Object.keys(DEP_SHOP).find(k=>n.startsWith(norm(DEP_SHOP[k])));if(k)return k;}return '';};
   $('aShop').onclick=()=>{if(!sb){$('copiado').textContent='En modo local no se puede crear el pedido en Shopify.';return;}
     const c=calc();if(!cotPayload()){$('copiado').textContent='Agrega productos a la cotización antes de crear el pedido.';return;}
     if(c.safa){$('copiado').textContent='Las cotizaciones con saldo a favor se pasan por «Pasar a pedido».';return;}
     if(c.env==null){$('copiado').textContent='Elige el destino o escribe el envío manual antes de crear el pedido en Shopify.';return;}
     const cl=S.q.cli||{};$('sNom').value=cl.nombre||S.q.opNom||'';$('sCel').value=cl.celular||S.q.opTel||'';$('sDoc').value=cl.documento||cl.doc||'';
-    $('sMail').value=cl.correo||'';$('sDir').value=cl.direccion||'';$('sCiu').value=cl.ciudad||'';
+    $('sMail').value=cl.correo||'';$('sDir').value=cl.direccion||'';$('sCiu').value=String(cl.ciudad||'').replace(/,\s*[A-Za-z]{2,3}\s*$/,'');
+    const sd=$('sDep'),DEP_SHOP=depShop();if(!sd.options.length){sd.appendChild(el('option',{value:'',text:'Elegir…'}));Object.keys(DEP_SHOP).sort((a,b)=>DEP_SHOP[a].localeCompare(DEP_SHOP[b])).forEach(k=>sd.appendChild(el('option',{value:k,text:DEP_SHOP[k]})));}
+    sd.value=provCod(cl.ciudad,S.q.depto,deptoDeCiudad(cl.ciudad));
     $('sDatos').hidden=false;$('sOk').hidden=true;$('sSi').hidden=false;$('sSi').disabled=false;
     sRes(S.q.shop?'Esta cotización ya tiene el pedido preliminar '+S.q.shop.nombre+'. Si creas otro, el anterior sigue en Shopify (puedes borrarlo allá).':'',S.q.shop?'av':'');
     $('dShop').showModal();$('sNom').focus();};
@@ -1080,12 +1088,13 @@ function bindQuote(){
     const tel=$('sCel').value.replace(/\D/g,'').replace(/^57(?=3\d{9}$)/,'');
     if(!$('sNom').value.trim())return sRes('Escribe el nombre del cliente.','mal');
     if(tel&&!/^3\d{9}$/.test(tel))return sRes('El celular debe ser colombiano de 10 dígitos.','mal');
+    if(!$('sDir').value.trim()||!$('sCiu').value.trim()||!$('sDep').value)return sRes('Completa dirección, ciudad y departamento: sin ellos Shopify no deja pagar el envío.','mal');
     const c=calc(),items=[];S.q.rows.forEach((r,i)=>{const p=prod(r.c),q=num(r.q);if(!p||!(q>0))return;const x=c.rows[i];items.push({codigo:r.c,cantidad:q,precio:x.price,total:x.sub});});
     if(!items.length)return sRes('La cotización no tiene productos.','mal');
     $('sSi').disabled=true;sRes('Creando el pedido en Shopify…');
     try{const n=await asegurarNum('shopify');const s=(await sb.auth.getSession()).data.session;
       const body={numero:n||S.q.num||null,items,envio:c.env||0,cupon:Math.round(c.cup||0),cupon_nombre:S.q.cupNombre||'',total:Math.round(c.total),
-        cliente:{nombre:$('sNom').value.trim(),celular:tel,documento:$('sDoc').value.trim(),correo:$('sMail').value.trim(),direccion:$('sDir').value.trim(),ciudad:$('sCiu').value.trim()}};
+        cliente:{nombre:$('sNom').value.trim(),celular:tel,documento:$('sDoc').value.trim(),correo:$('sMail').value.trim(),direccion:$('sDir').value.trim(),ciudad:$('sCiu').value.trim(),provincia:$('sDep').value}};
       const r=await fetch(fnShop,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify(body)});const d=await r.json();
       if(d.error){sRes(d.error,'mal');$('sSi').disabled=false;return;}
       S.q.shop={nombre:d.nombre,enlace:d.enlace,admin:d.admin,total:d.total,en:new Date().toISOString()};saveDraft();
