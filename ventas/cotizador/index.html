@@ -157,10 +157,12 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .cotcol{min-width:0}
 .qver{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:14px}.qver label{font-weight:600;color:var(--muted)}.qver select{width:auto;min-width:220px}
 .qver-aviso{flex:1 1 260px;background:#FFF4D6;color:#7A5200;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600}
-.qtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.qtabs button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:8px 12px;text-align:left;line-height:1.2;color:var(--muted);min-width:0}
+.qtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+@media (max-width:640px){.qtabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qtabs button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:7px 10px;text-align:left;line-height:1.2;color:var(--muted);min-width:0}
 .qtabs button span{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bg);font-weight:700;font-size:13px;color:var(--muted)}
-.qtabs button small{display:block;font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qtabs button small{display:block;min-width:0;font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qtabs button small i{display:block;font-style:normal;font-weight:500;font-size:11.5px;color:var(--muted)}
 .qtabs button[aria-selected="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;color:var(--ink)}
 .qtabs button[aria-selected="true"] span{background:var(--accent);color:#fff}
 .qtabs button[aria-selected="true"] small{color:var(--accent);font-weight:600}
@@ -609,7 +611,7 @@ function invAviso(r){if(!S.inv.map||!r||!prod(r.c))return null;const u=S.inv.map
   if(u<num(S.vol.invMin||30))return{k:'low',t:'Bajo: quedan '+u.toLocaleString('es-CO')};return null;}
 const maxMan=()=>{const m=num(S.vol&&S.vol.maxMan);return m>0?Math.min(100,m):25;};
 const AHORRO_MIN=10000; /* el ahorro solo se menciona desde este valor */
-const NQ=4,NEWQ=()=>({gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false,safa:null});
+const NQ=8,NEWQ=()=>({gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false,safa:null});
 for(let i=0;i<NQ;i++)S.qs.push(NEWQ());S.q=S.qs[0];
 
 /* ---------- borrador local de la cotización ---------- */
@@ -864,8 +866,8 @@ function renderQTabs(){
   S.qs.forEach((q,i)=>{
     const b=box.children[i],items=q.rows.filter(r=>prod(r.c)&&num(r.q)>0);
     let info='Vacía';
-    if(items.length){const cur=S.q;S.q=q;const c=calc();S.q=cur;info=money(c.total)+' · '+items.length+(items.length===1?' producto':' productos');}
-    b.setAttribute('aria-selected',String(i===S.qi));b.classList.toggle('full',!!items.length);b.children[0].textContent=String(i+1);b.title='Cotización '+(i+1);b.children[1].textContent=info;
+    if(items.length){const cur=S.q;S.q=q;const c=calc();S.q=cur;info=[money(c.total),items.length+(items.length===1?' producto':' productos')];}
+    b.setAttribute('aria-selected',String(i===S.qi));b.classList.toggle('full',!!items.length);b.children[0].textContent=String(i+1);b.title='Cotización '+(i+1);const sm=b.children[1];sm.textContent='';if(Array.isArray(info)){sm.appendChild(document.createTextNode(info[0]));sm.appendChild(el('i',{text:info[1]}));}else sm.textContent=info;
   });
 }
 /* ración: sobres = gramos al día × días ÷ gramos del sobre (redondeado hacia arriba), repartidos entre los sabores */
