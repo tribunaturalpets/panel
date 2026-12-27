@@ -225,6 +225,7 @@ function pintar(){
       <div class="dat"><span>Teléfono</span><div>${x.cliente_tel?`${esc(x.cliente_tel)} <button type="button" class="cbtn" data-cp="${esc(x.cliente_tel)}" style="padding:2px 8px;font-size:12px">Copiar</button>`:'—'}</div>
         ${x.cliente_doc?`<span>Documento</span><div>${esc(x.cliente_doc)}</div>`:''}${x.ciudad?`<span>Ciudad</span><div>${esc(x.ciudad)}</div>`:''}
         <span>Cobro</span><div>${fCorta(x.creado_en)}${x.intentos?` · ${x.intentos} intento${x.intentos===1?'':'s'}`:''}${abierto&&x.proximo_intento?` · próximo intento ${fCorta(x.proximo_intento)}`:''}</div>
+        ${x.aviso_estado?`<span>WhatsApp</span><div>${x.aviso_estado==='enviado'?`Enlace enviado automáticamente · ${fHora(x.aviso_en)}`:x.aviso_estado==='omitido'?`No se envió: ${esc(x.aviso_detalle||'')}`:`<span style="color:var(--mal)">Error al enviar: ${esc(x.aviso_detalle||'')}</span>`}</div>`:''}
         ${x.estado==='paid'?`<span>Pagado</span><div><b>${fHora(x.pagado_en)}</b></div>`:''}${x.estado==='voided'?`<span>Anulado</span><div>${fHora(x.anulado_en)}</div>`:''}</div>
       ${x.error_pago&&abierto?`<div class="err">Motivo del rechazo: ${esc(errTxt(x.error_pago))}</div>`:''}
       ${u?`<div class="seg2"><b>${esc(RES[u.resultado]||u.resultado)}</b>${u.resultado==='promesa'&&x.promesa_fecha?` · para el <b style="color:${vencePro?'var(--mal)':'inherit'}">${fDia(x.promesa_fecha)}</b>${vencePro?' (ya pasó)':''}`:''}${u.nota?`<div>${esc(u.nota)}</div>`:''}<small>${esc(u.quien||'')} · ${fHora(u.en)}</small></div>`:''}
