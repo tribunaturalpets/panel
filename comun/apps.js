@@ -422,3 +422,61 @@
   var s = document.querySelector('script[src*="comun/apps.js"]'); if (!s) return;
   var sc = document.createElement('script'); sc.src = new URL('alertas.js', s.src).href; document.head.appendChild(sc);
 })();
+
+/* Acceso por horario (asesores comerciales): fuera de su turno, con 1 hora de tolerancia antes y después, la app se bloquea.
+   La base de datos ya no le entrega datos fuera del horario (regla zz_acceso_horario); aquí solo se muestra el aviso.
+   El coordinador puede habilitar el acceso por unas horas en Talento humano → Horarios → Acceso a la app. */
+(function () {
+  'use strict';
+  var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY_SB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v', CLAVE = 'sb-qmtbjeexervjkmjflfnl-auth-token';
+  function sesion() { try { var s = JSON.parse(localStorage.getItem(CLAVE) || 'null'); return s && s.access_token ? s : null; } catch (e) { return null; } }
+  var hora = function (t) { return new Date(t).toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' }); };
+  var horaT = function (t) { if (!t) return ''; var p = String(t).split(':'), h = +p[0], m = p[1]; return (h % 12 || 12) + ':' + m + (h < 12 ? ' a. m.' : ' p. m.'); };
+  var dia = function (f) { return new Date(f + 'T12:00:00Z').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); };
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var caja = null, chip = null, timer = null;
+  function quitar() { if (caja) { caja.remove(); caja = null; document.documentElement.style.overflow = ''; } }
+  function chipHab(d) {
+    if (d && d.ok && d.restringido && d.habilitado_hasta && !(d.hoy && Date.now() >= Date.parse(d.hoy.desde) && Date.now() <= Date.parse(d.hoy.hasta))) {
+      if (!chip) { chip = document.createElement('div'); chip.setAttribute('role', 'status'); chip.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483000;background:#FFF6E0;color:#7A5410;border:1px solid #F0D9A8;border-radius:99px;padding:6px 12px;font:600 12.5px system-ui,sans-serif'; document.body.appendChild(chip); }
+      chip.textContent = 'Acceso habilitado fuera de tu horario hasta las ' + hora(d.habilitado_hasta);
+    } else if (chip) { chip.remove(); chip = null; }
+  }
+  function bloquear(d) {
+    var ahora = Date.now(), h = d.hoy, px = d.proximo, lin = [];
+    if (!h) lin.push('Hoy no tienes turno programado.');
+    else if (ahora < Date.parse(h.desde)) lin.push('Tu turno de hoy es de ' + horaT(h.entrada) + ' a ' + horaT(h.salida) + '. Puedes entrar desde las ' + hora(h.desde) + '.');
+    else lin.push('Tu turno de hoy fue de ' + horaT(h.entrada) + ' a ' + horaT(h.salida) + '. El acceso se cerró a las ' + hora(h.hasta) + '.');
+    if (px && (!h || ahora > Date.parse(h.hasta))) lin.push('Próximo turno: ' + dia(px.fecha) + ', de ' + horaT(px.entrada) + ' a ' + horaT(px.salida) + '.');
+    if (!caja) {
+      caja = document.createElement('div'); caja.setAttribute('role', 'alertdialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-labelledby', 'accT');
+      caja.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#F3F5EF;display:grid;place-items:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+      document.body.appendChild(caja); document.documentElement.style.overflow = 'hidden';
+    }
+    caja.innerHTML = '<div style="max-width:440px;width:100%;background:#fff;border-radius:18px;padding:28px 24px;box-shadow:0 10px 30px rgba(0,0,0,.08);text-align:center;color:#1E2A22">' +
+      '<div style="width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:#E8F0FB;color:#1F4E8C;display:grid;place-items:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>' +
+      '<h2 id="accT" style="margin:0 0 8px;font-size:20px;color:#1F4E8C">Estás fuera de tu horario</h2>' +
+      lin.map(function (l) { l = l.replace(/\.\./g, '.'); return '<p style="margin:0 0 8px;font-size:15px;line-height:1.45">' + esc(l) + '</p>'; }).join('') +
+      '<p style="margin:12px 0 18px;font-size:13.5px;color:#5E6B62">La app se puede usar desde ' + (d.tolerancia_min || 60) + ' minutos antes de tu entrada hasta ' + (d.tolerancia_min || 60) + ' minutos después de tu salida. Si necesitas entrar fuera de ese horario, pídele a tu coordinador que te habilite el acceso.</p>' +
+      '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button type="button" data-acc="rev" style="height:40px;padding:0 16px;border-radius:10px;border:1px solid #C9D1C4;background:#fff;font-weight:600;cursor:pointer">Volver a revisar</button>' +
+      '<button type="button" data-acc="salir" style="height:40px;padding:0 16px;border-radius:10px;border:0;background:#25332A;color:#fff;font-weight:600;cursor:pointer">Cerrar sesión</button></div></div>';
+    caja.querySelector('[data-acc=rev]').onclick = function () { revisar(); };
+    caja.querySelector('[data-acc=salir]').onclick = function () { try { localStorage.removeItem(CLAVE); sessionStorage.clear(); } catch (e) {} location.reload(); };
+    caja.querySelector('[data-acc=rev]').focus();
+  }
+  function luego(ms) { clearTimeout(timer); timer = setTimeout(revisar, ms); }
+  function revisar() {
+    var s = sesion();
+    if (!s) { quitar(); luego(5000); return; }
+    fetch(URL_SB + '/rest/v1/rpc/acceso_horario', { method: 'POST', headers: { apikey: KEY_SB, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (d) {
+        if (!d || d.ok !== false) { quitar(); chipHab(d); luego(d && d.restringido ? 60000 : 600000); return; }
+        chipHab(null); bloquear(d); luego(60000);
+      })
+      .catch(function () { luego(15000); });   // sin conexión o sesión renovándose: no se bloquea, se reintenta
+  }
+  function iniciar() { revisar(); document.addEventListener('visibilitychange', function () { if (!document.hidden) revisar(); });
+    window.addEventListener('storage', function (e) { if (e.key === CLAVE) revisar(); }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();

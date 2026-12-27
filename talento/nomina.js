@@ -118,7 +118,8 @@ async function guardarCargo(tr){
 /* ===== Horarios ===== */
 const horDe=uid=>DIAS.map(([d])=>G.hor.find(h=>h.empleado_id===uid&&h.dia===d)||{empleado_id:uid,dia:d,trabaja:false,entrada:null,salida:null,almuerzo_min:0});
 const horasSem=uid=>horDe(uid).reduce((a,h)=>a+(h.trabaja?horas(h.entrada,h.salida,h.almuerzo_min):0),0);
-const segHor=()=>`<div class="seg2" role="group" aria-label="Vista de horarios">${[['mes','Calendario'],['equipo','Equipo'],['semana','Programación semanal'],['base','Horario base']].map(([k,t])=>`<button type="button" data-a="hm" data-id="${k}" aria-pressed="${G.hm===k}">${t}</button>`).join('')}</div>`;
+const gestAcc=()=>['coordinador','coord_administrativa'].includes(T.yo.rol_real||T.yo.rol);
+const segHor=()=>`<div class="seg2" role="group" aria-label="Vista de horarios">${[['mes','Calendario'],['equipo','Equipo'],['semana','Programación semanal'],['base','Horario base']].concat(gestAcc()?[['acceso','Acceso a la app']]:[]).map(([k,t])=>`<button type="button" data-a="hm" data-id="${k}" aria-pressed="${G.hm===k}">${t}</button>`).join('')}</div>`;
 function vHorBase(){
   const act=activosG();
   let h=`${cabG()}<div class="panel"><div class="bar">${segHor()}</div><h2>Horario base</h2><p class="n">Horario habitual de cada persona. Rige en las semanas que no se programan. Toque una fila para editarla. Se compara con la jornada de su cargo.</p>`;
@@ -134,6 +135,30 @@ function vHorBase(){
       ${horDe(G.sel).map(x=>`<tr data-dia="${x.dia}"><td>${DIAS[x.dia-1][2]}</td><td><input type="checkbox" data-h="trabaja" ${x.trabaja?'checked':''}></td><td><input type="time" data-h="entrada" value="${hT(x.entrada)}"></td><td><input type="time" data-h="salida" value="${hT(x.salida)}"></td><td class="num"><input class="c" type="number" min="0" step="5" data-h="almuerzo_min" value="${x.almuerzo_min||0}"></td><td class="num" data-hh>${x.trabaja?hN(horas(x.entrada,x.salida,x.almuerzo_min)):'—'}</td></tr>`).join('')}</tbody></table>
       <div class="bar"><button type="button" class="primary" data-a="hor-guardar">Guardar horario</button><button type="button" data-a="hor-cargo" ${c?'':'disabled'}>Aplicar el horario base del cargo${c?` (${esc(c.nombre)})`:''}</button><button type="button" data-a="hor-cerrar">Cerrar</button><span class="sp"></span><b id="hTot"></b></div></div>`;}
   $('vista').innerHTML=h+'</div>';totHor();
+}
+/* Acceso a la app por horario: los asesores comerciales solo entran en su turno (1 hora antes y 1 hora después). Aquí se habilita a alguien por unas horas */
+const hCO=t=>t?new Date(t).toLocaleTimeString('es-CO',{timeZone:'America/Bogota',hour:'numeric',minute:'2-digit'}):'';
+const fhCO=t=>t?new Date(t).toLocaleString('es-CO',{timeZone:'America/Bogota',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+async function vAcceso(){
+  if(!G.acc){$('vista').innerHTML=`${cabG()}<div class="panel"><div class="bar">${segHor()}</div><p class="n">Cargando…</p></div>`;}
+  const r=await sb.rpc('acc_estado');if(r.error){aviso(traducir(r.error),true);return;}G.acc=r.data;if(G.hm!=='acceso'||T.tab!=='horarios')return;
+  const A=G.acc,tol=(A.config&&A.config.tolerancia_min)||60,P=A.personas||[];
+  const est=p=>{const hb=(p.habilitaciones||[])[0];if(hb)return `<span class="chip pen">Habilitado hasta las ${hCO(hb.hasta)}</span>`;return p.ok?'<span class="chip ok">Dentro de su horario</span>':'<span class="chip mal">Fuera de su horario</span>';};
+  let h=`${cabG()}<div class="panel"><div class="bar">${segHor()}<span class="sp"></span><button type="button" data-a="acc-rec">Actualizar</button></div>
+    <h2>Acceso a la app</h2><p class="n">Los asesores comerciales solo pueden usar la app en su turno de cada día, desde ${tol} minutos antes de la entrada hasta ${tol} minutos después de la salida. El turno sale del ajuste del día y, si no lo hay, del horario base. Sin turno no pueden entrar. Si alguien necesita entrar fuera de su horario (por ejemplo, para cerrar la caja), habilítalo aquí por unas horas: le llega el aviso.</p>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Persona</th><th>Turno de hoy</th><th>Puede entrar</th><th>Estado ahora</th><th></th></tr></thead><tbody>`+
+    (P.length?P.map(p=>{const t=p.hoy,hb=(p.habilitaciones||[])[0],abierto=G.accSel===p.id;
+      return `<tr><td><b>${esc(p.nombre)}</b></td><td>${t?`${hT(t.entrada)} – ${hT(t.salida)}<br><small class="n">${esc(t.fuente||'')}</small>`:'<span class="n">Sin turno</span>'}</td>
+        <td>${t?`${hCO(t.desde)} – ${hCO(t.hasta)}`:'—'}</td><td>${est(p)}${hb?`<br><small class="n">${esc(hb.creado_nombre||'')}: ${esc(hb.motivo||'')}</small>`:''}</td>
+        <td style="text-align:right;white-space:nowrap">${hb?`<button type="button" data-a="acc-anular" data-id="${hb.id}">Quitar habilitación</button>`:`<button type="button" data-a="acc-hab" data-id="${p.id}"${abierto?' aria-expanded="true"':''}>Habilitar acceso</button>`}</td></tr>`+
+        (abierto&&!hb?`<tr><td colspan="5"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;padding:6px 0">
+          <label class="n">Por<select id="accH" style="display:block;margin-top:4px">${[1,2,3,4,6,8,12].map(x=>`<option value="${x}"${x===2?' selected':''}>${x} ${x===1?'hora':'horas'}</option>`).join('')}</select></label>
+          <label class="n" style="flex:1;min-width:220px">Motivo<input id="accM" maxlength="200" placeholder="Ej.: cierre de caja tarde" style="display:block;width:100%;margin-top:4px"></label>
+          <button type="button" class="primary" data-a="acc-ok" data-id="${p.id}">Habilitar</button><button type="button" data-a="acc-hab" data-id="${p.id}">Cancelar</button></div></td></tr>`:'');}).join('')
+    :'<tr><td colspan="5" class="n">No hay asesores comerciales activos.</td></tr>')+`</tbody></table></div>`;
+  const rec=A.recientes||[];
+  if(rec.length)h+=`<h2 style="margin-top:18px">Habilitaciones recientes</h2><div class="scroll"><table class="tbl"><thead><tr><th>Persona</th><th>Habilitó</th><th>Desde</th><th>Hasta</th><th>Motivo</th><th>Estado</th></tr></thead><tbody>${rec.map(x=>`<tr><td>${esc(x.nombre)}</td><td>${esc(x.creado_nombre||'')}</td><td>${fhCO(x.creado_en)}</td><td>${fhCO(x.hasta)}</td><td>${esc(x.motivo||'')}</td><td>${x.anulado_en?`Quitada por ${esc(x.anulado_por||'')}`:new Date(x.hasta)>new Date()?'Vigente':'Terminada'}</td></tr>`).join('')}</tbody></table></div>`;
+  $('vista').innerHTML=h+'</div>';if(G.accSel&&$('accM'))$('accM').focus();
 }
 function leerHor(){return [...document.querySelectorAll('#hEd tbody tr')].map(tr=>({empleado_id:G.sel,dia:+tr.dataset.dia,trabaja:tr.querySelector('[data-h=trabaja]').checked,entrada:tr.querySelector('[data-h=entrada]').value||null,salida:tr.querySelector('[data-h=salida]').value||null,almuerzo_min:Number(tr.querySelector('[data-h=almuerzo_min]').value)||0}));}
 function totHor(){if(!$('hEd'))return;const l=leerHor();let t=0;document.querySelectorAll('#hEd tbody tr').forEach((tr,i)=>{const x=l[i],v=x.trabaja?horas(x.entrada,x.salida,x.almuerzo_min):0;t+=v;tr.querySelector('[data-hh]').textContent=x.trabaja?hN(v):'—';});
@@ -160,6 +185,7 @@ const faltanEq=()=>{const ids=new Set(G.emp.map(e=>e.empleado_id)),f=G.users.fil
 function vHorarios(){
   if(G.hm==='mes'||G.hm==='equipo'){if(!window.THCAL){$('vista').innerHTML='<p class="n">Cargando…</p>';setTimeout(vHorarios,80);return;}return window.THCAL.abrir(G.hm,segHor());}   // calendario mensual (Comercial y logística)
   if(G.hm==='base')return vHorBase();
+  if(G.hm==='acceso')return vAcceso();
   if(!G.sw){G.sw=semanaDe(hoyCO());$('vista').innerHTML='<p class="n">Cargando…</p>';cargarSem().then(vHorarios).catch(()=>{});return;}
   const act=activosG(),fs=fechasSem(),hoy=hoyCO();
   let h=`${cabG()}<div class="panel"><div class="bar">${segHor()}<span class="sp"></span><div class="qnav"><button type="button" data-a="sw-ant" aria-label="Semana anterior">◀</button><b>Semana ${esc(nomSem())}</b><button type="button" data-a="sw-sig" aria-label="Semana siguiente">▶</button><button type="button" data-a="sw-hoy">Esta semana</button></div></div>
@@ -335,6 +361,11 @@ vistaOn('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;co
   else if(a==='sem-base'){if(!confirm(`¿Quitar la programación de ${nombreDe(G.sel)} en la semana ${nomSem()}? Vuelve a regir su horario base.`))return;const fs=fechasSem();
     await q(sb.from('th_semana_dia').delete().eq('empleado_id',G.sel).gte('fecha',fs[0]).lte('fecha',fs[6]));await q(sb.from('th_semana').delete().eq('empleado_id',G.sel).eq('semana',G.sw));await cargarSem();aviso('Volvió a su horario base en esta semana.');vHorarios();}
   else if(a==='hor-cerrar'){G.sel=null;vHorarios();}
+  else if(a==='acc-rec')await vAcceso();
+  else if(a==='acc-hab'){G.accSel=G.accSel===id?null:id;await vAcceso();}
+  else if(a==='acc-ok'){const m=$('accM').value.trim();if(!m){aviso('Escribe el motivo.',true);$('accM').focus();return;}
+    await q(sb.rpc('acc_habilitar',{p_usuario:id,p_horas:Number($('accH').value),p_motivo:m}));G.accSel=null;aviso('Acceso habilitado. Le llegó el aviso.');await vAcceso();}
+  else if(a==='acc-anular'){if(!await confirmar('¿Quitar la habilitación?','Si está fuera de su horario, deja de poder usar la app de inmediato.','Sí, quitar'))return;await q(sb.rpc('acc_anular',{p_id:+id}));aviso('Habilitación quitada.');await vAcceso();}
   else if(a==='ir-equipo'){ir('equipo');}
   else if(a==='hor-guardar')await guardarHor();
   else if(a==='hor-cargo'){const c=cargoDe((empDe(G.sel)||{}).cargo_id);if(!c)return;horarioCargo(c).forEach(h=>{const tr=document.querySelector(`#hEd tr[data-dia="${h.dia}"]`);tr.querySelector('[data-h=trabaja]').checked=h.trabaja;tr.querySelector('[data-h=entrada]').value=hT(h.entrada);tr.querySelector('[data-h=salida]').value=hT(h.salida);tr.querySelector('[data-h=almuerzo_min]').value=h.almuerzo_min;});totHor();aviso('Se aplicó el horario base del cargo. Revise y guarde.');}
