@@ -157,13 +157,13 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 #dErp{border:0;border-radius:14px;padding:0;width:min(760px,94vw);box-shadow:0 10px 40px rgba(0,0,0,.2)}#dErp .in{padding:16px 18px}#dErp h3{margin:0 0 6px}
 #dErp textarea{width:100%;box-sizing:border-box;font:12.5px/1.4 ui-monospace,Menlo,Consolas,monospace;border-radius:10px;padding:8px 10px;white-space:pre;overflow:auto}
 #dErp .bts{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
-.erpc{display:grid;gap:6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
+.erpc{display:grid;gap:6px;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
 .erpc.ok{border-color:var(--verde3);background:#F6FBEF}.erpc.mal{border-color:#F3D7A8;background:#FFF8EC}
 .erpc h4{margin:0;font-size:13.5px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}.erpc h4 button{border:0;background:none;color:var(--muted);font-size:12px;padding:0;text-decoration:underline}
-.erpc table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.erpc th{font-size:11px;color:var(--muted);text-align:right;font-weight:600;padding:2px 4px}.erpc th:first-child{text-align:left}
-.erpc table{font-size:12px}.erpc td,.erpc th{white-space:nowrap}
-.erpc td{padding:3px 3px;text-align:right;border-top:1px solid var(--line)}.erpc td:first-child{text-align:left;font-weight:600}
-.erpc .d0{color:var(--accent)}.erpc .dx{color:var(--warn);font-weight:700}.erpc tfoot td{font-weight:700}
+.erpc .er-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;padding:6px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;min-width:0}
+.erpc .er-r b{font-size:13px}.erpc .er-r small{grid-column:1/-1;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.erpc .er-r.tot{border-top:1.5px solid var(--ink)}.erpc .er-r.tot b,.erpc .er-r.tot .dif{font-size:14px}
+.erpc .d0{color:var(--accent);font-weight:700}.erpc .dx{color:var(--warn);font-weight:700}
 .erpc p{margin:0;color:var(--muted)}.erpc p b{color:var(--ink)}
 .info .valida{color:var(--muted);font-weight:400}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
@@ -352,6 +352,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 
 <style>
 .params{background:var(--paper);border-radius:16px;padding:18px;display:grid;gap:14px;box-shadow:var(--sombra);min-width:0}
+.params{grid-template-columns:minmax(0,1fr)}.params>*,.psec>*{min-width:0}.psec{grid-template-columns:minmax(0,1fr)}
 .params h2{font:700 18px var(--display);margin:0}
 .params p{margin:0;color:var(--muted);font-size:13px}
 .params select,.params input{width:100%}
@@ -439,7 +440,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 
   <section class="psec dsec" aria-label="Cliente">
     <div class="field"><label for="cliDoc">Cliente</label>
-      <div class="cli-in"><input id="cliDoc" inputmode="numeric" placeholder="Número de identidad o celular" autocomplete="off" spellcheck="false"><button type="button" id="cliBus">Buscar</button></div>
+      <div class="cli-in"><input id="cliDoc" inputmode="numeric" placeholder="Cédula o celular" autocomplete="off" spellcheck="false"><button type="button" id="cliBus">Buscar</button></div>
       <div class="cli-box" id="cliBox" hidden></div></div>
   </section>
   <section class="psec" aria-label="Comparación con el ERP" id="erpSec" hidden><div class="erpc" id="erpBox"></div></section>
@@ -1140,10 +1141,9 @@ function pintaErp(){
   box.className='erpc '+(ok?'ok':'mal');
   const malB=k.L.filter(x=>x.cotBase!=null&&!x.baseOk),malD=k.L.filter(x=>x.dif!=null&&Math.abs(x.dif)>1);
   box.innerHTML=`<h4><span>${ok?'✓ Cuadra con el ERP':'⚠ No cuadra con el ERP'}</span><button type="button" id="erpQuitar">Quitar comparación</button></h4>
-    <table><thead><tr><th>Código</th><th>Dto ERP</th><th>Dto cot.</th><th>ERP</th><th>Cotiz.</th><th>Dif.</th></tr></thead><tbody>
-    ${k.L.map(x=>`<tr><td>${x.q} ${x.c}</td><td>${fmtPct(x.erpDto).replace(' %','%')}</td><td>${x.cotDto==null?'—':fmtPct(x.cotDto).replace(' %','%')}</td><td>${f(x.erpTot)}</td><td>${x.cotTot==null?'—':f(x.cotTot)}</td><td>${df(x.dif)}</td></tr>`).join('')}
-    ${k.envE!=null?`<tr><td>Envío</td><td></td><td></td><td>${f(k.envE)}</td><td>${k.envC==null?'—':f(k.envC)}</td><td>${df(k.envC==null?null:k.envE-k.envC)}</td></tr>`:''}
-    </tbody><tfoot><tr><td>Total</td><td></td><td></td><td>${f(k.te)}</td><td>${f(k.tc)}</td><td>${df(k.dif)}</td></tr></tfoot></table>
+    <div>${k.L.map(x=>`<div class="er-r"><b>${x.q} ${x.c}</b><span class="dif">${df(x.dif)}</span><small>ERP ${f(x.erpTot)} (dto ${fmtPct(x.erpDto)}) · Cotizador ${x.cotTot==null?'—':f(x.cotTot)+' (dto '+fmtPct(x.cotDto)+')'}</small></div>`).join('')}
+    ${k.envE!=null?`<div class="er-r"><b>Envío</b><span class="dif">${df(k.envC==null?null:k.envE-k.envC)}</span><small>ERP ${f(k.envE)} · Cotizador ${k.envC==null?'—':f(k.envC)}</small></div>`:''}
+    <div class="er-r tot"><b>Total</b><span class="dif">${df(k.dif)}</span><small>ERP ${f(k.te)} · Cotizador ${f(k.tc)}</small></div></div>
     ${malB.length?`<p>Precio base distinto (antes de descuento, con IVA): ${malB.map(x=>`<b>${x.c}</b> ERP ${f(x.erpBase)} · cotizador ${f(x.cotBase)}`).join('; ')}.</p>`:''}
     ${malD.length&&!malB.length?`<p>Para que cuadre, en el ERP usa por renglón: ${malD.map(x=>`<b>${x.c} ${fmtPct(x.cotDto)}</b>`).join(', ')}.</p>`:''}
     ${!ok?`<p>${k.dif>0?'El ERP cobra':'El ERP cobra de menos'} <b>${f(Math.abs(k.dif))}</b>${k.dif>0?' de más':''} frente a la cotización.</p>`:''}
