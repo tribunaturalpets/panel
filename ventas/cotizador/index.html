@@ -148,6 +148,13 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .legal{color:var(--muted);font-size:12.5px;margin-top:5px;letter-spacing:.01em}
 .fecha{text-align:right;font-weight:600;margin-left:auto;white-space:nowrap;font-size:15px}
 .fecha small{display:block;color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.fecha .qnum{margin:6px 0 0;font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.04em}
+.qbus{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}.qbus button{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;padding:6px 12px}
+#dBus{border:0;border-radius:14px;padding:0;width:min(640px,94vw);box-shadow:0 10px 40px rgba(0,0,0,.2)}#dBus .in{padding:16px 18px}#dBus h3{margin:0 0 8px}
+#dBus input{width:100%;height:42px;font-size:15px}#dBus .res{margin-top:10px;max-height:55vh;overflow:auto;display:grid;gap:6px}
+#dBus .it{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;text-align:left;background:var(--paper);width:100%}
+#dBus .it:hover{border-color:var(--accent)}#dBus .it b{font-size:15px;color:var(--accent)}#dBus .it small{color:var(--muted);font-size:12px;grid-column:2}#dBus .it .v{grid-row:1/3;grid-column:3;font-weight:700;font-variant-numeric:tabular-nums}
+#dBus .bts{display:flex;justify-content:flex-end;margin-top:12px}
 .info .valida{color:var(--muted);font-weight:400}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
 </style>
@@ -174,7 +181,12 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .qtabs button.full small{color:var(--ink)}
 </style>
 <div class="qver" id="qver" hidden><label for="qverSel">Cotizaciones de</label><select id="qverSel"></select><span class="qver-aviso" id="qverAviso" hidden></span></div>
+<div class="qbus"><button type="button" id="qBuscar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Buscar cotización</button></div>
 <div class="qtabs" id="qtabs" role="tablist" aria-label="Cotizaciones"></div>
+<dialog id="dBus" aria-labelledby="dBusT"><div class="in"><h3 id="dBusT">Buscar cotización</h3>
+  <input id="qBusIn" type="search" placeholder="Número de cotización, documento, celular, cliente o asesor" autocomplete="off">
+  <div class="res" id="qBusRes" role="list"></div>
+  <div class="bts"><button type="button" id="qBusX">Cerrar</button></div></div></dialog>
 <section class="sheet" id="sheet">
   <header class="head">
     <div class="brand">
@@ -184,7 +196,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
         <div class="legal">Alimentos Saludables Para Mascotas SAS · NIT 901583954</div>
       </div>
     </div>
-    <div class="fecha"><small>Fecha</small><span id="fecha"></span></div>
+    <div class="fecha"><small>Fecha</small><span id="fecha"></span><small class="qnum" id="qNum" hidden></small></div>
   </header>
 
 <style>
@@ -628,7 +640,7 @@ function invAviso(r){if(!S.inv.map||!r||!prod(r.c))return null;const u=S.inv.map
   if(u<num(S.vol.invMin||30))return{k:'low',t:'Bajo: quedan '+u.toLocaleString('es-CO')};return null;}
 const maxMan=()=>{const m=num(S.vol&&S.vol.maxMan);return m>0?Math.min(100,m):25;};
 const AHORRO_MIN=10000; /* el ahorro solo se menciona desde este valor */
-const NQ_DEF=4,NQ_MAX=20,NEWQ=()=>({cli:null,gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false,safa:null});
+const NQ_DEF=4,NQ_MAX=20,NEWQ=()=>({num:null,cli:null,gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false,safa:null});
 for(let i=0;i<NQ_DEF;i++)S.qs.push(NEWQ());S.q=S.qs[0];
 
 /* ---------- borrador local de la cotización ---------- */
@@ -860,7 +872,7 @@ function update(){
   const fv=num(S.vol.free),falta=fv-(c.sub-c.cup),man=String(S.q.envManual).trim()!=='';
   {const show=fv>0&&!man&&!c.sinTar&&!c.sinGratis&&!c.free&&c.sub>0&&falta>0;$('faltaEnv').hidden=!show;
     if(show){$('faltaV').textContent=money(falta);$('faltaBar').style.width=Math.max(4,Math.min(100,(c.sub-c.cup)/fv*100))+'%';}}
-  pintaDepto();pintaCli();
+  pintaDepto();pintaCli();pintaNum();
   const si=$('shipInfo');si.textContent='';
   si.appendChild(el('div',{className:'top'},[el('span',null,[el('b',{text:kgTxt(c.peso)}),document.createTextNode(' · '+(c.zona==='—'?'sin destino':c.zona)+(c.kg?' · tarifa '+rangoTxt(c.kg):''))])]));
   if(c.sinTar)si.appendChild(el('span',{className:'sub',text:man?'Envío manual · destino sin tarifa (no aplica envío gratis)':'Destino sin tarifa: envío manual, sin envío gratis'}));
@@ -940,7 +952,7 @@ function bindQuote(){
   ['cupNombre','cupVal','cupTipo','envManual'].forEach(k=>{$(k).oninput=$(k).onchange=()=>{S.q[k]=$(k).value;update();saveDraft();};});
   $('safaAp').onclick=aplicarSafa;$('safaIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplicarSafa();}});
   $('depto').onchange=()=>{S.q.depto=$('depto').value;update();saveDraft();pintaDepto();};
-  bindDepto();bindCli();
+  bindDepto();bindCli();bindBuscarCot();
   $('lista').onchange=()=>{S.q.lista=$('lista').value;update();saveDraft();};
   $('kitN').addEventListener('input',()=>{if(!$('kitS').hidden)fillKitSab();});
   $('kitAdd').onclick=()=>{
@@ -954,9 +966,10 @@ function bindQuote(){
   $('racG').oninput=()=>{S.q.gd=$('racG').value.trim();$('racMsg').textContent='';renderRacion();saveDraft();};
   $('sus').onchange=()=>{S.q.sus=$('sus').checked;update();saveDraft();};
   $('clear').onclick=()=>{Object.assign(S.q,NEWQ());fillParams();S.q.rows=[];S.q.gd='';$('racG').value='';renderRacion();S.q.cupNombre=S.q.cupVal=S.q.envManual='';S.q.safa=null;$('safaIn').value='';safaMsg('');S.q.sus=false;$('sus').checked=false;['cupNombre','cupVal','envManual'].forEach(i=>$(i).value='');renderRows();saveDraft();focusCode(0);};
-  if($('copy'))$('copy').onclick=()=>{
+  if($('copy'))$('copy').onclick=async()=>{
+    await asegurarNum('texto');
     const c=calc(),L=[];
-    L.push('*Plan de alimentación · Tribu*');L.push($('fecha').textContent);L.push($('valida').textContent);L.push('');
+    L.push('*Plan de alimentación · Tribu*'+(S.q.num?' · Cotización N.º '+S.q.num:''));L.push($('fecha').textContent);L.push($('valida').textContent);L.push('');
     S.q.rows.forEach((r,i)=>{const x=c.rows[i];if(!x.name||!num(r.q))return;L.push(num(r.q)+' × '+x.name+' ('+r.c+') · '+money(x.price)+' c/u'+(x.pct?' · '+pctTxt(x.pct)+' dcto':'')+' = '+money(x.sub));});
     L.push('');L.push('Subtotal: '+money(c.sub));
     if(c.cup>0)L.push('Cupón'+(S.q.cupNombre?' '+S.q.cupNombre:'')+': − '+money(c.cup));
@@ -980,15 +993,14 @@ function bindQuote(){
     if(c.cup>0)items.push({codigo:'DESCUENTO',nombre:'Cupón '+(S.q.cupNombre||''),cantidad:1,precio:-Math.round(c.cup),desc:0,iva:0,total:-Math.round(c.cup)});
     if(c.env>0)items.push({codigo:'ENVIO',nombre:'Envío',cantidad:1,precio:c.env,desc:0,iva:0,total:c.env});
     const valor=Math.round(c.total+(c.safa&&!c.safa.falta?c.safa.val:0));
-    return {items,valor,cotizacion:{gd:num(S.q.gd)||null,ge:S.q.ge,depto:S.q.depto,lista:S.q.lista,total:valor,en:new Date().toISOString(),oportunidad_id:S.q.opId||null}};
+    return {items,valor,cotizacion:{gd:num(S.q.gd)||null,ge:S.q.ge,depto:S.q.depto,lista:S.q.lista,total:valor,en:new Date().toISOString(),oportunidad_id:S.q.opId||null,numero:S.q.num||null}};
   }
   $('aPedido').onclick=()=>{
     const x=cotPayload();if(!x){$('copiado').textContent='Agrega productos a la cotización antes de pasarla a pedido.';return;}
     if(S.q.opId){x.oportunidad_id=S.q.opId;x.cliente={telefono:S.q.opTel||'',nombre:S.q.opNom||''};}
     const cl=S.q.cli;if(cl){x.cliente=Object.assign({},x.cliente||{});const pon=(k,v)=>{if(v&&!x.cliente[k])x.cliente[k]=String(v);};
       pon('documento',cl.documento||cl.doc);pon('telefono',cl.celular);pon('nombre',cl.nombre);pon('correo',cl.correo);pon('ciudad',cl.ciudad);pon('direccion',cl.direccion);}
-    try{localStorage.setItem('vt_desde_cot',JSON.stringify(x));}catch(e){}
-    location.href='../pedidos/?cot=1';
+    asegurarNum('pedido').then(n=>{if(n&&x.cotizacion)x.cotizacion.numero=n;try{localStorage.setItem('vt_desde_cot',JSON.stringify(x));}catch(e){}location.href='../pedidos/?cot=1';});
   };
   // Enviar al cliente: guarda la oportunidad (cotización + contacto), sube la imagen y la envía por respond.io con la plantilla aprobada
   const fnUrl='https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/respond-pedido';
@@ -1006,7 +1018,7 @@ function bindQuote(){
     $('eSi').disabled=true;eRes('Preparando la imagen…');
     try{const blob=await snapshot();const path=`cotizaciones/${window.UID}/${Date.now()}.png`;
       const up=await sb.storage.from('ventas').upload(path,blob,{contentType:'image/png',upsert:false});if(up.error)throw up.error;
-      const g=await sb.rpc('vt_oportunidad_guardar',{p_id:S.q.opId||null,p_data:{telefono:tel,contacto_id:S.q.opCid||null,nombre:$('eNom').value.trim(),cotizacion:x.cotizacion&&Object.assign({},x.cotizacion,{items:x.items}),valor:x.valor,imagen:path}});
+      const g=await sb.rpc('vt_oportunidad_guardar',{p_id:S.q.opId||null,p_data:{telefono:tel,contacto_id:S.q.opCid||null,nombre:$('eNom').value.trim(),cotizacion:x.cotizacion&&Object.assign({},x.cotizacion,{items:x.items,numero:S.q.num||null}),valor:x.valor,imagen:path}});
       if(g.error)throw g.error;S.q.opId=g.data.id;S.q.opTel=tel;S.q.opNom=$('eNom').value.trim();saveDraft();
       eRes('Enviando por WhatsApp…');const d=await llamar({accion:'enviar_cotizacion',oportunidad_id:g.data.id});
       if(d.error){eRes(d.error,true);$('eSi').disabled=false;return;}
@@ -1026,12 +1038,47 @@ function bindQuote(){
   $('dlImg').onclick=async()=>{
     if(!dl)return;
     try{say('Preparando imagen…');const b=await snapshot();const f=new Date().toISOString().slice(0,10);
-      await dl.save({filename:'Cotizacion Tribu '+f+'.png',data:b});say('Imagen descargada.');}
+      await dl.save({filename:'Cotizacion Tribu '+(S.q.num?'N '+S.q.num+' ':'')+f+'.png',data:b});say('Imagen descargada.');}
     catch(e){say(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo descargar la imagen.');}
   };
 }
 
 
+
+/* ---------- consecutivo: la cotización se numera la primera vez que sale (imagen, texto, envío o paso a pedido) ---------- */
+async function asegurarNum(evento){
+  if(AJENO)return S.q.num||null;
+  const q=S.q,items=q.rows.filter(r=>prod(r.c)&&num(r.q)>0);if(!items.length)return q.num||null;
+  try{const c=calc();const r=await sb.rpc('vt_cot_numerar',{p_numero:q.num||null,p_data:q,p_valor:Math.round(c.total),p_evento:evento});
+    if(r.error)throw r.error;if(r.data&&r.data!==q.num){q.num=r.data;saveDraft();}pintaNum();renderQTabs();}catch(e){console.warn('numerar',e);}
+  return q.num||null;
+}
+function pintaNum(){const e=$('qNum');if(!e)return;const n=S.q.num;e.hidden=!n;e.textContent=n?'Cotización N.º '+n:'';}
+const fmtN=n=>Math.round(Number(n)||0).toLocaleString('es-CO');
+async function buscarCot(){
+  const v=$('qBusIn').value.trim(),box=$('qBusRes');box.textContent='Buscando…';
+  const r=await sb.rpc('vt_cot_buscar',{p_q:v});if(r.error){box.textContent='No se pudo buscar: '+r.error.message;return;}
+  const L=r.data||[];box.textContent='';
+  if(!L.length){box.appendChild(el('p',{className:'msg',text:v?'No hay cotizaciones con esa búsqueda.':'Aún no tienes cotizaciones numeradas.'}));return;}
+  if(!v)box.appendChild(el('p',{className:'msg',text:'Tus últimas cotizaciones:'}));
+  L.forEach(x=>{const b=el('button',{type:'button',className:'it',role:'listitem'},[el('b',{text:'N.º '+x.numero}),
+      el('span',{text:(x.cliente_nombre||'Sin cliente')+(x.cliente_doc?' · doc. '+x.cliente_doc:'')}),el('span',{className:'v',text:'$ '+fmtN(x.valor)}),
+      el('small',{text:new Date(x.actualizado_en).toLocaleString('es-CO',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})+' · '+(x.asesor_nombre||'')+' · '+(x.productos||0)+' productos'})]);
+    b.onclick=()=>abrirCot(x);box.appendChild(b);});
+}
+function abrirCot(x){
+  if(AJENO){say('Vuelve a «Mis cotizaciones» para abrir una cotización.');return;}
+  let i=S.qs.findIndex(q=>q.num===x.numero);
+  if(i<0){i=S.qs.findIndex(q=>!q.rows.some(r=>prod(r.c))&&!q.cli);if(i<0){if(S.qs.length>=NQ_MAX){say('Tienes 20 cotizaciones abiertas: borra una para abrir otra.');return;}S.qs.push(NEWQ());i=S.qs.length-1;}
+    const d=fixQ(x.data);if(!x.mia){d.num=null;d.opId=null;d.opTel='';d.opNom='';}S.qs[i]=d;}
+  S.qi=i;S.q=S.qs[i];$('dBus').close();fillParams();syncQuoteUI();saveDraft();
+  say(x.mia?'Cotización N.º '+x.numero+' abierta en la pestaña '+(i+1)+'.':'Copia de la cotización N.º '+x.numero+' de '+(x.asesor_nombre||'otro asesor')+' (tendrá su propio número al compartirla).');
+}
+function bindBuscarCot(){
+  $('qBuscar').onclick=()=>{$('qBusIn').value='';$('dBus').showModal();$('qBusIn').focus();buscarCot();};
+  $('qBusX').onclick=()=>$('dBus').close();
+  let t=0;$('qBusIn').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(buscarCot,300);});
+}
 /* ---------- cliente de la cotización: se relaciona por número de identidad (o celular) con la base de Clientes ---------- */
 const DEP_COD={ANT:'Antioquia',ATL:'Atlantico',DC:'Bogota',BOL:'Bolivar',BOY:'Boyaca',CAL:'Caldas',CAQ:'Caqueta',CAS:'Casanare',CAU:'Cauca',CES:'Cesar',CHO:'Choco',COR:'Cordoba',CUN:'Cundinamarca',
   GUA:'Guainia',GUV:'Guaviare',HUI:'Huila',LAG:'La Guajira',MAG:'Magdalena',MET:'Meta',NAR:'Nariño',NSA:'Norte de Santander',PUT:'Putumayo',QUI:'Quindio',SAP:'San Andres',SAN:'Santander',
@@ -1154,6 +1201,7 @@ async function desactivarSafa(){const sf=S.q.safa;if(!sf)return;const mot=prompt
 let sayT=0;function say(t){$('copiado').textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>$('copiado').textContent='',5000);}
 /* imagen de la cotización: copia limpia de la hoja, siempre en tema claro */
 async function snapshot(){
+  await asegurarNum('imagen');
   if(typeof html2canvas!=='function')throw new Error('html2canvas no cargó');
   try{if(document.fonts)await document.fonts.ready;}catch(e){}
   const src=$('sheet'),cl=src.cloneNode(true);
