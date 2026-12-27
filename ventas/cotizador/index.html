@@ -227,6 +227,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 @media (max-width:1100px){#items td.pn{white-space:normal;min-width:180px}}
 #items td.num{font-variant-numeric:tabular-nums}
 #items td[id^="s"]{font-weight:600}
+#items td[id^="p"] .pu{display:block;font-weight:600}#items td[id^="p"] .pa{display:block;font-size:11.5px;color:var(--muted);line-height:1.1}
 #items input{border-color:transparent;background:transparent;transition:border-color .12s,background .12s}
 #items tr:hover input,#items input:focus{border-color:var(--line);background:var(--paper)}
 #items input.c{width:84px;text-transform:uppercase;font-size:12.5px;font-weight:600;letter-spacing:.03em;color:var(--muted);padding:6px 8px}
@@ -699,7 +700,7 @@ function calc(){
     const man=r.dm!=null&&String(r.dm).trim()!=='';
     const pct=man?Math.min(maxMan(),Math.max(0,num(r.dm))):auto;
     const unit=Math.round(base*(1-pct/100)),s=q*unit;sub+=s;bruto+=q*base;peso+=q*num(p.g);
-    return{pct:Math.round(pct*10)/10,auto:Math.round(auto*10)/10,man,price:base,sub:s,name:p.n};});
+    return{pct:Math.round(pct*10)/10,auto:Math.round(auto*10)/10,man,price:base,unit,sub:s,name:p.n};});
   /* cupón de saldo a favor (SAFA): el producto del cupón entra con el valor del cupón más IVA y se paga con ese saldo (no suma al subtotal ni al envío gratis) */
   let safa=null;const sf=S.q.safa;
   if(sf&&sf.producto){const p=prod(sf.producto),q=Math.max(1,num(sf.cantidad)||1),val=Math.round(num(sf.saldo)*(1+ivaDe(sf.producto)/100));
@@ -860,7 +861,7 @@ function update(){
     const d=$('dm'+i);
     if(d&&document.activeElement!==d){d.value=r.name&&(r.pct>0||r.man)?pctTxt(r.pct):'';}
     if(d){d.classList.toggle('on',r.pct>0);d.classList.toggle('man',!!r.man);d.title=r.man?'Descuento manual (automático: '+pctTxt(r.auto)+'). Bórrelo para volver al automático.':'Descuento automático. Escriba otro porcentaje para cambiarlo.';}
-    $('p'+i).textContent=r.name?money(r.price):'';$('s'+i).textContent=r.name?money(r.sub):'';});
+    {const pc=$('p'+i);pc.textContent='';if(r.name){if(r.unit<r.price)pc.appendChild(el('s',{className:'pa',text:money(r.price)}));pc.appendChild(el('span',{className:'pu',text:money(r.unit)}));}}$('s'+i).textContent=r.name?money(r.sub):'';});
   $('tSub').textContent=money(c.sub);$('tCup').textContent='− '+money(c.cup);$('cupLbl').textContent='Cupón'+(S.q.cupNombre?' '+S.q.cupNombre:'');
   {const f=c.safa;$('rSafaP').hidden=$('rSafaD').hidden=!f;
     if(f){$('safaPL').textContent=f.q+' × '+f.name+' ('+f.c+')';$('safaPV').textContent=money(f.val);$('safaDL').textContent='Saldo a favor · cupón '+f.codigo;$('safaDV').textContent='− '+money(f.val);}}
@@ -993,7 +994,7 @@ function bindQuote(){
     await asegurarNum('texto');
     const c=calc(),L=[];
     L.push('*Plan de alimentación · Tribu*'+(S.q.num?' · Cotización N.º '+S.q.num:''));L.push($('fecha').textContent);L.push($('valida').textContent);L.push('');
-    S.q.rows.forEach((r,i)=>{const x=c.rows[i];if(!x.name||!num(r.q))return;L.push(num(r.q)+' × '+x.name+' ('+r.c+') · '+money(x.price)+' c/u'+(x.pct?' · '+pctTxt(x.pct)+' dcto':'')+' = '+money(x.sub));});
+    S.q.rows.forEach((r,i)=>{const x=c.rows[i];if(!x.name||!num(r.q))return;L.push(num(r.q)+' × '+x.name+' ('+r.c+') · '+money(x.unit)+' c/u'+(x.pct?' (antes '+money(x.price)+', '+pctTxt(x.pct)+' dcto)':'')+' = '+money(x.sub));});
     L.push('');L.push('Subtotal: '+money(c.sub));
     if(c.cup>0)L.push('Cupón'+(S.q.cupNombre?' '+S.q.cupNombre:'')+': − '+money(c.cup));
     if(c.safa){L.push(c.safa.q+' × '+c.safa.name+' ('+c.safa.c+') con tu saldo a favor: '+money(c.safa.val));L.push('Saldo a favor (cupón '+c.safa.codigo+'): − '+money(c.safa.val));}
