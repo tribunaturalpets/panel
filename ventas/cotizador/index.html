@@ -157,8 +157,13 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .cotcol{min-width:0}
 .qver{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:14px}.qver label{font-weight:600;color:var(--muted)}.qver select{width:auto;min-width:220px}
 .qver-aviso{flex:1 1 260px;background:#FFF4D6;color:#7A5200;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600}
-.qtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.qtabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-bottom:12px}
 @media (max-width:640px){.qtabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qt{position:relative;min-width:0;display:flex}.qt>button{flex:1;min-width:0}
+.qt .qx{position:absolute;top:3px;right:3px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:16px;line-height:1;opacity:0;justify-content:center}
+.qt:hover .qx,.qt .qx:focus-visible{opacity:1}.qt .qx:hover{background:var(--bad-bg,#FCE4E6);color:var(--bad)}
+@media (hover:none){.qt .qx{opacity:.7}}
+.qtabs .qadd{border-style:dashed;color:var(--accent)}.qtabs .qadd span{background:var(--soft);color:var(--accent)}.qtabs .qadd small{color:var(--accent);font-weight:600}
 .qtabs button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:7px 10px;text-align:left;line-height:1.2;color:var(--muted);min-width:0}
 .qtabs button span{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bg);font-weight:700;font-size:13px;color:var(--muted)}
 .qtabs button small{display:block;min-width:0;font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -613,18 +618,18 @@ function invAviso(r){if(!S.inv.map||!r||!prod(r.c))return null;const u=S.inv.map
   if(u<num(S.vol.invMin||30))return{k:'low',t:'Bajo: quedan '+u.toLocaleString('es-CO')};return null;}
 const maxMan=()=>{const m=num(S.vol&&S.vol.maxMan);return m>0?Math.min(100,m):25;};
 const AHORRO_MIN=10000; /* el ahorro solo se menciona desde este valor */
-const NQ=8,NEWQ=()=>({gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false,safa:null});
-for(let i=0;i<NQ;i++)S.qs.push(NEWQ());S.q=S.qs[0];
+const NQ_DEF=4,NQ_MAX=20,NEWQ=()=>({gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false,safa:null});
+for(let i=0;i<NQ_DEF;i++)S.qs.push(NEWQ());S.q=S.qs[0];
 
 /* ---------- borrador local de la cotización ---------- */
 /* cotizaciones: se guardan en este navegador y, si hay base de datos, también por usuario (remoteSave) */
-let draftKey='tribu-cotizador-cotizaciones-v3',remoteSave=null;const dirty=new Set();
+let draftKey='tribu-cotizador-cotizaciones-v3',remoteSave=null,remoteDel=null;const dirty=new Set();
 /* Coordinación: ver las cotizaciones de otro asesor (solo lectura). AJENO = {id,nombre}; MIAS guarda las propias mientras tanto */
 let AJENO=null,MIAS=null;
 const fixQ=q=>Object.assign(NEWQ(),q&&typeof q==='object'?q:{},{rows:Array.isArray(q&&q.rows)?q.rows.filter(r=>r&&typeof r==='object').map(r=>({c:String(r.c||''),q:r.q==null?1:r.q,dm:r.dm==null?'':String(r.dm)})):[]});
 function loadLocalDrafts(){
   try{const d=JSON.parse(localStorage.getItem(draftKey)||'null');
-    if(d&&Array.isArray(d.qs)){for(let i=0;i<NQ;i++)S.qs[i]=fixQ(d.qs[i]);S.qi=Math.min(NQ-1,Math.max(0,d.qi|0));}
+    if(d&&Array.isArray(d.qs)&&d.qs.length){const L=d.qs.slice(0,NQ_MAX).map(fixQ);S.qs.splice(0,S.qs.length,...L);S.qi=Math.min(S.qs.length-1,Math.max(0,d.qi|0));}
     else{const v2=JSON.parse(localStorage.getItem('tribu-cotizador-borrador-v2')||'null');if(v2&&Array.isArray(v2.rows))S.qs[0]=fixQ(v2);}
   }catch(e){}
   S.q=S.qs[S.qi];
@@ -861,18 +866,34 @@ function syncQuoteUI(){
   ['cupNombre','cupVal','envManual'].forEach(k=>$(k).value=S.q[k]||'');$('racG').value=S.q.gd||'';renderRacion();$('cupTipo').value=S.q.cupTipo||'pct';$('safaIn').value=S.q.safa?S.q.safa.codigo:'';safaMsg('');
   $('sus').checked=!!S.q.sus;fillParams();renderRows();
 }
-function selQ(i){if(i===S.qi)return;S.qi=i;S.q=S.qs[i];closeSug();syncQuoteUI();if(AJENO)return;try{localStorage.setItem(draftKey,JSON.stringify({qi:S.qi,qs:S.qs}));}catch(e){}}
-/* las pestañas se crean una vez y luego solo se actualizan, para no perder el clic */
+function selQ(i){if(i===S.qi)return;S.qi=i;S.q=S.qs[i];closeSug();syncQuoteUI();if(AJENO)return;guardaLocal();}
+/* pestañas de cotizaciones: 4 por defecto, se pueden agregar hasta 20 y borrar */
 function renderQTabs(){
   const box=$('qtabs');if(!box)return;
-  if(box.children.length!==NQ){box.textContent='';
-    S.qs.forEach((q,i)=>{const b=el('button',{type:'button',role:'tab'},[el('span'),el('small')]);b.onclick=()=>selQ(i);box.appendChild(b);});}
+  const n=S.qs.length,puede=!AJENO;
+  if(box.dataset.n!==String(n)+(puede?'e':'r')){box.textContent='';box.dataset.n=String(n)+(puede?'e':'r');
+    S.qs.forEach((q,i)=>{const w=el('div',{className:'qt'});const b=el('button',{type:'button',role:'tab'},[el('span'),el('small')]);b.onclick=()=>selQ(i);w.appendChild(b);
+      if(puede&&n>1){const x=el('button',{type:'button',className:'qx',title:'Borrar la cotización '+(i+1),'aria-label':'Borrar la cotización '+(i+1)},[document.createTextNode('×')]);x.onclick=e=>{e.stopPropagation();borrarQ(i);};w.appendChild(x);}
+      box.appendChild(w);});
+    if(puede&&n<NQ_MAX){const a=el('button',{type:'button',className:'qadd',title:'Nueva cotización'},[el('span',{text:'+'}),el('small',{text:'Nueva cotización'})]);a.onclick=nuevaQ;box.appendChild(a);}}
   S.qs.forEach((q,i)=>{
-    const b=box.children[i],items=q.rows.filter(r=>prod(r.c)&&num(r.q)>0);
+    const b=box.children[i].firstChild,items=q.rows.filter(r=>prod(r.c)&&num(r.q)>0);
     let info='Vacía';
     if(items.length){const cur=S.q;S.q=q;const c=calc();S.q=cur;info=[money(c.total),items.length+(items.length===1?' producto':' productos')];}
     b.setAttribute('aria-selected',String(i===S.qi));b.classList.toggle('full',!!items.length);b.children[0].textContent=String(i+1);b.title='Cotización '+(i+1);const sm=b.children[1];sm.textContent='';if(Array.isArray(info)){sm.appendChild(document.createTextNode(info[0]));sm.appendChild(el('i',{text:info[1]}));}else sm.textContent=info;
   });
+}
+function guardaLocal(){try{localStorage.setItem(draftKey,JSON.stringify({qi:S.qi,qs:S.qs}));}catch(e){}}
+function nuevaQ(){if(AJENO||S.qs.length>=NQ_MAX)return;S.qs.push(NEWQ());S.qi=S.qs.length-1;S.q=S.qs[S.qi];closeSug();syncQuoteUI();guardaLocal();say('Cotización '+S.qs.length+' creada.');}
+function borrarQ(i){
+  if(AJENO||S.qs.length<=1)return;const q=S.qs[i],n=q.rows.filter(r=>prod(r.c)&&num(r.q)>0).length;
+  if(n&&!confirm('¿Borrar la cotización '+(i+1)+'? Tiene '+n+(n===1?' producto':' productos')+' y no se puede recuperar.'))return;
+  const antes=S.qs.length;S.qs.splice(i,1);
+  if(S.qi>i||S.qi>=S.qs.length)S.qi=Math.max(0,S.qi-1);S.q=S.qs[S.qi];
+  closeSug();syncQuoteUI();guardaLocal();
+  /* en la base de datos: se reescriben las que se corrieron y se borra la última posición */
+  if(remoteSave){for(let k=i;k<S.qs.length;k++)remoteSave(k,S.qs[k]);if(remoteDel)remoteDel(S.qs.length+1);}
+  say('Cotización '+(i+1)+' borrada.'+(antes-1>i?' Las siguientes se renumeraron.':''));
 }
 /* ración: sobres = gramos al día × días ÷ gramos del sobre (redondeado hacia arriba), repartidos entre los sabores */
 const RAC={Perro:[['Campo','NC'],['Sabana','NS'],['Mar','NM']],Gato:[['Mix','NGM'],['Salmón y Carnes','NGS']]};
@@ -1229,11 +1250,13 @@ async function entrar(ses){
   ['logoFile','logoDel'].forEach(i=>$(i).hidden=!edita);
   /* cotizaciones propias de este usuario: las de la base de datos, o las de este navegador si son más recientes */
   const uid=ses.user.id;window.UID=uid;draftKey='tribu-cotizador-cotizaciones-v3-'+uid;
-  for(let i=0;i<NQ;i++)S.qs[i]=NEWQ();S.qi=0;loadLocalDrafts();
-  const br=await sb.from('cot_borradores').select('slot,data').eq('usuario_id',uid);
-  if(!br.error)(br.data||[]).forEach(x=>{const i=x.slot-1;if(i<0||i>=NQ)return;const r=fixQ(x.data);
+  S.qs.splice(0,S.qs.length,...Array.from({length:NQ_DEF},NEWQ));S.qi=0;loadLocalDrafts();
+  const br=await sb.from('cot_borradores').select('slot,data').eq('usuario_id',uid).gte('slot',1).lte('slot',NQ_MAX);
+  if(!br.error){const mx=Math.max(0,...(br.data||[]).map(x=>x.slot));while(S.qs.length<mx)S.qs.push(NEWQ());}
+  if(!br.error)(br.data||[]).forEach(x=>{const i=x.slot-1;if(i<0||i>=S.qs.length)return;const r=fixQ(x.data);
     if((num(r.t)||0)>=(num(S.qs[i].t)||0))S.qs[i]=r;else dirty.add(i);});
   S.q=S.qs[S.qi];
+  remoteDel=(desde)=>sb.from('cot_borradores').delete().eq('usuario_id',uid).gte('slot',desde).lte('slot',NQ_MAX).then(r=>{if(r.error)$('estado').textContent='No se pudo borrar la cotización en la base de datos.';});
   remoteSave=(i,q)=>sb.from('cot_borradores').upsert({usuario_id:uid,slot:i+1,data:q},{onConflict:'usuario_id,slot'})
     .then(r=>{if(r.error)$('estado').textContent='No se pudo guardar la cotización en la base de datos.';});
   if(dirty.size)saveDraft();
@@ -1250,7 +1273,7 @@ function tomarDeCalc(){
   let d=null;try{d=JSON.parse(localStorage.getItem('vt_desde_calc')||'null');}catch(e){}
   try{localStorage.removeItem('vt_desde_calc');}catch(e){}
   if(!d||!Array.isArray(d.rows)||Date.now()-num(d.t)>30*60000||AJENO)return;
-  let i=S.qs.findIndex(q=>!q.rows.some(r=>prod(r.c)));const vacia=i>=0;if(!vacia)i=S.qi;
+  let i=S.qs.findIndex(q=>!q.rows.some(r=>prod(r.c)));if(i<0&&S.qs.length<NQ_MAX){S.qs.push(NEWQ());i=S.qs.length-1;}const vacia=i>=0;if(!vacia)i=S.qi;
   S.qi=i;S.q=S.qs[i];if(vacia&&d.ge)S.q.ge=d.ge;
   S.q.rows=S.q.rows.filter(r=>prod(r.c));const falta=[];
   d.rows.forEach(x=>{const c=String(x.c||'').toUpperCase(),q=num(x.q);if(!q)return;if(!prod(c)){falta.push(c);return;}
@@ -1260,13 +1283,13 @@ function tomarDeCalc(){
 }
 async function verCotizacionesDe(id,nombre){
   const se=$('qverSel'),av=$('qverAviso');
-  if(!id){if(MIAS){S.qs.splice(0,NQ,...MIAS.qs);S.qi=MIAS.qi;S.q=S.qs[S.qi];}AJENO=null;MIAS=null;av.hidden=true;document.body.classList.remove('ajeno');syncQuoteUI();return;}
-  const r=await sb.from('cot_borradores').select('slot,data,actualizado_en').eq('usuario_id',id);
+  if(!id){if(MIAS){S.qs.splice(0,S.qs.length,...MIAS.qs);S.qi=MIAS.qi;S.q=S.qs[S.qi];}AJENO=null;MIAS=null;av.hidden=true;document.body.classList.remove('ajeno');syncQuoteUI();return;}
+  const r=await sb.from('cot_borradores').select('slot,data,actualizado_en').eq('usuario_id',id).gte('slot',1).lte('slot',NQ_MAX);
   if(r.error){say('No se pudieron cargar las cotizaciones de '+nombre+'.');se.value=AJENO?AJENO.id:'';return;}
   if(!AJENO)MIAS={qs:S.qs.slice(),qi:S.qi};
-  const qs=Array.from({length:NQ},()=>NEWQ());let ult=null;
-  (r.data||[]).forEach(x=>{const i=x.slot-1;if(i>=0&&i<NQ)qs[i]=fixQ(x.data);if(!ult||x.actualizado_en>ult)ult=x.actualizado_en;});
-  AJENO={id,nombre};S.qs.splice(0,NQ,...qs);S.qi=Math.max(0,qs.findIndex(q=>q.rows.some(r=>prod(r.c))));S.q=S.qs[S.qi];
+  const qs=Array.from({length:Math.max(NQ_DEF,...(r.data||[]).map(x=>x.slot))},()=>NEWQ());let ult=null;
+  (r.data||[]).forEach(x=>{const i=x.slot-1;if(i>=0&&i<qs.length)qs[i]=fixQ(x.data);if(!ult||x.actualizado_en>ult)ult=x.actualizado_en;});
+  AJENO={id,nombre};S.qs.splice(0,S.qs.length,...qs);S.qi=Math.max(0,qs.findIndex(q=>q.rows.some(r=>prod(r.c))));S.q=S.qs[S.qi];
   av.textContent='Viendo las cotizaciones de '+nombre+(ult?' (última actualización: '+new Date(ult).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+')':'')+'. Solo lectura: puedes revisarlas, copiar el texto o descargar la imagen; los cambios no se guardan.';
   av.hidden=false;document.body.classList.add('ajeno');closeSug();syncQuoteUI();
 }

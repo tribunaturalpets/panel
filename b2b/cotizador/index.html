@@ -1087,11 +1087,11 @@ async function entrar(ses){
   permisos();
   const uid=ses.user.id;draftKey='tribu-cotizador-b2b-v1-'+uid;lpKey='tribu-cotizador-b2b-lista-v1-'+uid;
   for(let i=0;i<NQ;i++)S.qs[i]=NEWQ();S.qi=0;loadLocalDrafts();
-  const br=await sb.from('cot_borradores').select('slot,data').gte('slot',11).lte('slot',14);
-  if(!br.error)(br.data||[]).forEach(x=>{const i=x.slot-11;if(i<0||i>=NQ)return;const r=fixQ(x.data);
+  const br=await sb.from('cot_borradores').select('slot,data').gte('slot',101).lte('slot',104);
+  if(!br.error)(br.data||[]).forEach(x=>{const i=x.slot-101;if(i<0||i>=NQ)return;const r=fixQ(x.data);
     if((num(r.t)||0)>=(num(S.qs[i].t)||0))S.qs[i]=r;else dirty.add(i);});
   S.q=S.qs[S.qi];
-  remoteSave=(i,q)=>sb.from('cot_borradores').upsert({usuario_id:uid,slot:i+11,data:q},{onConflict:'usuario_id,slot'})
+  remoteSave=(i,q)=>sb.from('cot_borradores').upsert({usuario_id:uid,slot:i+101,data:q},{onConflict:'usuario_id,slot'})
     .then(r=>{if(r.error)$('estado').textContent='No se pudo guardar la cotización en la base de datos.';});
   if(dirty.size)saveDraft();
   show('app');await load();
