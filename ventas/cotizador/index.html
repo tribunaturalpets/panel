@@ -324,13 +324,15 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .params select,.params input{width:100%}
 .cup{display:grid;grid-template-columns:1fr 78px 56px;gap:6px}
 .kit{display:grid;grid-template-columns:64px 1fr;gap:6px}
-.ksab{display:grid;gap:6px}.ksab-h{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:600;color:var(--muted)}.ksab-h small{font-weight:500}
-.ksab-o{display:flex;flex-wrap:wrap;gap:6px}
-.ksab-o button{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:600;font-size:13.5px;color:var(--muted);line-height:1.2;text-align:left}
-.ksab-o button small{font-weight:500;font-size:11.5px}.ksab-o button small.out{color:var(--bad)}.ksab-o button small.low{color:var(--warn)}
-.ksab-o button[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.ksab-o button b{font-weight:600}.ksab-o button[aria-pressed="true"] b::before{content:"✓ "}
-.ksab-r .av{display:block;color:var(--warn);font-weight:600;margin-top:2px}
+.ksab{display:grid;gap:5px}
+.ksab-o{display:flex;flex-wrap:wrap;gap:5px}
+.ksab-o button{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:99px;border:1px solid var(--line);background:var(--paper);font-weight:600;font-size:13px;color:var(--muted);line-height:1.2;opacity:.75}
+.ksab-o button i{flex:none;width:10px;height:10px;border-radius:50%;background:#C9CDC4;box-shadow:0 0 0 2px var(--paper),0 0 0 3px #C9CDC4}
+.ksab-o button small{font-weight:500;font-size:11.5px;color:var(--muted)}.ksab-o button small.out{color:var(--bad);font-weight:600}.ksab-o button small.low{color:var(--warn)}
+.ksab-o button[aria-pressed="true"]{opacity:1;color:var(--ink);border-color:var(--rc,var(--accent));background:color-mix(in srgb,var(--rc,var(--accent)) 10%,#fff)}
+.ksab-o button[aria-pressed="true"] i{background:var(--rc,var(--accent));box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--rc,var(--accent))}
+.ksab-r{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.ksab-r b{color:var(--ink)}
+.ksab-r .av{display:block;color:var(--warn);font-weight:600;margin-top:1px}
 .ksab-r{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}.ksab-r b{color:var(--ink)}
 .psec{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
 .dsec{border-top:0;padding-top:0}
@@ -416,7 +418,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
     <div class="chips" id="kitGB" role="radiogroup" aria-label="Caja o combo"></div>
     <div class="chips" id="kitEB" role="radiogroup" aria-label="Especie"></div>
     <div class="chips" id="kitB" role="radiogroup" aria-label="Gramaje"></div>
-    <div class="ksab" id="kitS" hidden><div class="ksab-h"><span>Sabores</span><small id="kitSInfo"></small></div><div class="ksab-o" id="kitSO" role="group" aria-label="Sabores de la caja"></div><div class="ksab-r" id="kitSR"></div></div>
+    <div class="ksab" id="kitS" hidden><div class="ksab-o" id="kitSO" role="group" aria-label="Sabores de la caja"></div><div class="ksab-r" id="kitSR"></div></div>
     <div class="kit"><input id="kitN" inputmode="numeric" value="1" aria-label="Cantidad de cajas" style="text-align:right"><button class="primary" id="kitAdd">Agregar caja</button></div>
   </section>
 
@@ -722,7 +724,10 @@ function fillKit(){
 }
 
 /* ---------- sabores de la caja: por defecto los que hay en inventario; se reparte el total entre los elegidos ---------- */
-const SABOR={NC:'Del Campo',NS:'De la Sabana',NM:'Del Mar',NGS:'Salmón y Carnes',NGM:'Mix',DP:'Pollo',DC:'Carnes',DS:'Salmón',DGS:'Salmón y Carnes',DGM:'Mix'};
+const SABOR={NC:'Campo',NS:'Sabana',NM:'Mar',NGS:'Salmón y Carnes',NGM:'Mix',DP:'Pollo',DC:'Carnes',DS:'Salmón',DGS:'Salmón y Carnes',DGM:'Mix'};
+/* color de cada receta: Campo verde, Sabana rojo, Mar azul (el deshidratado usa el de su receta húmeda) */
+const COLOR_RECETA={NC:'#3E9B2F',NS:'#C8323C',NM:'#1F6FC5',DP:'#3E9B2F',DC:'#C8323C',DS:'#1F6FC5'};
+const colorDe=c=>{const m=String(c).match(/^([A-Z]+)/);return m?COLOR_RECETA[m[1]]||'':'';};
 const saborDe=c=>{const m=String(c).match(/^([A-Z]+)/);return (m&&SABOR[m[1]])||((prod(c)||{}).n||c);};
 let kitSab={id:'',sel:null};
 const esCaja=k=>k&&/^caja/i.test(k.g||'')&&kitItems(k.t).length>1;
@@ -742,12 +747,11 @@ function fillKitSab(){
   if(kitSab.id!==k.id||!kitSab.sel){kitSab={id:k.id,sel:saboresDefecto(k)};}
   const it=kitItems(k.t),o=$('kitSO');o.textContent='';
   it.forEach(x=>{const u=stockDe(x.c),on=kitSab.sel.has(x.c);
-    const b=el('button',{type:'button'},[el('b',{text:saborDe(x.c)})]);b.setAttribute('aria-pressed',String(on));b.title=x.c;
-    if(u!=null)b.appendChild(el('small',{className:u<=0?'out':u<num(S.vol.invMin||30)?'low':'',text:u<=0?'Agotado':'Quedan '+u.toLocaleString('es-CO')}));
+    const b=el('button',{type:'button'},[el('i'),document.createTextNode(saborDe(x.c))]);b.setAttribute('aria-pressed',String(on));const co=colorDe(x.c);if(co)b.style.setProperty('--rc',co);b.title=x.c+(S.inv.map?' · por defecto se marcan los sabores con inventario':'');
+    if(u!=null)b.appendChild(el('small',{className:u<=0?'out':u<num(S.vol.invMin||30)?'low':'',text:u<=0?'agotado':u.toLocaleString('es-CO')}));
     b.onclick=()=>{if(on&&kitSab.sel.size===1){say('Deja al menos un sabor.');return;}on?kitSab.sel.delete(x.c):kitSab.sel.add(x.c);fillKitSab();};
     o.appendChild(b);});
   const n=Math.max(1,Math.round(num($('kitN').value))||1),r=repartoCaja(k,n);
-  $('kitSInfo').textContent=S.inv.map?'Por defecto, los que hay en inventario':'';
   $('kitSR').innerHTML='Se agregará: '+r.map(x=>'<b>'+x.q+'</b> '+String(x.c).replace(/[^A-Za-z0-9]/g,'')).join(' · ');
   const falta=r.filter(x=>{const u=stockDe(x.c);return u!=null&&u<x.q;}).map(x=>{const u=stockDe(x.c);return saborDe(x.c)+(u<=0?' está agotado':' solo tiene '+u.toLocaleString('es-CO'));});
   if(falta.length)$('kitSR').appendChild(el('span',{className:'av',text:'Ojo: '+falta.join('; ')+' en inventario.'}));
