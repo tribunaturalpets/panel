@@ -149,7 +149,6 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .fecha{text-align:right;font-weight:600;margin-left:auto;white-space:nowrap;font-size:15px}
 .fecha small{display:block;color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
 .fecha .qnum{margin:6px 0 0;font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.04em}
-.qbus{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}.qbus button{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;padding:6px 12px}
 #dBus{border:0;border-radius:14px;padding:0;width:min(640px,94vw);box-shadow:0 10px 40px rgba(0,0,0,.2)}#dBus .in{padding:16px 18px}#dBus h3{margin:0 0 8px}
 #dBus input{width:100%;height:42px;font-size:15px}#dBus .res{margin-top:10px;max-height:55vh;overflow:auto;display:grid;gap:6px}
 #dBus .it{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;text-align:left;background:var(--paper);width:100%}
@@ -175,8 +174,10 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .cotcol{min-width:0}
 .qver{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:14px}.qver label{font-weight:600;color:var(--muted)}.qver select{width:auto;min-width:220px}
 .qver-aviso{flex:1 1 260px;background:#FFF4D6;color:#7A5200;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600}
-.qtabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-bottom:12px}
-@media (max-width:640px){.qtabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.qtabs .qt{flex:1 1 118px}
+.qtabs .qmini{flex:0 0 44px;width:44px;min-height:44px;padding:0!important;justify-content:center;border-style:dashed;color:var(--accent);font-weight:700;font-size:13px}
+.qtabs .qmini.mas{font-size:22px;font-weight:500}
+@media (max-width:640px){.qtabs .qt{flex-basis:calc(50% - 3px)}}
 .qt{position:relative;min-width:0;display:flex}.qt>button{flex:1;min-width:0}
 .qt .qx{position:absolute;top:3px;right:3px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:16px;line-height:1;opacity:0;justify-content:center}
 .qt:hover .qx,.qt .qx:focus-visible{opacity:1}.qt .qx:hover{background:var(--bad-bg,#FCE4E6);color:var(--bad)}
@@ -192,7 +193,6 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .qtabs button.full small{color:var(--ink)}
 </style>
 <div class="qver" id="qver" hidden><label for="qverSel">Cotizaciones de</label><select id="qverSel"></select><span class="qver-aviso" id="qverAviso" hidden></span></div>
-<div class="qbus"><button type="button" id="qErp"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="4" rx="1"/><path d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><path d="M9 13h6M9 17h4"/></svg>Pegar del ERP</button><button type="button" id="qBuscar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Buscar cotización</button></div>
 <div class="qtabs" id="qtabs" role="tablist" aria-label="Cotizaciones"></div>
 <dialog id="dErp" aria-labelledby="dErpT"><div class="in"><h3 id="dErpT">Pegar pedido del ERP</h3>
   <p class="msg" style="margin:0 0 8px">Copia las líneas del pedido en el ERP (renglón, cantidad, código, descripción, precio, descuento, total, IVA) y pégalas aquí. Se crea la cotización y se comparan los precios.</p>
@@ -914,7 +914,10 @@ function renderQTabs(){
     S.qs.forEach((q,i)=>{const w=el('div',{className:'qt'});const b=el('button',{type:'button',role:'tab'},[el('span'),el('small')]);b.onclick=()=>selQ(i);w.appendChild(b);
       if(puede&&n>1){const x=el('button',{type:'button',className:'qx',title:'Borrar la cotización '+(i+1),'aria-label':'Borrar la cotización '+(i+1)},[document.createTextNode('×')]);x.onclick=e=>{e.stopPropagation();borrarQ(i);};w.appendChild(x);}
       box.appendChild(w);});
-    if(puede&&n<NQ_MAX){const a=el('button',{type:'button',className:'qadd',title:'Nueva cotización'},[el('span',{text:'+'}),el('small',{text:'Nueva cotización'})]);a.onclick=nuevaQ;box.appendChild(a);}}
+    const mini=(txt,tit,fn,cls)=>{const b=el('button',{type:'button',className:'qmini'+(cls?' '+cls:''),title:tit,'aria-label':tit});b.innerHTML=txt;b.onclick=fn;box.appendChild(b);};
+    if(puede&&n<NQ_MAX)mini('+','Nueva cotización',nuevaQ,'mas');
+    if(puede){mini('<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>','Buscar cotización (número, cliente o asesor)',abrirBuscarCot);
+      mini('ERP','Pegar del ERP: crear una cotización con las líneas del pedido',abrirErp);}}
   S.qs.forEach((q,i)=>{
     const b=box.children[i].firstChild,items=q.rows.filter(r=>prod(r.c)&&num(r.q)>0);
     let info='Vacía';
@@ -1091,8 +1094,9 @@ function abrirCot(x){
   S.qi=i;S.q=S.qs[i];$('dBus').close();fillParams();syncQuoteUI();saveDraft();
   say(x.mia?'Cotización N.º '+x.numero+' abierta en la pestaña '+(i+1)+'.':'Copia de la cotización N.º '+x.numero+' de '+(x.asesor_nombre||'otro asesor')+' (tendrá su propio número al compartirla).');
 }
+function abrirBuscarCot(){$('qBusIn').value='';$('dBus').showModal();$('qBusIn').focus();buscarCot();}
 function bindBuscarCot(){
-  $('qBuscar').onclick=()=>{$('qBusIn').value='';$('dBus').showModal();$('qBusIn').focus();buscarCot();};
+
   $('qBusX').onclick=()=>$('dBus').close();
   let t=0;$('qBusIn').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(buscarCot,300);});
 }
@@ -1168,8 +1172,9 @@ function crearDesdeErp(){
   const np=q.rows.length;$('dErp').close();fillParams();syncQuoteUI();saveDraft();
   say('Cotización '+(i+1)+' creada desde el ERP con '+np+(np===1?' producto':' productos')+'.'+(sinCat.length?' No están en el catálogo: '+sinCat.map(x=>x.c).join(', ')+'.':'')+(raras.length?' '+raras.length+(raras.length===1?' línea no se entendió.':' líneas no se entendieron.'):''));
 }
+function abrirErp(){if(AJENO)return say('Vuelve a «Mis cotizaciones» para crear una cotización.');$('erpTxt').value='';$('erpMsg').textContent='';$('dErp').showModal();$('erpTxt').focus();}
 function bindErp(){
-  $('qErp').onclick=()=>{if(AJENO)return say('Vuelve a «Mis cotizaciones» para crear una cotización.');$('erpTxt').value='';$('erpMsg').textContent='';$('dErp').showModal();$('erpTxt').focus();};
+
   $('erpNo').onclick=()=>$('dErp').close();$('erpSi').onclick=crearDesdeErp;
 }
 /* ---------- cliente de la cotización: se relaciona por número de identidad (o celular) con la base de Clientes ---------- */
