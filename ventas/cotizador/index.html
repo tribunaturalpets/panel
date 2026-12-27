@@ -323,6 +323,22 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .cup{display:grid;grid-template-columns:1fr 78px 56px;gap:6px}
 .kit{display:grid;grid-template-columns:64px 1fr;gap:6px}
 .psec{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.dsec{border-top:0;padding-top:0}
+.dcombo{position:relative}
+.dbtn{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);min-height:52px}
+.dbtn:hover{border-color:var(--accent)}.dbtn>.ico{color:var(--accent);width:20px;height:20px}.dbtn .dch{color:var(--muted);margin-left:auto}
+.dbtn .dtx{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}.dbtn .dtx b{font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbtn .dtx small{font-size:12.5px;color:var(--muted)}.dbtn .dtx small:empty{display:none}
+.dbtn.vacio .dtx b{color:var(--muted);font-weight:500}
+.dbtn.falta{border-color:var(--warn);background:var(--warn-bg)}.dbtn.falta>.ico{color:var(--warn)}.dbtn.falta .dtx small{color:var(--warn);font-weight:600}
+.dpop{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(16,24,40,.18);padding:8px;min-width:280px}
+.dpop input{width:100%;height:44px;font-size:15px;border-radius:10px;padding:8px 12px;margin-bottom:6px}
+.dlist{max-height:min(380px,55vh);overflow:auto;display:flex;flex-direction:column;gap:2px}
+.dopt{display:flex;flex-direction:column;gap:1px;padding:10px 12px;border-radius:10px;cursor:pointer;line-height:1.25}
+.dopt b{font-size:15px;font-weight:600;color:var(--ink)}.dopt small{font-size:12.5px;color:var(--muted)}
+.dopt.on{background:var(--soft)}.dopt[aria-selected="true"] b{color:var(--accent)}.dopt[aria-selected="true"] b::after{content:" ✓"}
+.dopt .sin{color:var(--warn);font-weight:600}
+.dvacio{padding:12px;color:var(--muted);font-size:13.5px}
 .phead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .phead button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;font-size:13px;color:var(--muted);border-color:transparent}
 .phead button:hover{border-color:var(--line);color:var(--bad)}
@@ -371,6 +387,20 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
     <label for="eNom">Nombre<input id="eNom" autocomplete="off"></label><div id="eRes"></div>
     <div class="bts"><button type="button" id="eNo">Cancelar</button><button type="submit" class="primary" id="eSi">Enviar</button></div></form></dialog>
 
+  <section class="psec dsec" aria-label="Envío">
+    <div class="field"><label id="deptoL" for="deptoBtn">Destino del envío</label><select id="depto" hidden aria-hidden="true" tabindex="-1"></select>
+      <div class="dcombo" id="dCombo">
+        <button type="button" id="deptoBtn" class="dbtn" aria-haspopup="listbox" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0114 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span class="dtx"><b id="deptoTxt">Elegir destino…</b><small id="deptoSub"></small></span><svg class="ico dch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="dpop" id="deptoPop" hidden>
+          <input id="deptoQ" type="search" placeholder="Busca departamento o ciudad" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="deptoList" aria-label="Buscar destino">
+          <div class="dlist" id="deptoList" role="listbox" aria-label="Destinos"></div>
+        </div>
+      </div></div>
+    <div class="ship" id="shipInfo"></div>
+    <div class="note" id="aviso" hidden></div>
+    <div class="field"><label for="envManual">Envío manual</label><input id="envManual" inputmode="numeric" placeholder="Automático por tarifa"></div>
+  </section>
+
   <section class="psec" aria-label="Cajas y combos">
     <div class="field"><label>Cajas y combos</label></div>
     <div class="chips" id="kitGB" role="radiogroup" aria-label="Caja o combo"></div>
@@ -394,12 +424,6 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
       <div class="safa-box" id="safaBox" hidden></div><p class="safa-msg" id="safaMsg" role="status"></p></div>
   </section>
 
-  <section class="psec" aria-label="Envío">
-    <div class="field"><label for="depto">Destino</label><select id="depto"></select></div>
-    <div class="ship" id="shipInfo"></div>
-    <div class="note" id="aviso" hidden></div>
-    <div class="field"><label for="envManual">Envío manual</label><input id="envManual" inputmode="numeric" placeholder="Automático por tarifa"></div>
-  </section>
 
 </aside>
 </div>
@@ -686,7 +710,7 @@ function fillKit(){
 }
 function fillParams(){
   const d=$('depto');d.textContent='';d.appendChild(el('option',{value:'',text:'Elegir destino…'}));S.tar.forEach(t=>{const sin=!(t.v||[]).some(v=>v!=null&&v!=='');d.appendChild(el('option',{value:t.d,text:t.d+(sin?' (sin tarifa: envío manual)':'')}));});
-  if(!S.tar.some(t=>t.d===S.q.depto))S.q.depto='';d.value=S.q.depto;
+  if(!S.tar.some(t=>t.d===S.q.depto))S.q.depto='';d.value=S.q.depto;pintaDepto();
   fillKitGroups();
   const l=$('lista');l.textContent='';S.lis.forEach(x=>l.appendChild(el('option',{value:x.id,text:x.n})));
   if(!S.lis.some(x=>x.id===S.q.lista))S.q.lista='general';l.value=S.q.lista;
@@ -773,6 +797,7 @@ function update(){
   const fv=num(S.vol.free),falta=fv-(c.sub-c.cup),man=String(S.q.envManual).trim()!=='';
   {const show=fv>0&&!man&&!c.sinTar&&!c.sinGratis&&!c.free&&c.sub>0&&falta>0;$('faltaEnv').hidden=!show;
     if(show){$('faltaV').textContent=money(falta);$('faltaBar').style.width=Math.max(4,Math.min(100,(c.sub-c.cup)/fv*100))+'%';}}
+  pintaDepto();
   const si=$('shipInfo');si.textContent='';
   si.appendChild(el('div',{className:'top'},[el('span',null,[el('b',{text:kgTxt(c.peso)}),document.createTextNode(' · '+(c.zona==='—'?'sin destino':c.zona)+(c.kg?' · tarifa '+rangoTxt(c.kg):''))])]));
   if(c.sinTar)si.appendChild(el('span',{className:'sub',text:man?'Envío manual · destino sin tarifa (no aplica envío gratis)':'Destino sin tarifa: envío manual, sin envío gratis'}));
@@ -835,7 +860,8 @@ function bindQuote(){
   $('fecha').textContent=fmt(hoy);$('valida').textContent='Precios válidos hasta el '+fmt(vence)+'.';
   ['cupNombre','cupVal','cupTipo','envManual'].forEach(k=>{$(k).oninput=$(k).onchange=()=>{S.q[k]=$(k).value;update();saveDraft();};});
   $('safaAp').onclick=aplicarSafa;$('safaIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplicarSafa();}});
-  $('depto').onchange=()=>{S.q.depto=$('depto').value;update();saveDraft();};
+  $('depto').onchange=()=>{S.q.depto=$('depto').value;update();saveDraft();pintaDepto();};
+  bindDepto();
   $('lista').onchange=()=>{S.q.lista=$('lista').value;update();saveDraft();};
   $('kitAdd').onclick=()=>{
     const k=S.kits.find(x=>x.id===kitSel);if(!k){say('Elija una caja o combo.');return;}
@@ -921,6 +947,59 @@ function bindQuote(){
       await dl.save({filename:'Cotizacion Tribu '+f+'.png',data:b});say('Imagen descargada.');}
     catch(e){say(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo descargar la imagen.');}
   };
+}
+
+/* ---------- selector de destino con buscador ---------- */
+/* ciudades principales → departamento, para buscar por ciudad */
+const CIUDADES={'Antioquia':'Medellín, Envigado, Itagüí, Bello, Sabaneta, Rionegro, La Estrella, Apartadó','Atlantico':'Barranquilla, Soledad, Malambo, Puerto Colombia','Bogota':'Bogotá',
+ 'Bolivar':'Cartagena, Magangué, Turbaco','Boyaca':'Tunja, Duitama, Sogamoso, Chiquinquirá','Caldas':'Manizales, Chinchiná, La Dorada, Villamaría','Caqueta':'Florencia','Casanare':'Yopal',
+ 'Cauca':'Popayán, Santander de Quilichao','Cesar':'Valledupar, Aguachica','Choco':'Quibdó','Cordoba':'Montería, Cereté, Lorica','Cundinamarca':'Chía, Soacha, Zipaquirá, Facatativá, Fusagasugá, Girardot, Cajicá, Mosquera, Funza, Madrid, La Calera, Cota, Tocancipá, Sopó',
+ 'Huila':'Neiva, Pitalito, Garzón','La Guajira':'Riohacha, Maicao','Magdalena':'Santa Marta, Ciénaga','Meta':'Villavicencio, Acacías, Granada','Nariño':'Pasto, Ipiales, Tumaco',
+ 'Norte de Santander':'Cúcuta, Ocaña, Pamplona, Villa del Rosario, Los Patios','Putumayo':'Mocoa, Puerto Asís','Quindio':'Armenia, Calarcá, Montenegro, La Tebaida, Circasia, Filandia, Salento',
+ 'Risaralda':'Santa Rosa de Cabal, La Virginia, Belén de Umbría, Marsella, Apía, Quinchía','Pereira':'Pereira, Dosquebradas','Santander':'Bucaramanga, Floridablanca, Girón, Piedecuesta, Barrancabermeja, San Gil',
+ 'Sucre':'Sincelejo, Corozal','Tolima':'Ibagué, Espinal, Melgar, Honda','Valle':'Cali, Palmira, Tuluá, Buga, Cartago, Jamundí, Yumbo, Buenaventura','Arauca':'Arauca, Saravena','Guaviare':'San José del Guaviare',
+ 'Amazonas':'Leticia','Guainia':'Inírida','Vaupes':'Mitú','Vichada':'Puerto Carreño','San Andres':'San Andrés, Providencia'};
+const ciudadesDe=d=>{const n=norm(d);return Object.keys(CIUDADES).filter(k=>n.startsWith(norm(k))&&!(norm(k)==='risaralda'&&!n.startsWith('risaralda'))).map(k=>CIUDADES[k]).join(', ');};
+const D={i:-1,lista:[]};
+function pintaDepto(){
+  const v=S.q?S.q.depto:'',t=S.tar.find(x=>x.d===v),b=$('deptoBtn');if(!b)return;
+  const conProd=!!(S.q&&S.q.rows.some(r=>prod(r.c)&&num(r.q)>0));
+  $('deptoTxt').textContent=t?t.d:'Elegir destino…';
+  $('deptoSub').textContent=t?t.z+(!(t.v||[]).some(x=>x!=null&&x!=='')?' · sin tarifa: envío manual':''):conProd?'Elige el destino para calcular el envío':'';
+  b.classList.toggle('vacio',!t);b.classList.toggle('falta',!t&&conProd);
+}
+function opcionesDepto(q){
+  const n=norm(q);return S.tar.map(t=>{const c=ciudadesDe(t.d);let hit='';
+    if(n&&!norm(t.d+' '+t.z).includes(n)){const ci=c.split(', ').find(x=>norm(x).includes(n));if(!ci)return null;hit=ci;}
+    return{t,hit};}).filter(Boolean);
+}
+function listaDepto(){
+  const L=opcionesDepto($('deptoQ').value);D.lista=L;const box=$('deptoList');box.textContent='';
+  if(!L.length){box.appendChild(el('div',{className:'dvacio',text:'No hay destinos con esa búsqueda. Prueba con el departamento.'}));D.i=-1;return;}
+  if(D.i<0||D.i>=L.length){const k=L.findIndex(x=>x.t.d===S.q.depto);D.i=$('deptoQ').value?0:Math.max(0,k);}
+  L.forEach((x,k)=>{const sin=!(x.t.v||[]).some(v=>v!=null&&v!=='');
+    const o=el('div',{className:'dopt'+(k===D.i?' on':''),id:'dopt'+k,role:'option'},[el('b',{text:x.t.d}),el('small',null,[document.createTextNode((x.hit?x.hit+' · ':'')+x.t.z),sin?el('span',{className:'sin',text:' · sin tarifa'}):document.createTextNode('')])]);
+    o.setAttribute('aria-selected',String(x.t.d===S.q.depto));
+    o.onmousedown=e=>e.preventDefault();o.onclick=()=>elegirDepto(x.t.d);o.onmousemove=()=>{if(D.i!==k){D.i=k;marcaDepto();}};
+    box.appendChild(o);});
+  marcaDepto();
+}
+function marcaDepto(){[...$('deptoList').children].forEach((o,k)=>o.classList.toggle('on',k===D.i));const o=$('dopt'+D.i);
+  if(o){o.scrollIntoView({block:'nearest'});$('deptoQ').setAttribute('aria-activedescendant',o.id);}}
+function abrirDepto(){if(AJENO)return;const p=$('deptoPop');if(!p.hidden)return cerrarDepto();p.hidden=false;$('deptoBtn').setAttribute('aria-expanded','true');$('deptoQ').value='';D.i=-1;listaDepto();$('deptoQ').focus();}
+function cerrarDepto(foco){const p=$('deptoPop');if(p.hidden)return;p.hidden=true;$('deptoBtn').setAttribute('aria-expanded','false');if(foco)$('deptoBtn').focus();}
+function elegirDepto(d){const s=$('depto');s.value=d;s.dispatchEvent(new Event('change'));cerrarDepto(true);pintaDepto();}
+function bindDepto(){
+  $('deptoBtn').onclick=abrirDepto;
+  $('deptoBtn').addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();abrirDepto();}});
+  $('deptoQ').oninput=()=>{D.i=0;listaDepto();};
+  $('deptoQ').addEventListener('keydown',e=>{const n=D.lista.length;
+    if(e.key==='ArrowDown'){e.preventDefault();if(n){D.i=(D.i+1)%n;marcaDepto();}}
+    else if(e.key==='ArrowUp'){e.preventDefault();if(n){D.i=(D.i-1+n)%n;marcaDepto();}}
+    else if(e.key==='Enter'){e.preventDefault();if(D.lista[D.i])elegirDepto(D.lista[D.i].t.d);}
+    else if(e.key==='Escape'){e.preventDefault();cerrarDepto(true);}
+    else if(e.key==='Tab')cerrarDepto();});
+  document.addEventListener('mousedown',e=>{if(!e.target.closest('#dCombo'))cerrarDepto();});
 }
 /* ---------- cupón de saldo a favor (repositorio de cupones de Servicio al cliente) ---------- */
 let CUPAC={desactiva:false};
