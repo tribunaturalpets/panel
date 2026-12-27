@@ -4552,10 +4552,11 @@ async function accionNovedades(a, b) {
 }
 
 
-// ====================== RÓTULO DEL PAQUETE (7 × 10 cm o 6 × 9 cm) ======================
-const TAM_ROT = { '70x100':[70, 100], '60x90':[60, 90] };
+// ====================== RÓTULO DEL PAQUETE (10 × 10 cm, 7 × 10 cm o 6 × 9 cm) ======================
+// El diseño base es 7 × 10 cm; se escala con el lado que limita (en 10 × 10 se conserva el alto y se gana ancho)
+const TAM_ROT = { '100x100':[100, 100], '70x100':[70, 100], '60x90':[60, 90] };
 function htmlRotulo(x, tam) {
-  const [w, h] = TAM_ROT[tam], k = w / 70, n = String(x.numero), fz = (n.length <= 6 ? 17 : n.length <= 9 ? 12 : n.length <= 13 ? 8.5 : 6.5) * k;
+  const [w, h] = TAM_ROT[tam] || TAM_ROT['100x100'], k = Math.min(w / 70, h / 100), n = String(x.numero), fz = (n.length <= 6 ? 17 : n.length <= 9 ? 12 : n.length <= 13 ? 8.5 : 6.5) * k;
   const pagado = /anticip|pagad|prepag|saldo a favor/i.test(x.forma_pago || ''), valor = pagado ? 0 : x.valor;
   const cel = String(x.celular || '').replace(/\D/g, '').replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3') || x.celular;
   return `<div class="rot" style="--k:${k};width:${w}mm;height:${h - 0.3}mm">
@@ -4578,7 +4579,7 @@ function ajustarRotulos(cont) {
 }
 function dialogoRotulo(x) {
   const todos = Array.isArray(x) ? x : [x], varios = Array.isArray(x);
-  const d = $('#dlg'); let tam = S.tamRot || '70x100', cual = 'todos';
+  const d = $('#dlg'); let tam = TAM_ROT[S.tamRot] ? S.tamRot : '100x100', cual = 'todos';
   const lista = () => cual === 'emp' ? todos.filter(r => r.empacado) : cual === 'pend' ? todos.filter(r => !r.empacado) : todos;
   const nEmp = todos.filter(r => r.empacado).length;
   d.innerHTML = `<form method="dialog"><h3>${ico('etiqueta')} ${varios ? 'Imprimir rótulos' : `Rótulo del pedido ${esc(todos[0].numero)}`}</h3>
@@ -4586,7 +4587,7 @@ function dialogoRotulo(x) {
     <div id="rotAviso"></div>
     ${varios ? `<p class="nota">Vista previa del primero. Se imprime un rótulo por página, en orden de número de pedido.</p>` : ''}
     <div id="rotPrev" class="rotprev"></div>
-    <label style="margin-top:12px">Tamaño de la etiqueta<select id="rotTam"><option value="70x100">7 × 10 cm</option><option value="60x90">6 × 9 cm</option></select></label>
+    <label style="margin-top:12px">Tamaño de la etiqueta<select id="rotTam"><option value="100x100">10 × 10 cm</option><option value="70x100">7 × 10 cm</option><option value="60x90">6 × 9 cm</option></select></label>
     <p class="nota">En la ventana de impresión elige la impresora de etiquetas, sin márgenes y a escala 100 %.</p>
     <div class="acc"><button type="button" id="dlgNo">Cerrar</button><button type="button" class="pri" id="rotOk"></button></div></form>`;
   const pinta = () => { const l = lista(), sin = l.filter(r => !r.encontrado).length;
