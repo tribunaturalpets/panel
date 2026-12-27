@@ -141,6 +141,32 @@ table.bt{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;min
 .acrow{display:grid;grid-template-columns:1fr 120px auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid #EEF0EA}.acrow:first-of-type{border-top:0}
 .acrow input{height:34px;min-width:0}.acrow .det{grid-column:1/-1}.acrow .bb{display:flex;gap:4px}.acrow .bb button{height:34px;width:34px;padding:0}
 .acnew{display:grid;grid-template-columns:1fr 96px auto;gap:6px;margin-top:8px}.acnew input{height:34px;min-width:0}
+/* Actividades del día (diseño por tarjetas): encabezado con avance, franja de automáticas y una tarjeta plegable por actividad */
+.adh{display:flex;align-items:center;gap:14px;margin:2px 0 12px}.adh .ring{width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--azul) calc(var(--p)*1%),#E7ECE2 0)}
+.adh .ring b{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:14px;color:var(--azul)}.adh h3{margin:0}.adh .sub2{margin:2px 0 0}
+.adh .ahora{font-size:13.5px;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.adh .ahora .mal{color:var(--mal);font-weight:600}
+.astrip{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.astrip span{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:99px;background:#EEF0EA;color:var(--gris)}
+.astrip .ok{background:#E3F4E1;color:#25632A}.astrip .mal{background:var(--malf);color:var(--mal)}
+.acards{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.acard{border:1px solid var(--borde);border-radius:14px;background:#fff;overflow:hidden}.acard.ahora{border:2px solid var(--azul)}.acard.tarde{border:2px solid var(--mal)}
+.acard .ah{display:flex;align-items:center;gap:12px;padding:10px 12px;width:100%;background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.acard .aic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:#EEF0EA;color:var(--gris)}.acard .aic .ico{width:22px;height:22px}
+.acard.ahora .aic{background:var(--azulf);color:var(--azul)}.acard.tarde .aic{background:var(--malf);color:var(--mal)}.acard.ok .aic{background:#E3F4E1;color:#25632A}
+.acard .at{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.acard .at b{font-weight:600;font-size:15px}.acard .at small{color:var(--gris);font-size:12.5px}.acard.tarde .at small{color:var(--mal)}
+.acard.ok .at b{text-decoration:line-through;color:var(--gris)}
+.acard .ap{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#EEF0EA;color:var(--gris);white-space:nowrap}
+.acard.ahora .ap{background:var(--azulf);color:var(--azul)}.acard.tarde .ap{background:var(--malf);color:var(--mal)}.acard.ok .ap{background:#E3F4E1;color:#25632A}.acard .ap .ico{width:14px;height:14px}
+.acard .chev{color:#9AA394;transition:transform .15s}.acard.abierta .chev{transform:rotate(180deg)}
+.acard .abar{height:5px;border-radius:99px;background:#EEF0EA;overflow:hidden;width:150px;max-width:100%;margin-top:5px}.acard .abar i{display:block;height:100%;background:var(--azul)}
+.acard .amk{width:24px;height:24px;flex:none;accent-color:var(--azul);cursor:pointer;margin:0}
+.acard .ab{display:none;border-top:1px solid #EEF0EA;padding:4px 0}.acard.abierta .ab{display:block}
+.acard .ab .anota{margin:6px 12px 6px 64px}
+.acard .asubs{list-style:none;margin:0;padding:0}.acard .asubs label{display:flex;align-items:center;gap:10px;padding:9px 12px 9px 64px;cursor:pointer;font-size:14.5px}
+.acard .asubs label+label,.acard .asubs li+li label{border-top:1px solid #F1F3EE}.acard .asubs input{width:20px;height:20px;flex:none;accent-color:var(--azul);margin:0}
+.acard .asubs .ok span{text-decoration:line-through;color:var(--gris)}.acard .asubs small{margin-left:auto;color:var(--gris);font-size:12px}
+.alist.ro .amk,.alist.ro .asubs label{cursor:default}
+ul.acards .acard label{border:0;border-radius:0;background:none}ul.acards .acard .ah{border-radius:0}
+@media(max-width:520px){.acard .ab .anota{margin-left:12px}.acard .asubs label{padding-left:16px}.acard .aic{width:34px;height:34px}}
 /* Actividades: nota, subactividades, automáticas */
 .alist label.mal{background:var(--malf);border-color:transparent}.alist label.mal .an b{text-decoration:none;color:var(--mal)}
 .alist .fila{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--borde);border-radius:12px;background:#fff}.alist .fila.ok{background:var(--azulf);border-color:transparent}.alist .fila.ok .an b{text-decoration:line-through;color:var(--gris)}.alist .fila.mal{background:var(--malf);border-color:transparent}
@@ -470,8 +496,8 @@ function pintarAsesor(){
       ${its.length?`<ul class="lt" style="margin:10px 0 0;padding-left:18px;color:var(--gris);font-size:13.5px">${its.map(y=>`<li>${hora(y.en)} · ${y.tipo==='entrada'?'Entrada':'Salida'}: ${esc(y.motivo||'')}</li>`).join('')}</ul>`:''}`;}
   const L=ac?(ac.actividades||[]):[],hechas=L.filter(y=>y.hecha_en).length;
   const act=!ac?`<div class="card act"><h3>Actividades del día</h3><p class="msg" style="margin:6px 0 0">${x&&!x.trabaja?'Día de descanso: no hay actividades.':'Sin rol o turno programado en Gestión Humana para este día.'}</p></div>`
-    :`<div class="card act"><h3>Actividades del día</h3><p class="sub2">${esc(ROL_N[ac.rol]||ac.rol||'Sin rol')} · ${esc(TUR_N[ac.turno]||ac.turno||'')}${L.length?` · <b>${hechas} de ${L.length}</b> hechas`:''}</p>
-      ${L.length?listaAct(L,false):'<p class="msg">No hay actividades configuradas para su rol y turno.</p>'}</div>`;
+    :`<div class="card act">${cabAct(ac,L,f)}
+      ${L.length?listaAct(L,false,f):'<p class="msg">No hay actividades configuradas para su rol y turno.</p>'}</div>`;
   $('vAse').innerHTML=`<div class="ase" data-asecab="${B.u}"><div class="card"><div class="cab"><h2>${esc(a.nombre)}</h2><span class="sp"></span>
       <div class="fnav"><button type="button" data-fd="-1" aria-label="Día anterior">◀</button><b>${esc(fLarga(f))}</b><button type="button" data-fd="1" aria-label="Día siguiente" ${f>=hoy?'disabled':''}>▶</button><button type="button" data-fd="hoy" ${f===hoy?'disabled':''}>Hoy</button></div></div>
     <p class="msg" style="margin:6px 0 12px">Bitácora de ${esc(a.nombre.split(' ')[0])}: lo que marcó cada día. Solo consulta.</p>${sem}<div style="margin-top:16px">${cuerpo}</div></div>${act}</div>`;
@@ -483,27 +509,76 @@ $('vAse').addEventListener('click',e=>{const b=e.target.closest('[data-fd],[data
 /* ---------- Actividades del día (según rol y turno de la programación de Gestión Humana) ---------- */
 // Un elemento de la lista del día. ed: la persona puede marcar (su propia bitácora de hoy)
 const AUTO_TXT={caja_recibir:'Se marca sola al recibir la caja en Punto de venta',caja_entregar:'Se marca sola al entregar la caja en Punto de venta'};
-function liAct(a,ed){
-  const subs=a.subs||[],hs=subs.filter(x=>x.hecha_en).length,tarde=a.tipo==='entrada'&&a.estado==='tarde';
-  const fijo=a.tipo!=='actividad'||!!a.auto||subs.length>0,cls=a.hecha_en?'ok':tarde?'mal':'';
-  let txt='';
-  if(a.tipo==='entrada')txt=a.marcada_en?`Llegó a las ${hora(a.marcada_en)} · ${tarde?`<b>tarde, ${a.min_tarde} min</b>`:'a tiempo'} (turno desde las ${horaT(a.hora)})`:`Turno desde las ${horaT(a.hora)} · se marca con la entrada`;
-  else if(a.tipo==='salida')txt=a.hecha_en?`Marcó salida a las ${hora(a.hecha_en)}${a.min_antes>0?` · ${a.min_antes} min antes del fin`:''} (fin del turno ${horaT(a.hora)})`:`Fin del turno a las ${horaT(a.hora)} · se marca con la salida`;
-  else if(a.auto)txt=a.hecha_en?`Se marcó sola en Caja a las ${hora(a.hecha_en)}`:AUTO_TXT[a.auto]||'';
-  else if(subs.length)txt=a.hecha_en?`Completa a las ${hora(a.hecha_en)}`:`${hs} de ${subs.length} subactividades`+(a.hora?` · antes de las ${horaT(a.hora)}`:'');
-  else txt=a.hecha_en?'Hecha a las '+hora(a.hecha_en):a.hora?'Antes de las '+horaT(a.hora)+(ed?'':' · sin marcar'):(ed?'':'Sin marcar');
-  const cuerpo=`<span class="an"><b>${esc(a.nombre)}${a.tipo!=='actividad'||a.auto?'<span class="auto">Automática</span>':''}</b>${a.detalle?`<small>${esc(a.detalle)}</small>`:''}<small>${txt}</small>${a.nota?`<span class="anota">${esc(a.nota)}</span>`:''}</span>`;
-  const cab=fijo?`<div class="fila ${cls}"><span class="chk" aria-hidden="true">${a.hecha_en?'✓':tarde?'✕':''}</span>${cuerpo}</div>`
-    :`<label class="${cls}"><input type="checkbox" data-act="${a.id}" ${a.hecha_en?'checked':''} ${ed?'':'disabled'} aria-label="${esc(a.nombre)}">${cuerpo}</label>`;
-  const sl=subs.length?`<ul class="asub">${subs.map(x=>`<li><label class="${x.hecha_en?'ok':''}"><input type="checkbox" data-sub="${x.id}" ${x.hecha_en?'checked':''} ${ed?'':'disabled'} aria-label="${esc(x.nombre)}"><span class="an"><b>${esc(x.nombre)}</b>${x.hecha_en?`<small>Hecha a las ${hora(x.hecha_en)}</small>`:''}</span></label></li>`).join('')}</ul>`:'';
-  return `<li>${cab}${sl}</li>`;
-}
-function listaAct(L,ed){const h=L.filter(a=>a.hecha_en).length;
-  return `<div class="aprog"><i style="width:${L.length?Math.round(h*100/L.length):0}%"></i></div><ul class="alist${ed?'':' ro'}">${L.map(a=>liAct(a,ed)).join('')}</ul>`;}
+/* Íconos de las actividades: el coordinador elige uno al configurarla; si no, se escoge por el nombre */
+const ICONOS={tienda:['Punto de venta','<path d="M3 21h18M5 21V11M19 21V11M3 8l2-5h14l2 5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"/><path d="M9 21v-5h6v5"/>'],
+  lista:['Lista de chequeo','<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/>'],
+  validar:['Validar','<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"/>'],
+  caja:['Caja y dinero','<rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6.5 10v5M17.5 10v5"/>'],
+  limpieza:['Limpieza y orden','<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM18.5 15l.8 1.8 1.7.7-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.7z"/>'],
+  telefono:['Llamadas','<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>'],
+  chat:['WhatsApp y mensajes','<path d="M4 20l1.3-3.9A8 8 0 1112 20a8 8 0 01-3.9-1z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/>'],
+  paquete:['Pedidos y empaque','<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5M8 5.2l8 4.6"/>'],
+  envio:['Envíos y despachos','<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'],
+  foto:['Fotos','<path d="M4 8h3l2-3h6l2 3h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.5"/>'],
+  precio:['Precios y etiquetas','<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'],
+  sistema:['Sistemas (Onyx, correo)','<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
+  informe:['Informes y registros','<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>'],
+  cliente:['Clientes','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'],
+  meta:['Metas y ventas','<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
+  reloj:['Reloj','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>']};
+const ICO_X={entrada:'<path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4M10 16l4-4-4-4M14 12H4"/>',salida:'<path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M16 16l4-4-4-4M20 12H10"/>',
+  play:'<path d="M7 4v16l13-8z"/>',alerta:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',chulo:'<path d="M20 6L9 17l-5-5"/>',chev:'<path d="M6 9l6 6 6-6"/>',espera:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+const svgI=p=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+function iconoDe(a){if(a.icono&&ICONOS[a.icono])return a.icono;const n=String(a.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const r=[[/punto de venta|organiz|vitrina|exhibi|tienda/,'tienda'],[/valida/,'validar'],[/protocolo|inicio|chequeo|revis/,'lista'],[/caja|recaudo|dinero|efectivo|arqueo/,'caja'],[/limpi|aseo|orden/,'limpieza'],
+    [/llama|telefon/,'telefono'],[/whatsapp|chat|mensaje|respond|conversa/,'chat'],[/pedido|empaque|paquete|alist/,'paquete'],[/envio|despacho|guia|domicilio/,'envio'],[/foto/,'foto'],[/precio|etiqueta/,'precio'],
+    [/onyx|sistema|correo|factura/,'sistema'],[/informe|reporte|registro|bitacora/,'informe'],[/cliente|seguimiento|recompra/,'cliente'],[/meta|venta/,'meta']].find(([re])=>re.test(n));
+  return r?r[1]:'lista';}
+const minCO=()=>{const t=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).split(':');return Number(t[0])*60+Number(t[1]);};
+const minT=t=>{if(!t)return null;const [h,m]=String(t).split(':').map(Number);return h*60+m;};
+const AB={abiertas:new Set(),cerradas:new Set()};   // tarjetas que la persona abrió o cerró a mano
+// Estado de cada actividad para el día f: ok (hecha), tarde (pasó la hora límite sin hacerse), pend
+function estadoAct(a,f){if(a.hecha_en)return 'ok';if(a.tipo==='entrada'&&a.estado==='tarde')return 'tarde';const hoy=hoyCO();
+  if(f<hoy)return 'tarde';if(f===hoy&&a.hora&&a.tipo!=='entrada'&&minCO()>minT(a.hora))return 'tarde';return 'pend';}
+function listaAct(L,ed,f){f=f||hoyCO();const pasado=f<hoyCO();
+  const aut=L.filter(a=>a.tipo!=='actividad'||a.auto),man=L.filter(a=>a.tipo==='actividad'&&!a.auto).map((a,i)=>({a,i})).sort((x,y)=>(minT(x.a.hora)??1e4)-(minT(y.a.hora)??1e4)||x.i-y.i).map(x=>x.a);
+  const ahora=man.find(a=>estadoAct(a,f)==='pend');
+  // Franja de lo que se marca solo: entrada, caja, salida
+  const chip=a=>{const e=estadoAct(a,f);let t;
+    if(a.tipo==='entrada')t=a.marcada_en?`Entrada ${hora(a.marcada_en)}${a.estado==='tarde'?` · tarde ${a.min_tarde} min`:''}`:`Entrada · ${horaT(a.hora)}`;
+    else if(a.tipo==='salida')t=a.hecha_en?`Salida ${hora(a.hecha_en)}`:`Salida · ${horaT(a.hora)}`;
+    else t=a.hecha_en?`${a.nombre} ${hora(a.hecha_en)}`:`${a.nombre}${a.hora?' · antes de las '+horaT(a.hora):''}`;
+    const ic=a.tipo==='entrada'?ICO_X.entrada:a.tipo==='salida'?ICO_X.salida:ICONOS.caja[1];
+    return `<span class="${e==='ok'?'ok':e==='tarde'&&(a.tipo!=='salida'||pasado)?'mal':''}" title="${esc(a.tipo==='actividad'?(AUTO_TXT[a.auto]||'Se marca sola'):'Se marca sola con la bitácora')}">${svgI(ic)}${esc(t)}</span>`;};
+  const card=a=>{const e=estadoAct(a,f),subs=a.subs||[],hs=subs.filter(x=>x.hecha_en).length,esAhora=a===ahora&&!pasado;
+    const abierta=subs.length&&(AB.abiertas.has(a.id)||(!AB.cerradas.has(a.id)&&(esAhora||(e==='tarde'&&!pasado))));
+    const cls=['acard',e==='ok'?'ok':e==='tarde'?'tarde':esAhora?'ahora':'',abierta?'abierta':''].join(' ');
+    let sub;
+    if(e==='ok')sub=`Hecha a las ${hora(a.hecha_en)}`;
+    else if(e==='tarde')sub=pasado?'No se completó':`Antes de las ${horaT(a.hora)} · atrasada ${durTxt(Math.max(1,minCO()-minT(a.hora))*6e4)}`;
+    else sub=a.hora?`Antes de las ${horaT(a.hora)}`:(subs.length?'Sin hora límite':'Márcala cuando la termines');
+    const pill=e==='ok'?`${svgI(ICO_X.chulo)}${subs.length?`${hs} de ${subs.length}`:'Hecha'}`:e==='tarde'?`${svgI(ICO_X.alerta)}${subs.length?`${hs} de ${subs.length}`:(pasado?'No hecha':'Atrasada')}`
+      :esAhora?`${svgI(ICO_X.play)}Ahora${subs.length?` · ${hs} de ${subs.length}`:''}`:`${svgI(ICO_X.espera)}${subs.length?`${hs} de ${subs.length}`:'Pendiente'}`;
+    const cuerpo=`<span class="aic">${svgI(ICONOS[iconoDe(a)][1])}</span><span class="at"><b>${esc(a.nombre)}</b>${a.detalle?`<small>${esc(a.detalle)}</small>`:''}<small>${sub}</small>${subs.length&&e!=='ok'?`<span class="abar"><i style="width:${Math.round(hs*100/subs.length)}%"></i></span>`:''}</span><span class="ap">${pill}</span>`;
+    const cab=subs.length?`<button type="button" class="ah" data-tog="${a.id}" aria-expanded="${!!abierta}">${cuerpo}${svgI(ICO_X.chev).replace('class="ico"','class="ico chev"')}</button>`
+      :`<label class="ah">${cuerpo}<input type="checkbox" class="amk" data-act="${a.id}" ${a.hecha_en?'checked':''} ${ed?'':'disabled'} aria-label="Marcar «${esc(a.nombre)}» como hecha"></label>`;
+    const nota=a.nota?`<div class="anota">${esc(a.nota)}</div>`:'';
+    const body=subs.length?`<div class="ab">${nota}<ul class="asubs">${subs.map(x=>`<li><label class="${x.hecha_en?'ok':''}"><input type="checkbox" data-sub="${x.id}" ${x.hecha_en?'checked':''} ${ed?'':'disabled'}><span>${esc(x.nombre)}</span>${x.hecha_en?`<small>${hora(x.hecha_en)}</small>`:''}</label></li>`).join('')}</ul></div>`
+      :(nota?`<div class="ab" style="display:block">${nota}</div>`:'');
+    return `<li class="${cls}" data-card="${a.id}">${cab}${body}</li>`;};
+  return `${aut.length?`<div class="astrip">${aut.map(chip).join('')}</div>`:''}<ul class="acards alist${ed?'':' ro'}">${man.map(card).join('')||'<li class="msg">No hay actividades para marcar en este turno.</li>'}</ul>`;}
+// Encabezado: avance del día, la actividad que sigue y cuántas van atrasadas
+function cabAct(rt,L,f){const h=L.filter(a=>a.hecha_en).length,man=L.filter(a=>a.tipo==='actividad'&&!a.auto),pasado=(f||hoyCO())<hoyCO();
+  const ah=man.find(a=>estadoAct(a,f)==='pend'),tar=L.filter(a=>estadoAct(a,f)==='tarde'&&!(a.tipo==='salida'&&!pasado)).length,p=L.length?Math.round(h*100/L.length):0;
+  return `<div class="adh"><span class="ring" style="--p:${p}" role="img" aria-label="${h} de ${L.length} hechas"><b>${h}/${L.length}</b></span><div style="flex:1;min-width:0"><h3>Actividades del día</h3>
+    <p class="sub2">${esc(ROL_N[rt.rol]||rt.rol||'Sin rol')} · ${esc(TUR_N[rt.turno]||rt.turno||'')}</p>
+    <div class="ahora">${ah&&!pasado?`<span>${svgI(ICO_X.play)} Ahora: <b>${esc(ah.nombre)}</b></span>`:h===L.length&&L.length?'<span>¡Todo hecho!</span>':''}${tar?`<span class="mal">${svgI(ICO_X.alerta)} ${tar} ${pasado?(tar===1?'sin hacer':'sin hacer'):(tar===1?'atrasada':'atrasadas')}</span>`:''}</div></div></div>`;}
 function htmlAct(){
-  if(!ACT)return '';const L=ACT.actividades||[],hechas=L.filter(a=>a.hecha_en).length;
+  if(!ACT)return '';const L=ACT.actividades||[];
   if(!ACT.rol||!ACT.turno)return `<div class="card act"><h3>Actividades del día</h3><div class="res info" style="margin-top:8px">${ICO.mal}<span>${!ACT.turno?'Hoy no tienes turno programado':'Esta semana no tienes rol asignado'} en Gestión Humana, así que no hay actividades. Si es un error, avisa a tu coordinador.</span></div></div>`;
-  return `<div class="card act"><h3>Actividades del día</h3><p class="sub2">${esc(ROL_N[ACT.rol]||ACT.rol)} · ${esc(TUR_N[ACT.turno]||ACT.turno)} · <b>${hechas} de ${L.length}</b> hechas</p>${listaAct(L,true)}</div>`;}
+  return `<div class="card act">${cabAct(ACT,L,ACT.fecha||hoyCO())}${listaAct(L,true,ACT.fecha||hoyCO())}</div>`;}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-tog]');if(!b)return;const id=Number(b.dataset.tog),li=b.closest('.acard'),on=!li.classList.contains('abierta');
+  li.classList.toggle('abierta',on);b.setAttribute('aria-expanded',String(on));if(on){AB.abiertas.add(id);AB.cerradas.delete(id);}else{AB.cerradas.add(id);AB.abiertas.delete(id);}});
 $('vHoy').addEventListener('change',async ev=>{const x=ev.target.closest('[data-act],[data-sub]');if(!x)return;x.disabled=true;
   const r=x.dataset.sub?await sb.rpc('bit_subactividad_marcar',{p_sub:Number(x.dataset.sub),p_hecha:x.checked}):await sb.rpc('bit_actividad_marcar',{p_actividad:Number(x.dataset.act),p_hecha:x.checked});
   if(r.error){x.checked=!x.checked;x.disabled=false;RES=`<div class="res mal">${ICO.mal}<span>${esc(errMsg(r.error))}</span></div>`;pintarHoy();return;}
@@ -521,6 +596,7 @@ function pintarActCfg(){const g=[];Object.keys(ROL_N).forEach(ro=>Object.keys(TU
         <span class="bb"><button type="button" data-m="-1" ${i?'':'disabled'} title="Subir" aria-label="Subir">↑</button><button type="button" data-m="1" ${i<l.length-1?'':'disabled'} title="Bajar" aria-label="Bajar">↓</button><button type="button" data-del title="Quitar" aria-label="Quitar">×</button></span>
         <input class="det" data-k="detalle" value="${esc(a.detalle||'')}" maxlength="400" placeholder="Descripción (opcional): qué hay que hacer" aria-label="Descripción">
         <input class="nota" data-k="nota" value="${esc(a.nota||'')}" maxlength="400" placeholder="Nota (opcional): aclaración que se muestra resaltada" aria-label="Nota">
+        <label class="auto">Ícono<select data-k="icono" aria-label="Ícono de la actividad"><option value="" ${a.icono?'':'selected'}>Automático (${esc(ICONOS[iconoDe({nombre:a.nombre})][0])})</option>${Object.entries(ICONOS).map(([k,[n]])=>`<option value="${k}" ${a.icono===k?'selected':''}>${esc(n)}</option>`).join('')}</select><span class="aic" style="width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--azulf);color:var(--azul)">${svgI(ICONOS[iconoDe(a)][1])}</span></label>
         <label class="auto">Se completa<select data-k="auto" aria-label="Cómo se completa"><option value="" ${a.auto?'':'selected'}>${ss.length?'al marcar todas sus subactividades':'cuando el asesor la marca'}</option><option value="caja_recibir" ${a.auto==='caja_recibir'?'selected':''}>sola, al recibir la caja (Punto de venta)</option><option value="caja_entregar" ${a.auto==='caja_entregar'?'selected':''}>sola, al entregar la caja (Punto de venta)</option></select></label>
         ${a.auto?'':`<div class="subs">${ss.length?'<small>Subactividades: la actividad se completa al marcarlas todas</small>':''}${ss.map(x=>`<div class="sr" data-sid="${x.id}"><input data-sk="nombre" value="${esc(x.nombre)}" maxlength="120" aria-label="Subactividad"><button type="button" data-sdel title="Quitar subactividad" aria-label="Quitar subactividad">×</button></div>`).join('')}
           <div class="sn"><input placeholder="Nueva subactividad" maxlength="120" aria-label="Nueva subactividad"><button type="button" data-sadd>Añadir</button></div></div>`}</div>`;}).join('')||'<p class="msg" style="margin:0">Sin actividades.</p>'}
@@ -550,7 +626,7 @@ $('aCfg').addEventListener('change',async ev=>{
   const x=ev.target.closest('[data-k]'),row=ev.target.closest('.acrow');if(!x||!row)return;let v=x.value.trim();
   if(x.dataset.k==='nombre'&&!v){aMsg('La actividad no puede quedar vacía.',true);return cargarActCfg();}
   const r=await sb.from('bit_actividades').update({[x.dataset.k]:v||null}).eq('id',Number(row.dataset.id));if(r.error){aMsg(errMsg(r.error),true);return cargarActCfg();}
-  aMsg('Guardado.');const a=AC.l.find(y=>y.id===Number(row.dataset.id));if(a)a[x.dataset.k]=v||null;if(x.dataset.k==='auto')pintarActCfg();});
+  aMsg('Guardado.');const a=AC.l.find(y=>y.id===Number(row.dataset.id));if(a)a[x.dataset.k]=v||null;if(x.dataset.k==='auto'||x.dataset.k==='icono')pintarActCfg();});
 
 /* ---------- Reporte de cumplimiento de actividades ---------- */
 async function cargarActRep(d,h){const r=await sb.rpc('bit_actividades_reporte',{p_desde:d,p_hasta:h,p_usuario:$('rAse').value||null});
