@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" href="../../comun/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="../../comun/icon-192.png">
+<link rel="apple-touch-icon" href="../../comun/apple-touch-icon.png">
+<script src="../../comun/avisos.js"></script>
+<script src="../../comun/apps.js" defer></script>
+<script src="../menu.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribu · Ventas · Calculadora de porciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F6F8F2;--paper:#fff;--ink:#313030;--muted:#676565;--line:#E3E6DD;--accent:#106E20;--accent-ink:#fff;--soft:#D6F3D5;--zebra:#FAFCF6;--warn:#a4560a;--warn-bg:#fff1dc;--bad:#B00C19;
+  --display:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+/* Visual de la app Logística (Tribu) */
+:root{--azul:#106E20;--azul2:#005C0A;--azulf:#D6F3D5;--fondo:#F6F8F2;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--verde:#94D32C;--verde2:#A9DB57;--verde3:#C9E996;--mal:#B00C19;--malf:#FCCFD3;--neuf:#EEEDED;
+  --sombra:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.05)}
+.lh{background:#fff;color:var(--texto);border-bottom:4px solid var(--verde);padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.lh h1{font-size:17px;font-weight:600;margin:0;display:flex;align-items:center;gap:14px;color:var(--azul)}
+.lh h1 img{height:30px;width:auto;display:block}.lh h1 span{border-left:2px solid var(--verde3);padding-left:14px}
+.lh .usr{font-size:14px;display:flex;gap:12px;align-items:center}
+.lh .rolp{display:inline-block;background:var(--azulf);color:var(--azul);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:bold}.lh .rolp::first-letter{text-transform:uppercase}
+.lh button{background:#fff;color:var(--gris);border-color:var(--borde);padding:6px 10px;font-weight:400}
+.ln{background:#fff;border-bottom:1px solid var(--borde);padding:0 12px;display:flex;flex-wrap:wrap;align-items:center}
+.ln button,.ln a{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 14px;background:none;color:var(--gris);font-weight:400;text-decoration:none;display:inline-flex;gap:7px;align-items:center;font-size:15px}
+.ln button[aria-selected="true"],.ln .act{color:var(--azul);border-bottom-color:var(--verde);font-weight:500}
+.ln .state{margin-left:auto;font-size:13px;color:var(--gris);padding:0 8px}
+.ico{width:1.2em;height:1.2em;vertical-align:-.22em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#login{max-width:360px;margin:9vh auto;background:#fff;border-radius:16px;padding:30px;box-shadow:var(--sombra);text-align:center}
+#login .logo{height:54px;width:auto;margin:4px 0 14px}
+#login h1{font-size:20px;color:var(--azul);margin:0 0 18px}
+#login form{text-align:left;display:block;background:none;border:0;padding:0;width:auto}
+#login label{display:block;margin-bottom:12px;font-size:14px;color:var(--gris)}
+#login input{display:block;width:100%;margin-top:4px}
+#login button{width:100%;margin-top:6px;justify-content:center;padding:11px}
+#login .error{color:var(--mal);font-size:14px;min-height:18px;margin-top:10px}
+.lh nav.apps{display:flex;gap:6px;padding:0 12px 0 0;margin:0;background:none;border:0;border-right:1px solid var(--borde)}
+.lh nav.apps a{display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--azul);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--azulf);border:1px solid transparent}
+.lh nav.apps a:hover{border-color:var(--verde);background:#fff}
+.lh #bCuenta{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:6px 8px;color:var(--texto);font-weight:500;text-decoration:none}.lh #bCuenta:hover{background:var(--azulf)}
+@media (max-width:700px){.lh nav.apps{border:0;padding:0;flex-wrap:wrap}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+input,select,button{font:inherit;color:inherit}
+input,select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--azul2);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 14px;font-weight:500}
+button:hover{border-color:var(--azul2)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}button.primary:hover{background:var(--azul2)}
+[hidden]{display:none!important}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.canal{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid var(--borde);box-shadow:var(--sombra);margin:0 auto 14px}
+.canal a{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:999px;font-weight:600;font-size:14px;color:var(--gris);text-decoration:none}
+.canal a[aria-current="page"]{background:var(--azul);color:#fff}.canal a:not([aria-current]):hover{background:var(--azulf);color:var(--azul)}
+.saludo,#hola{font-family:"Fredoka",ui-rounded,system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(30px,4.2vw,42px)!important;line-height:1.15!important;letter-spacing:.005em!important;color:var(--azul)!important}.saludo .nom,#hola .nom{padding:0 .1em;background:linear-gradient(transparent 64%,rgba(255,206,0,.42) 64%,rgba(255,206,0,.42) 92%,transparent 92%)}
+.rv{max-width:1840px;margin:10px auto 0;padding:0 16px 50px}
+.rcab{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;margin:6px 0 14px}.rcab h2{margin:0;font-size:24px;color:var(--azul);font-weight:600}.rsub{margin:3px 0 0;color:var(--gris);font-size:14px}
+.rnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rnav .flecha{width:38px;height:38px;padding:0;border-radius:10px;font-size:18px;display:grid;place-items:center}.rnav input[type=date]{height:38px;font-weight:600}
+.est{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:700}.est::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}
+.est.pen{background:#FFF1DC;color:#8A4B08}.est.rec{background:var(--azulf);color:var(--azul)}.est.nada{background:var(--neuf);color:var(--gris)}
+.rcaja{background:#fff;border-radius:16px;box-shadow:var(--sombra);padding:16px 18px;margin-bottom:14px}
+.rper{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px;align-items:end}.rper label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.rper select,.rper .val{display:block;width:100%;margin-top:4px;height:38px}
+.rper .val{display:flex;align-items:center;font-size:15px;font-weight:600;color:var(--texto)}
+.rkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}.rkp div{background:#fff;border-radius:14px;box-shadow:var(--sombra);padding:12px 16px}.rkp small{display:block;color:var(--gris);font-size:12.5px}.rkp b{display:block;font-size:22px;color:var(--azul);font-variant-numeric:tabular-nums}.rkp b.mal{color:var(--mal)}
+.tw{overflow:auto;border-radius:12px;border:1px solid var(--borde)}
+table.rt{border-collapse:separate;border-spacing:0;width:100%;min-width:1760px;table-layout:fixed;font-size:13.5px}
+.rt th{background:#F3F5EF;color:#4A4848;font-size:12px;font-weight:700;padding:6px 6px;border-bottom:1px solid var(--borde);border-right:1px solid #E9ECE4;text-align:center;line-height:1.2}
+.rt thead tr:first-child th{font-size:12.5px;color:var(--azul)}.rt th.p1{background:#EEF6E4}.rt th.p2{background:#EAF1FB}
+.rt td{padding:3px 4px;border-bottom:1px solid #EEF0EA;border-right:1px solid #F1F3EE;vertical-align:middle}
+.rt td.p1{background:#F8FBF3}.rt td.p2{background:#F5F8FD}
+.rt input,.rt select{width:100%;height:32px;border:1px solid transparent;border-radius:6px;padding:4px 6px;background:transparent;font-size:13.5px}
+.rt input:hover:not(:disabled),.rt select:hover:not(:disabled){border-color:var(--borde);background:#fff}.rt input:focus,.rt select:focus{background:#fff;border-color:var(--azul2)}
+.rt input.n{text-align:right;font-variant-numeric:tabular-nums}.rt input:disabled,.rt select:disabled{color:var(--texto);opacity:1;-webkit-text-fill-color:var(--texto)}
+.rt input[type=date]{padding-right:22px!important;background-size:13px!important;background-position:right 5px center!important;min-width:0}
+.rt td.ok{text-align:center}.rt td.ok input{width:18px;height:18px;accent-color:var(--azul)}
+.rt tr.dif td:first-child{box-shadow:inset 3px 0 0 #E8890C}.rt .difm{display:block;font-size:11px;color:#8A4B08;text-align:right;padding:0 6px 2px}
+.rt tfoot td{font-weight:700;background:#FAFBF8;padding:8px 10px;border-top:2px solid var(--borde);font-variant-numeric:tabular-nums}.rt tfoot td.n{text-align:right}
+.rt .x{border:0;background:none;color:var(--gris);font-size:17px;width:28px;height:28px;padding:0;border-radius:6px}.rt .x:hover{color:var(--mal);background:var(--malf)}
+.rmas{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rmas .nota{color:var(--gris);font-size:13px}
+.rpie{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px;margin-top:4px}.rpie label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.rpie select,.rpie .val{display:block;width:100%;margin-top:4px;height:38px}.rpie .val{display:flex;align-items:center;font-weight:600;color:var(--texto);padding:0 10px;background:#F7F8F4;border-radius:8px}
+.racc{display:flex;gap:8px;flex-wrap:wrap}.vacio{color:var(--gris);text-align:center;padding:26px}
+.msg{font-size:13px;color:var(--gris)}.msg.err{color:var(--mal)}
+#imp{display:none}
+@media print{@page{size:landscape;margin:10mm}
+  body{background:#fff!important}#app>*:not(#imp){display:none!important}#imp{display:block}
+  #imp h1{text-align:center;font-size:15px;margin:0 0 8px}#imp table{border-collapse:collapse;width:100%;font-size:9.5px;margin-bottom:8px}
+  #imp th,#imp td{border:1px solid #888;padding:3px 4px}#imp th{background:#e8e8e8}#imp .n{text-align:right}#imp .g1{background:#eef6e4}#imp .g2{background:#eaf1fb}#imp .lg{display:flex;justify-content:space-between;align-items:flex-start}#imp .lg img{height:34px}}
+</style></head>
+<body class="en-inicio">
+<div id="login" hidden>
+  <img class="logo" src="../logo.png" alt="Tribu">
+  <h1>Calculadora de porciones</h1>
+  <form id="lForm">
+    <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" required></label>
+    <label for="lPass">Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <button class="primary" id="lBtn" type="submit">Ingresar</button>
+  </form>
+  <div class="error" id="lErr" role="alert"></div>
+</div>
+<div id="app" hidden>
+<header class="lh"><h1><a href="../../" title="Todas las apps"><img src="../logo.png" alt="Tribu"></a><span>Calculadora de porciones</span></h1>
+  <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"><a href="../../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg> Apps</a><a href="../../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a><a href="../../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a><a href="../../usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0110-5.5"/><path d="M15 14.5l3-1.5 3 1.5v2.5c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4z"/></svg> Usuarios</a></nav><a id="bCuenta" href="../../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
+<style>
+body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63,98,18,.09) 1.1px,transparent 1.4px),radial-gradient(rgba(63,98,18,.05) 1.1px,transparent 1.4px);background-size:22px 22px,22px 22px;background-position:0 0,11px 11px;background-attachment:fixed}
+.home{max-width:880px;margin:4vh auto 0;text-align:center;padding:0 16px}.home h2{font-size:24px;font-weight:500;color:var(--azul);margin:0}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:20px}
+.mod{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 18px;border-radius:18px;border:2px solid transparent;box-shadow:var(--sombra);background:#fff;text-align:center;text-decoration:none;color:var(--texto)}
+.mod:hover{border-color:var(--verde)}
+.mod .mico{width:78px;height:78px;border-radius:22px;background:#5B8C1A;color:#fff;display:grid;place-items:center;font-size:38px}.mod .mico .ico{stroke-width:2.2}
+.mod b{font-size:19px;color:var(--azul);font-weight:600}.mod small{color:var(--gris);font-size:14px}
+</style>
+<style>.sin{max-width:420px;margin:8vh auto;background:#fff;border-radius:16px;padding:28px;box-shadow:var(--sombra);text-align:center}.sin b{display:block;font-size:18px;color:var(--azul);margin-bottom:6px}.sin p{color:var(--gris);margin:0 0 16px}.sin a{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:10px 16px;text-decoration:none;font-weight:600}
+.miga{max-width:1840px;margin:14px auto 0;padding:0 16px;text-align:left}</style><div class="miga"><a class="tb-volver" href="../ecommerce/" title="Volver a Ecommerce"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ecommerce</a></div><style>
+.cwrap{max-width:1240px;margin:10px auto 0;padding:0 16px 60px}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:18px;align-items:start}
+@media(max-width:980px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+.rcaja h3{margin:0 0 10px;font-size:16px;color:var(--azul)}
+.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--gris);margin-bottom:4px}
+.seg2{display:flex;flex-wrap:wrap;gap:6px}.seg2 button{border-radius:999px;padding:7px 14px;font-size:14px;color:var(--gris);background:#fff}
+.seg2 button[aria-pressed="true"]{background:var(--azul);border-color:var(--azul);color:#fff}
+.fbus{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:640px){.fbus{grid-template-columns:1fr}}
+.fbus input{width:100%;height:40px}
+.flis{margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.fitem{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--borde);border-radius:10px;padding:8px 10px;background:#FAFCF6;text-align:left;width:100%}
+.fitem:hover{border-color:var(--verde)}.fitem small{display:block;color:var(--gris);font-size:12.5px}.fitem .ir{color:var(--azul);font-weight:600;font-size:13px;white-space:nowrap}
+.pet{background:#fff;border-radius:16px;box-shadow:var(--sombra);padding:14px 16px;margin-bottom:12px;border:1px solid transparent}
+.pet.mal{border-color:#F2B8BE}
+.ptop{display:flex;align-items:center;gap:10px;margin-bottom:10px}.ptop b{font-size:16px;color:var(--azul);flex:1}
+.ptop .x{border:0;background:none;color:var(--gris);font-size:20px;width:32px;height:32px;padding:0;border-radius:8px}.ptop .x:hover{color:var(--mal);background:var(--malf)}
+.esp{display:inline-flex;gap:4px;padding:3px;border-radius:999px;border:1px solid var(--borde);background:#F7F8F4}
+.esp button{border:0;border-radius:999px;padding:5px 12px;font-size:14px;background:none;color:var(--gris)}.esp button[aria-pressed="true"]{background:var(--azul);color:#fff}
+.pcampos{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr;gap:10px}@media(max-width:700px){.pcampos{grid-template-columns:1fr 1fr}}
+.pcampos input,.pcampos select,.pmas input,.pmas select{width:100%;height:40px}
+.dual{display:flex;gap:6px}.dual input{flex:1;min-width:0}.dual select{width:auto;flex:none}
+.bmas{margin-top:10px;border:0;background:none;color:var(--azul);font-weight:600;padding:4px 0;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.bmas .chip{background:var(--azulf);border-radius:99px;padding:1px 8px;font-size:12px}
+.pmas{margin-top:8px;padding:12px;border-radius:12px;background:#F7F9F3;border:1px dashed var(--borde);display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pmas .full{grid-column:1/-1}.pmas p{margin:0;color:var(--gris);font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border-radius:999px;padding:5px 11px;font-size:13px;background:#fff;color:var(--gris)}.chips button[aria-pressed="true"]{background:var(--azulf);color:var(--azul);border-color:var(--azul);font-weight:600}
+.perr{margin:8px 0 0;font-size:13px;color:var(--mal)}
+.addpet{width:100%;padding:12px;border:2px dashed var(--verde3);background:#fff;color:var(--azul);font-weight:600;border-radius:14px}
+.addpet:hover{border-color:var(--verde)}
+.res{position:sticky;top:12px}
+/* tarjeta que se comparte como imagen */
+.tarj{background:#fff;border-radius:18px;overflow:hidden;border:1px solid var(--borde);font-family:"Inter",system-ui,sans-serif;color:#313030}
+.tcab{background:#F4F9EC;padding:16px 20px 14px;border-bottom:4px solid #94D32C;display:flex;gap:14px;align-items:center}
+.tcab img{height:38px;width:auto}.tcab div{flex:1}.tcab h4{margin:0;font-family:"Fredoka",ui-rounded,sans-serif;font-weight:600;font-size:21px;color:#106E20;line-height:1.15}
+.tcab small{display:block;color:#676565;font-size:12.5px;margin-top:2px}
+.tpets{padding:6px 20px}
+.tpet{padding:14px 0;border-bottom:1px solid #EEF0EA}.tpet:last-child{border-bottom:0}
+.tpet .tq{font-size:13px;color:#676565}.tpet .tq b{color:#313030;font-size:15px}
+.tpet .tp{margin-top:6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tpet .tp span.n{font-family:"Fredoka",ui-rounded,sans-serif;font-weight:700;font-size:30px;color:#106E20;line-height:1}
+.tpet .tp span.u{font-size:15px;font-weight:600;color:#106E20}
+.tpet .tr{margin-top:6px;font-size:13px;color:#313030;background:#FFF6DA;border-radius:8px;padding:6px 9px}
+.tpet .ta{margin-top:6px;font-size:12.5px;color:#7A4B00;background:#FFF1DC;border-radius:8px;padding:6px 9px}
+.tpet.exc .tx{margin-top:6px;font-size:13px;color:#8A4B08;background:#FFF1DC;border-radius:8px;padding:7px 10px}
+.tpie{padding:12px 20px 16px;background:#FAFBF8;border-top:1px solid #EEF0EA;font-size:12.5px;color:#4A4848;line-height:1.45}
+.tpie p{margin:0 0 4px}.tpie .web{margin-top:8px;color:#106E20;font-weight:600}
+.tvacio{padding:28px 20px;text-align:center;color:#676565;font-size:14px}
+.acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.acc button{display:inline-flex;gap:6px;align-items:center}
+.cmo{margin-top:12px}.cmo summary{cursor:pointer;color:var(--azul);font-weight:600;font-size:13.5px}
+.cmo ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:#4A4848}.cmo li{margin-bottom:6px}
+.ped table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}
+.ped th{font-size:12px;color:var(--gris);text-align:left;padding:6px;border-bottom:1px solid var(--borde)}
+.ped td{padding:6px;border-bottom:1px solid #EEF0EA;vertical-align:middle}.ped td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.ped select{height:34px;width:100%}
+.ped .tot td{font-weight:700;border-bottom:0}
+</style>
+<main class="cwrap" id="home">
+  <div class="rcab"><div><h2>Calculadora de porciones</h2><p class="rsub">Calcula cuánto debe comer cada mascota del cliente, según la ET-COM-001. Copia el resultado como imagen y compártelo por WhatsApp.</p></div></div>
+  <div class="cgrid">
+    <div>
+      <div class="rcaja">
+        <h3>Cliente</h3>
+        <div class="fbus">
+          <label><span class="lbl">Nombre del cliente (opcional)</span><input id="cli" maxlength="80" placeholder="Aparece en la imagen"></label>
+          <label><span class="lbl">Cargar del formulario de mascotas</span><input id="fq" type="search" placeholder="Busca por cliente, celular o mascota" autocomplete="off"></label>
+        </div>
+        <div class="flis" id="flis" hidden></div>
+        <p class="msg" id="fmsg" role="status"></p>
+      </div>
+      <div class="rcaja">
+        <h3>Tipo de alimentación</h3>
+        <div class="seg2" id="tipo" role="group" aria-label="Tipo de alimentación">
+          <button type="button" data-t="humedo" aria-pressed="true">Tribu Natural</button>
+          <button type="button" data-t="deshidratado" aria-pressed="false">Tribu Deshidratado (complemento)</button>
+          <button type="button" data-t="albondigas" aria-pressed="false">Albóndigas como alimento</button>
+          <button type="button" data-t="albondigas_snack" aria-pressed="false">Albóndigas como snack</button>
+        </div>
+      </div>
+      <div id="pets"></div>
+      <button type="button" class="addpet" id="addPet">＋ Agregar otra mascota</button>
+    </div>
+    <div class="res">
+      <div class="rcaja">
+        <h3>Resultado</h3>
+        <div id="tarjeta" class="tarj"></div>
+        <div class="acc">
+          <button type="button" class="primary" id="bImg"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 011-1h11"/></svg>Copiar imagen</button>
+          <button type="button" id="bCompartir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Compartir</button>
+          <button type="button" id="bDesc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Descargar</button>
+          <button type="button" id="bTxt">Copiar texto</button>
+        </div>
+        <p class="msg" id="rmsg" role="status"></p>
+        <details class="cmo" id="cmo" hidden><summary>¿Cómo se calculó?</summary><ul id="cmoL"></ul></details>
+      </div>
+      <div class="rcaja ped" id="ped" hidden>
+        <h3>Pedido sugerido</h3>
+        <span class="lbl">¿Para cuántos días?</span>
+        <div class="seg2" id="dias" role="group" aria-label="Días del pedido"><button type="button" data-d="7" aria-pressed="false">Semana</button><button type="button" data-d="15" aria-pressed="false">Quincena</button><button type="button" data-d="30" aria-pressed="true">Mes</button></div>
+        <table><thead><tr><th>Mascota</th><th>Receta</th><th>Presentación</th></tr></thead><tbody id="pedSel"></tbody></table>
+        <table><thead><tr><th>Producto</th><th class="n" style="text-align:right">Unidades</th></tr></thead><tbody id="pedTot"></tbody></table>
+        <div class="acc"><button type="button" class="primary" id="bCot">Pasar al cotizador</button></div>
+        <p class="msg">Las unidades se redondean hacia arriba para que el alimento alcance todos los días. Si varias mascotas comen la misma receta y presentación, se suman antes de redondear. Precios y descuentos se ven en el cotizador.</p>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<datalist id="dlperro"></datalist><datalist id="dlgato"></datalist>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="racion.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const sb=supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co','sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
+const show=id=>['login','app'].forEach(x=>$(x).hidden=x!==id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const num=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:NaN;};
+const coma=x=>String(x).replace('.',',');
+const errMsg=e=>{const m=String(e&&e.message||e||'');if(/row-level security|permission denied|42501/i.test(m))return 'Tu usuario no tiene permiso para ver esto.';if(/Failed to fetch|NetworkError/i.test(m))return 'No hay conexión. Revisa el internet e intenta de nuevo.';return m;};
+
+/* Razas: la misma lista del formulario de mascotas, con «Criollo / mestizo» primero */
+const RAZAS={
+ perro:['Criollo / mestizo','Affenpinscher','Airedale Terrier','Akita Inu','Akita Americano','Alaskan Malamute','American Bully','American Staffordshire Terrier','Basenji','Basset Hound','Beagle','Bearded Collie','Bichón Boloñés','Bichón Frisé','Bichón Habanero','Bichón Maltés','Bloodhound','Border Collie','Border Terrier','Borzoi','Boston Terrier','Bóxer','Boyero de Berna','Braco Alemán','Braco de Weimar','Bull Terrier','Bulldog Americano','Bulldog Francés','Bulldog Inglés','Bullmastiff','Cairn Terrier','Cane Corso','Caniche (Poodle) Toy','Caniche (Poodle) Mini','Caniche (Poodle) Mediano','Caniche (Poodle) Estándar','Cavalier King Charles Spaniel','Chihuahua','Chow Chow','Cocker Spaniel Americano','Cocker Spaniel Inglés','Collie','Corgi Galés de Pembroke','Dachshund (Perro salchicha)','Dálmata','Dóberman','Dogo Argentino','Dogo de Burdeos','Fila Brasileiro','Fox Terrier','Galgo Español','Galgo Inglés (Greyhound)','Galgo Italiano','Golden Retriever','Gran Danés','Husky Siberiano','Jack Russell Terrier','Labradoodle','Labrador Retriever','Lhasa Apso','Maltipoo','Mastín Inglés','Mastín Napolitano','Mastín Tibetano','Mini Pinscher','Papillón','Pastor Alemán','Pastor Australiano','Pastor Belga Malinois','Pastor Blanco Suizo','Pastor de Shetland','Pastor Inglés (Bobtail)','Pekinés','Perro de Agua Español','Perro de Agua Portugués','Pinscher','Pitbull Terrier','Pointer','Pomerania','Pug (Carlino)','Rhodesian Ridgeback','Rottweiler','Samoyedo','San Bernardo','Schnauzer Gigante','Schnauzer Mediano','Schnauzer Miniatura','Scottish Terrier','Setter Irlandés','Shar Pei','Shiba Inu','Shih Tzu','Spitz Alemán','Springer Spaniel Inglés','Staffordshire Bull Terrier','Terranova','Vizsla','Weimaraner','West Highland White Terrier','Whippet','Yorkshire Terrier'],
+ gato:['Criollo / mestizo','Abisinio','American Curl','American Shorthair','Angora Turco','Azul Ruso','Balinés','Bengalí','Birmano (Sagrado de Birmania)','Bombay','Bosque de Noruega','British Longhair','British Shorthair','Burmés','Cornish Rex','Devon Rex','Exótico de Pelo Corto','Himalayo','Korat','LaPerm','Maine Coon','Manx','Munchkin','Nebelung','Ocicat','Oriental','Persa','Ragamuffin','Ragdoll','Savannah','Scottish Fold','Selkirk Rex','Siamés','Siberiano','Singapura','Somalí','Sphynx (Esfinge)','Thai','Tonkinés','Toyger','Van Turco']};
+['perro','gato'].forEach(e=>$('dl'+e).innerHTML=RAZAS[e].map(r=>`<option value="${esc(r)}">`).join(''));
+/* busca la raza escrita en la lista (sin tildes ni mayúsculas) para aplicar su ajuste */
+const razaDe=(esp,t)=>{const n=norm(t).trim();if(!n)return '';return (RAZAS[esp]||[]).find(r=>norm(r)===n)||t;};
+
+/* Recetas y presentaciones para el pedido (ET-COM-001, sección 7) */
+const RECETAS={
+ humedo:{perro:[['NC','Del Campo'],['NS','De la Sabana'],['NM','Del Mar']],gato:[['NGM','Mix'],['NGS','Salmón y Carnes']]},
+ deshidratado:{perro:[['DP','Pollo'],['DC','Carnes'],['DS','Salmón']],gato:[['DGM','Mix'],['DGS','Salmón y Carnes']]},
+ albondigas:{perro:[['AC','Albóndigas de carne']]}};
+const PRES={humedo:{perro:[150,300,600],gato:[150,300]},deshidratado:{perro:[4,90,230],gato:[4]},albondigas:{perro:[350]}};
+const linea=t=>t.indexOf('albondigas')===0?'albondigas':t;
+const presTxt=(l,p)=>l==='humedo'?p+' g':l==='deshidratado'?p+' scoops':'Sobre 350 g (16 albóndigas)';
+const sku=(l,r,p)=>l==='albondigas'?'AC350':r+(l==='deshidratado'&&p===4?'04':p);
+const NOMBRE_PROD={NC:'Tribu Natural Del Campo',NS:'Tribu Natural De la Sabana',NM:'Tribu Natural Del Mar',NGM:'Tribu Natural Gatos Mix',NGS:'Tribu Natural Gatos Salmón y Carnes',
+  DP:'Deshidratado de Pollo',DC:'Deshidratado de Carnes',DS:'Deshidratado de Salmón',DGM:'Deshidratado Gatos Mix',DGS:'Deshidratado Gatos Salmón y Carnes'};
+
+const nueva=()=>({especie:'',nombre:'',raza:'',edad:'',unidad:'anios',peso:'',sexo:'',castrado:false,actividad:'normal',condicion:'ideal',pesoIdeal:'',estado:'',semana:'',crias:'',pesoAntes:'',salud:[],abierto:false,receta:'',pres:0});
+const S={pets:[nueva()],tipo:'humedo',cliente:'',dias:30,forms:null,res:[]};
+const GUARDA='tribu-calculadora-porciones';
+const guardar=()=>{try{sessionStorage.setItem(GUARDA,JSON.stringify({pets:S.pets,tipo:S.tipo,cliente:S.cliente,dias:S.dias}));}catch(e){}};
+try{const g=JSON.parse(sessionStorage.getItem(GUARDA)||'null');if(g&&Array.isArray(g.pets)&&g.pets.length){S.pets=g.pets.map(p=>Object.assign(nueva(),p));S.tipo=g.tipo||'humedo';S.cliente=g.cliente||'';S.dias=g.dias||30;}}catch(e){}
+
+/* ---------- tarjetas de las mascotas ---------- */
+const sel=(i,k,v,ops)=>`<select data-i="${i}" data-k="${k}">${ops.map(([a,b])=>`<option value="${a}"${String(v)===String(a)?' selected':''}>${b}</option>`).join('')}</select>`;
+const ajustesCuenta=p=>[p.sexo,p.castrado,p.actividad!=='normal',p.condicion!=='ideal',p.estado,p.salud.length].filter(Boolean).length;
+function tarjetaPet(p,i){
+  const nom=p.nombre.trim()||'Mascota '+(i+1),hembra=p.sexo==='hembra'&&!p.castrado,n=ajustesCuenta(p);
+  return `<div class="pet" id="pet${i}"><div class="ptop"><b>${p.especie==='gato'?'🐱':p.especie==='perro'?'🐶':'🐾'} ${esc(nom)}</b>
+    <div class="esp" role="group" aria-label="Especie"><button type="button" data-i="${i}" data-esp="perro" aria-pressed="${p.especie==='perro'}">🐶 Perro</button><button type="button" data-i="${i}" data-esp="gato" aria-pressed="${p.especie==='gato'}">🐱 Gato</button></div>
+    ${S.pets.length>1?`<button type="button" class="x" data-quitar="${i}" title="Quitar mascota" aria-label="Quitar ${esc(nom)}">×</button>`:''}</div>
+    <div class="pcampos">
+      <label><span class="lbl">Nombre</span><input data-i="${i}" data-k="nombre" value="${esc(p.nombre)}" maxlength="40" placeholder="Ej. Max"></label>
+      <label><span class="lbl">Raza</span><input data-i="${i}" data-k="raza" value="${esc(p.raza)}" list="${p.especie?'dl'+p.especie:''}" placeholder="${p.especie?'Busca o escribe':'Elige perro o gato'}" autocomplete="off"></label>
+      <label><span class="lbl">Edad</span><span class="dual"><input data-i="${i}" data-k="edad" value="${esc(p.edad)}" inputmode="numeric" maxlength="3" placeholder="0">${sel(i,'unidad',p.unidad,[['anios','años'],['meses','meses']])}</span></label>
+      <label><span class="lbl">Peso (kg)</span><input data-i="${i}" data-k="peso" value="${esc(p.peso)}" inputmode="decimal" maxlength="6" placeholder="Ej. 8,5"></label>
+    </div>
+    <button type="button" class="bmas" data-abrir="${i}" aria-expanded="${p.abierto}">${p.abierto?'▾':'▸'} Más datos (opcional)${n?` <span class="chip">${n} ${n===1?'dato':'datos'}</span>`:''}</button>
+    <div class="pmas" ${p.abierto?'':'hidden'}>
+      <p class="full">Si no los llenas, se calcula como no castrado(a), actividad normal y peso ideal.</p>
+      <label><span class="lbl">Sexo</span>${sel(i,'sexo',p.sexo,[['','Sin dato'],['macho','Macho'],['hembra','Hembra']])}</label>
+      <label><span class="lbl">Castrado(a)</span>${sel(i,'castrado',p.castrado?'si':'no',[['no','No'],['si','Sí']])}</label>
+      <label><span class="lbl">Actividad</span>${sel(i,'actividad',p.actividad,[['normal','Normal'],['activo','Activo'],['sedentario','Sedentario']])}</label>
+      <label><span class="lbl">Figura</span>${sel(i,'condicion',p.condicion,[['ideal','Ideal'],['delgado','Delgado(a)'],['sobrepeso','Con sobrepeso']])}</label>
+      ${p.condicion!=='ideal'?`<label><span class="lbl">Peso ideal (kg)</span><input data-i="${i}" data-k="pesoIdeal" value="${esc(p.pesoIdeal)}" inputmode="decimal" maxlength="6"></label>`:''}
+      ${hembra?`<label><span class="lbl">Gestante o lactante</span>${sel(i,'estado',p.estado,[['','No'],['gestante','Gestante'],['lactante','Lactante']])}</label>`:''}
+      ${hembra&&p.estado?`<label><span class="lbl">Semana de ${p.estado==='gestante'?'gestación':'lactancia'}</span><input data-i="${i}" data-k="semana" value="${esc(p.semana)}" inputmode="numeric" maxlength="2"></label>`:''}
+      ${hembra&&p.estado==='lactante'?`<label><span class="lbl">Número de crías</span><input data-i="${i}" data-k="crias" value="${esc(p.crias)}" inputmode="numeric" maxlength="2"></label>`:''}
+      ${hembra&&p.estado?`<label><span class="lbl">Peso antes de la gestación (kg)</span><input data-i="${i}" data-k="pesoAntes" value="${esc(p.pesoAntes)}" inputmode="decimal" maxlength="6" placeholder="Si no lo sabe, se usa el de hoy"></label>`:''}
+      <div class="full"><span class="lbl">Condición de salud diagnosticada</span><div class="chips">${Object.entries(Racion.SALUD).map(([k,v])=>`<button type="button" data-i="${i}" data-salud="${k}" aria-pressed="${p.salud.includes(k)}">${v[0]}</button>`).join('')}</div></div>
+    </div>
+    <p class="perr" id="perr${i}" role="alert" hidden></p></div>`;
+}
+function pintarPets(){$('pets').innerHTML=S.pets.map(tarjetaPet).join('');calcular();}
+
+$('pets').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i,k=t.dataset.k;if(!k||!S.pets[i])return;
+  if(t.tagName==='SELECT')return;S.pets[i][k]=t.value;
+  if(k==='nombre'){const b=$('pet'+i).querySelector('.ptop b');b.textContent=(S.pets[i].especie==='gato'?'🐱':S.pets[i].especie==='perro'?'🐶':'🐾')+' '+(t.value.trim()||'Mascota '+(i+1));}
+  calcular();});
+$('pets').addEventListener('change',e=>{const t=e.target,i=+t.dataset.i,k=t.dataset.k;if(!k||!S.pets[i])return;const p=S.pets[i];
+  if(k==='raza')p.raza=razaDe(p.especie,t.value);
+  else if(t.tagName==='SELECT'){p[k]=k==='castrado'?t.value==='si':t.value;
+    if(['sexo','castrado','condicion','estado'].includes(k)){if(p.sexo!=='hembra'||p.castrado)p.estado='';pintarPets();return;}}
+  calcular();});
+$('pets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+  if(b.dataset.esp){const p=S.pets[i];if(p.especie!==b.dataset.esp){p.especie=b.dataset.esp;p.raza=p.raza&&RAZAS[p.especie].includes(p.raza)?p.raza:'';p.receta='';p.pres=0;}pintarPets();return;}
+  if(b.dataset.quitar){S.pets.splice(+b.dataset.quitar,1);pintarPets();return;}
+  if(b.dataset.abrir){const p=S.pets[+b.dataset.abrir];p.abierto=!p.abierto;pintarPets();return;}
+  if(b.dataset.salud){const p=S.pets[i],k=b.dataset.salud,j=p.salud.indexOf(k);if(j>=0)p.salud.splice(j,1);else p.salud.push(k);b.setAttribute('aria-pressed',String(j<0));
+    const ch=$('pet'+i).querySelector('.bmas');const n=ajustesCuenta(p);ch.innerHTML=`▾ Más datos (opcional)${n?` <span class="chip">${n} ${n===1?'dato':'datos'}</span>`:''}`;calcular();}});
+$('addPet').onclick=()=>{S.pets.forEach(p=>p.abierto=false);S.pets.push(nueva());pintarPets();const n=S.pets.length-1;$('pet'+n).scrollIntoView({behavior:'smooth',block:'center'});};
+$('tipo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tipo=b.dataset.t;S.pets.forEach(p=>{p.receta='';p.pres=0;});marcarTipo();calcular();});
+const marcarTipo=()=>document.querySelectorAll('#tipo button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===S.tipo)));
+$('cli').addEventListener('input',e=>{S.cliente=e.target.value;calcular();});
+$('dias').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.dias=+b.dataset.d;pintarPedido();guardar();});
+
+/* ---------- cálculo ---------- */
+function datos(p,i){
+  const nom=p.nombre.trim()||'Mascota '+(i+1);
+  if(!p.especie)return{falta:'Elige si es perro o gato.'};
+  const vacios=!String(p.raza).trim()&&!String(p.edad).trim()&&!String(p.peso).trim();if(vacios)return{falta:''};
+  if(!String(p.raza).trim())return{falta:'Escribe la raza (o «Criollo / mestizo»).'};
+  const ed=num(p.edad);if(!(ed>=0)||!String(p.edad).trim())return{falta:'Escribe la edad.'};
+  if(p.unidad==='anios'&&ed<1)return{falta:'Si tiene menos de 1 año, escribe la edad en meses.'};
+  if(!String(p.peso).trim())return{falta:'Escribe el peso.'};
+  const meses=p.unidad==='meses'?Math.floor(ed):Math.floor(ed)*12;
+  return{m:{especie:p.especie,nombre:nom,raza:p.raza,meses,peso:num(p.peso),sexo:p.sexo,castrado:p.castrado,actividad:p.actividad,condicion:p.condicion,
+    pesoIdeal:p.pesoIdeal,estado:p.sexo==='hembra'&&!p.castrado?p.estado:'',semana:p.semana,crias:p.crias,pesoAntes:p.pesoAntes,salud:p.salud}};
+}
+const edadTxt=(p)=>{const ed=Math.floor(num(p.edad));return p.unidad==='meses'?(ed>=12?Math.floor(ed/12)+(Math.floor(ed/12)===1?' año':' años'):ed+(ed===1?' mes':' meses')):ed+(ed===1?' año':' años');};
+let calcT=0;
+function calcular(){
+  S.res=S.pets.map((p,i)=>{const d=datos(p,i);const el=$('perr'+i),card=$('pet'+i);
+    let r=null,err='';if(d.m){r=Racion.calcular(d.m,S.tipo);if(r.error){err=r.error;r=null;}}else err=d.falta;
+    if(el){el.textContent=err;el.hidden=!err;card.classList.toggle('mal',!!err);}
+    return r?{p,i,r,nom:d.m.nombre}:null;});
+  pintarTarjeta();pintarPedido();clearTimeout(calcT);calcT=setTimeout(guardar,300);blobCache=null;
+}
+const TIPO_TXT={humedo:'Tribu Natural',deshidratado:'Tribu Deshidratado',albondigas:'Albóndigas de carne en salsa',albondigas_snack:'Albóndigas como snack'};
+function porcionHTML(r){
+  if(r.tipo==='humedo')return `<span class="n">${r.gramos} g</span><span class="u">de Tribu Natural al día</span>`;
+  if(r.tipo==='deshidratado')return `<span class="n">${coma(r.scoops)}</span><span class="u">${r.scoops===1?'scoop':'scoops'} de Tribu Deshidratado al día (${coma(r.gramos)} g)</span>`;
+  return `<span class="n">${r.albondigas}</span><span class="u">${r.albondigas===1?'albóndiga':'albóndigas'} al día${r.tipo==='albondigas_snack'?' como snack':''}</span>`;
+}
+const fechaHoy=()=>new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+function pintarTarjeta(){
+  const V=S.res.filter(Boolean);
+  const cab=`<div class="tcab"><img src="../logo.png" alt="Tribu"><div><h4>Porción diaria recomendada</h4><small>${S.cliente.trim()?'Para '+esc(S.cliente.trim())+' · ':''}${fechaHoy()}</small></div></div>`;
+  if(!V.length){$('tarjeta').innerHTML=cab+'<div class="tvacio">Completa especie, raza, edad y peso de la mascota para ver su porción.</div>';$('cmo').hidden=true;return;}
+  const reducir=V.some(x=>x.r.reducir);
+  $('tarjeta').innerHTML=cab+`<div class="tpets">${V.map(({p,r,nom})=>{
+    const q=`<div class="tq"><b>${p.especie==='gato'?'🐱':'🐶'} ${esc(nom)}</b> · ${esc(p.raza)} · ${edadTxt(p)} · ${coma(num(p.peso))} kg</div>`;
+    if(r.excluida)return `<div class="tpet exc">${q}<div class="tx">${esc(r.excluida)}</div></div>`;
+    return `<div class="tpet">${q}<div class="tp">${porcionHTML(r)}</div>${r.reducir?`<div class="tr">Disminuye en 1/5 el ${r.tipo==='deshidratado'?'otro alimento':'alimento principal'} que le das a ${esc(nom)}.</div>`:''}${r.avisos.map(a=>`<div class="ta">${esc(a)}</div>`).join('')}</div>`;}).join('')}</div>
+    <div class="tpie"><p>Repártelo en las comidas que prefieras durante el día.</p><p>Esta ración es para hoy: vuelve a calcularla si cambia su peso, su actividad o su etapa de vida.</p><p>Es una guía: cada mascota es diferente. Observa su peso y consulta a tu veterinario si tienes dudas.</p><div class="web">tribunaturalpets.com</div></div>`;
+  // detalle para el asesor (no sale en la imagen)
+  const L=V.filter(x=>!x.r.excluida).map(({p,r,nom})=>{const pc=coma(Math.round(r.pesoCalculo*10)/10);
+    const base=r.etapa==='cachorro'&&!r.factor?`${r.base.toFixed(0)} g (${Racion.P.tramos[Math.floor(datos(p,0).m.meses)]} % de ${pc} kg, ${p.especie==='gato'?'gatito':'cachorro'})`:`${r.base.toFixed(0)} g (ecuación de ${p.especie} adulto con ${pc} kg)`;
+    const aj=r.factor?` × factor de ${p.estado==='gestante'?'gestación':'lactancia'} ${coma(Math.round(r.factor*100)/100)}`:r.ajustes.length?' · ajustes: '+r.ajustes.map(a=>a[0]+' '+(a[1]>0?'+':'')+a[1]+' %').join(', '):' · sin ajustes';
+    const et=r.etapa==='cachorro'?(p.especie==='gato'?'gatito':'cachorro'):r.etapa;
+    return `<li><b>${esc(nom)}</b>: ${et}${r.edadSenior?` (senior desde ${r.edadSenior} años)`:''}. Base ${base}${aj}. Ración: ${coma(r.racion.toFixed(1))} g de Tribu Natural → ${esc(Racion.porcionTxt(r))}${r.minimo?' (mínimo)':''}.</li>`;});
+  $('cmoL').innerHTML=L.join('');$('cmo').hidden=!L.length;
+}
+
+/* ---------- pedido sugerido ---------- */
+function presDefecto(l,esp,r,dias){
+  const ops=PRES[l][esp];if(l==='humedo')return esp==='perro'&&r.gramos>=300?600:300;
+  if(l==='deshidratado'){if(esp==='gato')return 4;const need=r.scoops*dias;return need<=8?4:need>180?230:90;}
+  return ops[0];
+}
+function pintarPedido(){
+  const l=linea(S.tipo),V=S.res.filter(x=>x&&!x.r.excluida&&RECETAS[l][x.p.especie]);
+  $('ped').hidden=!V.length;if(!V.length)return;
+  document.querySelectorAll('#dias button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===S.dias)));
+  const tot={};
+  $('pedSel').innerHTML=V.map(({p,i,r,nom})=>{const rs=RECETAS[l][p.especie],ps=PRES[l][p.especie];
+    if(!rs.some(x=>x[0]===p.receta))p.receta=rs[0][0];if(!ps.includes(+p.pres))p.pres=presDefecto(l,p.especie,r,S.dias);
+    const cant=(l==='humedo'?r.gramos:l==='deshidratado'?r.scoops:r.albondigas)*S.dias,cont=l==='albondigas'?16:+p.pres,c=sku(l,p.receta,+p.pres);
+    (tot[c]=tot[c]||{c,cant:0,cont,nom:(l==='albondigas'?'Albóndigas de carne':NOMBRE_PROD[p.receta])+' · '+presTxt(l,+p.pres)}).cant+=cant;
+    return `<tr><td>${esc(nom)}</td><td>${rs.length>1?`<select data-pr="${i}" data-pk="receta">${rs.map(([a,b])=>`<option value="${a}"${a===p.receta?' selected':''}>${b}</option>`).join('')}</select>`:esc(rs[0][1])}</td>
+      <td>${ps.length>1?`<select data-pr="${i}" data-pk="pres">${ps.map(x=>`<option value="${x}"${x===+p.pres?' selected':''}>${presTxt(l,x)}</option>`).join('')}</select>`:presTxt(l,ps[0])}</td></tr>`;}).join('');
+  S.pedido=Object.values(tot).map(x=>Object.assign(x,{q:Math.max(1,Math.ceil(x.cant/x.cont-1e-9))}));
+  $('pedTot').innerHTML=S.pedido.map(x=>`<tr><td>${esc(x.nom)} <small style="color:var(--gris)">(${x.c})</small></td><td class="n">${x.q}</td></tr>`).join('')
+    +`<tr class="tot"><td>Total para ${S.dias} días</td><td class="n">${S.pedido.reduce((a,x)=>a+x.q,0)}</td></tr>`;
+}
+$('pedSel').addEventListener('change',e=>{const t=e.target;if(!t.dataset.pr)return;const p=S.pets[+t.dataset.pr];p[t.dataset.pk]=t.dataset.pk==='pres'?+t.value:t.value;pintarPedido();guardar();});
+$('bCot').onclick=()=>{if(!S.pedido||!S.pedido.length)return;
+  const V=S.res.filter(x=>x&&!x.r.excluida);
+  try{localStorage.setItem('vt_desde_calc',JSON.stringify({t:Date.now(),ge:V[0]&&V[0].p.especie==='gato'?'Gato':'Perro',dias:S.dias,
+    mascotas:V.map(x=>x.nom),rows:S.pedido.map(x=>({c:x.c,q:x.q}))}));}catch(e){rmsg('No se pudo pasar al cotizador.',true);return;}
+  const dest='cotizador/?desde=calc&t='+Date.now();
+  try{if(window.parent!==window&&window.parent.__ventasShell){window.parent.location.hash='#/'+dest;return;}}catch(e){}
+  location.href='../'+dest;};
+
+/* ---------- imagen y texto para el cliente ---------- */
+let rT=0;function rmsg(t,err){const m=$('rmsg');m.textContent=t||'';m.className='msg'+(err?' err':'');clearTimeout(rT);if(t)rT=setTimeout(()=>m.textContent='',6000);}
+let blobCache=null;
+async function imagen(){
+  if(blobCache)return blobCache;
+  if(typeof html2canvas!=='function')throw new Error('No cargó el generador de imágenes. Recarga la página.');
+  try{if(document.fonts)await document.fonts.ready;}catch(e){}
+  const cl=$('tarjeta').cloneNode(true);cl.removeAttribute('id');cl.style.width='560px';cl.style.borderRadius='0';cl.style.border='0';
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';host.appendChild(cl);document.body.appendChild(host);
+  try{const cv=await html2canvas(cl,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true});
+    blobCache=await new Promise((ok,ko)=>cv.toBlob(x=>x?ok(x):ko(new Error('No se pudo crear la imagen.')),'image/png'));return blobCache;}
+  finally{host.remove();}
+}
+const hayRes=()=>S.res.some(Boolean);
+const nombreArchivo=()=>'Porcion Tribu '+(S.res.filter(Boolean).map(x=>x.nom).join(' ').replace(/[^\p{L}\p{N} ]/gu,'').slice(0,40)||'mascotas')+'.png';
+$('bImg').onclick=()=>{if(!hayRes())return rmsg('Completa los datos de al menos una mascota.',true);
+  const b=$('bImg');b.disabled=true;rmsg('Preparando la imagen…');const p=imagen();
+  try{if(!window.ClipboardItem||!navigator.clipboard||!navigator.clipboard.write)throw 0;
+    navigator.clipboard.write([new ClipboardItem({'image/png':p})]).then(()=>rmsg('Imagen copiada. Pégala en el chat de WhatsApp o respond.io con Ctrl+V.'),
+      ()=>rmsg('El navegador no permitió copiar la imagen. Usa Descargar o Compartir.',true)).finally(()=>b.disabled=false);}
+  catch(e){p.catch(()=>{});b.disabled=false;rmsg('Este navegador no copia imágenes. Usa Descargar o Compartir.',true);}};
+$('bDesc').onclick=async()=>{if(!hayRes())return rmsg('Completa los datos de al menos una mascota.',true);
+  try{rmsg('Preparando la imagen…');const bl=await imagen(),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=nombreArchivo();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);rmsg('Imagen descargada.');}
+  catch(e){rmsg(String(e&&e.message||e),true);}};
+$('bCompartir').onclick=async()=>{if(!hayRes())return rmsg('Completa los datos de al menos una mascota.',true);
+  try{const ya=!!blobCache;const bl=await imagen();const f=new File([bl],nombreArchivo(),{type:'image/png'});
+    if(!navigator.canShare||!navigator.canShare({files:[f]}))return rmsg('Este navegador no permite compartir imágenes. Usa Copiar imagen o Descargar.',true);
+    await navigator.share({files:[f],title:'Porción diaria Tribu'});rmsg('');}
+  catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='NotAllowedError')return rmsg('La imagen está lista: toca Compartir otra vez.');rmsg(String(e&&e.message||e),true);}};
+$('bTxt').onclick=async()=>{if(!hayRes())return rmsg('Completa los datos de al menos una mascota.',true);
+  const V=S.res.filter(Boolean),L=['🐾 *Porción diaria recomendada por Tribu*'+(S.cliente.trim()?' para '+S.cliente.trim():''),''];
+  V.forEach(({p,r,nom})=>{if(r.excluida){L.push(`${p.especie==='gato'?'🐱':'🐶'} *${nom}*: ${r.excluida}`);return;}
+    L.push(`${p.especie==='gato'?'🐱':'🐶'} *${nom}*: ${Racion.porcionTxt(r)} al día.`);
+    if(r.reducir)L.push(`   Disminuye en 1/5 el ${r.tipo==='deshidratado'?'otro alimento':'alimento principal'} que le das.`);r.avisos.forEach(a=>L.push('   '+a));});
+  L.push('','Repártelo en las comidas que prefieras durante el día. Esta ración es para hoy: vuelve a calcularla si cambia su peso, su actividad o su etapa de vida.');
+  try{await navigator.clipboard.writeText(L.join('\n'));rmsg('Texto copiado.');}catch(e){rmsg('El navegador no permitió copiar el texto.',true);}};
+
+/* ---------- cargar del formulario de mascotas ---------- */
+async function cargarForms(){if(S.forms)return S.forms;
+  const r=await sb.from('mas_formularios').select('id,cliente_nombre,telefono,completado_en,actualizado_en,mas_mascotas(*)').order('creado_en',{ascending:false}).limit(1000);
+  if(r.error){$('fmsg').textContent=errMsg(r.error);$('fmsg').className='msg err';return [];}
+  S.forms=(r.data||[]).filter(f=>(f.mas_mascotas||[]).length);S.forms.forEach(f=>f.mas_mascotas.sort((a,b)=>a.orden-b.orden));return S.forms;}
+const telTxt=t=>t?String(t).replace(/^(\d{3})(\d{3})(\d{4})$/,'$1 $2 $3'):'';
+let fqT=0;
+$('fq').addEventListener('input',()=>{clearTimeout(fqT);fqT=setTimeout(buscarForms,200);});
+$('fq').addEventListener('focus',buscarForms);
+async function buscarForms(){const q=norm($('fq').value).trim(),F=await cargarForms(),box=$('flis');
+  const V=F.filter(f=>!q||norm([f.cliente_nombre,f.telefono,...f.mas_mascotas.map(m=>m.nombre)].join(' ')).includes(q.replace(/\s/g,''))||norm([f.cliente_nombre,...f.mas_mascotas.map(m=>m.nombre)].join(' ')).includes(q)).slice(0,8);
+  box.hidden=false;
+  box.innerHTML=V.length?V.map(f=>`<button type="button" class="fitem" data-f="${f.id}"><span><b>${esc(f.cliente_nombre||'Sin nombre')}</b> <small>${telTxt(f.telefono)} · ${f.mas_mascotas.map(m=>(m.especie==='gato'?'🐱 ':'🐶 ')+esc(m.nombre||'Sin nombre')).join(', ')}${f.completado_en?'':' · sin completar'}</small></span><span class="ir">Cargar</span></button>`).join('')
+    :`<p class="msg" style="margin:4px 0">${F.length?'No hay formularios con esa búsqueda.':'Aún no hay formularios de mascotas con datos.'}</p>`;}
+document.addEventListener('click',e=>{if(!e.target.closest('#flis')&&e.target!==$('fq'))$('flis').hidden=true;});
+$('flis').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b)cargarForm(+b.dataset.f);});
+function deForm(m){const p=nueva();p.especie=m.especie==='gato'?'gato':m.especie==='perro'?'perro':'';p.nombre=m.nombre||'';
+  p.raza=m.mestizo?'Criollo / mestizo':(m.raza||'');
+  if(m.cachorro&&m.edad_meses!=null){p.edad=String(m.edad_meses);p.unidad='meses';}else if(m.edad_anios!=null){p.edad=String(m.edad_anios);p.unidad='anios';}
+  if(m.peso!=null)p.peso=coma(m.peso_unidad==='g'?Math.round(m.peso)/1000:m.peso);
+  return p;}
+async function cargarForm(id){const F=await cargarForms(),f=F.find(x=>x.id===id);$('flis').hidden=true;
+  if(!f){$('fmsg').textContent='No encontré ese formulario de mascotas.';$('fmsg').className='msg err';return;}
+  const vacias=S.pets.every(p=>!p.nombre.trim()&&!String(p.peso).trim()&&!String(p.edad).trim());
+  const nuevas=f.mas_mascotas.map(deForm);S.pets=vacias?nuevas:S.pets.concat(nuevas);
+  if(f.cliente_nombre){S.cliente=f.cliente_nombre;$('cli').value=f.cliente_nombre;}
+  $('fq').value='';$('fmsg').className='msg';$('fmsg').textContent=`Cargadas ${nuevas.length} ${nuevas.length===1?'mascota':'mascotas'} de ${f.cliente_nombre||'el cliente'}. Revisa los datos antes de compartir.`;
+  pintarPets();}
+
+/* ---------- inicio ---------- */
+async function entrar(ses){
+  $('lErr').textContent='';
+  const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
+  $('uNombre').textContent=(p.data&&p.data.nombre)||ses.user.email;show('app');
+  $('cli').value=S.cliente;marcarTipo();pintarPets();
+  const f=new URLSearchParams(location.search).get('f');if(f)cargarForm(Number(f));
+}
+$('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
+  const r=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
+  if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
+if($('bSalir'))$('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
+(async()=>{let s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}if(s)entrar(s);else show('login');})();
+</script>
+</body>
+</html>

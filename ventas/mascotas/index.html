@@ -225,7 +225,7 @@ function detalle(f){const ms=f.mas_mascotas||[];
       <div>${edad(m)}${m.peso!=null?' · '+String(m.peso).replace('.',',')+' '+m.peso_unidad:''}</div>
       <div class="nec">Necesita: ${(m.necesidades||[]).map(x=>x==='Otro'?'Otro: '+esc(m.necesidad_otro||''):esc(x)).join(', ')||'—'}</div></div>`).join('')}</div>`:'<p class="msg" style="margin:0 0 10px">El cliente aún no ha llenado datos.</p>')+
     (f.respond_estado==='error'?`<p class="msg err" style="margin:0 0 8px">No se pudo dejar la nota en respond.io: ${esc(f.respond_detalle||'')}</p>`:'')+
-    (f.completado_en?'':`<div class="mbt">${botones(f)}</div>`);}
+    `<div class="mbt">${ms.length?`<a class="cbtn" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:7px 12px;text-decoration:none;color:var(--azul);font-weight:600;background:#fff" href="../calculadora/?f=${f.id}">Calcular porción</a>`:''}${f.completado_en?'':botones(f)}</div>`;}
 const botones=f=>`<button type="button" data-copiar="${f.id}">Copiar enlace</button><button type="button" data-copmsg="${f.id}">Copiar mensaje</button><button type="button" class="primary" data-enviar="${f.id}">Enviar por WhatsApp</button>`;
 
 $('tabla').addEventListener('click',async e=>{const b=e.target.closest('button');if(b){await accion(b);return;}

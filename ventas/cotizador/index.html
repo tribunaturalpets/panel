@@ -1109,10 +1109,25 @@ async function entrar(ses){
     .then(r=>{if(r.error)$('estado').textContent='No se pudo guardar la cotización en la base de datos.';});
   if(dirty.size)saveDraft();
   show('app');await load();
+  tomarDeCalc();
   /* Selector para ver las cotizaciones de los asesores (solo si el usuario tiene el permiso) */
   try{const ot=await sb.rpc('cot_otros_asesores');const L=(!ot.error&&Array.isArray(ot.data))?ot.data:[];
     if(L.length){const se=$('qverSel');se.replaceChildren(el('option',{value:'',text:'Mis cotizaciones'}),...L.map(u=>el('option',{value:u.id,text:u.nombre+' ('+(u.cotizaciones||0)+(u.cotizaciones===1?' cotización)':' cotizaciones)')})));
       $('qver').hidden=false;se.onchange=()=>verCotizacionesDe(se.value,se.selectedOptions[0].text.replace(/ \(.*$/,''));}}catch(_){}
+}
+/* Pedido que llega de la Calculadora de porciones: va a la primera cotización vacía (o se suma a la abierta si no hay vacías) */
+function tomarDeCalc(){
+  if(new URLSearchParams(location.search).get('desde')!=='calc')return;
+  let d=null;try{d=JSON.parse(localStorage.getItem('vt_desde_calc')||'null');}catch(e){}
+  try{localStorage.removeItem('vt_desde_calc');}catch(e){}
+  if(!d||!Array.isArray(d.rows)||Date.now()-num(d.t)>30*60000||AJENO)return;
+  let i=S.qs.findIndex(q=>!q.rows.some(r=>prod(r.c)));const vacia=i>=0;if(!vacia)i=S.qi;
+  S.qi=i;S.q=S.qs[i];if(vacia&&d.ge)S.q.ge=d.ge;
+  S.q.rows=S.q.rows.filter(r=>prod(r.c));const falta=[];
+  d.rows.forEach(x=>{const c=String(x.c||'').toUpperCase(),q=num(x.q);if(!q)return;if(!prod(c)){falta.push(c);return;}
+    const r=S.q.rows.find(r=>r.c===c);if(r)r.q=num(r.q)+q;else S.q.rows.push({c,q});});
+  saveDraft();syncQuoteUI();renderQTabs();
+  say('Pedido de la calculadora'+(d.mascotas&&d.mascotas.length?' ('+d.mascotas.join(', ')+')':'')+' para '+d.dias+' días: '+(vacia?'en la cotización '+(i+1):'sumado a la cotización '+(i+1))+'.'+(falta.length?' No están en el catálogo: '+falta.join(', ')+'.':''));
 }
 async function verCotizacionesDe(id,nombre){
   const se=$('qverSel'),av=$('qverAviso');
