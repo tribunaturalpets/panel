@@ -325,8 +325,8 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .cup{display:grid;grid-template-columns:1fr 78px 56px;gap:6px}
 .kit{display:grid;grid-template-columns:64px 1fr;gap:6px}
 .ksab{display:grid;gap:5px}
-.ksab-o{display:flex;flex-wrap:wrap;gap:5px}
-.ksab-o button{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:99px;border:1px solid var(--line);background:var(--paper);font-weight:600;font-size:13px;color:var(--muted);line-height:1.2;opacity:.75}
+.ksab-o{display:flex;flex-wrap:nowrap;gap:5px}
+.ksab-o button{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;white-space:nowrap;border-radius:99px;border:1px solid var(--line);background:var(--paper);font-weight:600;font-size:13px;color:var(--muted);line-height:1.2;opacity:.75}
 .ksab-o button i{flex:none;width:10px;height:10px;border-radius:50%;background:#C9CDC4;box-shadow:0 0 0 2px var(--paper),0 0 0 3px #C9CDC4}
 .ksab-o button small{font-weight:500;font-size:11.5px;color:var(--muted)}.ksab-o button small.out{color:var(--bad);font-weight:600}.ksab-o button small.low{color:var(--warn)}
 .ksab-o button[aria-pressed="true"]{opacity:1;color:var(--ink);border-color:var(--rc,var(--accent));background:color-mix(in srgb,var(--rc,var(--accent)) 10%,#fff)}
@@ -748,7 +748,7 @@ function fillKitSab(){
   const it=kitItems(k.t),o=$('kitSO');o.textContent='';
   it.forEach(x=>{const u=stockDe(x.c),on=kitSab.sel.has(x.c);
     const b=el('button',{type:'button'},[el('i'),document.createTextNode(saborDe(x.c))]);b.setAttribute('aria-pressed',String(on));const co=colorDe(x.c);if(co)b.style.setProperty('--rc',co);b.title=x.c+(S.inv.map?' · por defecto se marcan los sabores con inventario':'');
-    if(u!=null)b.appendChild(el('small',{className:u<=0?'out':u<num(S.vol.invMin||30)?'low':'',text:u<=0?'agotado':u.toLocaleString('es-CO')}));
+    if(u!=null)b.title=saborDe(x.c)+' ('+x.c+'): '+(u<=0?'agotado':'quedan '+u.toLocaleString('es-CO'))+' en inventario';
     b.onclick=()=>{if(on&&kitSab.sel.size===1){say('Deja al menos un sabor.');return;}on?kitSab.sel.delete(x.c):kitSab.sel.add(x.c);fillKitSab();};
     o.appendChild(b);});
   const n=Math.max(1,Math.round(num($('kitN').value))||1),r=repartoCaja(k,n);
