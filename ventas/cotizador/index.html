@@ -341,6 +341,11 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .ksab-r{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}.ksab-r b{color:var(--ink)}
 .psec{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
 .dsec{border-top:0;padding-top:0}
+.cli-in{display:grid;grid-template-columns:1fr auto;gap:6px}.cli-in input{height:42px;font-size:15px}
+.cli-box{margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13px;color:var(--muted);display:grid;gap:3px}
+.cli-box b{font-size:15px;color:var(--ink)}.cli-box .cl-a{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:2px}
+.cli-box .cl-a button,.cli-box .cl-a a{border:0;background:none;padding:0;color:var(--accent);font-weight:600;font-size:12.5px;text-decoration:underline;cursor:pointer}
+.cli-box.nuevo{background:var(--bg)}.cli-box .av{color:var(--warn);font-weight:600}
 .dcombo{position:relative}
 .dbtn{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);min-height:52px}
 .dbtn:hover{border-color:var(--accent)}.dbtn>.ico{color:var(--accent);width:20px;height:20px}.dbtn .dch{color:var(--muted);margin-left:auto}
@@ -404,7 +409,12 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
     <label for="eNom">Nombre<input id="eNom" autocomplete="off"></label><div id="eRes"></div>
     <div class="bts"><button type="button" id="eNo">Cancelar</button><button type="submit" class="primary" id="eSi">Enviar</button></div></form></dialog>
 
-  <section class="psec dsec" aria-label="Envío">
+  <section class="psec dsec" aria-label="Cliente">
+    <div class="field"><label for="cliDoc">Cliente</label>
+      <div class="cli-in"><input id="cliDoc" inputmode="numeric" placeholder="Número de identidad o celular" autocomplete="off" spellcheck="false"><button type="button" id="cliBus">Buscar</button></div>
+      <div class="cli-box" id="cliBox" hidden></div></div>
+  </section>
+  <section class="psec" aria-label="Envío">
     <div class="field"><label id="deptoL" for="deptoBtn">Destino del envío</label><select id="depto" hidden aria-hidden="true" tabindex="-1"></select>
       <div class="dcombo" id="dCombo">
         <button type="button" id="deptoBtn" class="dbtn" aria-haspopup="listbox" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0114 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span class="dtx"><b id="deptoTxt">Elegir destino…</b><small id="deptoSub"></small></span><svg class="ico dch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -618,7 +628,7 @@ function invAviso(r){if(!S.inv.map||!r||!prod(r.c))return null;const u=S.inv.map
   if(u<num(S.vol.invMin||30))return{k:'low',t:'Bajo: quedan '+u.toLocaleString('es-CO')};return null;}
 const maxMan=()=>{const m=num(S.vol&&S.vol.maxMan);return m>0?Math.min(100,m):25;};
 const AHORRO_MIN=10000; /* el ahorro solo se menciona desde este valor */
-const NQ_DEF=4,NQ_MAX=20,NEWQ=()=>({gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false,safa:null});
+const NQ_DEF=4,NQ_MAX=20,NEWQ=()=>({cli:null,gd:'',ge:'Perro',lista:'general',depto:'',rows:[],cupNombre:'',cupTipo:'pct',cupVal:'',envManual:'',sus:false,safa:null});
 for(let i=0;i<NQ_DEF;i++)S.qs.push(NEWQ());S.q=S.qs[0];
 
 /* ---------- borrador local de la cotización ---------- */
@@ -850,7 +860,7 @@ function update(){
   const fv=num(S.vol.free),falta=fv-(c.sub-c.cup),man=String(S.q.envManual).trim()!=='';
   {const show=fv>0&&!man&&!c.sinTar&&!c.sinGratis&&!c.free&&c.sub>0&&falta>0;$('faltaEnv').hidden=!show;
     if(show){$('faltaV').textContent=money(falta);$('faltaBar').style.width=Math.max(4,Math.min(100,(c.sub-c.cup)/fv*100))+'%';}}
-  pintaDepto();
+  pintaDepto();pintaCli();
   const si=$('shipInfo');si.textContent='';
   si.appendChild(el('div',{className:'top'},[el('span',null,[el('b',{text:kgTxt(c.peso)}),document.createTextNode(' · '+(c.zona==='—'?'sin destino':c.zona)+(c.kg?' · tarifa '+rangoTxt(c.kg):''))])]));
   if(c.sinTar)si.appendChild(el('span',{className:'sub',text:man?'Envío manual · destino sin tarifa (no aplica envío gratis)':'Destino sin tarifa: envío manual, sin envío gratis'}));
@@ -930,7 +940,7 @@ function bindQuote(){
   ['cupNombre','cupVal','cupTipo','envManual'].forEach(k=>{$(k).oninput=$(k).onchange=()=>{S.q[k]=$(k).value;update();saveDraft();};});
   $('safaAp').onclick=aplicarSafa;$('safaIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplicarSafa();}});
   $('depto').onchange=()=>{S.q.depto=$('depto').value;update();saveDraft();pintaDepto();};
-  bindDepto();
+  bindDepto();bindCli();
   $('lista').onchange=()=>{S.q.lista=$('lista').value;update();saveDraft();};
   $('kitN').addEventListener('input',()=>{if(!$('kitS').hidden)fillKitSab();});
   $('kitAdd').onclick=()=>{
@@ -975,6 +985,8 @@ function bindQuote(){
   $('aPedido').onclick=()=>{
     const x=cotPayload();if(!x){$('copiado').textContent='Agrega productos a la cotización antes de pasarla a pedido.';return;}
     if(S.q.opId){x.oportunidad_id=S.q.opId;x.cliente={telefono:S.q.opTel||'',nombre:S.q.opNom||''};}
+    const cl=S.q.cli;if(cl){x.cliente=Object.assign({},x.cliente||{});const pon=(k,v)=>{if(v&&!x.cliente[k])x.cliente[k]=String(v);};
+      pon('documento',cl.documento||cl.doc);pon('telefono',cl.celular);pon('nombre',cl.nombre);pon('correo',cl.correo);pon('ciudad',cl.ciudad);pon('direccion',cl.direccion);}
     try{localStorage.setItem('vt_desde_cot',JSON.stringify(x));}catch(e){}
     location.href='../pedidos/?cot=1';
   };
@@ -984,7 +996,7 @@ function bindQuote(){
   const eRes=(t,mal)=>{$('eRes').innerHTML=t?`<div class="res${mal?' mal':''}"></div>`:'';if(t)$('eRes').firstChild.textContent=t;};
   $('aEnviar').onclick=()=>{if(!sb){$('copiado').textContent='En modo local no se puede enviar.';return;}
     if(!cotPayload()){$('copiado').textContent='Agrega productos a la cotización antes de enviarla.';return;}
-    $('eTel').value=S.q.opTel||'';$('eNom').value=S.q.opNom||'';eRes(S.q.opId?'Esta cotización ya se envió antes: se enviará de nuevo con los cambios.':'');$('eSi').disabled=false;$('dEnv').showModal();};
+    $('eTel').value=S.q.opTel||(S.q.cli&&S.q.cli.celular)||'';$('eNom').value=S.q.opNom||(S.q.cli&&S.q.cli.nombre)||'';eRes(S.q.opId?'Esta cotización ya se envió antes: se enviará de nuevo con los cambios.':'');$('eSi').disabled=false;$('dEnv').showModal();};
   $('eNo').onclick=()=>$('dEnv').close();
   $('eBus').onclick=async()=>{eRes('Buscando…');try{const d=await llamar({accion:'contacto',telefono:$('eTel').value});
     if(d.error)return eRes(d.error,true);if(!d.existe){S.q.opCid=null;return eRes('Ese celular no está en respond.io. Igual se le puede enviar: se crea el contacto.');}
@@ -1019,6 +1031,53 @@ function bindQuote(){
   };
 }
 
+
+/* ---------- cliente de la cotización: se relaciona por número de identidad (o celular) con la base de Clientes ---------- */
+const DEP_COD={ANT:'Antioquia',ATL:'Atlantico',DC:'Bogota',BOL:'Bolivar',BOY:'Boyaca',CAL:'Caldas',CAQ:'Caqueta',CAS:'Casanare',CAU:'Cauca',CES:'Cesar',CHO:'Choco',COR:'Cordoba',CUN:'Cundinamarca',
+  GUA:'Guainia',GUV:'Guaviare',HUI:'Huila',LAG:'La Guajira',MAG:'Magdalena',MET:'Meta',NAR:'Nariño',NSA:'Norte de Santander',PUT:'Putumayo',QUI:'Quindio',SAP:'San Andres',SAN:'Santander',
+  SUC:'Sucre',TOL:'Tolima',VAC:'Valle',VAU:'Vaupes',VID:'Vichada',ARA:'Arauca',AMA:'Amazonas'};
+function deptoDeCiudad(ciudad){
+  const c=String(ciudad||'');if(!c)return '';const n=norm(c),cod=(c.match(/,\s*([A-Za-z]{2,3})\s*$/)||[])[1];
+  if(/^(pereira|dosquebradas)/.test(n)){const t=S.tar.find(t=>/zona urbana/i.test(t.d));return t?t.d:'';}
+  if(cod&&cod.toUpperCase()==='RIS'){const t=S.tar.find(t=>norm(t.d).startsWith('risaralda'));return t?t.d:'';}
+  if(cod&&DEP_COD[cod.toUpperCase()]){const k=norm(DEP_COD[cod.toUpperCase()]);const t=S.tar.find(t=>norm(t.d).startsWith(k));if(t)return t.d;}
+  const ciu=norm(c.replace(/,.*$/,''));const t=S.tar.find(t=>ciudadesDe(t.d).split(', ').some(x=>norm(x)===ciu));return t?t.d:'';
+}
+function pintaCli(){
+  const inp=$('cliDoc'),box=$('cliBox');if(!inp)return;const c=S.q.cli;
+  if(document.activeElement!==inp)inp.value=c?c.doc||'':'';inp.disabled=!!AJENO;$('cliBus').disabled=!!AJENO;
+  if(!c){box.hidden=true;box.textContent='';return;}
+  box.hidden=false;box.className='cli-box'+(c.id?'':' nuevo');box.textContent='';
+  if(c.id){
+    box.appendChild(el('b',{text:c.nombre||'Sin nombre'}));
+    box.appendChild(el('span',{text:[c.celular?String(c.celular).replace(/^(\d{3})(\d{3})(\d{4})$/,'$1 $2 $3'):'',c.ciudad||''].filter(Boolean).join(' · ')}));
+    box.appendChild(el('span',{text:c.compras?c.compras+(c.compras===1?' compra':' compras')+(c.ultima_compra?' · última el '+new Date(c.ultima_compra+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'}):''):'Aún no ha comprado'}));
+    if(c.revisar&&c.revisar.length)box.appendChild(el('span',{className:'av',text:'⚠ Tiene datos por revisar en su ficha'}));
+  }else box.appendChild(el('span',{text:'No está en la base de clientes. El documento queda guardado con la cotización.'}));
+  const a=el('div',{className:'cl-a'});
+  if(c.id){const f=el('button',{type:'button',text:'Ver ficha'});f.onclick=()=>{const d='clientes/?id='+c.id;try{if(window.parent!==window&&window.parent.__ventasShell){window.parent.location.hash='#/'+d;return;}}catch(e){}location.href='../'+d;};a.appendChild(f);}
+  const dep=c.id&&!S.q.depto?deptoDeCiudad(c.ciudad):'';
+  if(dep&&!AJENO){const b=el('button',{type:'button',text:'Usar destino: '+dep});b.onclick=()=>{const s=$('depto');s.value=dep;s.dispatchEvent(new Event('change'));pintaCli();};a.appendChild(b);}
+  if(!AJENO){const q=el('button',{type:'button',text:'Quitar'});q.onclick=()=>{S.q.cli=null;saveDraft();pintaCli();$('cliDoc').focus();};a.appendChild(q);}
+  box.appendChild(a);
+}
+let cliSeq=0;
+async function buscarCli(v){
+  v=String(v||'').trim();const dig=v.replace(/\D/g,'');if(AJENO)return;
+  if(!dig){S.q.cli=null;saveDraft();pintaCli();return;}
+  if(S.q.cli&&S.q.cli.doc===v)return;
+  const my=++cliSeq,box=$('cliBox');box.hidden=false;box.className='cli-box';box.textContent='Buscando…';
+  let c=null;try{const r=await sb.rpc('cli_por_doc',{p_doc:v});if(r.error)throw r.error;c=r.data;}
+  catch(e){if(my!==cliSeq)return;S.q.cli={doc:v,id:null};saveDraft();pintaCli();$('cliBox').prepend(el('span',{className:'av',text:'No se pudo consultar la base de clientes. '}));return;}
+  if(my!==cliSeq)return;
+  S.q.cli=c?{doc:v,id:c.id,nombre:c.nombre,documento:c.documento,celular:c.celular,correo:c.correo,ciudad:c.ciudad,direccion:c.direccion,compras:c.compras,ultima_compra:c.ultima_compra,revisar:c.revisar}:{doc:v,id:null};
+  saveDraft();pintaCli();
+}
+function bindCli(){
+  $('cliBus').onclick=()=>buscarCli($('cliDoc').value);
+  $('cliDoc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buscarCli($('cliDoc').value);}});
+  $('cliDoc').addEventListener('change',()=>buscarCli($('cliDoc').value));
+}
 /* ---------- selector de destino con buscador ---------- */
 /* ciudades principales → departamento, para buscar por ciudad */
 const CIUDADES={'Antioquia':'Medellín, Envigado, Itagüí, Bello, Sabaneta, Rionegro, La Estrella, Apartadó','Atlantico':'Barranquilla, Soledad, Malambo, Puerto Colombia','Bogota':'Bogotá',
@@ -1262,6 +1321,7 @@ async function entrar(ses){
   if(dirty.size)saveDraft();
   show('app');await load();
   tomarDeCalc();
+  {const dq=new URLSearchParams(location.search).get('doc');if(dq&&!AJENO){let i=S.qs.findIndex(q=>!q.rows.some(r=>prod(r.c))&&!q.cli);if(i<0&&S.qs.length<NQ_MAX){S.qs.push(NEWQ());i=S.qs.length-1;}if(i>=0){S.qi=i;S.q=S.qs[i];syncQuoteUI();}$('cliDoc').value=dq;buscarCli(dq);}}
   /* Selector para ver las cotizaciones de los asesores (solo si el usuario tiene el permiso) */
   try{const ot=await sb.rpc('cot_otros_asesores');const L=(!ot.error&&Array.isArray(ot.data))?ot.data:[];
     if(L.length){const se=$('qverSel');se.replaceChildren(el('option',{value:'',text:'Mis cotizaciones'}),...L.map(u=>el('option',{value:u.id,text:u.nombre+' ('+(u.cotizaciones||0)+(u.cotizaciones===1?' cotización)':' cotizaciones)')})));

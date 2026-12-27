@@ -13,6 +13,7 @@
     ['cotizador/', 'Cotizador', I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/>'), 'ecommerce'],
     ['pedidos/', 'Pedidos de venta', I('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/>'), 'pedidos'],
     ['mascotas/', 'Mascotas de leads', I('<circle cx="5.5" cy="10" r="2"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><circle cx="18.5" cy="10" r="2"/><path d="M12 12c-3 0-6 3.5-6 6 0 1.5 1.2 2.5 2.7 2.5 1.2 0 2.1-.7 3.3-.7s2.1.7 3.3.7c1.5 0 2.7-1 2.7-2.5 0-2.5-3-6-6-6z"/>'), 'pedidos'],
+    ['clientes/', 'Clientes', I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.5a6.5 6.5 0 013.5 5.5"/>'), 'ecommerce'],
     ['calculadora/', 'Calculadora de porciones', I('<path d="M3 12h18"/><path d="M5 12a7 7 0 0014 0"/><path d="M9 21h6"/><path d="M9 8c0-1.5 1-2 1-3.5M14 8c0-1.5 1-2 1-3.5"/>'), 'ecommerce'],
     ['pagos/', 'Validación de pagos', I('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M8 15l2 2 4-4"/>'), 'pagos'],
     ['productos/', 'Productos', I('<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>'), 'productos'],
