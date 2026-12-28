@@ -246,7 +246,7 @@ async function entrar(ses){
   if(P.val){$('segV').hidden=false;$('rsub').textContent='Comprobantes que no se validaron solos con el aviso del banco. Revisa el pago, valídalo o recházalo.';
     const v=new URLSearchParams(location.search).get('vista');irV(v==='env'?'env':'pend');}
   else irV('env');
-  await cargar();
+  await cargar();abrirDeEnlace();
   setInterval(()=>{if(document.visibilityState==='visible')cargar(true);},30000);
 }
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
@@ -334,7 +334,7 @@ function pintarMios(){const L=P.mios;
   $('tMios').innerHTML=!L.length?'<tr><td class="vacio">Aún no has enviado comprobantes.</td></tr>'
     :`<thead><tr><th>Pago</th><th>Banco</th><th class="n">Valor</th><th>Cliente</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(x=>`<tr>
       <td>${fHora(x.fecha_pago)}<small>Enviado ${fHora(x.creado_en)}</small></td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b></td><td>${esc(x.cliente||'')}</td><td>${chip(x)}</td>
-      <td><button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver</button></td></tr>`).join('')}</tbody>`;}
+      <td><button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver</button>${x.estado==='validado'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}</td></tr>`).join('')}</tbody>`;}
 function pintarPend(){const L=P.pend;
   if(!L.length){$('lPend').innerHTML='<p class="vacio">No hay comprobantes por validar. 🎉</p>';return;}
   $('lPend').innerHTML=L.map(x=>{const min=(Date.now()-new Date(x.creado_en))/60000,tarde=min>=60,c=P.cand[x.id]||[];
@@ -369,7 +369,18 @@ function pintarMov(){const L=P.movs;
 // ---------- Acciones de quien valida ----------
 let dId=null;
 document.addEventListener('change',e=>{const r=e.target.closest('.pcand input');if(r){const id=Number(r.name.slice(1));P.sel[id]=Number(r.value);}});
+const enlaceDe=id=>`https://app.tribunaturalpets.com/ventas/ecommerce/#/pagos/?c=${id}`;
+async function copiar(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}a.remove();return ok;}}
+// Enlace a un comprobante (?c=id): lo abre directamente
+async function abrirDeEnlace(){const id=Number(new URLSearchParams(location.search).get('c'));if(!id)return;
+  let x=[...P.mios,...P.pend,...P.hist].find(y=>y.id===id);
+  if(!x){const r=await sb.from('pag_comprobantes').select('*').eq('id',id).maybeSingle();x=r.data;}
+  if(!x){msg('No tienes acceso a ese comprobante o no existe.',true);return;}
+  const u=await urlDe(x.archivo);if(!u){msg('No se pudo abrir el comprobante.',true);return;}
+  msg(`Comprobante ${pesos(x.valor)} · ${x.banco} · ${x.estado}`);
+  if(/\.pdf$/i.test(x.archivo)){window.open(u,'_blank','noopener');return;}$('dImgI').src=u;$('dImgA').href=u;$('dImg').showModal();}
 document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-img]');if(!b)return;
+  if(b.dataset.link){const ok=await copiar(enlaceDe(b.dataset.link));msg(ok?'Enlace copiado. Pégalo en el campo «Comprobante» de respond.io.':'No se pudo copiar: '+enlaceDe(b.dataset.link),!ok);return;}
   if(b.dataset.img){const u=await urlDe(b.dataset.img);if(!u){msg('No se pudo abrir el comprobante.',true);return;}
     if(/\.pdf$/i.test(b.dataset.img)){window.open(u,'_blank','noopener');return;}$('dImgI').src=u;$('dImgA').href=u;$('dImg').showModal();return;}
   if(b.dataset.ok){const id=Number(b.dataset.ok),m=P.sel[id];if(!m){msg('Marca el aviso del banco que corresponde.',true);return;}b.disabled=true;
