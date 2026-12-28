@@ -415,7 +415,7 @@
       .then(function () { cargar(); })
       .catch(function (e) { [].forEach.call(art.querySelectorAll('button'), function (x) { x.disabled = false; }); alert(/atendi|no aplica|no está pendiente/i.test(e.message) ? e.message : 'No se pudo guardar la respuesta: ' + e.message); cargar(); });
   }
-  function ciclo() { clearTimeout(T0); cargar(); T0 = setTimeout(ciclo, document.hidden ? 120000 : 30000); }
+  function ciclo() { clearTimeout(T0); cargar(); T0 = setTimeout(ciclo, document.hidden ? 180000 : 60000); }
   function iniciar() { if (!sesion()) { setTimeout(iniciar, 5000); return; } ciclo(); }   // la campana aparece cuando la consulta responde
   document.addEventListener('visibilitychange', function () { if (!document.hidden && sesion()) ciclo(); });
   window.TribuSolicitudes = { recargar: cargar };
