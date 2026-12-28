@@ -140,7 +140,7 @@ async function entrar(ses){
   await cargar();
 }
 async function cargar(){
-  const [p,i]=await Promise.all([sb.from('productos').select('id,codigo,nombre,tipo,linea,peso_bruto_g,peso_neto_g,tolerancia_g,unidades_canasta,precio,maquila,activo,componentes').order('codigo'),
+  const [p,i]=await Promise.all([sb.from('productos').select('id,codigo,nombre,tipo,linea,especie,peso_bruto_g,peso_neto_g,tolerancia_g,unidades_canasta,precio,maquila,activo,componentes').order('codigo'),
     sb.from('insumos').select('id,codigo,descripcion,tipo,peso_g,activo').order('codigo')]);
   if(p.error||i.error){msg(errMsg(p.error||i.error),true);return;}
   S.prods=p.data||[];S.ins=(i.data||[]).map(x=>Object.assign({},x,{nombre:x.descripcion,ins:true}));pintar();
@@ -157,7 +157,7 @@ function pintar(){
   if(!l.length)h+=`<tr><td colspan="11" class="vacio">${S.q?'Nada coincide con la búsqueda.':'No hay registros de este tipo.'}</td></tr>`;
   l.forEach(x=>{const ins=!!x.ins,ed=puedeEditar(x),comb=x.tipo==='combo'||x.tipo==='caja_productos';
     h+=`<tr class="${x.activo?'':'off'}"><td class="cod">${esc(x.codigo)}</td><td>${esc(x.nombre||'')}${x.maquila?'<small>Maquila</small>':''}</td><td><span class="tp ${x.tipo}">${TIPO[x.tipo]||x.tipo}</span></td>
-      <td>${ins?'—':esc(x.linea||'')}</td><td class="n">${ins?'—':g(x.peso_neto_g)}</td><td class="n">${g(ins?x.peso_g:x.peso_bruto_g)}${!ins&&x.peso_bruto_g==null&&!x.maquila?`<small class="falta">${comb?'falta en algún producto':'falta (Logística)'}</small>`:''}</td><td class="n">${ins?'—':g(x.tolerancia_g)}</td>
+      <td>${ins?'—':esc(x.linea||'')}${!ins&&x.especie&&x.tipo==='producto'?`<small>${x.especie==='gato'?'Gato':'Perro'}</small>`:''}</td><td class="n">${ins?'—':g(x.peso_neto_g)}</td><td class="n">${g(ins?x.peso_g:x.peso_bruto_g)}${!ins&&x.peso_bruto_g==null&&!x.maquila?`<small class="falta">${comb?'falta en algún producto':'falta (Logística)'}</small>`:''}</td><td class="n">${ins?'—':g(x.tolerancia_g)}</td>
       <td>${comb?esc(contenido(x,pm)):!ins&&x.unidades_canasta?x.unidades_canasta+' por canasta':'—'}</td><td class="n">${ins||comb?'—':cop(x.precio)}</td>
       <td><span class="es ${x.activo?'si':'no'}">${x.activo?'Activo':'Inactivo'}</span></td>
       <td class="n"><button type="button" class="icb" data-ed="${ins?'i':'p'}:${x.id}" title="${ed?'Editar':'Ver'}" aria-label="${ed?'Editar':'Ver'} ${esc(x.codigo)}">${ed?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>':'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'}</button></td></tr>`;});
@@ -175,6 +175,7 @@ function abrir(tipo,x){
     nota=nuevo?'Producción crea el producto. Logística completa después el peso bruto y la tolerancia; Producción, las unidades por bache y la receta en su página.':'Código, nombre, línea, peso neto y canasta: Producción. Peso bruto y tolerancia: Logística (en maquila, Producción). Precio: cotizador.';
     h=campo('fCod','Código',x.codigo,{off:!P})+campo('fNom','Nombre',x.nombre,{off:!P})
       +`<label for="fLin">Línea<select id="fLin"${!P||x.maquila?' disabled':''}><option value="">Automática, según el nombre</option>${LINEAS.map(l=>`<option${x.linea===l?' selected':''}>${l}</option>`).join('')}</select></label>`
+      +`<label for="fEsp">Especie<select id="fEsp"${!P?' disabled':''}><option value="">Automática, según el código y el nombre</option><option value="perro"${x.especie==='perro'?' selected':''}>Perro</option><option value="gato"${x.especie==='gato'?' selected':''}>Gato</option></select></label>`
       +campo('fNeto','Peso neto unitario (g)',x.peso_neto_g,{type:'number',off:!P})
       +campo('fBruto','Peso bruto unitario (g)',x.peso_bruto_g,{type:'number',off:!(nuevo?L||P:L),small:'con su empaque'})+campo('fTol','Tolerancia por unidad (g)',x.tolerancia_g,{type:'number',off:!(nuevo?L||P:L)})
       +campo('fCan','Unidades por canasta',x.unidades_canasta,{type:'number',off:!P})
@@ -215,7 +216,7 @@ $('fDlg').addEventListener('submit',async ev=>{ev.preventDefault();const E=S.ed,
   const cod=$('fCod').value.trim(),nom=$('fNom').value.trim();if(!cod)return err('Escribe el código.');if(!nom)return err('Escribe el nombre.');
   let tabla='productos',fila={};
   if(x.tipo==='producto'){const P=S.perm.produccion,L=S.perm.logistica||(x.maquila&&P);
-    if(P)Object.assign(fila,{codigo:cod,nombre:nom,linea:$('fMaq').checked?null:($('fLin').value||null),peso_neto_g:num('fNeto'),unidades_canasta:num('fCan')==null?null:Math.round(num('fCan')),maquila:$('fMaq').checked,activo:$('fAct').checked});
+    if(P)Object.assign(fila,{codigo:cod,nombre:nom,linea:$('fMaq').checked?null:($('fLin').value||null),especie:$('fEsp').value||null,peso_neto_g:num('fNeto'),unidades_canasta:num('fCan')==null?null:Math.round(num('fCan')),maquila:$('fMaq').checked,activo:$('fAct').checked});
     if(L||(E.nuevo&&P))Object.assign(fila,{peso_bruto_g:num('fBruto'),tolerancia_g:num('fTol')??0});
     if(E.nuevo)fila.tipo='producto';
   }else if(x.tipo==='combo'||x.tipo==='caja_productos'){const ok=E.comp.filter(c=>c.id);

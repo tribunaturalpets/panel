@@ -150,6 +150,16 @@ table.ft{border-collapse:separate;border-spacing:0;width:100%;min-width:1180px;f
 .ft tfoot td{position:sticky;bottom:0;background:#F3F5EF;font-weight:700;border-top:2px solid var(--borde);font-variant-numeric:tabular-nums}.ft tfoot td.ref{z-index:2}
 .ft tfoot small{display:block;font-weight:500;color:var(--gris);font-size:11px}
 .ft .sp{background:none;border:1px solid var(--borde);font-size:11.5px;padding:3px 8px;border-radius:6px;color:var(--gris);margin-top:4px}.ft .sp:hover{color:var(--azul);border-color:var(--azul)}
+.res{background:#fff;border-radius:16px;box-shadow:var(--sombra);padding:14px 16px;margin-bottom:14px}
+.res .rh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}.res h3{margin:0;font-size:16px;color:var(--azul)}.res h3 small{display:block;font-size:12.5px;font-weight:400;color:var(--gris);margin-top:2px}
+.res .tw2{overflow:auto}.rt{border-collapse:collapse;width:100%;min-width:820px;font-size:13px;font-variant-numeric:tabular-nums}
+.rt th{font-size:12px;color:#4A4848;font-weight:700;padding:7px 8px;border-bottom:1px solid var(--borde);text-align:right;background:#F3F5EF}.rt th:first-child,.rt td:first-child{text-align:left}
+.rt th.pm{background:#EEF6E4;color:var(--azul)}.rt td{padding:7px 8px;border-bottom:1px solid #EEF0EA;text-align:right}.rt td small{display:block;color:var(--gris);font-size:11.5px}
+.rt td.pm{background:#F8FBF3}.rt tfoot td{font-weight:700;background:#F3F5EF;border-top:2px solid var(--borde)}
+.rt .var{font-weight:700}.rt .var.sube{color:#2E7D32}.rt .var.baja{color:var(--mal)}.rt .bar{display:block;height:4px;border-radius:2px;background:var(--verde3,#B5D88A);margin-top:3px}
+.rt .chipesp{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;background:var(--neuf);color:var(--gris)}
+.ft td.pr{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ft td.pr small{display:block;color:var(--gris);font-size:11px}
+.rkp b.money{font-size:22px}
 .ayuda{background:#fff;border-radius:14px;box-shadow:var(--sombra);padding:12px 16px;margin-bottom:14px;font-size:13.5px;color:var(--gris)}.ayuda summary{cursor:pointer;color:var(--azul);font-weight:600}.ayuda ul{margin:8px 0 2px;padding-left:20px}
 .vacio{color:var(--gris);text-align:center;padding:34px;background:#fff;border-radius:16px;box-shadow:var(--sombra)}
 dialog{border:0;border-radius:16px;padding:22px;max-width:520px;width:92vw;box-shadow:0 10px 40px rgba(0,0,0,.2)}dialog h3{margin:0 0 6px;color:var(--azul)}dialog p{margin:0 0 10px;color:var(--texto);font-size:14px}
@@ -158,7 +168,7 @@ dialog textarea{width:100%;min-height:70px;border:1px solid var(--borde);border-
 </style>
 
 <main class="rv" id="home" style="max-width:1600px">
-  <div class="rcab"><div><h2>Forecast</h2><p class="rsub" id="sub">Proyección de ventas en unidades por referencia: el mes actual y los dos siguientes, con regresión lineal de los últimos 3 meses de ventas cargados de Onyx.</p></div>
+  <div class="rcab"><div><h2>Forecast</h2><p class="rsub" id="sub">Proyección de ventas en unidades y en pesos (sin IVA) por referencia, línea y especie: el mes actual y los dos siguientes, con regresión lineal de los últimos 3 meses de ventas cargados de Onyx.</p></div>
     <div class="carga"><span class="mesel"><label for="mIni" style="font-weight:600">Desde</label><input type="month" id="mIni"></span>
       <label class="btn" for="fArch" title="Detallado de ítems de Onyx (.xlsx)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg> Subir ventas de Onyx<input type="file" id="fArch" accept=".xlsx,.xls,.csv"></label>
       <button type="button" id="bXls" title="Descarga la proyección en Excel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg> Excel</button></div></div>
@@ -167,9 +177,14 @@ dialog textarea{width:100%;min-height:70px;border:1px solid var(--borde);border-
     <li>Con los <b>3 últimos meses cargados</b> se traza una línea recta por referencia (regresión lineal) y se prolonga al mes actual y a los dos siguientes. Nunca da menos de 0.</li>
     <li>En cada mes eliges: <b>Aceptar</b> la sugerida, o escribes otra cantidad (queda como <b>manual</b>). Se registra quién y cuándo.</li>
     <li><b>Variable</b>: las ventas de los 3 meses cambian mucho; revisa la sugerida antes de aceptarla. <b>Pocos datos</b>: hubo un mes sin ventas.</li>
+    <li><b>Ventas en pesos (sin IVA)</b>: cada referencia se valora con su <b>precio promedio de venta sin IVA</b> de los 3 meses base (importe neto de Onyx ÷ unidades), que ya incluye los descuentos que se dieron. Si no vendió en esos meses, se usa el precio de lista sin IVA.</li>
+    <li>El resumen agrupa por <b>línea</b> (Natural, Deshidratado…), por <b>especie</b> (perro, gato) o por ambas. La especie se toma de la lista de productos; se puede cambiar en Productos.</li>
     <li>Cajas, combos, envíos y domicilios no se proyectan; los encuentras en «No se proyectan» por si quieres incluir alguno.</li>
     <li>El nombre de cada referencia sale de la <b>lista de productos de la app</b> según su código. Si un código de Onyx no está en esa lista, se muestra el nombre de Onyx con un aviso.</li></ul></details>
   <div class="rkp" id="kpis"></div>
+  <section class="res" id="res" hidden><div class="rh"><h3>Ventas proyectadas (sin IVA)<small id="resSub">Unidades proyectadas × precio promedio de venta sin IVA de cada referencia (importe neto ÷ unidades de los 3 meses base).</small></h3>
+    <div class="seg" role="group" aria-label="Agrupar por" id="segRes"><button type="button" data-g="linea" aria-pressed="true">Por línea</button><button type="button" data-g="especie" aria-pressed="false">Por especie</button><button type="button" data-g="linesp" aria-pressed="false">Línea y especie</button></div></div>
+    <div class="tw2" id="resTabla"></div></section>
   <div class="cfil"><input type="search" id="q" placeholder="Buscar referencia o código" aria-label="Buscar referencia">
     <div class="seg" role="group" aria-label="Ver" id="seg"><button type="button" data-v="todas" aria-pressed="true">Se proyectan</button><button type="button" data-v="pend" aria-pressed="false">Con meses pendientes</button><button type="button" data-v="fuera" aria-pressed="false">No se proyectan</button></div></div>
   <p class="msg" id="msg"></p>
@@ -197,7 +212,7 @@ const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const errMsg=e=>{const m=String(e&&e.message||e||'');if(/row-level security|permission denied|42501|Sin permiso/i.test(m))return 'Su usuario no tiene permiso para esto.';if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'No hay conexión. Revise el internet e intente de nuevo.';return m;};
 function msg(t,err){const m=$('msg');m.textContent=t||'';m.className='msg'+(err?' err':'');}
 const mesHoy=()=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date()).slice(0,7);
-let USER=null;const T={d:null,v:'todas',q:'',mes:mesHoy()};
+let USER=null;const T={d:null,v:'todas',q:'',mes:mesHoy(),g:'linea'};
 
 async function entrar(ses){
   $('lErr').textContent='';
@@ -227,18 +242,46 @@ function tend(f){const u=f.base||[],ym=(Number(u[0])+Number(u[1])+Number(u[2]))/
   return {c,t:(c==='sube'?'↗ +':c==='baja'?'↘ ':'→ ')+(Math.abs(pc)<0.5?'0':pc.toFixed(0).replace('-','−'))+'%',tit:`${p>0?'+':''}${nf(p)} unidades por mes (${pc.toFixed(1)}% del promedio)`};}
 function avisos(f){const u=(f.base||[]).map(Number),a=[];if(u.some(x=>x<=0))a.push(['Pocos datos','Hubo al menos un mes sin ventas netas']);else if(f.cv!=null&&Number(f.cv)>0.25)a.push(['Variable',`Las ventas cambian mucho entre meses (variación ${Math.round(f.cv*100)}%)`]);return a;}
 
+// Precio promedio sin IVA de una referencia: el de las ventas de los 3 meses base; si no vendió, el de la lista (sin IVA 5 %)
+const precioDe=f=>f.precio!=null?Number(f.precio):f.precio_lista!=null?Math.round(Number(f.precio_lista)/1.05):0;
+const cop=n=>n==null||isNaN(n)?'—':'$ '+Math.round(Number(n)).toLocaleString('es-CO');
+const copM=n=>{n=Number(n)||0;const a=Math.abs(n);return a>=1e9?'$ '+(n/1e9).toLocaleString('es-CO',{maximumFractionDigits:2})+' mil M':a>=1e6?'$ '+(n/1e6).toLocaleString('es-CO',{maximumFractionDigits:1})+' M':cop(n);};
+const ESP={perro:'Perro',gato:'Gato'};
+function pintarRes(si){
+  const d=T.d,B=d.base,P=d.proy,g=T.g;
+  const clave=f=>g==='linea'?(f.linea||'Sin línea'):g==='especie'?(ESP[f.especie]||'Sin especie'):((f.linea||'Sin línea')+' · '+(ESP[f.especie]||'—'));
+  const G=new Map();si.forEach(f=>{const k=clave(f);if(!G.has(k))G.set(k,{k,refs:0,bu:[0,0,0],bv:[0,0,0],pu:[0,0,0],pv:[0,0,0]});const x=G.get(k),pr=precioDe(f);x.refs++;
+    [0,1,2].forEach(i=>{x.bu[i]+=Number(f.base[i]);x.bv[i]+=Number((f.importe||[])[i]||0);const u=valor(f.meses[i]);x.pu[i]+=u;x.pv[i]+=u*pr;});});
+  const L=[...G.values()].sort((a,b)=>b.pv[0]-a.pv[0]),tot={k:'Total',refs:si.length,bu:[0,0,0],bv:[0,0,0],pu:[0,0,0],pv:[0,0,0]};
+  L.forEach(x=>['bu','bv','pu','pv'].forEach(c=>[0,1,2].forEach(i=>tot[c][i]+=x[c][i])));
+  const varTxt=x=>{const pb=(x.bv[0]+x.bv[1]+x.bv[2])/3,pp=(x.pv[0]+x.pv[1]+x.pv[2])/3;if(!pb)return '<span class="var">—</span>';const v=(pp/pb-1)*100;return `<span class="var ${v>=0.5?'sube':v<=-0.5?'baja':''}" title="Promedio mensual proyectado vs. promedio de los 3 meses base">${v>0?'+':''}${v.toFixed(1)}%</span>`;};
+  const part=x=>tot.pv[0]?`<span class="bar" style="width:${Math.max(2,Math.round(x.pv[0]/tot.pv[0]*100))}%" title="${(x.pv[0]/tot.pv[0]*100).toFixed(1)}% de la proyección de ${mLbl(P[0])}"></span>`:'';
+  const fila=(x,pie)=>`<tr><td>${esc(x.k)}${pie?'':`<small>${x.refs} referencia${x.refs===1?'':'s'}</small>`}${pie?'':part(x)}</td>
+    ${[0,1,2].map(i=>`<td>${cop(x.bv[i])}<small>${nf(x.bu[i])} und</small></td>`).join('')}
+    ${[0,1,2].map(i=>`<td class="pm">${cop(x.pv[i])}<small>${nf(x.pu[i])} und</small></td>`).join('')}<td>${varTxt(x)}</td></tr>`;
+  $('resTabla').innerHTML=`<table class="rt"><thead><tr><th>${g==='linea'?'Línea':g==='especie'?'Especie':'Línea y especie'}</th>${B.map(m=>`<th>Ventas ${mLbl(m)}</th>`).join('')}${P.map(m=>`<th class="pm">Proyección ${mLbl(m)}</th>`).join('')}<th>Variación</th></tr></thead>
+    <tbody>${L.map(x=>fila(x)).join('')}</tbody><tfoot>${fila(tot,true)}</tfoot></table>`;
+  document.querySelectorAll('#segRes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===g)));
+}
+$('segRes').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;T.g=b.dataset.g;pintar();});
+
 function pintar(){
   const d=T.d||{},B=d.base||[],P=d.proy||[],F=d.filas||[];
   const ult=(d.cargas||[])[0];
   $('sub').innerHTML=B.length?`Proyección en unidades de <b>${mLarga(P[0])}</b>, <b>${mLarga(P[1])}</b> y <b>${mLarga(P[2])}</b>, con regresión lineal de <b>${mLbl(B[0])} a ${mLbl(B[2])}</b>.${ult?` Última carga: ${esc(ult.archivo||'archivo')} · ${fHora(ult.cargado_en)}${ult.por?' · '+esc(ult.por):''}.`:''}`
     :'Proyección de ventas en unidades por referencia: el mes actual y los dos siguientes, con regresión lineal de los últimos 3 meses de ventas cargados de Onyx.';
+  $('res').hidden=!B.length;
   if(!B.length){$('kpis').innerHTML='';$('tabla').innerHTML=`<div class="vacio">Aún no hay ventas cargadas antes de ${mLarga(P[0]||T.mes+'-01')}. Sube el detallado de ítems de Onyx de los últimos 3 meses con «Subir ventas de Onyx».</div>`;return;}
   if(B.length&&B[2]&&P[0]){const gap=(+P[0].slice(0,4)*12+ +P[0].slice(5,7))-(+B[2].slice(0,4)*12+ +B[2].slice(5,7));if(gap>1)msg(`Ojo: faltan ventas de ${gap-1} mes${gap>2?'es':''} entre ${mLbl(B[2])} y ${mLbl(P[0])}; la proyección se alarga desde ${mLbl(B[2])}.`,true);}
   const si=F.filter(f=>f.proyectar),no=F.filter(f=>!f.proyectar);
   const pendDe=i=>si.filter(f=>!f.meses[i].usar).length;
+  const vBase=si.reduce((a,f)=>a+Number((f.importe||[])[2]||0),0);
   $('kpis').innerHTML=`<div><small>Referencias que se proyectan</small><b>${si.length}</b><small>${no.length} no se proyectan</small></div>
-    <div><small>Ventas de ${mLbl(B[2])}</small><b>${nf(si.reduce((a,f)=>a+Number(f.base[2]),0))}</b><small>unidades</small></div>`+
-    P.map((m,i)=>{const tot=si.reduce((a,f)=>a+valor(f.meses[i]),0),p=pendDe(i);return `<div><small>Proyección ${mLbl(m)}</small><b>${nf(tot)}</b><small>${p?`${p} pendiente${p===1?'':'s'} por decidir`:'Todas decididas ✓'}</small></div>`;}).join('');
+    <div><small>Ventas de ${mLbl(B[2])} (sin IVA)</small><b class="money">${copM(vBase)}</b><small>${nf(si.reduce((a,f)=>a+Number(f.base[2]),0))} unidades</small></div>`+
+    P.map((m,i)=>{const tot=si.reduce((a,f)=>a+valor(f.meses[i]),0),pes=si.reduce((a,f)=>a+valor(f.meses[i])*precioDe(f),0),p=pendDe(i);
+      const v=vBase?((pes/vBase-1)*100):null;
+      return `<div><small>Proyección ${mLbl(m)} (sin IVA)</small><b class="money">${copM(pes)}</b><small>${nf(tot)} unidades${v!=null?` · <span style="color:${v>=0?'#2E7D32':'var(--mal)'}">${v>0?'+':''}${v.toFixed(1)}% vs ${mLbl(B[2])}</span>`:''}</small><small>${p?`${p} pendiente${p===1?'':'s'} por decidir`:'Todas decididas ✓'}</small></div>`;}).join('');
+  pintarRes(si);
   const cnt={todas:si.length,pend:si.filter(f=>f.meses.some(c=>!c.usar)).length,fuera:no.length};
   document.querySelectorAll('#seg button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===T.v));b.innerHTML=b.textContent.replace(/\d+$/,'').trim()+` <span class="n">${cnt[b.dataset.v]}</span>`;});
   const ws=norm(T.q).split(/\s+/).filter(Boolean);
@@ -247,17 +290,18 @@ function pintar(){
   if(!vis.length){$('tabla').innerHTML=`<div class="vacio">${T.v==='pend'?'No hay meses pendientes por decidir. ✓':fuera?'Todas las referencias se proyectan.':'No hay referencias con esa búsqueda.'}</div>`;return;}
   const sum=(arr,fn)=>arr.reduce((a,f)=>a+fn(f),0);
   $('tabla').innerHTML=`<div class="tw"><table class="ft"><thead><tr>
-    <th class="ref" rowspan="2">Referencia</th><th class="b" colspan="3">Ventas netas (unidades)</th><th rowspan="2">Tendencia</th>
+    <th class="ref" rowspan="2">Referencia</th><th class="b" colspan="3">Ventas netas (unidades)</th><th rowspan="2">Tendencia</th><th rowspan="2" title="Precio promedio de venta sin IVA: importe neto ÷ unidades de los 3 meses base">Precio prom.<br>sin IVA</th>
     ${P.map((m,i)=>`<th class="pm" rowspan="2">${mLarga(m).replace(/^./,c=>c.toUpperCase())}<small>${fuera?'sugerida':(pendDe(i)?pendDe(i)+' pendiente'+(pendDe(i)===1?'':'s'):'decidido ✓')}</small>${!fuera&&pendDe(i)?`<button type="button" class="todo" data-todo="${i}" title="Acepta la sugerida en todas las referencias pendientes de este mes">Aceptar pendientes</button>`:''}</th>`).join('')}</tr>
     <tr>${B.map(m=>`<th class="b">${mLbl(m)}</th>`).join('')}</tr></thead><tbody>
     ${vis.map(f=>{const t=tend(f),av=avisos(f);return `<tr data-c="${esc(f.codigo)}">
       <td class="ref"><div class="nom">${esc(f.articulo||f.codigo)}</div><div class="cod">${esc(f.codigo)}${f.linea?' · '+esc(f.linea):''}</div>${f.en_lista===false&&f.proyectar?`<span class="av" title="En Onyx: ${esc(f.onyx||'')}">⚠ No está en la lista de productos</span>`:''}${fuera?`<button type="button" class="sp" data-pr="1">Proyectar</button>`:''}</td>
       ${f.base.map(u=>`<td class="n b">${nf(u)}</td>`).join('')}
       <td style="text-align:center"><span class="tend ${t.c}" title="${esc(t.tit||'')}">${t.t}</span>${av.map(a=>`<span class="av" title="${esc(a[1])}">⚠ ${a[0]}</span>`).join('')}</td>
+      <td class="pr">${f.precio!=null?cop(f.precio):f.precio_lista!=null?`${cop(precioDe(f))}<small title="Sin ventas en los 3 meses base: precio de lista sin IVA">de lista</small>`:'—'}<small>${ESP[f.especie]||''}</small></td>
       ${f.meses.map((c,i)=>fuera?`<td class="n">${nf(c.sug)}</td>`:celda(f,c,i)).join('')}</tr>`;}).join('')}
     </tbody><tfoot><tr><td class="ref">Total (${vis.length} referencia${vis.length===1?'':'s'})${fuera?'':'<small>Pendientes cuentan con la sugerida</small>'}</td>
-      ${[0,1,2].map(i=>`<td class="n b">${nf(sum(vis,f=>Number(f.base[i])))}</td>`).join('')}<td></td>
-      ${[0,1,2].map(i=>`<td class="n">${nf(sum(vis,f=>fuera?Number(f.meses[i].sug):valor(f.meses[i])))}${fuera?'':`<small>sugerida ${nf(sum(vis,f=>Number(f.meses[i].sug)))}</small>`}</td>`).join('')}</tr></tfoot></table></div>`;
+      ${[0,1,2].map(i=>`<td class="n b">${nf(sum(vis,f=>Number(f.base[i])))}<small>${copM(sum(vis,f=>Number((f.importe||[])[i]||0)))}</small></td>`).join('')}<td></td><td></td>
+      ${[0,1,2].map(i=>`<td class="n">${nf(sum(vis,f=>fuera?Number(f.meses[i].sug):valor(f.meses[i])))}${fuera?'':`<small>sugerida ${nf(sum(vis,f=>Number(f.meses[i].sug)))}</small><small>${copM(sum(vis,f=>valor(f.meses[i])*precioDe(f)))} sin IVA</small>`}</td>`).join('')}</tr></tfoot></table></div>`;
 }
 function celda(f,c,i){const e=estado(c);
   const quien=c.usar?`${c.usar==='manual'?'Manual':'Aceptada'} por ${c.por||'—'} · ${fHora(c.en)}${c.nota?'\nNota: '+c.nota:''}${c.usar==='manual'?'\nSugerida hoy: '+nf(c.sug):''}`:'';
@@ -354,8 +398,8 @@ $('dcForm').addEventListener('submit',async ev=>{ev.preventDefault();if(!carga)r
 // ---- Descargar en Excel ----
 $('bXls').onclick=()=>{const d=T.d;if(!d||!(d.filas||[]).length){msg('No hay datos para descargar.',true);return;}if(!window.XLSX){msg('Aún está cargando el lector de Excel.',true);return;}
   const B=d.base,P=d.proy,est={sugerido:'Aceptada',manual:'Manual'};
-  const enc=['Código','Referencia','Línea',...B.map(m=>'Ventas '+mLbl(m)),'Tendencia (und/mes)',...P.flatMap(m=>['Sugerida '+mLbl(m),'Proyección '+mLbl(m),'Estado '+mLbl(m)])];
-  const filas=d.filas.filter(f=>f.proyectar).map(f=>[f.codigo,f.articulo,f.linea||'',...f.base.map(Number),Number(f.pend),...f.meses.flatMap(c=>[Number(c.sug),c.usar?Number(c.final):null,est[c.usar]||'Pendiente'])]);
+  const enc=['Código','Referencia','Línea','Especie',...B.map(m=>'Ventas '+mLbl(m)+' (und)'),...B.map(m=>'Ventas '+mLbl(m)+' ($ sin IVA)'),'Tendencia (und/mes)','Precio prom. sin IVA',...P.flatMap(m=>['Sugerida '+mLbl(m),'Proyección '+mLbl(m),'Estado '+mLbl(m),'Ventas proyectadas '+mLbl(m)+' ($ sin IVA)'])];
+  const filas=d.filas.filter(f=>f.proyectar).map(f=>[f.codigo,f.articulo,f.linea||'',ESP[f.especie]||'',...f.base.map(Number),...(f.importe||[0,0,0]).map(Number),Number(f.pend),precioDe(f),...f.meses.flatMap(c=>[Number(c.sug),c.usar?Number(c.final):null,est[c.usar]||'Pendiente',Math.round(valor(c)*precioDe(f))])]);
   const ws=XLSX.utils.aoa_to_sheet([enc,...filas]);ws['!cols']=enc.map((h,i)=>({wch:i===1?44:Math.max(12,h.length+2)}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Forecast');XLSX.writeFile(wb,`Forecast ${mLbl(P[0])} a ${mLbl(P[2])}.xlsx`);};
 
