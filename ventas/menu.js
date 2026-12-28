@@ -7,25 +7,28 @@
   var URL = 'https://qmtbjeexervjkmjflfnl.supabase.co', PUB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v', KEY = 'sb-qmtbjeexervjkmjflfnl-auth-token';
   var BASE = (function () { var s = document.currentScript && document.currentScript.src || ''; return s.slice(0, s.lastIndexOf('/') + 1); })();
   var I = function (p) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>'; };
-  // [carpeta, nombre, ícono, permiso]
+  // [carpeta, nombre, ícono, permiso, grupo]
   var ITEMS = [
-    ['ecommerce/', 'Inicio', I('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>'), ''],
-    ['cotizador/', 'Cotizador', I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/>'), 'ecommerce'],
-    ['pedidos/', 'Pedidos de venta', I('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/>'), 'pedidos'],
-    ['mascotas/', 'Mascotas de leads', I('<circle cx="5.5" cy="10" r="2"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><circle cx="18.5" cy="10" r="2"/><path d="M12 12c-3 0-6 3.5-6 6 0 1.5 1.2 2.5 2.7 2.5 1.2 0 2.1-.7 3.3-.7s2.1.7 3.3.7c1.5 0 2.7-1 2.7-2.5 0-2.5-3-6-6-6z"/>'), 'pedidos'],
-    ['clientes/', 'Clientes', I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.5a6.5 6.5 0 013.5 5.5"/>'), 'ecommerce'],
-    ['calculadora/', 'Calculadora de porciones', I('<path d="M3 12h18"/><path d="M5 12a7 7 0 0014 0"/><path d="M9 21h6"/><path d="M9 8c0-1.5 1-2 1-3.5M14 8c0-1.5 1-2 1-3.5"/>'), 'ecommerce'],
-    ['pagos/', 'Validación de pagos', I('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M8 15l2 2 4-4"/>'), 'pagos'],
-    ['productos/', 'Productos', I('<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>'), 'productos'],
-    ['comisiones/', 'Comisiones', I('<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>'), 'ecommerce'],
-    ['bitacora-ecommerce/', 'Bitácora', I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), 'ecommerce'],
-    ['cobros-treli/', 'Cobros de suscripciones', I('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M16 15h2"/><path d="M7 15l2-2M7 13l2 2"/>'), 'treli'],
-    ['forecast/', 'Forecast', I('<path d="M3 3v18h18"/><path d="M7 14l3-3 3 2 4-5"/><path d="M17 8l3-2" stroke-dasharray="2 2"/>'), 'forecast'],
-    ['recaudo/', 'Punto de venta', I('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>'), 'pv'],
-    ['cupones/', 'Cupones de saldo a favor', I('<path d="M3 8a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 000-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>'), 'cupones'],
-    ['indicadores/', 'Indicadores', I('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'), 'indicadores'],
-    ['bitacora/', 'Bitácora anterior', I('<path d="M6 3h11a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3v18M12 8h4M12 12h4"/>'), 'ecommerce']
+    ['ecommerce/', 'Inicio', I('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>'), '', ''],
+    ['cotizador/', 'Cotizador', I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/>'), 'ecommerce', 'vender'],
+    ['pedidos/', 'Pedidos de venta', I('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/>'), 'pedidos', 'pedidos'],
+    ['mascotas/', 'Mascotas de leads', I('<circle cx="5.5" cy="10" r="2"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><circle cx="18.5" cy="10" r="2"/><path d="M12 12c-3 0-6 3.5-6 6 0 1.5 1.2 2.5 2.7 2.5 1.2 0 2.1-.7 3.3-.7s2.1.7 3.3.7c1.5 0 2.7-1 2.7-2.5 0-2.5-3-6-6-6z"/>'), 'pedidos', 'vender'],
+    ['clientes/', 'Clientes', I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.5a6.5 6.5 0 013.5 5.5"/>'), 'ecommerce', 'vender'],
+    ['calculadora/', 'Calculadora', I('<path d="M3 12h18"/><path d="M5 12a7 7 0 0014 0"/><path d="M9 21h6"/><path d="M9 8c0-1.5 1-2 1-3.5M14 8c0-1.5 1-2 1-3.5"/>'), 'ecommerce', 'vender'],
+    ['pagos/', 'Validación de pagos', I('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M8 15l2 2 4-4"/>'), 'pagos', 'pedidos'],
+    ['productos/', 'Productos', I('<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>'), 'productos', 'analisis'],
+    ['comisiones/', 'Comisiones', I('<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>'), 'ecommerce', 'equipo'],
+    ['bitacora-ecommerce/', 'Bitácora', I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), 'ecommerce', 'equipo'],
+    ['cobros-treli/', 'Suscripciones Treli', I('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M16 15h2"/><path d="M7 15l2-2M7 13l2 2"/>'), 'treli', 'pedidos'],
+    ['forecast/', 'Forecast', I('<path d="M3 3v18h18"/><path d="M7 14l3-3 3 2 4-5"/><path d="M17 8l3-2" stroke-dasharray="2 2"/>'), 'forecast', 'analisis'],
+    ['recaudo/', 'Punto de venta', I('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>'), 'pv', 'pedidos'],
+    ['cupones/', 'Cupones', I('<path d="M3 8a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 000-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>'), 'cupones', 'pedidos'],
+    ['indicadores/', 'Indicadores', I('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'), 'indicadores', 'analisis'],
+    ['bitacora/', 'Bitácora (anterior)', I('<path d="M6 3h11a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3v18M12 8h4M12 12h4"/>'), 'ecommerce', 'equipo']
   ];
+  // Grupos del menú (se pueden plegar; el de la sección abierta siempre queda abierto)
+  var GRUPOS = [['vender', 'Vender'], ['pedidos', 'Pedidos y pagos'], ['equipo', 'Equipo'], ['analisis', 'Análisis y catálogo']];
+  var KC = 'ventas-menu-plegados', plegados = (function () { try { return JSON.parse(localStorage.getItem(KC) || '[]'); } catch (e) { return []; } })();
   // La página de Inicio (ecommerce/) es la principal: tiene el menú fijo y abre cada sección a la derecha, sin recargar el menú
   var SHELL = !!window.__ventasShell;
   var EMB = !SHELL && (function () { try { return window.parent !== window && !!window.parent.__ventasShell; } catch (e) { return false; } })();
@@ -45,9 +48,12 @@
   var puede = function (ac, p) { return !p || (p === 'pv' ? !!(ac.recaudo_pv || ac.recaudo_pv_recibir) : !!ac[p]); };
 
   var css = document.createElement('style');
-  css.textContent = '.vm{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;padding:10px 12px;border-radius:10px;color:var(--texto,#313030);font-size:14.5px;font-weight:500;text-decoration:none;border:0;background:none}'
+  css.textContent = '.vm{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;padding:8px 12px;border-radius:10px;color:var(--texto,#313030);font-size:14px;font-weight:500;text-decoration:none;border:0;background:none}'
     + '.vm .ico{width:18px;height:18px;color:var(--gris,#676565);flex:none}.vm:hover{background:var(--azulf);color:var(--azul)}.vm:hover .ico{color:var(--azul)}'
     + '.vm[aria-current="page"]{background:var(--azulf);color:var(--azul);font-weight:600;box-shadow:inset 3px 0 0 var(--azul)}.vm[aria-current="page"] .ico{color:var(--azul)}'
+    + '.vg{display:flex;flex-direction:column;gap:1px}.vg[hidden]{display:none!important}.vgb{display:flex;flex-direction:column;gap:1px}.vg.plegado .vgb{display:none}'
+    + '.vgh{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;cursor:pointer;font:inherit;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--gris,#676565);padding:12px 12px 4px;border-radius:8px;text-align:left}'
+    + '.vgh:hover{color:var(--azul)}.vgh svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}.vg.plegado .vgh svg{transform:rotate(-90deg)}'
     + '.vm[hidden]{display:none!important}.vmsep{display:block;height:1px;background:var(--borde,#E3E6DD);margin:10px 6px 2px}'
     + '.vlay{display:grid;grid-template-columns:232px minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 62px)}'
     + '.vside{background:#fff;border-right:1px solid var(--borde,#E3E6DD)}.vside nav{position:sticky;top:0;display:flex;flex-direction:column;gap:2px;padding:14px 12px 24px;max-height:100vh;overflow-y:auto}'
@@ -55,16 +61,31 @@
     + '.vside .tb-volver{align-self:flex-start;margin:2px 4px 10px}.vcol{min-width:0}.vcol>.home{margin-top:3vh}'
     + '@media (max-width:820px){.vlay{grid-template-columns:minmax(0,1fr);min-height:0}.vside{border-right:0;border-bottom:1px solid var(--borde,#E3E6DD)}'
     + '.vside nav{position:static;flex-direction:row;overflow-x:auto;padding:8px 10px;gap:4px;max-height:none}.vside .stit,.vstit{display:none!important}.vside .tb-volver{margin:0 4px 0 0;white-space:nowrap;align-self:center}'
-    + 'nav .vm{width:auto;white-space:nowrap;padding:9px 12px}nav .vm[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--azul)}.vmsep{display:none}}'
+    + 'nav .vm{width:auto;white-space:nowrap;padding:9px 12px}.vg,.vgb,.vg.plegado .vgb{display:contents}.vgh{display:none}nav .vm[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--azul)}.vmsep{display:none}}'
     + '.vframe{display:block;width:100%;border:0;background:var(--fondo,#F6F8F2)}.vframe[hidden]{display:none}.vcol.con-marco>:not(.vframe){display:none!important}.v-shell .vcol{min-width:0}'
     + '@media print{.vside,.vm,.vstit,.vmsep{display:none!important}.vlay{display:block}}';
   document.head.appendChild(css);
 
+  var enlace = function (x) {
+    return '<a class="vm" href="' + BASE + x[0] + '" data-vp="' + x[3] + '" title="' + x[1] + '"' + (x[0] === actual ? ' aria-current="page"' : '') + (x[3] && x[3] !== 'ecommerce' && x[0] !== actual ? ' hidden' : '') + '>' + x[2] + '<span class="lt">' + x[1] + '</span></a>';
+  };
+  var CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   var enlaces = function () {
-    return ITEMS.map(function (x) {
-      return '<a class="vm" href="' + BASE + x[0] + '" data-vp="' + x[3] + '" title="' + x[1] + '"' + (x[0] === actual ? ' aria-current="page"' : '') + (x[3] && x[3] !== 'ecommerce' && x[0] !== actual ? ' hidden' : '') + '>' + x[2] + '<span class="lt">' + x[1] + '</span></a>';
+    return ITEMS.filter(function (x) { return !x[4]; }).map(enlace).join('') + GRUPOS.map(function (g) {
+      var its = ITEMS.filter(function (x) { return x[4] === g[0]; }), conActual = its.some(function (x) { return x[0] === actual; });
+      var pleg = !conActual && plegados.indexOf(g[0]) >= 0;
+      return '<div class="vg' + (pleg ? ' plegado' : '') + '" data-g="' + g[0] + '"><button type="button" class="vgh" aria-expanded="' + !pleg + '">' + g[1] + CHEV + '</button><div class="vgb">' + its.map(enlace).join('') + '</div></div>';
     }).join('');
   };
+  // plegar o desplegar un grupo (se recuerda en este navegador)
+  document.addEventListener('click', function (ev) {
+    var h = ev.target.closest && ev.target.closest('.vgh'); if (!h) return;
+    var g = h.parentNode, k = g.dataset.g, pleg = !g.classList.contains('plegado');
+    g.classList.toggle('plegado', pleg); h.setAttribute('aria-expanded', String(!pleg));
+    plegados = plegados.filter(function (x) { return x !== k; }); if (pleg) plegados.push(k);
+    try { localStorage.setItem(KC, JSON.stringify(plegados)); } catch (e) {}
+  });
+  var abrirGrupoDe = function (a) { var g = a && a.closest('.vg'); if (g && g.classList.contains('plegado')) { g.classList.remove('plegado'); g.querySelector('.vgh').setAttribute('aria-expanded', 'true'); } };
   var VOLVER = '<a class="tb-volver" href="' + BASE + '../" title="Volver a todas las apps"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Apps</a>';
 
   function montar() {
@@ -90,6 +111,7 @@
   }
   function permisos(ac) {
     [].forEach.call(document.querySelectorAll('.vm[data-vp]'), function (a) { a.hidden = !puede(ac, a.dataset.vp) && a.getAttribute('aria-current') !== 'page'; });
+    [].forEach.call(document.querySelectorAll('.vg'), function (g) { g.hidden = !g.querySelector('.vm:not([hidden])'); });
   }
   function token() { try { var t = JSON.parse(localStorage.getItem(KEY) || 'null'); return t && t.access_token ? t : null; } catch (e) { return null; } }
   var intentos = 0;
@@ -110,7 +132,7 @@
     var nombreDe = function (r) { var x = ITEMS.filter(function (i) { return r.indexOf(i[0]) === 0; })[0]; return x ? x[1] : ''; };
     var seccion = function (r) { return ((r || 'ecommerce/').split(/[?#]/)[0].split('/')[0] || 'ecommerce') + '/'; };
     var marcar = function (r) { var k0 = seccion(r);
-      [].forEach.call(document.querySelectorAll('.vm'), function (a) { if (a.getAttribute('href').slice(BASE.length) === k0) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); };
+      [].forEach.call(document.querySelectorAll('.vm'), function (a) { if (a.getAttribute('href').slice(BASE.length) === k0) { a.setAttribute('aria-current', 'page'); abrirGrupoDe(a); } else a.removeAttribute('aria-current'); }); };
     var alto = function () { if (!actualFr) return; actualFr.style.height = Math.max(320, window.innerHeight - actualFr.getBoundingClientRect().top) + 'px'; };
     var mostrar = function (fr) { Object.keys(marcos).forEach(function (k) { marcos[k].hidden = marcos[k] !== fr; }); actualFr = fr; };
     var marco = function (k) {

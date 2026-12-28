@@ -100,6 +100,18 @@ table{border-collapse:collapse;width:100%}
   .lnv .ico{width:20px;height:20px}
   .lnv .stit+button{margin-top:10px}
 }
+/* el cotizador ya no tiene menú lateral propio (lo pone Ventas): la configuración se abre con el botón ⚙ y se navega con la barra de arriba */
+#app>.lnside{display:none!important}
+@media (min-width:821px){#app:not([hidden]){grid-template-columns:minmax(0,1fr)!important}#app>.wrap{grid-column:1!important}}
+.cfgbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px;padding:10px 12px;background:#fff;border:1px solid var(--borde);border-radius:12px}
+.cfgbar[hidden]{display:none}
+.cfgbar .cfgback{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--borde);background:#fff;font-weight:600;color:var(--azul);cursor:pointer}
+.cfgbar .cfgback svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
+.cfgbar .cfgtit{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 4px 0 6px}
+.cfgbar .cfgch{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid transparent;background:none;font-size:14px;color:var(--texto);cursor:pointer}
+.cfgbar .cfgch:hover{background:var(--azulf);color:var(--azul)}
+.cfgbar .cfgch[aria-current="true"]{background:var(--azulf);color:var(--azul);font-weight:600;border-color:var(--azul)}
+.estado-mini{font-size:12.5px;color:#9B1C24;margin:-6px 0 10px}.estado-mini[hidden]{display:none}
 @media (max-width:820px){
   .lnv{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .lnv button,.lnv a{flex:none;white-space:nowrap}
@@ -168,6 +180,8 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 .info .valida{color:var(--muted);font-weight:400}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
 </style>
+<div class="cfgbar" id="cfgbar" hidden><button type="button" class="cfgback" data-go="cot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Volver a la cotización</button><span class="cfgtit">Configuración</span>
+  <button type="button" class="cfgch" data-go="lis">Listas de precios</button><button type="button" class="cfgch" data-go="cat">Productos</button><button type="button" class="cfgch" data-go="kit">Cajas y combos</button><button type="button" class="cfgch" data-go="dsc">Descuentos</button><button type="button" class="cfgch" data-go="tar">Tarifas de envío</button></div>
 <div class="cotgrid" id="v-cot">
 <div class="cotcol">
 <style>
@@ -194,6 +208,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
 </style>
 <div class="qver" id="qver" hidden><label for="qverSel">Cotizaciones de</label><select id="qverSel"></select><span class="qver-aviso" id="qverAviso" hidden></span></div>
 <div class="qtabs" id="qtabs" role="tablist" aria-label="Cotizaciones"></div>
+<p class="estado-mini" id="estadoMini" role="status" hidden></p>
 <dialog id="dErp" aria-labelledby="dErpT"><div class="in"><h3 id="dErpT">Pegar pedido del ERP</h3>
   <p class="msg" style="margin:0 0 8px">Copia las líneas del pedido en el ERP (renglón, cantidad, código, descripción, precio, descuento, total, IVA) y pégalas aquí. Se crea la cotización y se comparan los precios.</p>
   <textarea id="erpTxt" rows="8" spellcheck="false" placeholder="10	DP	4.00	4.00	NC600	NATURAL DEL CAMPO X 600 g	16,095.24	37.74	0.00	40,084.00	5.00"></textarea>
@@ -929,14 +944,15 @@ function selQ(i){if(i===S.qi)return;S.qi=i;S.q=S.qs[i];closeSug();syncQuoteUI();
 function renderQTabs(){
   const box=$('qtabs');if(!box)return;
   const n=S.qs.length,puede=!AJENO;
-  if(box.dataset.n!==String(n)+(puede?'e':'r')){box.textContent='';box.dataset.n=String(n)+(puede?'e':'r');
+  const llave=String(n)+(puede?'e':'r')+(edita?'c':'');if(box.dataset.n!==llave){box.textContent='';box.dataset.n=llave;
     S.qs.forEach((q,i)=>{const w=el('div',{className:'qt'});const b=el('button',{type:'button',role:'tab'},[el('span'),el('small')]);b.onclick=()=>selQ(i);w.appendChild(b);
       if(puede&&n>1){const x=el('button',{type:'button',className:'qx',title:'Borrar la cotización '+(i+1),'aria-label':'Borrar la cotización '+(i+1)},[document.createTextNode('×')]);x.onclick=e=>{e.stopPropagation();borrarQ(i);};w.appendChild(x);}
       box.appendChild(w);});
     const mini=(txt,tit,fn,cls)=>{const b=el('button',{type:'button',className:'qmini'+(cls?' '+cls:''),title:tit,'aria-label':tit});b.innerHTML=txt;b.onclick=fn;box.appendChild(b);};
     if(puede&&n<NQ_MAX)mini('+','Nueva cotización',nuevaQ,'mas');
     if(puede){mini('<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>','Buscar cotización (número, cliente o asesor)',abrirBuscarCot);
-      mini('ERP','Pegar del ERP: crear una cotización con las líneas del pedido',abrirErp);}}
+      mini('ERP','Pegar del ERP: crear una cotización con las líneas del pedido',abrirErp);}
+    if(edita)mini('<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>','Configuración del cotizador: listas de precios, productos, cajas y combos, descuentos y tarifas de envío',()=>irTab('lis'));}
   S.qs.forEach((q,i)=>{
     const b=box.children[i].firstChild,items=q.rows.filter(r=>prod(r.c)&&num(r.q)>0);
     let info='Vacía';
@@ -1569,8 +1585,14 @@ $('lForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('lBt
 $('bSalir').onclick=async()=>{if(sb){try{await sb.auth.signOut();}catch(e){}}location.reload();};
 
 /* ---------- eventos generales ---------- */
+/* ir a una vista (cot = cotización; lis, cat, kit, dsc, tar = configuración) */
+(function(){const e=$('estado'),m=$('estadoMini');if(!e||!m)return;const f=()=>{const t=e.textContent.trim();m.textContent=t;m.hidden=!t||/^(Conectado a Supabase|Solo cotizar|Cargando…|Modo local.*)$/.test(t);};new MutationObserver(f).observe(e,{childList:true,characterData:true,subtree:true});f();})();
+function irTab(t){const b=document.querySelector('.tabs [data-tab="'+t+'"]');if(b)b.click();}
+document.querySelectorAll('#cfgbar [data-go]').forEach(b=>b.onclick=()=>irTab(b.dataset.go));
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));
+  $('cfgbar').hidden=b.dataset.tab==='cot';document.querySelectorAll('#cfgbar .cfgch').forEach(x=>x.setAttribute('aria-current',String(x.dataset.go===b.dataset.tab)));
+  window.scrollTo(0,0);
   ['cot','lis','cat','kit','dsc','tar'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.tab);
   if(b.dataset.tab==='kit')renderKits();
   if(b.dataset.tab==='dsc')renderVol();
