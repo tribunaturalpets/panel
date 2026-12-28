@@ -434,6 +434,8 @@
    El coordinador puede habilitar el acceso por unas horas en Talento humano → Horarios → Acceso a la app. */
 (function () {
   'use strict';
+  try { var w = window; while (w !== w.parent) { w = w.parent; if (w.__tribuAcceso) return; } } catch (e) {}
+  window.__tribuAcceso = true;
   var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY_SB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v', CLAVE = 'sb-qmtbjeexervjkmjflfnl-auth-token';
   function sesion() { try { var s = JSON.parse(localStorage.getItem(CLAVE) || 'null'); return s && s.access_token ? s : null; } catch (e) { return null; } }
   var hora = function (t) { return new Date(t).toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' }); };
@@ -466,21 +468,29 @@
       '<p style="margin:12px 0 18px;font-size:13.5px;color:#5E6B62">La app se puede usar desde ' + (d.tolerancia_min || 60) + ' minutos antes de tu entrada hasta ' + (d.tolerancia_min || 60) + ' minutos después de tu salida. Si necesitas entrar fuera de ese horario, pídele a tu coordinador que te habilite el acceso.</p>' +
       '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button type="button" data-acc="rev" style="height:40px;padding:0 16px;border-radius:10px;border:1px solid #C9D1C4;background:#fff;font-weight:600;cursor:pointer">Volver a revisar</button>' +
       '<button type="button" data-acc="salir" style="height:40px;padding:0 16px;border-radius:10px;border:0;background:#25332A;color:#fff;font-weight:600;cursor:pointer">Cerrar sesión</button></div></div>';
-    caja.querySelector('[data-acc=rev]').onclick = function () { revisar(); };
+    caja.querySelector('[data-acc=rev]').onclick = function () { revisar(true); };
     caja.querySelector('[data-acc=salir]').onclick = function () { try { localStorage.removeItem(CLAVE); sessionStorage.clear(); } catch (e) {} location.reload(); };
     caja.querySelector('[data-acc=rev]').focus();
   }
   function luego(ms) { clearTimeout(timer); timer = setTimeout(revisar, ms); }
-  function revisar() {
+  /* Una sola consulta compartida entre pestañas y marcos: el resultado se guarda en localStorage y los demás lo reutilizan. */
+  var LK = 'tribu-acceso-cache';
+  function aplicar(d) {
+    if (!d || d.ok !== false) { quitar(); chipHab(d); luego(d && d.restringido ? 60000 : 600000); return; }
+    chipHab(null); bloquear(d); luego(60000);
+  }
+  function revisar(forzar) {
     var s = sesion();
     if (!s) { quitar(); luego(5000); return; }
+    var uid = (s.user && s.user.id) || '';
+    if (forzar !== true) {
+      try { var c = JSON.parse(localStorage.getItem(LK) || 'null');
+        if (c && c.uid === uid && Date.now() - c.ts < (c.d && (c.d.restringido || c.d.ok === false) ? 55000 : 590000)) { aplicar(c.d); return; } } catch (e) {}
+    }
     fetch(URL_SB + '/rest/v1/rpc/acceso_horario', { method: 'POST', headers: { apikey: KEY_SB, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: '{}' })
       .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then(function (d) {
-        if (!d || d.ok !== false) { quitar(); chipHab(d); luego(d && d.restringido ? 60000 : 600000); return; }
-        chipHab(null); bloquear(d); luego(60000);
-      })
-      .catch(function () { luego(15000); });   // sin conexión o sesión renovándose: no se bloquea, se reintenta
+      .then(function (d) { try { localStorage.setItem(LK, JSON.stringify({ uid: uid, ts: Date.now(), d: d })); } catch (e) {} aplicar(d); })
+      .catch(function () { luego(60000); });   // sin conexión o sesión renovándose: no se bloquea; se reintenta en 1 min (o al renovarse la sesión)
   }
   function iniciar() { revisar(); document.addEventListener('visibilitychange', function () { if (!document.hidden) revisar(); });
     window.addEventListener('storage', function (e) { if (e.key === CLAVE) revisar(); }); }
