@@ -188,7 +188,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
   </section>
 
   <section id="sPend" hidden>
-    <div class="rcaja"><div class="pbar"><h3>Por validar</h3><div class="racc"><span class="msg" id="sync"></span><button type="button" id="bSync" title="Trae ya los avisos nuevos de Bancolombia, Wompi y Mercado Pago">Buscar avisos nuevos</button></div></div>
+    <div class="rcaja"><div class="pbar"><h3>Por validar</h3><div class="racc"><span class="msg" id="sync"></span><button type="button" id="bSync" title="Trae ya los avisos nuevos de Bancolombia, Wompi, Addi y Mercado Pago">Buscar avisos nuevos</button></div></div>
       <div class="pcards" id="lPend"></div></div>
   </section>
 
@@ -232,9 +232,9 @@ const numDe=t=>{const s=String(t||'').replace(/[^\d]/g,'');return s?Number(s):nu
 const hace=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'');};
 const errMsg=e=>{const m=String(e&&e.message||e||'');if(/row-level security|permission denied|42501/i.test(m))return 'Su usuario no tiene permiso para hacer esto.';if(/Failed to fetch|NetworkError/i.test(m))return 'No hay conexión. Revise el internet e intente de nuevo.';return m;};
 let msgT=0;function msg(t,err){const m=$('msg');m.textContent=t||'';m.className='msg'+(err?' err':'');clearTimeout(msgT);if(t&&!err)msgT=setTimeout(()=>{if(m.textContent===t)m.textContent='';},6000);}
-// Los mismos medios del campo «Cuenta de destino» de respond.io (sin efectivo). Bancolombia, Wompi y Mercado Pago traen su aviso a la app y el asesor lo confirma.
+// Los mismos medios del campo «Cuenta de destino» de respond.io (sin efectivo). Bancolombia, Wompi, Addi (por Shopify) y Mercado Pago traen su aviso a la app y el asesor lo confirma.
 const BANCOS=['Bancolombia','Mercado Pago','Davivienda','Wompi','Bold','Addi','Rappi','Banco de Bogotá','Redeban','Caja Social'];
-const AUTO={'Bancolombia':1,'Mercado Pago':1,'Wompi':1};
+const AUTO={'Bancolombia':1,'Mercado Pago':1,'Wompi':1,'Addi':1};
 let USER=null;
 const P={val:false,vista:'env',mios:[],pend:[],hist:[],movs:[],nombres:{},urls:{},cand:{},sel:{},estH:'validado',qH:'',archivo:null};
 
@@ -432,7 +432,7 @@ document.querySelector('#segH').addEventListener('click',e=>{const b=e.target.cl
 let qT=0;$('qH').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{P.qH=$('qH').value;pintarHist();},150);});
 $('bSync').onclick=async()=>{const b=$('bSync');b.disabled=true;$('sync').textContent='Buscando…';
   try{const s=(await sb.auth.getSession()).data.session;const r=await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/pagos-sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({accion:'sync'})});
-    const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);const n=(j.bancolombia&&j.bancolombia.nuevos||0)+(j.mercadopago&&j.mercadopago.leidos||0)+(j.wompi&&j.wompi.aprobadas||0);
+    const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);const n=(j.bancolombia&&j.bancolombia.nuevos||0)+(j.mercadopago&&j.mercadopago.leidos||0)+(j.wompi&&j.wompi.aprobadas||0)+(j.addi&&j.addi.aprobados||0);
     $('sync').textContent=j.bancolombia&&j.bancolombia.error?'Bancolombia: '+j.bancolombia.error:(j.bancolombia&&j.bancolombia.nuevos?j.bancolombia.nuevos+' avisos nuevos':'Sin avisos nuevos');
     P.cand={};await cargar(true);}catch(e){$('sync').textContent=errMsg(e);}
   b.disabled=false;};
