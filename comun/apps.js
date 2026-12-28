@@ -349,13 +349,21 @@
       var nt = new Notification('Tribu · ' + qn, { body: nuevas[0].titulo, icon: RAIZ + 'comun/icon-192.png', tag: urg.length ? 'tribu-urg' : 'tribu-sol', requireInteraction: !!urg.length, renotify: !!urg.length });
       nt.onclick = function () { window.focus(); abrir(); nt.close(); }; } } catch (e) {}
   }
-  function cargar() {
+  /* Primero una consulta liviana (sol_firma, ~60 bytes); la lista completa (sol_mias) solo se pide si algo cambió. */
+  var FIRMA = null;
+  function recordarUrg() { if (urgPend().length && Date.now() - ULT_URG > 10 * 60 * 1000) { if (ULT_URG) avisar(urgPend(), true); else ULT_URG = Date.now(); } }
+  function cargar(forzar) {
     if (!sesion()) return;
+    if (forzar !== true && FIRMA) {
+      rpc('sol_firma').then(function (f) { if (f && f.f === FIRMA) { recordarUrg(); return; } FIRMA = null; cargar(true); }).catch(function () {});
+      return;
+    }
+    rpc('sol_firma').then(function (f) { FIRMA = f && f.f; }).catch(function () {});
     rpc('sol_mias').then(function (l) {
       LISTA = Array.isArray(l) ? l : []; pintarBoton();
       var vs = vistas(), nuevas = pend().filter(function (x) { return vs.indexOf(x.id) < 0; });
       if (nuevas.length) { guardarVistas(vs.concat(nuevas.map(function (x) { return x.id; }))); avisar(nuevas); }
-      else if (urgPend().length && Date.now() - ULT_URG > 10 * 60 * 1000) { if (ULT_URG) avisar(urgPend(), true); else ULT_URG = Date.now(); }   // recordatorio de las urgentes sin atender
+      else recordarUrg();   // recordatorio de las urgentes sin atender
       if (ABIERTO) pintarPanel();
     }).catch(function () {});
   }
@@ -363,7 +371,7 @@
     panel.hidden = false; if (!SEC) SEC = pendDe('sol').length || !pendDe('not').length ? 'sol' : 'not'; VISTA = 'pend'; pintarPanel(); var c = panel.querySelector('header button'); if (c) c.focus(); }
   function cerrar() { ABIERTO = false; if (panel) panel.hidden = true; if (btn) btn.focus(); }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ABIERTO) cerrar(); });
-  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.tribu === 'sol-abrir') { if (sesion()) { if (!LISTA.length) cargar(); ABIERTO ? cerrar() : abrir(); } } });
+  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.tribu === 'sol-abrir') { if (sesion()) { if (!LISTA.length) cargar(true); ABIERTO ? cerrar() : abrir(); } } });
   function pintarPanel() {
     if (!SEC) SEC = 'sol';
     var todas = deSec(SEC), aviso = SEC === 'not', p = todas.filter(function (x) { return x.estado === 'pendiente'; });
@@ -403,7 +411,7 @@
     rpc('sol_archivar', { p_ids: ids, p_archivar: si }).then(function () {
       var ahora = new Date().toISOString(); LISTA.forEach(function (x) { if (ids.indexOf(x.id) >= 0) { x.archivada_en = si ? ahora : null;
         if (si && x.estado === 'pendiente' && esAviso(x)) { x.estado = 'atendida'; x.respuesta = 'entendido'; x.atendida_en = ahora; } } }); pintarBoton();
-      pintarPanel(); cargar();
+      pintarPanel(); cargar(true);
     }).catch(function (e) { if (b) b.disabled = false; alert('No se pudo ' + (si ? 'archivar' : 'sacar del archivo') + ': ' + e.message); });
   }
   function responder(b) {
@@ -412,13 +420,13 @@
     if (b.dataset.c === '1' && !com.value.trim()) { com.focus(); return; }
     [].forEach.call(art.querySelectorAll('button'), function (x) { x.disabled = true; });
     rpc('sol_atender', { p_id: id, p_respuesta: b.dataset.r, p_comentario: com ? com.value.trim() : null })
-      .then(function () { cargar(); })
-      .catch(function (e) { [].forEach.call(art.querySelectorAll('button'), function (x) { x.disabled = false; }); alert(/atendi|no aplica|no está pendiente/i.test(e.message) ? e.message : 'No se pudo guardar la respuesta: ' + e.message); cargar(); });
+      .then(function () { cargar(true); })
+      .catch(function (e) { [].forEach.call(art.querySelectorAll('button'), function (x) { x.disabled = false; }); alert(/atendi|no aplica|no está pendiente/i.test(e.message) ? e.message : 'No se pudo guardar la respuesta: ' + e.message); cargar(true); });
   }
   function ciclo() { clearTimeout(T0); cargar(); T0 = setTimeout(ciclo, document.hidden ? 180000 : 60000); }
   function iniciar() { if (!sesion()) { setTimeout(iniciar, 5000); return; } ciclo(); }   // la campana aparece cuando la consulta responde
   document.addEventListener('visibilitychange', function () { if (!document.hidden && sesion()) ciclo(); });
-  window.TribuSolicitudes = { recargar: cargar };
+  window.TribuSolicitudes = { recargar: function () { cargar(true); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
 

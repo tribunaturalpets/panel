@@ -220,7 +220,7 @@ function tic(){const d=new Date(),tz={timeZone:'America/Bogota'},h=Number(new In
   $('fecha').textContent=new Intl.DateTimeFormat('es-CO',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d);
   const p=new Intl.DateTimeFormat('es-CO',{...tz,hour:'numeric',minute:'2-digit',hour12:true}).formatToParts(d),hh=p.find(x=>x.type==='hour').value,mm=p.find(x=>x.type==='minute').value,ap=(p.find(x=>x.type==='dayPeriod')||{value:''}).value;
   $('reloj').innerHTML=`${hh}:${mm}<small>${esc(ap)}</small>`;}
-async function pendientes(){try{const r=await sb.rpc('sol_mias');if(r.error)return;const l=(r.data||[]).filter(x=>x.estado==='pendiente'),na=l.filter(x=>x.es_aviso).length,ns=l.length-na,e=$('pend');e.hidden=false;
+async function pendientes(){try{const r=await sb.rpc('sol_firma');if(r.error||!r.data)return;const na=r.data.not||0,ns=r.data.sol||0,e=$('pend');e.hidden=false;
   e.innerHTML=`<button type="button" data-sec="sol"><b class="${ns?'':'cero'}">${ns}</b>${ns===1?'Solicitud pendiente':'Solicitudes pendientes'}</button><button type="button" data-sec="not"><b class="${na?'':'cero'}">${na}</b>${na===1?'Notificación sin leer':'Notificaciones sin leer'}</button>`;
   e.querySelectorAll('button').forEach(b=>b.onclick=()=>window.postMessage({tribu:'sol-abrir'},location.origin));}catch(e){}}
 function cuandoDia(f){const tz={timeZone:'America/Bogota'},k=d=>new Intl.DateTimeFormat('en-CA',tz).format(d),hoy=k(new Date()),ay=k(new Date(Date.now()-864e5)),x=k(new Date(f));
