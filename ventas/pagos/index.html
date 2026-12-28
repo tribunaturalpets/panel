@@ -274,7 +274,7 @@ async function cargar(callado){
     const desde=new Date(Date.now()-30*86400e3).toISOString();
     const q=[sb.from('pag_comprobantes').select('*').eq('asesor_id',USER.id).gte('creado_en',desde).order('creado_en',{ascending:false}).limit(200)];
     if(P.val){q.push(sb.from('pag_comprobantes').select('*').eq('estado','pendiente').order('creado_en').limit(200));
-      q.push(sb.from('pag_comprobantes').select('*, mov:pag_movimientos(fecha,valor,pagador,cuenta,medio)').neq('estado','pendiente').gte('creado_en',desde).order('validado_en',{ascending:false}).limit(500));
+      q.push(sb.from('pag_comprobantes').select('*, mov:pag_movimientos!pag_comprobantes_movimiento_id_fkey(fecha,valor,pagador,cuenta,medio)').neq('estado','pendiente').gte('creado_en',desde).order('validado_en',{ascending:false}).limit(500));
       q.push(sb.from('pag_movimientos').select('*').gte('fecha',new Date(Date.now()-3*86400e3).toISOString()).order('fecha',{ascending:false}).limit(500));
       q.push(sb.from('pag_comprobantes').select('id,movimiento_id,asesor_id').not('movimiento_id','is',null).gte('creado_en',new Date(Date.now()-10*86400e3).toISOString()));}
     const r=await Promise.all(q);r.forEach(x=>{if(x.error)throw x.error;});
