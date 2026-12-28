@@ -138,7 +138,7 @@
     var mostrar = function (fr) { Object.keys(marcos).forEach(function (k) { marcos[k].hidden = marcos[k] !== fr; }); actualFr = fr; };
     var marco = function (k) {
       if (marcos[k]) return marcos[k];
-      var fr = document.createElement('iframe'); fr.className = 'vframe'; fr.title = 'Sección de Ventas'; fr.hidden = true; col.appendChild(fr); marcos[k] = fr;
+      var fr = document.createElement('iframe'); fr.setAttribute('allow', 'camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen'); fr.className = 'vframe'; fr.title = 'Sección de Ventas'; fr.hidden = true; col.appendChild(fr); marcos[k] = fr;
       // al navegar dentro del marco (por un enlace de la sección), el menú y la dirección se actualizan
       fr.addEventListener('load', function () { if (fr !== actualFr) return; try { var w = fr.contentWindow, r = relDe(w.location.pathname) + w.location.search + w.location.hash;
         if (!r || r.indexOf('ecommerce/') === 0) { abrir(''); return; } marcar(r); document.title = 'Tribu · ' + (nombreDe(r) || 'Ventas'); history.replaceState(null, '', '#/' + r); } catch (e) {} alto(); });

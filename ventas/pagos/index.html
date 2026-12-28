@@ -110,6 +110,7 @@ dialog{border:0;border-radius:16px;padding:22px;max-width:440px;width:92vw;box-s
 .pform label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}
 .pform input,.pform select,.pform textarea{display:block;width:100%;margin-top:4px;height:40px}.pform textarea{height:64px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;resize:vertical}
 .pdos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ppeg{margin:-4px 0 4px;background:#fff;border:1.5px dashed var(--borde,#d6dccf);border-radius:12px;padding:9px 12px;font:inherit;font-weight:600;color:var(--azul,#1F6B1F);cursor:pointer}.ppeg:hover{background:#F3F8EC}
 .parch{border:2px dashed var(--borde);border-radius:12px;padding:14px;text-align:center;cursor:pointer;background:#FAFCF6;color:var(--gris);font-size:14px;position:relative}
 .parch:hover,.parch.sobre{border-color:var(--verde);background:#F3FAE8}.parch input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .parch img{max-width:100%;max-height:220px;border-radius:8px;display:block;margin:0 auto 6px}
@@ -169,7 +170,8 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
     <div class="pgrid">
       <div class="rcaja"><form class="pform" id="pForm" novalidate>
         <h3>Enviar comprobante</h3>
-        <div class="parch" id="pArch"><input type="file" id="pFile" accept="image/*,application/pdf" aria-label="Imagen del comprobante"><div id="pPrev">📎 Toca para subir la imagen del comprobante<br><small>Foto o captura (JPG, PNG) o PDF</small></div></div>
+        <div class="parch" id="pArch"><input type="file" id="pFile" accept="image/*,application/pdf" aria-label="Imagen del comprobante"><div id="pPrev">📎 Toca para subir la imagen del comprobante<br><small>Foto o captura (JPG, PNG) o PDF · también puedes pegarla (Ctrl+V)</small></div></div>
+        <button type="button" class="ppeg" id="pPegar">📋 Pegar imagen copiada</button>
         <label for="pBanco">Banco o medio de pago<select id="pBanco" required><option value="">Elige…</option></select></label>
         <div class="pdos"><label for="pFecha">Fecha del pago<input type="date" id="pFecha" required></label><label for="pHora">Hora del pago<input type="time" id="pHora" required></label></div>
         <label for="pValor">Valor pagado<input type="text" id="pValor" inputmode="numeric" placeholder="$ 0" required autocomplete="off"></label>
@@ -285,7 +287,7 @@ async function comprimir(f){   // las fotos se reducen (máx. 1800 px) para que 
   try{const bmp=await createImageBitmap(f);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
     c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(b)return {blob:b,ext:'jpg',tipo:'image/jpeg'};}catch(e){}
   return {blob:f,ext:(f.name.split('.').pop()||'jpg').toLowerCase().slice(0,5),tipo:f.type||'image/jpeg'};}
-function verArchivo(f){P.archivo=f||null;const pv=$('pPrev');if(!f){pv.innerHTML='📎 Toca para subir la imagen del comprobante<br><small>Foto o captura (JPG, PNG) o PDF</small>';return;}
+function verArchivo(f){P.archivo=f||null;const pv=$('pPrev');if(!f){pv.innerHTML='📎 Toca para subir la imagen del comprobante<br><small>Foto o captura (JPG, PNG) o PDF · también puedes pegarla (Ctrl+V)</small>';return;}
   if(f.size>15e6){P.archivo=null;pv.innerHTML='<b style="color:var(--mal)">El archivo pesa más de 15 MB.</b><br><small>Toma una captura de pantalla del comprobante.</small>';return;}
   if(/^image\//.test(f.type)){const u=URL.createObjectURL(f);pv.innerHTML=`<img src="${u}" alt="Vista previa del comprobante"><small>${esc(f.name)} · toca para cambiarla</small>`;}
   else pv.innerHTML=`📄 <b>${esc(f.name)}</b><br><small>Toca para cambiarlo</small>`;}
@@ -293,7 +295,17 @@ $('pFile').addEventListener('change',e=>verArchivo(e.target.files[0]));
 ['dragenter','dragover'].forEach(t=>$('pArch').addEventListener(t,e=>{e.preventDefault();$('pArch').classList.add('sobre');}));
 ['dragleave','drop'].forEach(t=>$('pArch').addEventListener(t,()=>$('pArch').classList.remove('sobre')));
 $('pArch').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)verArchivo(f);});
-document.addEventListener('paste',e=>{if(P.vista!=='env')return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>/^image\//.test(i.type));if(it){const f=it.getAsFile();if(f)verArchivo(new File([f],'captura.png',{type:f.type}));}});
+// Pegar: Ctrl+V en cualquier parte de «Enviar», o el botón (lee el portapapeles; en el celular, mantén presionado y elige Pegar si lo pide)
+const pegada=f=>new File([f],f.name&&f.name!=='image.png'?f.name:'captura.'+((f.type.split('/')[1]||'png').replace('jpeg','jpg')),{type:f.type});
+const avisoPeg=t=>{$('pRes').innerHTML=t?`<div class="pres mal">${esc(t)}</div>`:'';};
+document.addEventListener('paste',e=>{if(P.vista!=='env')return;const cd=e.clipboardData;if(!cd)return;
+  const f=[...(cd.files||[])].find(x=>/^image\/|pdf$/.test(x.type))||(([...(cd.items||[])].find(i=>i.kind==='file'&&/^image\//.test(i.type))||{getAsFile:()=>null}).getAsFile());
+  if(f){e.preventDefault();avisoPeg('');verArchivo(pegada(f));}});
+$('pPegar').addEventListener('click',async()=>{
+  if(!navigator.clipboard||!navigator.clipboard.read){avisoPeg('Este navegador no deja leer el portapapeles con el botón. Usa Ctrl+V o toca el recuadro para subir la imagen.');return;}
+  try{const items=await navigator.clipboard.read();for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){const b=await it.getType(t);avisoPeg('');verArchivo(pegada(new File([b],'captura.'+(t.split('/')[1]||'png').replace('jpeg','jpg'),{type:t})));return;}}
+    avisoPeg('No hay una imagen copiada. Copia la captura del comprobante (o tómala) y vuelve a tocar «Pegar».');
+  }catch(e){avisoPeg(e&&e.name==='NotAllowedError'?'El navegador no dio permiso para leer lo copiado. Acepta el permiso o usa Ctrl+V.':'No se pudo leer lo copiado. Usa Ctrl+V o toca el recuadro para subir la imagen.');}});
 $('pForm').addEventListener('submit',async ev=>{ev.preventDefault();const res=$('pRes');res.innerHTML='';
   const banco=$('pBanco').value,f=$('pFecha').value,h=$('pHora').value,valor=numDe($('pValor').value);
   const falta=!P.archivo?'Sube la imagen del comprobante.':!banco?'Elige el banco.':!f?'Escribe la fecha del pago.':!h?'Escribe la hora del pago (la que aparece en el comprobante).':!valor?'Escribe el valor pagado.':'';
