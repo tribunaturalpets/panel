@@ -662,7 +662,7 @@ function vProductos(){const all=prods(),np=ui.np,inc=all.filter(p=>!p.line||!p.u
 const fcMonths=()=>{const c=today().slice(0,7),o=ui.vOff||0;return [...Array(7)].map((_,k)=>addM(c,o+k-3))};
 const mkLbl=mk=>cap1(MESL[+mk.slice(5,7)-1])+' '+mk.slice(0,4);
 function vVentas(){if(ui.chan==null||(ui.chan!=='t'&&!CHN[ui.chan]))ui.chan=tribuId()||CH[0][0];const ch=ui.chan,ps=prods().filter(p=>ch==='t'||inCh(p,ch)),ms7=fcMonths(),cur=today().slice(0,7);
-  let h=`<div class="cabv"><h2>Plan de ventas</h2><span class="nota" style="flex-basis:100%;order:3;margin-top:-4px">Unidades que se espera vender cada mes, por canal: los 3 meses anteriores, el actual y los 3 siguientes.</span><div class="acc2">
+  let h=`<div class="cabv"><h2>Plan de ventas</h2><span class="nota" style="flex-basis:100%;order:3;margin-top:-4px">Unidades que se espera vender cada mes, por canal: los 3 meses anteriores, el actual y los 3 siguientes. En TRIBU, los meses marcados «Forecast» vienen de Ventas → Forecast y se editan allá.</span><div class="acc2">
   <div class="seg" role="group" aria-label="Canal">${CH.concat([['t','Total']]).map(c=>`<button data-act="chan" data-v="${c[0]}" id="ch-${c[0]}" aria-pressed="${ch===c[0]}">${c[1]}</button>`).join('')}</div>
   <button class="btn" data-act="vmes" data-v="-3" id="vm-prev" aria-label="3 meses antes">‹</button><button class="btn" data-act="vmes" data-v="0" id="vm-now">Mes actual</button><button class="btn" data-act="vmes" data-v="3" id="vm-next" aria-label="3 meses después">›</button>
   ${window.XLSX?'<button class="lnk" data-act="fcfmt" id="fc-fmt">Descargar formato</button>':''}${impBtn('forecast','Importar')}</div></div>${impPanel('forecast')}`;
@@ -671,7 +671,7 @@ function vVentas(){if(ui.chan==null||(ui.chan!=='t'&&!CHN[ui.chan]))ui.chan=trib
   const colT=new Array(ms7.length).fill(0);
   ps.forEach((p,ri)=>{let tot=0;h+=`<tr><td title="${esc(p.name)}"><div class="pc">${sq(p)}<span><b>${esc(p.ref)}</b><small>${esc(p.name||'')}</small></span></div></td>`;
     ms7.forEach((mk,k)=>{const x=(D.forecast[p.id]&&D.forecast[p.id].m&&D.forecast[p.id].m[mk])||{},v=ch==='t'?fcSum(x):x[ch],cls=mk===cur?' mcur':mk<cur?' mpas':'';tot+=v||0;colT[k]+=v||0;
-      h+=ch==='t'?`<td class="n${cls}">${v==null?'—':N(v)}</td>`:`<td class="n${cls}"><input type="number" min="0" id="fc-${p.id}-${mk}" data-f="fc" data-pid="${p.id}" data-mk="${mk}" data-k="${k}" data-ri="${ri}" value="${v==null?'':v}" aria-label="${esc(p.ref)} ${mkLbl(mk)}"></td>`});
+      h+=ch==='t'?`<td class="n${cls}">${v==null?'—':N(v)}</td>`:fcVentas(p.id,mk,ch)?`<td class="n${cls}"><span class="glog" title="Viene del Forecast de Ventas (Ecommerce); se edita allá">${v==null?'—':N(v)}<small>Forecast</small></span></td>`:`<td class="n${cls}"><input type="number" min="0" id="fc-${p.id}-${mk}" data-f="fc" data-pid="${p.id}" data-mk="${mk}" data-k="${k}" data-ri="${ri}" value="${v==null?'':v}" aria-label="${esc(p.ref)} ${mkLbl(mk)}"></td>`});
     h+=`<td class="n"><b>${N(tot)}</b></td></tr>`});
   h+=`<tr><td><b>Total</b></td>${colT.map((v,k)=>`<td class="n${ms7[k]===cur?' mcur':''}"><b>${N(v)}</b></td>`).join('')}<td class="n"><b>${N(colT.reduce((a,b)=>a+b,0))}</b></td></tr>`;
   return h+`</tbody></table></div></div>`}
@@ -1350,7 +1350,9 @@ async function tzDlgClick(ev){const b=ev.target.closest('[data-tz]'),d=$('#tzdlg
 const VIEWS={control:vControl,materias:()=>vMaterias('mp'),insumos:()=>vMaterias('ins'),productos:vProductos,recetas:vRecetas,ventas:vVentas,inventario:vInventario,capacidad:vCapacidad,programacion:vProg,implosion:vImplosion,entregas:vEntregas,proyeccion:vProy};
 
 /* ---------- acciones ---------- */
-function setFc(pid,mk,ch,v){const f=JSON.parse(JSON.stringify(D.forecast[pid]||{m:{}}));f.m=f.m||{};const x=f.m[mk]||{};if(v==null)delete x[ch];else x[ch]=v;
+// Meses de TRIBU que vienen del Forecast de Ventas (Ecommerce): se editan allá, aquí son de solo lectura
+const fcVentas=(pid,mk,ch)=>!!(ch&&ch===tribuId()&&D.forecast[pid]&&D.forecast[pid].fv&&D.forecast[pid].fv[mk]);
+function setFc(pid,mk,ch,v){if(fcVentas(pid,mk,ch))return D.forecast[pid];const f=JSON.parse(JSON.stringify(D.forecast[pid]||{m:{}}));f.m=f.m||{};const x=f.m[mk]||{};if(v==null)delete x[ch];else x[ch]=v;
   if(!Object.keys(x).length)delete f.m[mk];else f.m[mk]=x;return f}
 const chByName=n=>{const c=cfgChans().find(c=>fold(c.name)===n||fold(c.short||'')===n);return c?c.id:null};
 const defChOf=(uid,rol)=>{const m=((D.config&&D.config.userch)||{})[uid];if(m&&CHN[m])return m;return (rol==='coordinador'||rol==='lider_produccion'?chByName('tribu'):chByName('aspm'))||CH[0][0]};
