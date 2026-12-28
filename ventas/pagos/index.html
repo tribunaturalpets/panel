@@ -110,7 +110,7 @@ dialog{border:0;border-radius:16px;padding:22px;max-width:440px;width:92vw;box-s
 .pform label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}
 .pform input,.pform select,.pform textarea{display:block;width:100%;margin-top:4px;height:40px}.pform textarea{height:64px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;resize:vertical}
 .pdos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#dConf{max-width:640px;width:calc(100% - 24px)}.cfbox{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start;margin:10px 0}.cfimg img{width:100%;border-radius:10px;border:1px solid var(--borde);cursor:zoom-in}
+#dConf,#dFicha{max-width:680px;width:calc(100% - 24px)}.cfbox{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start;margin:10px 0}.cfimg img{width:100%;border-radius:10px;border:1px solid var(--borde);cursor:zoom-in}
 .cfdl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:14px}.cfdl dt{color:var(--gris)}.cfdl dd{margin:0;font-weight:600}.cfdl dd.v{font-size:20px;color:var(--azul)}
 @media(max-width:560px){.cfbox{grid-template-columns:1fr}.cfimg img{max-height:200px;object-fit:contain}}
 .ppeg{margin:-4px 0 4px;background:#fff;border:1.5px dashed var(--borde,#d6dccf);border-radius:12px;padding:9px 12px;font:inherit;font-weight:600;color:var(--azul,#1F6B1F);cursor:pointer}.ppeg:hover{background:#F3F8EC}
@@ -214,6 +214,8 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 <dialog id="dConf"><h3>¿Este es el pago de tu comprobante?</h3><div class="cfbox"><div class="cfimg" id="cfImg"></div><div><p class="pnota" style="margin:0 0 6px">Llegó este aviso del banco:</p><dl class="cfdl" id="cfDat"></dl></div></div>
   <p class="pnota">Compara el valor, la fecha y el nombre con tu comprobante. Si confirmas, el pago queda validado.</p>
   <div class="dbt"><button type="button" id="cfDes">Después</button><button type="button" class="mal" id="cfNo">No es este</button><button type="button" class="primary" id="cfSi">Sí, es este pago</button></div></dialog>
+<dialog id="dFicha"><h3>Comprobante de pago</h3><div class="cfbox"><div class="cfimg" id="fiImg"></div><div id="fiDat"></div></div>
+  <div class="dbt"><button type="button" class="cbtn" id="fiLink">Copiar enlace</button><button type="button" class="primary" onclick="this.closest('dialog').close()">Cerrar</button></div></dialog>
 <dialog id="dImg"><img id="dImgI" alt="Comprobante"><div class="dbt"><a id="dImgA" target="_blank" rel="noopener" style="color:#fff;margin-right:auto;align-self:center">Abrir en otra pestaña</a><button type="button" id="dImgC">Cerrar</button></div></dialog>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -343,7 +345,7 @@ function pintarMios(){const L=P.mios;
   $('tMios').innerHTML=!L.length?'<tr><td class="vacio">Aún no has enviado comprobantes.</td></tr>'
     :`<thead><tr><th>Pago</th><th>Banco</th><th class="n">Valor</th><th>Cliente</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(x=>`<tr>
       <td>${fPago(x)}<small>Enviado ${fHora(x.creado_en)}</small></td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b></td><td>${esc(x.cliente||'')}</td><td>${chip(x)}</td>
-      <td><button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver</button>${x.estado==='pendiente'&&x.sugerido_id?` <button type="button" class="cbtn primary" data-conf="${x.id}">Confirmar</button>`:''}${x.estado==='validado'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}</td></tr>`).join('')}</tbody>`;}
+      <td><button type="button" class="cbtn" data-ficha="${x.id}">Ver</button>${x.estado==='pendiente'&&x.sugerido_id?` <button type="button" class="cbtn primary" data-conf="${x.id}">Confirmar</button>`:''}${x.estado==='validado'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}</td></tr>`).join('')}</tbody>`;}
 function pintarPend(){const L=P.pend;
   if(!L.length){$('lPend').innerHTML='<p class="vacio">No hay comprobantes por validar. 🎉</p>';return;}
   $('lPend').innerHTML=L.map(x=>{const min=(Date.now()-new Date(x.creado_en))/60000,tarde=min>=60,c=P.cand[x.id]||[];
@@ -400,16 +402,29 @@ async function responderConf(ok){if(!cfX)return;const bs=['cfSi','cfNo','cfDes']
 $('cfSi').onclick=()=>responderConf(true);$('cfNo').onclick=()=>responderConf(false);$('cfDes').onclick=()=>$('dConf').close();
 const enlaceDe=id=>`https://app.tribunaturalpets.com/ventas/ecommerce/#/pagos/?c=${id}`;
 async function copiar(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}a.remove();return ok;}}
-// Enlace a un comprobante (?c=id): lo abre directamente
-async function abrirDeEnlace(){const id=Number(new URLSearchParams(location.search).get('c'));if(!id)return;
-  let x=[...P.mios,...P.pend,...P.hist].find(y=>y.id===id);
-  if(!x){const r=await sb.from('pag_comprobantes').select('*').eq('id',id).maybeSingle();x=r.data;}
-  if(!x){msg('No tienes acceso a ese comprobante o no existe.',true);return;}
+// Enlace a un comprobante (?c=id): abre su ficha (o la confirmación si al asesor le falta confirmar el aviso)
+const FUENTE={bancolombia:'Bancolombia',wompi:'Wompi',addi:'Addi (Shopify)',mercadopago:'Mercado Pago'};
+async function abrirDeEnlace(){const id=Number(new URLSearchParams(location.search).get('c'));if(id)abrirFicha(id);}
+async function abrirFicha(id){
+  const r=await sb.rpc('pag_ficha',{p_id:id});
+  if(r.error||!r.data){msg(r.error?errMsg(r.error):'Ese comprobante no existe.',true);return;}
+  const x=r.data,a=x.aviso;
   if(x.estado==='pendiente'&&x.sugerido_id&&x.asesor_id===USER.id){abrirConfirmar(x);return;}
-  const u=await urlDe(x.archivo);if(!u){msg('No se pudo abrir el comprobante.',true);return;}
-  msg(`Comprobante ${pesos(x.valor)} · ${x.banco} · ${x.estado}`);
-  if(/\.pdf$/i.test(x.archivo)){window.open(u,'_blank','noopener');return;}$('dImgI').src=u;$('dImgA').href=u;$('dImg').showModal();}
+  const est=x.estado==='validado'?'<span class="pe validado">Validado</span>':x.estado==='rechazado'?'<span class="pe rechazado">Rechazado</span>':'<span class="pe pendiente">Pendiente</span>';
+  const forma=x.estado!=='validado'?'':x.forma==='auto'?(x.validado_por===x.asesor_id?'Con el aviso del banco (confirmó el asesor)':'Automático con el aviso del banco'):'Manual por Contabilidad';
+  const fila=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'';
+  $('fiDat').innerHTML=`<p style="margin:0 0 8px">${est}</p><dl class="cfdl">
+    ${fila('Valor',`<span style="font-size:20px;color:var(--azul)">${pesos(x.valor)}</span>`)}${fila('Medio de pago',esc(x.banco))}${fila('Fecha del pago',fPago(x))}
+    ${fila('Cliente',esc(x.cliente||''))}${fila('Asesor',esc(x.asesor||''))}${fila('Enviado',fHora(x.creado_en))}
+    ${x.estado==='validado'?fila('Validó',esc(x.validador||'')+(forma?`<small style="display:block;color:var(--gris);font-weight:400">${esc(forma)}</small>`:'')):''}
+    ${x.estado!=='pendiente'?fila(x.estado==='validado'?'Validado el':'Rechazado el',x.validado_en?fHora(x.validado_en):''):''}
+    ${fila('Motivo',esc(x.motivo||''))}${fila('Nota',esc(x.nota||''))}</dl>
+    ${a?`<h4 style="margin:12px 0 6px;color:var(--azul)">Aviso del banco</h4><dl class="cfdl">${fila('Fuente',esc(FUENTE[a.fuente]||a.fuente))}${fila('Fecha y hora',fHora(a.fecha))}${fila('Valor',pesos(a.valor))}${fila('De',esc(a.pagador||''))}${fila('Medio',esc(a.medio||''))}${fila('Cuenta',esc(a.cuenta||''))}${fila('Referencia',esc(a.referencia||''))}</dl>`:''}`;
+  const u=/\.pdf$/i.test(x.archivo)?null:await urlDe(x.archivo);
+  $('fiImg').innerHTML=u?`<img src="${esc(u)}" alt="Comprobante" data-img="${esc(x.archivo)}">`:`<button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver comprobante</button>`;
+  $('fiLink').dataset.link=x.id;$('dFicha').showModal();}
 document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-img]');if(!b)return;
+  if(b.dataset.ficha){abrirFicha(Number(b.dataset.ficha));return;}
   if(b.dataset.conf){const x=P.mios.find(y=>y.id===Number(b.dataset.conf));if(x)abrirConfirmar(x);return;}
   if(b.dataset.link){const ok=await copiar(enlaceDe(b.dataset.link));msg(ok?'Enlace copiado. Pégalo en el campo «Comprobante» de respond.io.':'No se pudo copiar: '+enlaceDe(b.dataset.link),!ok);return;}
   if(b.dataset.img){const u=await urlDe(b.dataset.img);if(!u){msg('No se pudo abrir el comprobante.',true);return;}
