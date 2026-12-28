@@ -238,7 +238,7 @@ function pintarUsuarios() {
   const l = S.users.filter(u => (!q || norm([u.nombre, u.email, u.usuario, NOMBRE_ROL[u.rol]].join(' ')).includes(q)) && (!S.fRol || (u.rol || '-') === S.fRol) && (S.fEst === '' || String(+!!u.activo) === S.fEst))
     .sort((a, b) => (b.rol === 'coordinador') - (a.rol === 'coordinador') || String(a.nombre || a.email).localeCompare(String(b.nombre || b.email), 'es'));
   const tile = (n, t) => `<div class="tile"><b>${n}</b><small>${t}</small></div>`;
-  let h = `<div class="cabv"><h2>${ico('usuarios')} Usuarios</h2><button class="pri" data-a="nuevo">${ico('mas')} Nuevo usuario</button></div>
+  let h = `<div class="cabv"><h2>${ico('usuarios')} Usuarios</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button data-a="forzar" title="Recarga la app en todos los computadores y celulares que la tengan abierta">Forzar actualización</button><button class="pri" data-a="nuevo">${ico('mas')} Nuevo usuario</button></span></div>
     <div class="tiles">${tile(act.length, 'usuarios activos')}${tile(act.filter(u => modsLog(u).length).length, 'con acceso a Logística')}${tile(act.filter(u => nivelProd(u) !== 'none').length, 'con acceso a Producción')}${tile(act.filter(enVentas).length, 'con acceso a Ventas')}</div>
     <div class="barra"><span class="busca">${ico('buscar')}<input id="fQ" type="search" placeholder="Buscar nombre, correo o usuario" value="${esc(S.q)}" aria-label="Buscar usuario"></span>
       <select id="fRol" aria-label="Filtrar por rol"><option value="">Todos los roles</option>${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${S.fRol === k ? 'selected' : ''}>${v}</option>`).join('')}<option value="-" ${S.fRol === '-' ? 'selected' : ''}>Sin rol</option></select>
@@ -391,7 +391,24 @@ function verCuenta() {
 
 // ---------------- Eventos ----------------
 $('#vista').addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b) return;
-  if (b.dataset.a === 'nuevo') nuevoUsuario(); else if (b.dataset.a === 'permisos-usuario') permisosUsuario(b.dataset.id); else if (b.dataset.a === 'clave-usuario') claveUsuario(b.dataset.id); });
+  if (b.dataset.a === 'nuevo') nuevoUsuario(); else if (b.dataset.a === 'forzar') forzarActualizacion(); else if (b.dataset.a === 'permisos-usuario') permisosUsuario(b.dataset.id); else if (b.dataset.a === 'clave-usuario') claveUsuario(b.dataset.id); });
+// Forzar actualización: todas las páginas abiertas de la app se recargan solas cuando no se están usando (para que les lleguen los arreglos)
+async function forzarActualizacion() {
+  const d = $('#dlg'); let ult = null;
+  try { const r = await sb.rpc('app_version'); ult = r.data && r.data.en ? r.data : null; } catch (e) {}
+  const cuando = t => new Date(t).toLocaleString('es-CO', { timeZone:'America/Bogota', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' });
+  d.innerHTML = `<form method="dialog"><h3>Forzar actualización de la app</h3>
+    <p class="nota" style="margin-top:0">Todas las personas que tengan la app abierta, en computador o celular, la verán recargarse con la versión más reciente. Para que nadie pierda lo que está haciendo, cada pantalla se recarga sola cuando no la están usando: si está en otra pestaña, o después de 2 minutos sin tocarla, y nunca mientras haya un formulario abierto o estén escribiendo. Mientras tanto verán un aviso con el botón «Actualizar ahora».</p>
+    <p class="nota">Úsalo después de un arreglo importante. Tu propia ventana también se actualizará.</p>
+    ${ult ? `<p class="nota">Última vez: ${esc(cuando(ult.en))}${ult.por ? ' · ' + esc(ult.por) : ''}</p>` : ''}<div class="error" id="faErr"></div>
+    <div class="acc"><button type="button" id="faNo">Cancelar</button><button type="button" class="pri" id="faOk">Forzar actualización</button></div></form>`;
+  $('#faNo').onclick = () => d.close();
+  $('#faOk').onclick = async () => { $('#faOk').disabled = true;
+    const r = await sb.rpc('app_forzar_actualizacion');
+    if (r.error) { $('#faOk').disabled = false; $('#faErr').textContent = traducir(r.error); return; }
+    d.close(); aviso('Listo: la app se actualizará en todas las pantallas abiertas en los próximos minutos.', 'ok', 6000); };
+  d.showModal();
+}
 // Poner o cambiar la contraseña de otra persona (si ingresaba solo con usuario, desde ahora usa usuario y contraseña)
 function claveUsuario(id) {
   const u = S.users.find(x => x.id === id); if (!u) return;

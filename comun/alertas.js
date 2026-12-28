@@ -114,15 +114,49 @@
       poner(p.new, p.eventType === 'INSERT');
       window.dispatchEvent(new CustomEvent('tribu-alerta', { detail: p.new }));
     }).subscribe(function (st) { if (st === 'SUBSCRIBED') cargar(); });
+    if (canalApp) { try { cli.removeChannel(canalApp); } catch (e) {} }
+    canalApp = cli.channel('app:actualizar', { config: { private: true } }).on('broadcast', { event: 'forzar' }, function (m) { nuevaVersion(m && m.payload, true); }).subscribe();
   }
+  // ---------- Forzar actualización ----------
+  // Quien administra usuarios puede ordenar (Usuarios → «Forzar actualización») que todas las páginas abiertas se recarguen,
+  // para que les lleguen los arreglos. Cada ventana se recarga sola cuando no se está usando: pestaña oculta o 2 min sin tocarla,
+  // y nunca con una ventana de formulario abierta o escribiendo en un campo (para no perder lo que no se ha guardado).
+  var canalApp = null, VBASE = null, VPEND = false, ULT_ACT = Date.now(), ULT_VER = 0, avisoAct = null;
+  var EVS = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+  function actividad() { ULT_ACT = Date.now(); }
+  EVS.forEach(function (ev) { window.addEventListener(ev, actividad, { passive: true, capture: true }); });
+  function enganchar(w) { try { for (var i = 0; i < w.frames.length; i++) { var f = w.frames[i];
+    try { if (!f.__tribuAct) { f.__tribuAct = true; EVS.forEach(function (ev) { f.addEventListener(ev, actividad, { passive: true, capture: true }); }); } enganchar(f); } catch (e) {} } } catch (e) {} }
+  function ocupado(w) { try { var d = w.document; if (d.querySelector('dialog[open]')) return true;
+      var a = d.activeElement; if (a && (a.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(button|submit|reset|checkbox|radio|range|file|color)$/i.test(a.type || '')))) return true;
+      for (var i = 0; i < w.frames.length; i++) if (ocupado(w.frames[i])) return true; } catch (e) {} return false; }
+  function recargar() { try { location.reload(); } catch (e) {} }
+  function revisarRecarga() { if (!VPEND) return; enganchar(window); if (ocupado(window)) return; if (document.hidden || Date.now() - ULT_ACT > 2 * 60 * 1000) recargar(); }
+  function avisarAct() {
+    if (avisoAct || !document.body) return;
+    avisoAct = document.createElement('div'); avisoAct.setAttribute('role', 'status');
+    avisoAct.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483600;display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:min(560px,calc(100vw - 24px));padding:12px 16px;border-radius:14px;background:#1D2939;color:#fff;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.28)';
+    avisoAct.innerHTML = '<span style="flex:1;min-width:220px"><b style="display:block;font-size:15px">Hay una actualización de la app</b>Se aplicará sola en cuanto dejes de usarla un momento. Si prefieres, guarda lo que estés haciendo y actualiza ya.</span>' +
+      '<button type="button" style="font:600 14px system-ui,sans-serif;border-radius:10px;padding:8px 14px;cursor:pointer;border:0;background:#fff;color:#1D2939">Actualizar ahora</button>';
+    avisoAct.querySelector('button').onclick = recargar; document.body.appendChild(avisoAct);
+  }
+  function nuevaVersion(v, delCanal) {
+    var en = v && v.en; if (!en) { if (VBASE === null && !delCanal) VBASE = ''; return; }
+    if (VBASE === null && !delCanal) { VBASE = en; return; }
+    if (en !== VBASE && !VPEND) { VPEND = true; avisarAct(); revisarRecarga(); }
+  }
+  function verVersion(forzar) { if (!ses() || (!forzar && Date.now() - ULT_VER < 60000)) return; ULT_VER = Date.now(); rpc('app_version').then(function (v) { nuevaVersion(v || {}, false); }).catch(function () {}); }
+  setInterval(revisarRecarga, 5000);
+  setInterval(function () { verVersion(true); }, 15 * 60 * 1000);   // respaldo por si se cortó el tiempo real
+
   function revisar() { var s = ses(); if (!s) { if (uid) { uid = null; L = {}; pintar(); } return; }
     if (!window.supabase) return cargar(); if (!cli || (s.user && s.user.id) !== uid || s.access_token !== token) conectar(); }
   function iniciar() {
     if (!window.supabase) { var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; sc.onload = function () { revisar(); }; document.head.appendChild(sc); }
-    revisar(); cargar();
+    revisar(); cargar(); verVersion(true);
     setInterval(revisar, 15000);                     // sesión nueva o token renovado
     setInterval(function () { if (ses()) cargar(); }, 45000);   // respaldo por si se corta la conexión en tiempo real
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && ses()) { revisar(); cargar(); } });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && ses()) { revisar(); cargar(); verVersion(); } revisarRecarga(); });
   }
   window.TribuAlertas = { recargar: cargar };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
