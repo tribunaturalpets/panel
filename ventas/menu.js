@@ -6,6 +6,7 @@
 (function () {
   var URL = 'https://qmtbjeexervjkmjflfnl.supabase.co', PUB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v', KEY = 'sb-qmtbjeexervjkmjflfnl-auth-token';
   var BASE = (function () { var s = document.currentScript && document.currentScript.src || ''; return s.slice(0, s.lastIndexOf('/') + 1); })();
+  if (!window.__tribuScroll && BASE) { var sc = document.createElement('script'); sc.src = BASE + '../comun/scroll.js'; document.head.appendChild(sc); }   // conservar el desplazamiento al redibujar
   var I = function (p) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>'; };
   // [carpeta, nombre, ícono, permiso, grupo]
   var ITEMS = [

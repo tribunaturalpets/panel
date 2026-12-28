@@ -11,6 +11,8 @@
   var yo = document.currentScript;
   if (!yo) return;
   var base = new URL('../', yo.src);   // ra\u00edz del sitio (la carpeta que contiene comun/)
+  // conservar la posición de desplazamiento cuando la página vuelve a dibujar su contenido
+  if (!window.__tribuScroll) { var sc = document.createElement('script'); sc.src = new URL('comun/scroll.js', base).href; document.head.appendChild(sc); }
 
   /* Tribu se puede instalar como app en Chrome: manifiesto y service worker (sin caché) en la raíz del sitio.
      La app instalada abre /pestanas/, donde cada pestaña es una página de las apps. */
