@@ -64,6 +64,14 @@
     + '.vside nav{position:static;flex-direction:row;overflow-x:auto;padding:8px 10px;gap:4px;max-height:none}.vside .stit,.vstit{display:none!important}.vside .tb-volver{margin:0 4px 0 0;white-space:nowrap;align-self:center}'
     + 'nav .vm{width:auto;white-space:nowrap;padding:9px 12px}.vg,.vgb,.vg.plegado .vgb{display:contents}.vgh{display:none}nav .vm[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--azul)}.vmsep{display:none}}'
     + '.vframe{display:block;width:100%;border:0;background:var(--fondo,#F6F8F2)}.vframe[hidden]{display:none}.vcol.con-marco>:not(.vframe){display:none!important}.v-shell .vcol{min-width:0}'
+    + '.vtop{display:flex;align-items:center;justify-content:space-between;gap:6px}.vtop .stit{padding-right:0}'
+    + '.vtog{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid var(--borde,#E3E6DD);border-radius:8px;background:#fff;color:var(--gris,#676565);cursor:pointer;padding:0}'
+    + '.vtog:hover{color:var(--azul);border-color:var(--azul)}.vtog svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}'
+    + '@media (min-width:821px){.vlay{transition:grid-template-columns .15s}.vlay.mini{grid-template-columns:64px minmax(0,1fr)}.vlay.mini .vside nav{padding:12px 8px 24px;align-items:center}'
+    + '.vlay.mini .vtop{flex-direction:column}.vlay.mini .vtop .stit,.vlay.mini .vgh,.vlay.mini .vm .lt,.vlay.mini .tb-volver .vtxt{display:none!important}.vlay.mini .vtog svg{transform:rotate(180deg)}'
+    + '.vlay.mini .vm{justify-content:center;width:44px;padding:10px 0}.vlay.mini .vm .ico{width:20px;height:20px}.vlay.mini .vg.plegado .vgb{display:flex}'
+    + '.vlay.mini .vg{border-top:1px solid var(--borde,#E3E6DD);margin-top:6px;padding-top:6px;align-items:center}.vlay.mini .tb-volver{margin:2px 0 8px}}'
+    + '@media (max-width:820px){.vtog{display:none}}'
     + '@media print{.vside,.vm,.vstit,.vmsep{display:none!important}.vlay{display:block}}';
   document.head.appendChild(css);
 
@@ -87,7 +95,9 @@
     try { localStorage.setItem(KC, JSON.stringify(plegados)); } catch (e) {}
   });
   var abrirGrupoDe = function (a) { var g = a && a.closest('.vg'); if (g && g.classList.contains('plegado')) { g.classList.remove('plegado'); g.querySelector('.vgh').setAttribute('aria-expanded', 'true'); } };
-  var VOLVER = '<a class="tb-volver" href="' + BASE + '../" title="Volver a todas las apps"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Apps</a>';
+  var VOLVER = '<a class="tb-volver" href="' + BASE + '../" title="Volver a todas las apps"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span><span class="vtxt">Apps</span></a>';
+  var KM = 'ventas-menu-mini', mini = false; try { mini = localStorage.getItem(KM) === '1'; } catch (e) {}
+  var TOG = '<button type="button" class="vtog" title="Reducir menú" aria-label="Reducir menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button>';
 
   function montar() {
     var app = document.getElementById('app'); if (!app || document.querySelector('.vm')) return;
@@ -103,7 +113,10 @@
       // sin menú propio: columna a la izquierda con el contenido a la derecha
       var head = app.querySelector('header.lh'); if (!head) return;
       var lay = document.createElement('div'); lay.className = 'vlay';
-      lay.innerHTML = '<aside class="vside"><nav aria-label="Secciones de Ventas">' + VOLVER + '<span class="stit">Ventas</span>' + enlaces() + '</nav></aside><div class="vcol"></div>';
+      lay.innerHTML = '<aside class="vside"><nav aria-label="Secciones de Ventas">' + VOLVER + '<div class="vtop"><span class="stit">Ventas</span>' + TOG + '</div>' + enlaces() + '</nav></aside><div class="vcol"></div>';
+      var tog = lay.querySelector('.vtog'), ponMini = function (m) { mini = m; lay.classList.toggle('mini', m); var t = m ? 'Ampliar menú' : 'Reducir menú'; tog.title = t; tog.setAttribute('aria-label', t); tog.setAttribute('aria-expanded', String(!m)); };
+      ponMini(mini);
+      tog.addEventListener('click', function () { ponMini(!mini); try { localStorage.setItem(KM, mini ? '1' : '0'); } catch (e) {} window.dispatchEvent(new Event('resize')); });
       var col = lay.querySelector('.vcol'), n = head.nextSibling;
       while (n) { var sig = n.nextSibling; if (!(n.id === 'imp' || n.tagName === 'SCRIPT')) col.appendChild(n); n = sig; }   // #imp (lo que se imprime) se queda aparte
       app.appendChild(lay);
