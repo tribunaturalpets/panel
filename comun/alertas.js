@@ -106,8 +106,11 @@
     if (!cli) cli = window.supabase.createClient(URL_SB, KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
     try { cli.realtime.setAuth(token); } catch (e) {}
     if (canal) { try { cli.removeChannel(canal); } catch (e) {} }
-    canal = cli.channel('alertas-' + uid).on('postgres_changes', { event: '*', schema: 'public', table: 'alertas', filter: 'usuario_id=eq.' + uid }, function (p) {
-      if (p.eventType === 'DELETE') { delete L[p.old.id]; pintar(); return; }
+    // Canal privado del usuario: la base envía cada cambio de sus alertas (broadcast); no revisa todos los cambios de la base.
+    canal = cli.channel('alertas:' + uid, { config: { private: true } }).on('broadcast', { event: 'cambio' }, function (m) {
+      var p = m && m.payload; if (!p) return;
+      if (p.eventType === 'DELETE') { if (p.old) { delete L[p.old.id]; pintar(); } return; }
+      if (!p.new) return;
       poner(p.new, p.eventType === 'INSERT');
       window.dispatchEvent(new CustomEvent('tribu-alerta', { detail: p.new }));
     }).subscribe(function (st) { if (st === 'SUBSCRIBED') cargar(); });
