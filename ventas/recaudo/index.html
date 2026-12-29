@@ -460,9 +460,10 @@ function pintar(){
   // Aviso del día: solo se registra hoy; días anteriores con habilitación de Coordinación; devoluciones de Contabilidad
   let av='';
   if(!R.vc&&d&&d.devuelto_nota&&!enviado())av+=`<div class="aviso-dia dev"><span><b>Contabilidad devolvió este recaudo:</b> ${esc(d.devuelto_nota)} <small>(${esc(d.devuelto_por||'')} · ${cuando(d.devuelto_en)})</small>. Corrige y vuelve a enviarlo.</span></div>`;
-  if(!R.vc&&R.reg&&!enviado()&&!recibido()&&R.fecha!==hoyCO()){
+  if((R.hab||(!R.vc&&R.reg))&&!enviado()&&!recibido()&&R.fecha!==hoyCO()){   // Coordinación lo ve también en la vista de Contabilidad
     if(habilitado())av+=`<div class="aviso-dia ok"><span>Día habilitado para corregir hasta el ${cuando(d.habilitado_hasta)}${d.habilitado_por?' por '+esc(d.habilitado_por):''}.</span>${R.hab?'<button type="button" data-hab="0">Cerrar el día</button>':''}</div>`;
     else if(R.hab)av+=`<div class="aviso-dia"><span>Este día no es hoy: los asesores no pueden editarlo. Como coordinador puedes editarlo o habilitarlo para ellos.</span><button type="button" data-hab="24">Habilitar 24 horas</button></div>`;
+    else if(R.vc){}
     else if(R.fecha<hoyCO())av+=`<div class="aviso-dia"><span>Solo se registra el recaudo del día. Para corregir este día, pide al coordinador de procesos que lo habilite.</span><button type="button" id="bPedirHab">Pedir habilitación</button></div>`;
     else av+=`<div class="aviso-dia"><span>Este día aún no ha llegado: el recaudo se registra el mismo día.</span></div>`;
   }
