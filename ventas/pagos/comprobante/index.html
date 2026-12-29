@@ -88,6 +88,7 @@ function pintar() {
   if (x.estado === 'validado' && auto && (x.confirmado_en || x.validado_por)) tl.push(linea('ok', 'El asesor confirmó que el cruce es su pago', x.confirmado_en ? fHora(x.confirmado_en) : ''));
   if (x.estado === 'rechazado') tl.push(linea('mal', `${vou ? 'El voucher no coincide · rechazado' : 'Rechazado'} por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + ' · ' + esc(x.motivo || '')));
   if (x.respond_comentado_en) tl.push(linea('ok', `Comentario en la conversación de respond.io · <b>${esc(x.respond_contacto_nombre || '')}</b>`, fHora(x.respond_comentado_en)));
+  if (x.respond_campos_en) tl.push(linea('ok', 'Campos del pago llenos en respond.io (enlace del comprobante, valor, cuenta de destino y fecha)', fHora(x.respond_campos_en)));
   if (x.respond_abierto_en) tl.push(linea('ok', `Conversación abierta en respond.io (estaba ${({ snoozed: 'postergada', closed: 'cerrada', pending: 'pendiente', done: 'terminada' })[x.respond_estado_previo] || esc(x.respond_estado_previo || 'sin abrir')})`, fHora(x.respond_abierto_en)));
   else if (x.respond_pend) tl.push(linea('esp', 'Comentario en respond.io en proceso', ''));
   if (x.estado === 'pendiente') tl.push(linea('', 'Pendiente de validación', ''));
