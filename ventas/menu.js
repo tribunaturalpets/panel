@@ -35,7 +35,8 @@
   var EMB = !SHELL && (function () { try { return window.parent !== window && !!window.parent.__ventasShell; } catch (e) { return false; } })();
   var rel = location.pathname.replace(/index\.html$/, ''), actual = (ITEMS.filter(function (x) { return rel.indexOf('/ventas/' + x[0]) >= 0; })[0] || [''])[0];
   var relDe = function (path) { var i = path.indexOf('/ventas/'); return i < 0 ? '' : path.slice(i + 8).replace(/index\.html$/, ''); };
-  if (!SHELL && !EMB && actual && actual !== 'ecommerce/') {   // abierta suelta (un enlace, un favorito): se abre dentro de la principal
+  var B2B = /[?&]b2b=1/.test(location.search);   // abierta desde el módulo B2B: se queda suelta, con solo lo que la persona puede ver
+  if (!SHELL && !EMB && !B2B && actual && actual !== 'ecommerce/') {   // abierta suelta (un enlace, un favorito): se abre dentro de la principal
     location.replace(BASE + 'ecommerce/#/' + relDe(location.pathname) + location.search + location.hash); return;
   }
   if (EMB) {   // dentro de la principal: sin encabezado ni «volver», el menú lo pone la principal
@@ -124,7 +125,7 @@
     }
   }
   function permisos(ac) {
-    [].forEach.call(document.querySelectorAll('.vm[data-vp]'), function (a) { a.hidden = !puede(ac, a.dataset.vp) && a.getAttribute('aria-current') !== 'page'; });
+    [].forEach.call(document.querySelectorAll('.vm[data-vp]'), function (a) { a.hidden = (!puede(ac, a.dataset.vp) || (B2B && !a.dataset.vp)) && a.getAttribute('aria-current') !== 'page'; });   // desde B2B no se muestra el Inicio de Ecommerce
     [].forEach.call(document.querySelectorAll('.vg'), function (g) { g.hidden = !g.querySelector('.vm:not([hidden])'); });
   }
   function token() { try { var t = JSON.parse(localStorage.getItem(KEY) || 'null'); return t && t.access_token ? t : null; } catch (e) { return null; } }

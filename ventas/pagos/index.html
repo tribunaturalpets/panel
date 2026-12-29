@@ -117,6 +117,14 @@ dialog{border:0;border-radius:16px;padding:22px;max-width:440px;width:92vw;box-s
 .parch{border:2px dashed var(--borde);border-radius:12px;padding:14px;text-align:center;cursor:pointer;background:#FAFCF6;color:var(--gris);font-size:14px;position:relative}
 .parch:hover,.parch.sobre{border-color:var(--verde);background:#F3FAE8}.parch input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .parch img{max-width:100%;max-height:220px;border-radius:8px;display:block;margin:0 auto 6px}
+.combo{position:relative}.combo input{padding-right:34px}.combo:after{content:'';position:absolute;right:14px;top:22px;width:8px;height:8px;border:solid var(--gris);border-width:0 2px 2px 0;transform:translateY(-50%) rotate(45deg);pointer-events:none}
+.clist{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.14);max-height:320px;overflow:auto;z-index:20}
+.clist li{padding:13px 14px;border-radius:9px;font-size:16px;font-weight:500;color:#1D2939;cursor:pointer}.clist li[aria-selected=true],.clist li:hover{background:var(--azulf)}.clist .nada{color:var(--gris);cursor:default;font-weight:400}.clist .nada:hover{background:none}
+.fatajos{display:flex;gap:6px;margin-top:6px}.fatajos button{font:inherit;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--azul);cursor:pointer}.fatajos button:hover{background:var(--azulf)}
+.pcli{display:block;margin-top:5px;font-size:13px;font-weight:500}.pcli.ok{color:var(--azul)}.pcli.no{color:var(--gris)}
+.pform .chk{display:flex;gap:10px;align-items:center;font-size:14px;color:#1D2939;font-weight:500;background:#FAFCF6;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}.pform .chk input{width:20px;height:20px;margin:0;flex:none}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}.tag.b2b{background:#E8F0FB;color:#1E4E8C}.tag.pp{background:#FFF1D6;color:#7A4D00}
+.sinimg{font-size:12px;color:var(--gris);text-align:center;padding:8px;display:block}
 .pres{border-radius:12px;padding:12px 14px;font-size:14px}.pres.ok{background:var(--azulf);color:var(--azul)}.pres.esp{background:#FFF6E0;color:#7A4D00}.pres.mal{background:var(--malf);color:var(--mal)}.pres b{display:block;font-size:15px;margin-bottom:2px}
 .pe{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
 .pe.pendiente{background:#FFF0C7;color:#7A4D00}.pe.validado{background:var(--azulf);color:var(--azul)}.pe.rechazado{background:var(--malf);color:var(--mal)}
@@ -166,19 +174,18 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 .miga{max-width:1840px;margin:14px auto 0;padding:0 16px;text-align:left}</style><div class="miga"><a class="tb-volver" href="../ecommerce/" title="Volver a Ecommerce"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ecommerce</a></div>
 
 <main class="rv" id="home">
-  <div class="rcab"><div><h2>Validación de pagos</h2><p class="rsub" id="rsub">Sube el comprobante del cliente. Se valida solo cuando llega el aviso del banco; si no, Contabilidad lo revisa.</p></div>
+  <div class="rcab"><div><h2>Validación de pagos</h2><p class="rsub" id="rsub">Registra el pago del cliente. Se valida solo cuando llega el aviso del banco; si no, Contabilidad lo revisa.</p></div>
     <div class="seg" role="group" aria-label="Sección" id="segV" hidden><button type="button" data-v="pend" aria-pressed="true">Por validar <b id="nPend"></b></button><button type="button" data-v="hist" aria-pressed="false">Historial</button><button type="button" data-v="mov" aria-pressed="false">Avisos del banco</button><button type="button" data-v="env" aria-pressed="false">Enviar comprobante</button></div></div>
 
   <section id="sEnv">
     <div class="pgrid">
       <div class="rcaja"><form class="pform" id="pForm" novalidate>
         <h3>Enviar comprobante</h3>
-        <div class="parch" id="pArch"><input type="file" id="pFile" accept="image/*,application/pdf" aria-label="Imagen del comprobante"><div id="pPrev">📎 Toca para subir la imagen del comprobante<br><small>Foto o captura (JPG, PNG) o PDF · también puedes pegarla (Ctrl+V)</small></div></div>
-        <button type="button" class="ppeg" id="pPegar">📋 Pegar imagen copiada</button>
-        <label for="pBanco">Banco o medio de pago<select id="pBanco" required><option value="">Elige…</option></select></label>
-        <label for="pFecha">Fecha del pago<input type="date" id="pFecha" required></label>
+        <label for="pBanco">Banco o medio de pago<div class="combo"><input type="text" id="pBanco" role="combobox" aria-expanded="false" aria-controls="pBancoL" aria-autocomplete="list" placeholder="Escribe o elige…" autocomplete="off" required><ul class="clist" id="pBancoL" role="listbox" hidden></ul></div></label>
+        <label for="pFecha">Fecha del pago<input type="date" id="pFecha" required><span class="fatajos"><button type="button" data-fd="0">Hoy</button><button type="button" data-fd="1">Ayer</button></span></label>
         <label for="pValor">Valor pagado<input type="text" id="pValor" inputmode="numeric" placeholder="$ 0" required autocomplete="off"></label>
-        <label for="pCliente">Cliente <small>(nombre o celular)</small><input type="text" id="pCliente" autocomplete="off"></label>
+        <label for="pCliente">Cédula o NIT del cliente<input type="text" id="pCliente" inputmode="numeric" autocomplete="off" placeholder="Solo números" required><span class="pcli" id="pCliN" aria-live="polite"></span></label>
+        <label class="chk" id="pPPw" hidden><input type="checkbox" id="pPP"> El pago incluye descuento por pronto pago</label>
         <label for="pNota">Nota <small>(opcional)</small><textarea id="pNota"></textarea></label>
         <button class="primary" type="submit" id="pBtn">Enviar comprobante</button>
         <div id="pRes" role="status" aria-live="polite"></div>
@@ -238,6 +245,9 @@ let msgT=0;function msg(t,err){const m=$('msg');m.textContent=t||'';m.className=
 const BANCOS=['Bancolombia','Mercado Pago','Davivienda','Wompi','Bold','Addi','Rappi','Banco de Bogotá','Redeban','Caja Social'];
 const AUTO={'Bancolombia':1,'Mercado Pago':1,'Wompi':1,'Addi':1};
 let USER=null;
+const cliTxt=x=>x.cliente_nombre?`${esc(x.cliente_nombre)}${x.cliente_doc?`<small>${esc(x.cliente_doc)}</small>`:''}`:esc(x.cliente||'');
+const tags=x=>(x.canal==='b2b'?'<span class="tag b2b">B2B</span>':'')+(x.pronto_pago?'<span class="tag pp">Pronto pago</span>':'');
+const verBtn=(x,t)=>x.archivo?`<button type="button" class="cbtn" data-img="${esc(x.archivo)}">${t||'Ver'}</button>`:'';
 const P={val:false,vista:'env',mios:[],pend:[],hist:[],movs:[],nombres:{},urls:{},cand:{},sel:{},estH:'validado',qH:'',archivo:null};
 
 async function entrar(ses){
@@ -245,12 +255,12 @@ async function entrar(ses){
   const a=await sb.rpc('ventas_accesos');
   if(a.error){$('lErr').textContent='No se pudo conectar con la base de datos. Revise la conexión.';show('login');return;}
   const ac=a.data||{};
-  const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
-  USER={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol};
-  $('uNombre').textContent=USER.nombre;$('uRol').textContent=USER.rol==='coordinador'?'coordinador de procesos':USER.rol==='asesor'?'asesor comercial':USER.rol==='contable'?'auxiliar contable':USER.rol==='contadora'?'contadora':(USER.rol||'');$('uRol').hidden=!USER.rol;
+  const p=await sb.from('perfiles').select('nombre,rol,canal').eq('id',ses.user.id).maybeSingle();
+  USER={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,canal:(p.data&&p.data.canal)||'ecommerce'};
+  $('uNombre').textContent=USER.nombre;$('uRol').textContent=USER.rol==='coordinador'?'coordinador de procesos':USER.rol==='asesor'?'asesor comercial':USER.rol==='contable'?'auxiliar contable':USER.rol==='contadora'?'contadora':USER.rol==='coordinador_b2b'?'coordinador B2B':(USER.rol||'');$('uRol').hidden=!USER.rol;
   show('app');const okA=!!ac.pagos;$('home').hidden=!okA;$('sin').hidden=okA;if(!okA)return;
   P.val=!!ac.pagos_validar;
-  $('pBanco').innerHTML='<option value="">Elige…</option>'+BANCOS.map(b=>`<option>${esc(b)}</option>`).join('');
+  $('pPPw').hidden=USER.canal!=='b2b';   // B2B: descuento por pronto pago
   $('pFecha').value=hoyCO();$('pFecha').max=hoyCO();
   if(P.val){$('segV').hidden=false;$('rsub').textContent='Comprobantes que no se validaron solos con el aviso del banco. Revisa el pago, valídalo o recházalo.';
     const v=new URLSearchParams(location.search).get('vista');irV(v==='env'?'env':'pend');}
@@ -291,45 +301,50 @@ async function cargar(callado){
 // ---------- Enviar ----------
 function marcaValor(){const n=numDe($('pValor').value);$('pValor').value=n==null?'':'$ '+n.toLocaleString('es-CO');}
 $('pValor').addEventListener('input',marcaValor);
-async function comprimir(f){   // las fotos se reducen (máx. 1800 px) para que suban rápido; el PDF va tal cual
-  if(!/^image\/(jpeg|png|webp|heic|heif)/i.test(f.type))return {blob:f,ext:(f.name.split('.').pop()||'bin').toLowerCase().slice(0,5),tipo:f.type||'application/octet-stream'};
-  try{const bmp=await createImageBitmap(f);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
-    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(b)return {blob:b,ext:'jpg',tipo:'image/jpeg'};}catch(e){}
-  return {blob:f,ext:(f.name.split('.').pop()||'jpg').toLowerCase().slice(0,5),tipo:f.type||'image/jpeg'};}
-function verArchivo(f){P.archivo=f||null;const pv=$('pPrev');if(!f){pv.innerHTML='📎 Toca para subir la imagen del comprobante<br><small>Foto o captura (JPG, PNG) o PDF · también puedes pegarla (Ctrl+V)</small>';return;}
-  if(f.size>15e6){P.archivo=null;pv.innerHTML='<b style="color:var(--mal)">El archivo pesa más de 15 MB.</b><br><small>Toma una captura de pantalla del comprobante.</small>';return;}
-  if(/^image\//.test(f.type)){const u=URL.createObjectURL(f);pv.innerHTML=`<img src="${u}" alt="Vista previa del comprobante"><small>${esc(f.name)} · toca para cambiarla</small>`;}
-  else pv.innerHTML=`📄 <b>${esc(f.name)}</b><br><small>Toca para cambiarlo</small>`;}
-$('pFile').addEventListener('change',e=>verArchivo(e.target.files[0]));
-['dragenter','dragover'].forEach(t=>$('pArch').addEventListener(t,e=>{e.preventDefault();$('pArch').classList.add('sobre');}));
-['dragleave','drop'].forEach(t=>$('pArch').addEventListener(t,()=>$('pArch').classList.remove('sobre')));
-$('pArch').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)verArchivo(f);});
-// Pegar: Ctrl+V en cualquier parte de «Enviar», o el botón (lee el portapapeles; en el celular, mantén presionado y elige Pegar si lo pide)
-const pegada=f=>new File([f],f.name&&f.name!=='image.png'?f.name:'captura.'+((f.type.split('/')[1]||'png').replace('jpeg','jpg')),{type:f.type});
-const avisoPeg=t=>{$('pRes').innerHTML=t?`<div class="pres mal">${esc(t)}</div>`:'';};
-document.addEventListener('paste',e=>{if(P.vista!=='env')return;const cd=e.clipboardData;if(!cd)return;
-  const f=[...(cd.files||[])].find(x=>/^image\/|pdf$/.test(x.type))||(([...(cd.items||[])].find(i=>i.kind==='file'&&/^image\//.test(i.type))||{getAsFile:()=>null}).getAsFile());
-  if(f){e.preventDefault();avisoPeg('');verArchivo(pegada(f));}});
-$('pPegar').addEventListener('click',async()=>{
-  if(!navigator.clipboard||!navigator.clipboard.read){avisoPeg('Este navegador no deja leer el portapapeles con el botón. Usa Ctrl+V o toca el recuadro para subir la imagen.');return;}
-  try{const items=await navigator.clipboard.read();for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){const b=await it.getType(t);avisoPeg('');verArchivo(pegada(new File([b],'captura.'+(t.split('/')[1]||'png').replace('jpeg','jpg'),{type:t})));return;}}
-    avisoPeg('No hay una imagen copiada. Copia la captura del comprobante (o tómala) y vuelve a tocar «Pegar».');
-  }catch(e){avisoPeg(e&&e.name==='NotAllowedError'?'El navegador no dio permiso para leer lo copiado. Acepta el permiso o usa Ctrl+V.':'No se pudo leer lo copiado. Usa Ctrl+V o toca el recuadro para subir la imagen.');}});
+// Banco: campo con buscador; los elementos de la lista son grandes para tocarlos fácil
+const bancoDe=t=>BANCOS.find(b=>norm(b)===norm(t||''))||'';
+let cbI=-1;
+function cbPintar(){const v=$('pBanco').value,q=bancoDe(v)?'':norm(v),l=$('pBancoL'),L=BANCOS.filter(b=>!q||norm(b).includes(q));
+  if(cbI>=L.length)cbI=L.length-1;
+  l.innerHTML=L.length?L.map((b,k)=>`<li role="option" data-b="${esc(b)}" aria-selected="${k===cbI}">${esc(b)}</li>`).join(''):'<li class="nada">No hay un medio con ese nombre</li>';
+  l.hidden=false;$('pBanco').setAttribute('aria-expanded','true');}
+function cbCerrar(){$('pBancoL').hidden=true;$('pBanco').setAttribute('aria-expanded','false');cbI=-1;}
+function cbElegir(b){$('pBanco').value=b;cbCerrar();}
+$('pBanco').addEventListener('focus',()=>{cbI=-1;cbPintar();});
+$('pBanco').addEventListener('click',()=>{if($('pBancoL').hidden)cbPintar();});
+$('pBanco').addEventListener('input',()=>{cbI=0;cbPintar();});
+$('pBanco').addEventListener('keydown',e=>{const ls=[...$('pBancoL').querySelectorAll('li[data-b]')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if($('pBancoL').hidden)cbPintar();cbI=Math.max(0,Math.min(ls.length-1,cbI+(e.key==='ArrowDown'?1:-1)));cbPintar();const a=$('pBancoL').querySelector('[aria-selected=true]');if(a)a.scrollIntoView({block:'nearest'});}
+  else if(e.key==='Enter'&&!$('pBancoL').hidden){e.preventDefault();const x=ls[cbI>=0?cbI:0];if(x)cbElegir(x.dataset.b);}
+  else if(e.key==='Escape')cbCerrar();});
+$('pBancoL').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-b]');if(li){e.preventDefault();cbElegir(li.dataset.b);}});
+$('pBanco').addEventListener('blur',()=>{setTimeout(()=>{const b=bancoDe($('pBanco').value);if(b)$('pBanco').value=b;cbCerrar();},150);});
+// Fecha: accesos directos
+const diaCO=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date(Date.now()-n*86400e3));
+document.querySelectorAll('[data-fd]').forEach(b=>b.addEventListener('click',()=>{$('pFecha').value=diaCO(Number(b.dataset.fd));}));
+// Cliente: cédula o NIT; si está en Validación o en la base de clientes, se muestra el nombre
+let cliT=0,cliQ='';
+$('pCliente').addEventListener('input',()=>{const d=$('pCliente').value.replace(/\D/g,'');if($('pCliente').value!==d)$('pCliente').value=d;const n=$('pCliN');clearTimeout(cliT);
+  if(d.length<5){n.textContent='';n.className='pcli';cliQ='';return;}
+  cliT=setTimeout(async()=>{cliQ=d;const r=await sb.rpc('pag_cliente_nombre',{p_doc:d});if(cliQ!==d)return;
+    if(r.error||!r.data){n.className='pcli';n.textContent='';return;}
+    if(!r.data.doc){n.className='pcli no';n.textContent='Revisa el número: no parece una cédula o NIT.';return;}
+    if(r.data.nombre){n.className='pcli ok';n.textContent='✓ '+r.data.nombre;}
+    else{n.className='pcli no';n.textContent='Aún no está en la base. El nombre se tomará del pedido cuando se suba a Validación.';}},400);});
 $('pForm').addEventListener('submit',async ev=>{ev.preventDefault();const res=$('pRes');res.innerHTML='';
-  const banco=$('pBanco').value,f=$('pFecha').value,valor=numDe($('pValor').value);
-  const falta=!P.archivo?'Sube la imagen del comprobante.':!banco?'Elige el banco.':!f?'Escribe la fecha del pago.':!valor?'Escribe el valor pagado.':'';
+  const banco=bancoDe($('pBanco').value),f=$('pFecha').value,valor=numDe($('pValor').value),doc=$('pCliente').value.replace(/\D/g,'');
+  const falta=!banco?'Elige el banco de la lista.':!f?'Escribe la fecha del pago.':!valor?'Escribe el valor pagado.':doc.length<5?'Escribe la cédula o NIT del cliente.':'';
   if(falta){res.innerHTML=`<div class="pres mal">${esc(falta)}</div>`;return;}
   if(f>hoyCO()){res.innerHTML='<div class="pres mal">La fecha del pago no puede ser futura.</div>';return;}
   $('pBtn').disabled=true;$('pBtn').textContent='Enviando…';
-  try{const vista=P.archivo&&/^image\//.test(P.archivo.type)?URL.createObjectURL(P.archivo):null;const a=await comprimir(P.archivo);const path=`pagos/${USER.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${a.ext}`;
-    const up=await sb.storage.from('comprobantes').upload(path,a.blob,{contentType:a.tipo,upsert:false});if(up.error)throw up.error;
-    const r=await sb.rpc('pag_enviar',{p_banco:banco,p_fecha:`${f}T12:00:00-05:00`,p_sin_hora:true,p_valor:valor,p_cliente:$('pCliente').value,p_nota:$('pNota').value,p_archivo:path});if(r.error)throw r.error;
+  try{const r=await sb.rpc('pag_enviar',{p_banco:banco,p_fecha:`${f}T12:00:00-05:00`,p_sin_hora:true,p_valor:valor,p_cliente:doc,p_nota:$('pNota').value,p_pronto_pago:USER.canal==='b2b'&&$('pPP').checked});if(r.error)throw r.error;
     const c=r.data;
     res.innerHTML=c.estado==='validado'?`<div class="pres ok"><b>✓ Pago validado</b>Coincide con el aviso de ${esc(c.banco)}. Ya puedes registrar el pedido.</div>`
+      :c.canal==='b2b'&&AUTO[c.banco]?`<div class="pres esp"><b>Enviado · esperando el aviso del banco</b>Cuando llegue el aviso de ${esc(c.banco)} se valida solo. Si no llega, Contabilidad lo revisa.</div>`
       :c.sugerido_id?`<div class="pres esp"><b>Enviado · confirma el aviso del banco</b>Encontramos un aviso de ${esc(c.banco)} por ese valor. Revisa si es el de tu comprobante.</div>`
       :AUTO[c.banco]?`<div class="pres esp"><b>Enviado · esperando el aviso del banco</b>Cuando llegue el aviso de ${esc(c.banco)} te pediremos confirmarlo (te avisamos en la campana). Si en 10 minutos no llega, Contabilidad lo revisa.</div>`
       :`<div class="pres esp"><b>Enviado a Contabilidad</b>${esc(c.banco)} no envía avisos a la app: Contabilidad lo revisa y te avisamos en la campana.</div>`;
-    $('pForm').reset();verArchivo(null);$('pFecha').value=hoyCO();await cargar(true);if(c.sugerido_id)abrirConfirmar(c,vista);
+    $('pForm').reset();$('pCliN').textContent='';$('pFecha').value=hoyCO();await cargar(true);if(c.sugerido_id)abrirConfirmar(c);
   }catch(e){res.innerHTML=`<div class="pres mal">${esc(errMsg(e))}</div>`;}
   $('pBtn').disabled=false;$('pBtn').textContent='Enviar comprobante';});
 
@@ -344,7 +359,7 @@ function pintar(){
 function pintarMios(){const L=P.mios;
   $('tMios').innerHTML=!L.length?'<tr><td class="vacio">Aún no has enviado comprobantes.</td></tr>'
     :`<thead><tr><th>Pago</th><th>Banco</th><th class="n">Valor</th><th>Cliente</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(x=>`<tr>
-      <td>${fPago(x)}<small>Enviado ${fHora(x.creado_en)}</small></td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b></td><td>${esc(x.cliente||'')}</td><td>${chip(x)}</td>
+      <td>${fPago(x)}<small>Enviado ${fHora(x.creado_en)}</small></td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b>${tags(x)}</td><td>${cliTxt(x)}</td><td>${chip(x)}</td>
       <td><button type="button" class="cbtn" data-ficha="${x.id}">Ver</button>${x.estado==='pendiente'&&x.sugerido_id?` <button type="button" class="cbtn primary" data-conf="${x.id}">Confirmar</button>`:''}${x.estado==='validado'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}</td></tr>`).join('')}</tbody>`;}
 function pintarPend(){const L=P.pend;
   if(!L.length){$('lPend').innerHTML='<p class="vacio">No hay comprobantes por validar. 🎉</p>';return;}
@@ -352,9 +367,9 @@ function pintarPend(){const L=P.pend;
     if(P.sel[x.id]==null&&x.sugerido_id&&c.some(m=>m.id===x.sugerido_id))P.sel[x.id]=x.sugerido_id;
     if(P.sel[x.id]==null&&c.length===1)P.sel[x.id]=c[0].id;
     return `<article class="pcard${tarde?' tarde':''}" id="c${x.id}">
-      <button type="button" class="pthumb" data-img="${esc(x.archivo)}" aria-label="Ver el comprobante">${/\.pdf$/i.test(x.archivo)?'<span>📄 PDF<br>Ver comprobante</span>':`<img data-src="${esc(x.archivo)}" alt="">`}</button>
-      <div><div class="pdat"><span class="v">${pesos(x.valor)}</span><span><b>${esc(x.banco)}</b> · pagó ${fPago(x)}</span></div>
-        <div class="pdat"><span>Asesor: <b>${esc(P.nombres[x.asesor_id]||'')}</b></span>${x.cliente?`<span>Cliente: <b>${esc(x.cliente)}</b></span>`:''}<span class="pesp${tarde?' mal':''}">${tarde?'⏰ ':''}Hace ${hace(x.creado_en)}</span></div>
+      ${x.archivo?`<button type="button" class="pthumb" data-img="${esc(x.archivo)}" aria-label="Ver el comprobante">${/\.pdf$/i.test(x.archivo)?'<span>📄 PDF<br>Ver comprobante</span>':`<img data-src="${esc(x.archivo)}" alt="">`}</button>`:'<div class="pthumb"><span class="sinimg">Sin imagen<br>Revisa el pago en el banco</span></div>'}
+      <div><div class="pdat"><span class="v">${pesos(x.valor)}</span><span><b>${esc(x.banco)}</b> · pagó ${fPago(x)}</span>${tags(x)}</div>
+        <div class="pdat"><span>Asesor: <b>${esc(P.nombres[x.asesor_id]||'')}</b></span>${x.cliente_nombre||x.cliente?`<span>Cliente: <b>${esc(x.cliente_nombre||x.cliente)}</b>${x.cliente_doc&&x.cliente_nombre?' · '+esc(x.cliente_doc):''}</span>`:''}<span class="pesp${tarde?' mal':''}">${tarde?'⏰ ':''}Hace ${hace(x.creado_en)}</span></div>
         ${x.nota?`<p class="pnota">Nota: ${esc(x.nota)}</p>`:''}
         ${x.sugerido_id?'<p class="pnota">⏳ Hay un aviso del banco sugerido; falta que el asesor confirme que es su pago.</p>':''}
         ${AUTO[x.banco]?(c.length?`<div class="pcand" role="radiogroup" aria-label="Avisos del banco con el mismo valor">${c.map(m=>`<label><input type="radio" name="m${x.id}" value="${m.id}" ${P.sel[x.id]===m.id?'checked':''}>
@@ -366,13 +381,13 @@ function pintarPend(){const L=P.pend;
   $('lPend').querySelectorAll('img[data-src]').forEach(async im=>{const u=await urlDe(im.dataset.src);if(u)im.src=u;});}
 function pintarHist(){document.querySelectorAll('#segH button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.e===P.estH)));
   const ws=norm(P.qH).split(/\s+/).filter(Boolean);
-  const L=P.hist.filter(x=>x.estado===P.estH&&(!ws.length||ws.every(w=>norm([P.nombres[x.asesor_id],x.cliente,x.banco,x.valor,pesos(x.valor),x.motivo].join(' ')).includes(w))));
+  const L=P.hist.filter(x=>x.estado===P.estH&&(!ws.length||ws.every(w=>norm([P.nombres[x.asesor_id],x.cliente,x.cliente_nombre,x.banco,x.valor,pesos(x.valor),x.motivo].join(' ')).includes(w))));
   $('tHist').innerHTML=!L.length?'<tr><td class="vacio">No hay comprobantes con ese filtro en los últimos 30 días.</td></tr>'
     :`<thead><tr><th>Pago</th><th>Asesor</th><th>Banco</th><th class="n">Valor</th><th>Cliente</th><th>${P.estH==='validado'?'Validación':'Motivo'}</th><th>Aviso del banco</th><th></th></tr></thead><tbody>${L.map(x=>`<tr>
-      <td>${fPago(x)}<small>Enviado ${fHora(x.creado_en)}</small></td><td>${esc(P.nombres[x.asesor_id]||'')}</td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b></td><td>${esc(x.cliente||'')}</td>
+      <td>${fPago(x)}<small>Enviado ${fHora(x.creado_en)}</small></td><td>${esc(P.nombres[x.asesor_id]||'')}</td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b>${tags(x)}</td><td>${cliTxt(x)}</td>
       <td>${x.estado==='validado'?(x.forma==='auto'?'Automático':esc(P.nombres[x.validado_por]||''))+`<small>${fHora(x.validado_en)}</small>`+(x.motivo?`<small>${esc(x.motivo)}</small>`:''):esc(x.motivo||'')+`<small>${esc(P.nombres[x.validado_por]||'')} · ${fHora(x.validado_en)}</small>`}</td>
       <td>${x.mov?`${esc(x.mov.pagador||'')}<small>${fHora(x.mov.fecha)} · ${esc(x.mov.cuenta||'')}</small>`:'<small>—</small>'}</td>
-      <td><button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver</button></td></tr>`).join('')}</tbody>`;}
+      <td>${verBtn(x)}</td></tr>`).join('')}</tbody>`;}
 function pintarMov(){const L=P.movs;
   $('tMov').innerHTML=!L.length?'<tr><td class="vacio">No han llegado avisos en los últimos 3 días.</td></tr>'
     :`<thead><tr><th>Fecha</th><th>Cuenta</th><th>Medio</th><th>Quién pagó</th><th class="n">Valor</th><th>Comprobante</th></tr></thead><tbody>${L.map(m=>{const u=P.usoMov[m.id];return `<tr${m.leido?'':' class="off"'}>
@@ -389,8 +404,8 @@ async function abrirConfirmar(x,vista){
   if(!r.data){msg('Este comprobante ya no tiene un aviso por confirmar.');await cargar(true);return;}
   cfX=x;cfM=r.data;const m=r.data;
   $('cfDat').innerHTML=`<dt>Valor</dt><dd class="v">${pesos(m.valor)}</dd><dt>Fecha y hora</dt><dd>${fHora(m.fecha)}</dd>${m.pagador?`<dt>De</dt><dd>${esc(m.pagador)}</dd>`:''}${m.medio?`<dt>Medio</dt><dd>${esc(m.medio)}</dd>`:''}${m.cuenta?`<dt>Cuenta</dt><dd>${esc(m.cuenta)}</dd>`:''}${m.referencia?`<dt>Referencia</dt><dd>${esc(m.referencia)}</dd>`:''}`;
-  const u=vista||(/\.pdf$/i.test(x.archivo)?null:await urlDe(x.archivo));
-  $('cfImg').innerHTML=u?`<img src="${esc(u)}" alt="Tu comprobante" data-img="${esc(x.archivo)}">`:`<button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver mi comprobante</button>`;
+  const u=vista||(!x.archivo||/\.pdf$/i.test(x.archivo)?null:await urlDe(x.archivo));
+  $('cfImg').innerHTML=u?`<img src="${esc(u)}" alt="Tu comprobante" data-img="${esc(x.archivo)}">`:x.archivo?`<button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver mi comprobante</button>`:'';
   $('dConf').showModal();}
 async function responderConf(ok){if(!cfX)return;const bs=['cfSi','cfNo','cfDes'].map($);bs.forEach(b=>b.disabled=true);
   const r=await sb.rpc('pag_confirmar',{p_id:cfX.id,p_mov:cfM.id,p_ok:ok});bs.forEach(b=>b.disabled=false);
@@ -411,17 +426,17 @@ async function abrirFicha(id){
   const x=r.data,a=x.aviso;
   if(x.estado==='pendiente'&&x.sugerido_id&&x.asesor_id===USER.id){abrirConfirmar(x);return;}
   const est=x.estado==='validado'?'<span class="pe validado">Validado</span>':x.estado==='rechazado'?'<span class="pe rechazado">Rechazado</span>':'<span class="pe pendiente">Pendiente</span>';
-  const forma=x.estado!=='validado'?'':x.forma==='auto'?(x.validado_por===x.asesor_id?'Con el aviso del banco (confirmó el asesor)':'Automático con el aviso del banco'):'Manual por Contabilidad';
+  const forma=x.estado!=='validado'?'':x.forma==='auto'?(x.validado_por&&x.validado_por===x.asesor_id?'Con el aviso del banco (confirmó el asesor)':'Automático con el aviso del banco'):'Manual por Contabilidad';
   const fila=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'';
   $('fiDat').innerHTML=`<p style="margin:0 0 8px">${est}</p><dl class="cfdl">
     ${fila('Valor',`<span style="font-size:20px;color:var(--azul)">${pesos(x.valor)}</span>`)}${fila('Medio de pago',esc(x.banco))}${fila('Fecha del pago',fPago(x))}
-    ${fila('Cliente',esc(x.cliente||''))}${fila('Asesor',esc(x.asesor||''))}${fila('Enviado',fHora(x.creado_en))}
+    ${fila('Cliente',x.cliente_nombre?esc(x.cliente_nombre)+(x.cliente_doc?' · '+esc(x.cliente_doc):''):esc(x.cliente||''))}${x.canal==='b2b'?fila('Canal','B2B'):''}${x.pronto_pago?fila('Descuento','Incluye descuento por pronto pago'):''}${fila('Asesor',esc(x.asesor||''))}${fila('Enviado',fHora(x.creado_en))}
     ${x.estado==='validado'?fila('Validó',esc(x.validador||'')+(forma?`<small style="display:block;color:var(--gris);font-weight:400">${esc(forma)}</small>`:'')):''}
     ${x.estado!=='pendiente'?fila(x.estado==='validado'?'Validado el':'Rechazado el',x.validado_en?fHora(x.validado_en):''):''}
     ${fila('Motivo',esc(x.motivo||''))}${fila('Nota',esc(x.nota||''))}</dl>
     ${a?`<h4 style="margin:12px 0 6px;color:var(--azul)">Aviso del banco</h4><dl class="cfdl">${fila('Fuente',esc(FUENTE[a.fuente]||a.fuente))}${fila('Fecha y hora',fHora(a.fecha))}${fila('Valor',pesos(a.valor))}${fila('De',esc(a.pagador||''))}${fila('Medio',esc(a.medio||''))}${fila('Cuenta',esc(a.cuenta||''))}${fila('Referencia',esc(a.referencia||''))}</dl>`:''}`;
-  const u=/\.pdf$/i.test(x.archivo)?null:await urlDe(x.archivo);
-  $('fiImg').innerHTML=u?`<img src="${esc(u)}" alt="Comprobante" data-img="${esc(x.archivo)}">`:`<button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver comprobante</button>`;
+  const u=!x.archivo||/\.pdf$/i.test(x.archivo)?null:await urlDe(x.archivo);
+  $('fiImg').innerHTML=u?`<img src="${esc(u)}" alt="Comprobante" data-img="${esc(x.archivo)}">`:x.archivo?`<button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver comprobante</button>`:'<span class="sinimg">Sin imagen del comprobante</span>';
   $('fiLink').dataset.link=x.id;$('dFicha').showModal();}
 document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-img]');if(!b)return;
   if(b.dataset.ficha){abrirFicha(Number(b.dataset.ficha));return;}
