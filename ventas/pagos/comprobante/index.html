@@ -63,10 +63,10 @@ function pintar() {
   const x = C, a = x.aviso || x.sugerido, auto = x.forma === 'auto';
   document.title = `Tribu · Comprobante ${x.id} · ${pesos(x.valor)}`;
   const revisar = x.es_mio && x.estado === 'validado' && auto && !x.confirmado_en && !x.validado_por;
-  const vou = x.forma === 'voucher', revV = x.puede_validar && !x.es_mio && vou && x.estado === 'validado' && !x.revisado_en;
+  const vou = x.forma === 'voucher';
   const est = x.estado === 'validado' && vou
-    ? { ic: '✓', t: 'Pago validado con el voucher del datáfono', d: `Recibo ${esc(x.recibo || '')} · lo adjuntó ${esc(x.asesor || 'el asesor')}` + (x.revisado_en ? ` · revisado por ${esc(x.revisor || 'Contabilidad')}` : ' · falta la revisión de Contabilidad') }
-    : x.estado === 'pendiente' && x.voucher ? { ic: '⏳', t: 'En espera · falta el voucher', d: esc(x.banco) + ' no envía avisos a la app: quien registró el pago adjunta la imagen del voucher y el número de recibo, y queda validado.' }
+    ? { ic: '✓', t: 'Pago validado con el voucher del datáfono', d: `Recibo ${esc(x.recibo || '')} · lo validó ${esc(x.asesor || 'quien lo registró')}` }
+    : x.estado === 'pendiente' && x.voucher ? { ic: '⏳', t: 'En espera · falta el voucher', d: esc(x.banco) + ' no envía avisos a la app: lo valida solo quien registró el pago, adjuntando la imagen del voucher y el número de recibo.' }
     : x.estado === 'validado'
     ? { ic: '✓', t: 'Pago validado', d: auto ? (x.validado_por ? 'Con el aviso del banco · lo confirmó el asesor' : x.confirmado_en ? 'Automáticamente con el aviso del banco · el asesor confirmó el cruce' : 'Automáticamente con el aviso del banco') : `Por ${esc(x.validador || 'Contabilidad')}` }
     : x.estado === 'rechazado' ? { ic: '✗', t: 'Pago rechazado', d: 'Motivo: ' + esc(x.motivo || '') }
@@ -77,15 +77,13 @@ function pintar() {
   if (revisar) acc.push('<button class="pri" data-a="rev">Revisar el cruce</button>');
   if (x.es_mio && x.estado === 'pendiente' && x.sugerido_id) acc.push('<button class="pri" data-a="conf">Sí, es mi pago</button><button class="mal" data-a="noconf">No es mi pago</button>');
   if (x.es_mio && x.estado === 'pendiente' && !x.sugerido_id) acc.push(x.voucher ? '<button class="pri" data-a="adj">Adjuntar voucher</button>' : `<button class="${x.archivo ? '' : 'pri'}" data-a="adj">${x.archivo ? 'Cambiar datos o imagen' : 'Adjuntar comprobante'}</button>`);
-  if (revV) acc.push('<button class="pri" data-a="vok">✓ Revisado</button><button class="mal" data-a="vno">✗ No coincide</button>');
-  if (x.puede_validar && x.estado === 'pendiente') acc.push('<button class="pri" data-a="val">Validar</button><button class="mal" data-a="rech">Rechazar</button>');
+  if (x.puede_validar && x.estado === 'pendiente' && !x.voucher) acc.push('<button class="pri" data-a="val">Validar</button><button class="mal" data-a="rech">Rechazar</button>');
   const fila = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
   const tl = [linea('ok', `Registrado por <b>${esc(x.asesor || '')}</b>`, fHora(x.creado_en))];
   if (x.adjuntado_en && !vou) tl.push(linea('ok', 'Adjuntó la imagen del comprobante', fHora(x.adjuntado_en)));
   if (!x.voucher && (x.avisado_en && x.estado !== 'validado' || (x.avisado_en && x.forma === 'manual'))) tl.push(linea('esp', 'Enviado a Contabilidad para revisión', fHora(x.avisado_en)));
   if (x.estado !== 'pendiente' && vou) tl.push(linea('ok', `Validado con el voucher del datáfono por <b>${esc(x.asesor || '')}</b> · recibo ${esc(x.recibo || '')}`, fHora(x.adjuntado_en || x.validado_en)));
-  if (vou && x.revisado_en && x.estado === 'validado') tl.push(linea('ok', `Revisado por <b>${esc(x.revisor || 'Contabilidad')}</b>`, fHora(x.revisado_en)));
-  else if (x.estado === 'validado' && !vou) tl.push(linea('ok', auto ? 'Validado automáticamente con el aviso del banco' : `Validado por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + (x.motivo && !auto ? ' · ' + esc(x.motivo) : '')));
+  if (x.estado === 'validado' && !vou) tl.push(linea('ok', auto ? 'Validado automáticamente con el aviso del banco' : `Validado por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + (x.motivo && !auto ? ' · ' + esc(x.motivo) : '')));
   if (x.estado === 'validado' && auto && (x.confirmado_en || x.validado_por)) tl.push(linea('ok', 'El asesor confirmó que el cruce es su pago', x.confirmado_en ? fHora(x.confirmado_en) : ''));
   if (x.estado === 'rechazado') tl.push(linea('mal', `${vou ? 'El voucher no coincide · rechazado' : 'Rechazado'} por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + ' · ' + esc(x.motivo || '')));
   if (x.respond_comentado_en) tl.push(linea('ok', `Comentario en la conversación de respond.io · <b>${esc(x.respond_contacto_nombre || '')}</b>`, fHora(x.respond_comentado_en)));
@@ -119,20 +117,6 @@ document.addEventListener('click', async e => {
   if (a === 'print') { window.print(); return; }
   if (a === 'rev') { const r = await X.revisarCruce(sb, C); if (r) { msg(r.estado === 'validado' ? 'Gracias: confirmaste el cruce.' : 'El pago volvió a quedar en espera.'); avisarPadre(); await cargar(); if (r.estado === 'pendiente' && !r.archivo) adjuntar(); } return; }
   if (a === 'adj') { adjuntar(); return; }
-  if (a === 'vok') { b.disabled = true; const r = await sb.rpc('pag_revisar_voucher', { p_id: C.id, p_ok: true, p_motivo: null }); b.disabled = false;
-    if (r.error) { msg(X.errMsg(r.error)); return; } msg('Voucher revisado.'); avisarPadre(); await cargar(); return; }
-  if (a === 'vno') {
-    const d = document.createElement('dialog'); d.className = 'v';
-    d.innerHTML = `<h3>El voucher no coincide</h3><p class="nota">${pesos(C.valor)} · ${esc(C.banco)} · recibo ${esc(C.recibo || '')} · ${esc(C.asesor || '')}. El pago queda rechazado y se le avisa a quien lo registró.</p>
-      <textarea placeholder="Motivo (le llega al asesor). Ej.: el recibo no aparece en el Visor Voucher Digital"></textarea>
-      <div class="accs" style="justify-content:flex-end"><button data-x="no">Cancelar</button><button class="mal" data-x="si">Rechazar</button></div>`;
-    document.body.appendChild(d); d.onclose = () => d.remove(); d.showModal();
-    d.querySelector('[data-x=no]').onclick = () => d.close();
-    d.querySelector('[data-x=si]').onclick = async ev => { const t = d.querySelector('textarea').value.trim(); if (!t) { d.querySelector('textarea').focus(); return; }
-      ev.target.disabled = true; const r = await sb.rpc('pag_revisar_voucher', { p_id: C.id, p_ok: false, p_motivo: t });
-      if (r.error) { ev.target.disabled = false; msg(X.errMsg(r.error)); return; }
-      d.close(); msg('Pago rechazado. Se le avisó a quien lo registró.'); avisarPadre(); await cargar(); };
-    return; }
   if (a === 'conf' || a === 'noconf') { b.disabled = true; const r = await sb.rpc('pag_confirmar', { p_id: C.id, p_mov: C.sugerido_id, p_ok: a === 'conf' }); b.disabled = false;
     if (r.error) { msg(X.errMsg(r.error)); return; } avisarPadre(); await cargar(); return; }
   if (a === 'val' || a === 'rech') {

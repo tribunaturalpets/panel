@@ -124,7 +124,7 @@
       var modo = function () {
         var b = f.elements.banco.value; vou = esVou(b);
         d.querySelector('.pxt').textContent = vou ? 'Adjunta el voucher del datáfono' : 'No encontramos el aviso del banco';
-        d.querySelector('.pxi').innerHTML = vou ? esc(b) + ' no envía avisos a la app. Con la imagen del voucher y su número de recibo, <b>el pago queda validado</b>. Contabilidad lo revisa después.'
+        d.querySelector('.pxi').innerHTML = vou ? esc(b) + ' no envía avisos a la app. Con la imagen del voucher y su número de recibo, <b>el pago queda validado</b>.'
           : 'Como no se pudo cruzar con un aviso del banco, <b>Contabilidad revisará este pago</b>. Revisa que los datos estén bien y adjunta la imagen del comprobante.';
         d.querySelector('.pxi').classList.toggle('ok', vou);
         d.querySelector('.pxrec').style.display = vou ? '' : 'none';
