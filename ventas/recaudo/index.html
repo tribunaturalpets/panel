@@ -71,6 +71,13 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .aviso-dia{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-radius:12px;padding:12px 16px;margin:0 0 14px;background:#FFF7E0;border:1px solid #F2D27A;font-size:14px}.aviso-dia.dev{background:#FDECEC;border-color:#F3B8B8}.aviso-dia.ok{background:#EAF6D5;border-color:#B9DC8A}
 .bandeja{width:100%;border-collapse:collapse;font-size:14px}.bandeja th{text-align:left;font-size:12px;color:var(--gris);padding:8px 10px;border-bottom:1px solid var(--borde)}.bandeja td{padding:10px;border-bottom:1px solid #EEF0EA}.bandeja tr.cl{cursor:pointer}.bandeja tr.cl:hover td{background:#F7F8F4}.bandeja td.n{text-align:right;font-variant-numeric:tabular-nums}
 body.embebido header.lh,body.embebido .miga{display:none!important}
+/* Observación de Contabilidad por pedido */
+.rt th.obsh{background:#FFF4D6;color:#7A4D00}.rt td.obs{vertical-align:top;padding:4px 6px;background:#FFFDF6;white-space:normal}.rt td.obs.abierta{background:#FFF6DC}.rt td.obs.resuelta{background:#F3FAEE}
+.rt textarea.obst{width:100%;min-height:32px;resize:none;border:1px solid transparent;border-radius:6px;padding:6px;font:inherit;font-size:13px;line-height:1.35;background:transparent;overflow:hidden;display:block;box-sizing:border-box}
+.rt textarea.obst:hover{border-color:var(--borde);background:#fff}.rt textarea.obst:focus{background:#fff;border-color:var(--azul2);outline:0}
+.rt .obsm{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:var(--gris);margin-top:2px;padding:0 2px}.rt .obsm label{display:inline-flex;gap:4px;align-items:center;font-weight:700;color:var(--texto);cursor:pointer;white-space:nowrap}
+.rt .obsm input{width:14px;height:14px;padding:0;margin:0}.rt .obsx{font-size:13px;line-height:1.35;color:#5A3E00;padding:2px}.rt .obsr{font-size:12px;line-height:1.35;color:#1E4E8C;margin-top:3px;padding:0 2px}
+.rt input.obsi{height:30px;font-size:12.5px;border-color:var(--borde);background:#fff;margin-top:4px}.rt tr.obsab td:first-child{box-shadow:inset 3px 0 0 #7C3AED}
 .rt td.ok{text-align:center}.rt td.ok input{width:18px;height:18px;accent-color:var(--azul)}
 .rcaja{background:#fff;border-radius:16px;box-shadow:var(--sombra);padding:16px 18px;margin-bottom:14px}
 .rper{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px;align-items:end}.rper label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.rper select,.rper .val{display:block;width:100%;margin-top:4px;height:38px}
@@ -321,8 +328,9 @@ $('porRecT')&&$('porRecT').addEventListener('click',async ev=>{const a=ev.target
     await cargarPorReclamar();}catch(e){msg(errMsg(e),true);b.disabled=false;}});
 
 async function irA(f){R.fecha=f;$('dFecha').value=f;msg('Cargando…');
-  try{const [d,p,e]=await Promise.all([sb.from('ven_pv_dias').select('*').eq('fecha',f).maybeSingle(),sb.from('ven_pv_pedidos').select('*').eq('fecha',f).order('id'),sb.rpc('pv_de_recaudo',{p_fecha:f})]);
-    R.dia=ok(d);R.peds=ok(p)||[];R.pv=pvMapa(e.data);msg('');
+  try{const [d,p,e,o]=await Promise.all([sb.from('ven_pv_dias').select('*').eq('fecha',f).maybeSingle(),sb.from('ven_pv_pedidos').select('*').eq('fecha',f).order('id'),sb.rpc('pv_de_recaudo',{p_fecha:f}),
+      sb.from('ven_pv_observaciones').select('*').eq('fecha',f).neq('estado','borrada')]);
+    R.dia=ok(d);R.peds=ok(p)||[];R.pv=pvMapa(e.data);R.obs={};(o.data||[]).forEach(x=>{if(x.pedido_id!=null)R.obs[x.pedido_id]=x;});msg('');
     const t=await sb.rpc('pv_turnos',{p_fecha:f});R.tur=t.error?null:t.data;}catch(e){R.dia=null;R.peds=[];R.pv={};msg('No se pudo cargar el recaudo. '+errMsg(e),true);}
   cargarPorReclamar();await cargarCaja(true);pintar();}
 const recibido=()=>!!(R.dia&&R.dia.recibido_en);
@@ -357,6 +365,33 @@ function celda(p,[k,t,g]){const ed=editable(),dis=k==='ok'?!cruzando():!ed,v=p[k
   else h=`<input autocomplete="off" ${a} value="${esc(v||'')}">`;
   if(k==='pedido')h+=pvChip(p);   // estado del empaque pedido a Logística
   return `<td class="${g||''}${t==='ok'?' ok':''}">${h}</td>`;}
+
+// ---------- Observación de Contabilidad por pedido (texto libre); el asesor responde en la misma fila ----------
+R.obs={};
+const conObs=()=>R.vc||Object.keys(R.obs||{}).length>0;
+const obsAb=p=>{const o=R.obs&&R.obs[p.id];return !!(o&&o.estado==='abierta');};
+const nObs=()=>Object.values(R.obs||{}).filter(o=>o.estado==='abierta').length;
+const cuandoC=t=>t?new Date(t).toLocaleString('es-CO',{timeZone:'America/Bogota',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+function celdaObs(p){const o=R.obs[p.id],fila=R.peds.indexOf(p)+1;
+  if(R.vc)return `<td class="obs${o?' '+o.estado:''}"><textarea class="obst" data-obs="${p.id}" rows="1" maxlength="1000" placeholder="Escribe una observación…" aria-label="Observación de Contabilidad (fila ${fila})">${esc(o?o.texto:'')}</textarea>
+    ${o?`<div class="obsm"><span>${esc(o.creado_por_nombre||'')} · ${cuandoC(o.actualizado_en)}</span><label title="Marca cuando quede aclarada"><input type="checkbox" data-obsres="${p.id}" ${o.estado==='resuelta'?'checked':''}> Resuelta</label></div>
+    ${o.respuesta?`<div class="obsr">↩ <b>${esc(o.respuesta_por_nombre||'Asesor')}:</b> ${esc(o.respuesta)}</div>`:'<div class="obsm"><span>Sin respuesta del asesor</span></div>'}`:''}</td>`;
+  if(!o)return '<td class="obs"></td>';
+  const puede=R.reg&&o.estado!=='resuelta';
+  return `<td class="obs ${o.estado}"><div class="obsx">${esc(o.texto)}</div><div class="obsm"><span>${esc(o.creado_por_nombre||'Contabilidad')} · ${cuandoC(o.actualizado_en)}${o.estado==='resuelta'?' · ✓ Resuelta':''}</span></div>
+    ${puede?`<input class="obsi" data-resp="${p.id}" maxlength="1000" placeholder="Responder a Contabilidad…" value="${esc(o.respuesta||'')}" aria-label="Respuesta a la observación (fila ${fila})">`
+      :o.respuesta?`<div class="obsr">↩ <b>${esc(o.respuesta_por_nombre||'')}:</b> ${esc(o.respuesta)}</div>`:''}</td>`;}
+const altoObs=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,160)+'px';};
+$('tabla').addEventListener('input',ev=>{if(ev.target.matches('textarea.obst'))altoObs(ev.target);});
+$('tabla').addEventListener('focusin',ev=>{if(ev.target.matches('textarea.obst'))altoObs(ev.target);});
+$('tabla').addEventListener('change',async ev=>{const x=ev.target;
+  if(x.matches('textarea.obst')){const id=Number(x.dataset.obs);try{const r=await sb.rpc('pv_obs_guardar',{p_pedido_id:id,p_texto:x.value});if(r.error)throw r.error;
+      if(r.data)R.obs[id]=r.data;else delete R.obs[id];msg(r.data?'Observación guardada. Se le avisó al asesor.':'Observación borrada.');}catch(e){msg(errMsg(e),true);}
+    pintar();if(R.vc)bandeja();return;}
+  if(x.matches('[data-obsres]')){const id=Number(x.dataset.obsres);try{const r=await sb.rpc('pv_obs_resolver',{p_pedido_id:id,p_resuelta:x.checked});if(r.error)throw r.error;R.obs[id]=r.data;msg(x.checked?'Observación resuelta.':'Observación abierta otra vez.');}
+    catch(e){msg(errMsg(e),true);x.checked=!x.checked;}pintar();if(R.vc)bandeja();return;}
+  if(x.matches('[data-resp]')){const id=Number(x.dataset.resp);try{const r=await sb.rpc('pv_obs_responder',{p_pedido_id:id,p_texto:x.value});if(r.error)throw r.error;R.obs[id]=r.data;msg(x.value.trim()?'Respuesta enviada a Contabilidad.':'Respuesta borrada.');}
+    catch(e){msg(errMsg(e),true);}pintar();return;}});
 
 // Validación de cada fila: datos que faltan o no cuadran (la celda queda en rojo con la explicación)
 function problemas(p){const e={},pon=(k,m)=>{if(!e[k])e[k]=m;},hoy=hoyCO();
@@ -422,11 +457,11 @@ function pintar(){
   }
   $('avisoDia').innerHTML=av;
   const W=anchos();
-  const hdr=`<colgroup>${W.map((w,i)=>w&&(i!==1||R.ajC)?`<col style="width:${w}px">`:'<col>').join('')}</colgroup><thead>${R.ajC?filaAjuste(W):''}<tr><th rowspan="2">Hora</th><th rowspan="2">Nombre del cliente</th><th colspan="3">Información del pedido</th><th colspan="3" class="p1">Pago 1<span class="sub">Transferencias y otros medios</span></th><th class="p2">Pago 2</th><th rowspan="2">Peso (g)</th><th rowspan="2">Entregado por</th><th rowspan="2">Recibo de caja</th><th rowspan="2">${R.vc?'Cruzado':''}</th></tr>
+  const hdr=`<colgroup>${W.map((w,i)=>w&&(i!==1||R.ajC)?`<col style="width:${w}px">`:'<col>').join('')}</colgroup><thead>${R.ajC?filaAjuste(W):''}<tr><th rowspan="2">Hora</th><th rowspan="2">Nombre del cliente</th><th colspan="3">Información del pedido</th><th colspan="3" class="p1">Pago 1<span class="sub">Transferencias y otros medios</span></th><th class="p2">Pago 2</th><th rowspan="2">Peso (g)</th><th rowspan="2">Entregado por</th><th rowspan="2">Recibo de caja</th><th rowspan="2">${R.vc?'Cruzado':''}</th>${conObs()?'<th rowspan="2" class="obsh">Observación de Contabilidad</th>':''}</tr>
     <tr><th>Pedido</th><th>Factura</th><th>Valor</th><th class="p1">Medio de pago</th><th class="p1">Valor</th><th class="p1">Fecha de comprobante</th><th class="p2">Efectivo</th></tr></thead>`;
-  const filas=R.peds.map(p=>{const df=dif(p);return `<tr class="${df?'dif':''}" title="${df?'Los pagos no suman el valor del pedido: '+(df>0?'faltan ':'sobran ')+pesos(Math.abs(df)):''}">${COLS.map(c=>celda(p,c)).join('')}${R.vc?celda(p,['ok','ok']):`<td>${ed?`<button type="button" class="x" data-del="${p.id}" aria-label="Quitar el pedido de la fila ${R.peds.indexOf(p)+1}" title="Quitar pedido">×</button>`:''}</td>`}</tr>`;}).join('');
-  $('tabla').innerHTML=hdr+`<tbody>${filas||`<tr><td colspan="13" class="vacio">${ed?'Sin pedidos. Solo entran los pedidos solicitados a Logística para recoger: use «Pedido para recoger» o «Por reclamar».':'Sin pedidos registrados este día.'}</td></tr>`}</tbody>`;
-  const tb=$('tabla'),sumW=W.reduce((a,w)=>a+(w||0),0);tb.style.minWidth=R.cols||R.ajC?sumW+'px':'';tb.style.width=R.ajC?sumW+'px':'';
+  const filas=R.peds.map(p=>{const df=dif(p);return `<tr class="${df?'dif':''}${obsAb(p)?' obsab':''}" title="${df?'Los pagos no suman el valor del pedido: '+(df>0?'faltan ':'sobran ')+pesos(Math.abs(df)):''}">${COLS.map(c=>celda(p,c)).join('')}${R.vc?celda(p,['ok','ok']):`<td>${ed?`<button type="button" class="x" data-del="${p.id}" aria-label="Quitar el pedido de la fila ${R.peds.indexOf(p)+1}" title="Quitar pedido">×</button>`:''}</td>`}${conObs()?celdaObs(p):''}</tr>`;}).join('');
+  $('tabla').innerHTML=hdr+`<tbody>${filas||`<tr><td colspan="${conObs()?14:13}" class="vacio">${ed?'Sin pedidos. Solo entran los pedidos solicitados a Logística para recoger: use «Pedido para recoger» o «Por reclamar».':'Sin pedidos registrados este día.'}</td></tr>`}</tbody>`;
+  const tb=$('tabla'),sumW=W.reduce((a,w)=>a+(w||0),0);tb.style.minWidth=R.cols||R.ajC?sumW+'px':conObs()?'1560px':'';tb.style.width=R.ajC?sumW+'px':'';tb.querySelectorAll('textarea.obst').forEach(altoObs);
   pie();
   resumen();marcarProblemas();
 }
@@ -434,17 +469,17 @@ function pintar(){
 // Totales al pie de la tabla y resumen (se actualizan sin volver a dibujar la tabla, para no mover el cursor)
 function pie(){const tb=$('tabla'),v=tb.querySelector('tfoot');if(v)v.remove();if(!R.peds.length)return '';
   const tv=R.peds.reduce((a,p)=>a+(Number(p.valor)||0),0),t1=R.peds.reduce((a,p)=>a+(Number(p.pago1_valor)||0),0),t2=R.peds.reduce((a,p)=>a+(Number(p.pago2_valor)||0),0);
-  tb.insertAdjacentHTML('beforeend',`<tfoot><tr><td colspan="4" style="text-align:right">Totales</td><td class="n">${pesos(tv)}</td><td></td><td class="n">${pesos(t1)}</td><td></td><td class="n">${pesos(t2)}</td><td colspan="4"></td></tr></tfoot>`);return '';}
+  tb.insertAdjacentHTML('beforeend',`<tfoot><tr><td colspan="4" style="text-align:right">Totales</td><td class="n">${pesos(tv)}</td><td></td><td class="n">${pesos(t1)}</td><td></td><td class="n">${pesos(t2)}</td><td colspan="${conObs()?5:4}"></td></tr></tfoot>`);return '';}
 function resumen(){const tv=R.peds.reduce((a,p)=>a+(Number(p.valor)||0),0);
   // Resumen: lo que se entrega en efectivo y lo que llegó por otros medios
   let ef=0,otros=0;R.peds.forEach(p=>{ef+=Number(p.pago2_valor)||0;otros+=Number(p.pago1_valor)||0;});   // Pago 2 es efectivo; Pago 1, los demás medios
   const dt=R.peds.reduce((a,p)=>a+dif(p),0),nRev=R.peds.filter(p=>Object.keys(problemas(p)).length).length;
   $('kpis').innerHTML=`<div><small>Pedidos</small><b>${R.peds.length}</b></div><div><small>Valor</small><b>${pesos(tv)||'$ 0'}</b></div><div><small>Efectivo a entregar</small><b>${pesos(ef)||'$ 0'}</b></div>
-    <div><small>Transferencias y otros</small><b>${pesos(otros)||'$ 0'}</b></div><div><small title="Pedidos − pagos">Diferencia</small><b class="${dt?'mal':''}">${dt?(dt<0?'− ':'')+pesos(Math.abs(dt)):'$ 0'}</b></div><div><small>Por revisar</small><b class="${nRev?'mal':''}">${nRev}</b></div>`;
+    <div><small>Transferencias y otros</small><b>${pesos(otros)||'$ 0'}</b></div><div><small title="Pedidos − pagos">Diferencia</small><b class="${dt?'mal':''}">${dt?(dt<0?'− ':'')+pesos(Math.abs(dt)):'$ 0'}</b></div><div><small>Por revisar</small><b class="${nRev?'mal':''}">${nRev}</b></div>${nObs()?`<div><small>Observaciones abiertas</small><b class="mal">${nObs()}</b></div>`:''}`;
 }
 // Después de guardar: solo se actualizan los datos de esa fila (no la celda donde está escribiendo), los totales y el resumen
 function refrescarFila(p,antes){const tr=$('tabla').querySelector(`[data-id="${p.id}"]`);const fila=tr&&tr.closest('tr');if(!fila){pintar();return;}
-  const df=dif(p);fila.className=df?'dif':'';fila.title=df?'Los pagos no suman el valor del pedido: '+(df>0?'faltan ':'sobran ')+pesos(Math.abs(df)):'';
+  const df=dif(p);fila.className=(df?'dif':'')+(obsAb(p)?' obsab':'');fila.title=df?'Los pagos no suman el valor del pedido: '+(df>0?'faltan ':'sobran ')+pesos(Math.abs(df)):'';
   const val=(q,c)=>{const tmp=document.createElement('tr');tmp.innerHTML=celda(q,c);const n=tmp.querySelector('[data-k]');return c[1]==='ok'?n.checked:n.value;};
   COLS.forEach(c=>{const x=fila.querySelector(`[data-k="${c[0]}"]`);if(!x)return;const nv=val(p,c);
     if(c[1]==='ok'){x.checked=nv;return;}
@@ -499,8 +534,8 @@ $('bEnviar').onclick=()=>{const n=nRevision(),dt=difTotal();
 $('bRetirar').onclick=()=>{if(!confirm('¿Retirar el envío? Contabilidad dejará de verlo como pendiente y el asesor podrá corregir y volver a enviarlo.'))return;
   accion(()=>sb.rpc('ven_pv_enviar',{p_fecha:R.fecha,p_enviar:false}),'Envío retirado: ya puedes corregir.');};
 // Contabilidad: cruce terminado, devolver al asesor con el motivo, o deshacer el cruce
-$('bRecibir').onclick=()=>{const sin=R.peds.filter(p=>!p.ok).length,dt=difTotal();
-  if(!confirm(`¿Terminar el cruce del recaudo del ${fLarga(R.fecha)}?${sin?`\n\n${sin} ${sin===1?'pedido no está marcado':'pedidos no están marcados'} como cruzado.`:''}${dt?`\n\nHay una diferencia de ${pesos(Math.abs(dt))} entre los pedidos y los pagos.`:''}`))return;
+$('bRecibir').onclick=()=>{const sin=R.peds.filter(p=>!p.ok).length,dt=difTotal(),no=nObs();
+  if(!confirm(`¿Terminar el cruce del recaudo del ${fLarga(R.fecha)}?${sin?`\n\n${sin} ${sin===1?'pedido no está marcado':'pedidos no están marcados'} como cruzado.`:''}${dt?`\n\nHay una diferencia de ${pesos(Math.abs(dt))} entre los pedidos y los pagos.`:''}${no?`\n\n${no===1?'Hay 1 observación abierta':'Hay '+no+' observaciones abiertas'}.`:''}`))return;
   accion(()=>sb.rpc('ven_pv_recibir',{p_fecha:R.fecha,p_recibir:true}),'Cruce terminado.');};
 $('bDevolver').onclick=()=>{const m=prompt('¿Qué debe corregir el asesor? (le llega en la campana y el día queda abierto 24 horas)');if(m==null)return;if(!m.trim())return msg('Escribe qué debe corregir.',true);
   accion(()=>sb.rpc('ven_pv_devolver',{p_fecha:R.fecha,p_motivo:m.trim()}),'Recaudo devuelto al asesor.');};
@@ -516,10 +551,11 @@ const rpc0=async(n,a)=>{const r=await sb.rpc(n,a);if(r.error)throw r.error;retur
 async function bandeja(){const el=$('bandejaC');el.hidden=false;
   try{const d=ok(await sb.from('ven_pv_dias').select('fecha,enviado_en,enviado_por,recibido_en,recibido_por').not('enviado_en','is',null).order('fecha',{ascending:false}).limit(60))||[];
     const fs=d.map(x=>x.fecha),ps=fs.length?(ok(await sb.from('ven_pv_pedidos').select('fecha,valor,ok').in('fecha',fs))||[]):[];
+    const os=fs.length?(ok(await sb.from('ven_pv_observaciones').select('fecha,estado').in('fecha',fs).eq('estado','abierta'))||[]):[];
     const por=d.filter(x=>!x.recibido_en),hechos=d.filter(x=>x.recibido_en).slice(0,10);
     const fila=x=>{const l=ps.filter(p=>p.fecha===x.fecha),tv=l.reduce((a,p)=>a+(Number(p.valor)||0),0),okn=l.filter(p=>p.ok).length;
-      return `<tr class="cl" data-f="${x.fecha}"><td><b>${esc(fLarga(x.fecha))}</b></td><td>${esc(x.enviado_por||'')}</td><td class="n">${l.length}</td><td class="n">${pesos(tv)||'$ 0'}</td><td class="n">${okn} de ${l.length}</td><td>${x.recibido_en?`<span class="est rec">Cruzado · ${esc(x.recibido_por||'')}</span>`:'<span class="est env">Por cruzar</span>'}</td></tr>`;};
-    el.innerHTML=`<h3 style="margin:0 0 10px;color:var(--azul)">Recaudos enviados por los asesores</h3>${por.length||hechos.length?`<table class="bandeja"><tr><th>Día</th><th>Enviado por</th><th class="n" style="text-align:right">Pedidos</th><th style="text-align:right">Valor</th><th style="text-align:right">Cruzados</th><th>Estado</th></tr>${[...por,...hechos].map(fila).join('')}</table>`:'<p class="nota" style="margin:0">Aún no hay recaudos enviados.</p>'}`;
+      return `<tr class="cl" data-f="${x.fecha}"><td><b>${esc(fLarga(x.fecha))}</b></td><td>${esc(x.enviado_por||'')}</td><td class="n">${l.length}</td><td class="n">${pesos(tv)||'$ 0'}</td><td class="n">${okn} de ${l.length}</td><td class="n">${(n=>n?`<b style="color:var(--mal)">${n} abierta${n===1?'':'s'}</b>`:'—')(os.filter(o=>o.fecha===x.fecha).length)}</td><td>${x.recibido_en?`<span class="est rec">Cruzado · ${esc(x.recibido_por||'')}</span>`:'<span class="est env">Por cruzar</span>'}</td></tr>`;};
+    el.innerHTML=`<h3 style="margin:0 0 10px;color:var(--azul)">Recaudos enviados por los asesores</h3>${por.length||hechos.length?`<table class="bandeja"><tr><th>Día</th><th>Enviado por</th><th class="n" style="text-align:right">Pedidos</th><th style="text-align:right">Valor</th><th style="text-align:right">Cruzados</th><th style="text-align:right">Observaciones</th><th>Estado</th></tr>${[...por,...hechos].map(fila).join('')}</table>`:'<p class="nota" style="margin:0">Aún no hay recaudos enviados.</p>'}`;
     el.querySelectorAll('tr[data-f]').forEach(t=>t.onclick=()=>{irA(t.dataset.f);document.getElementById('kpis').scrollIntoView({behavior:'smooth'});});
     return por;}catch(e){el.innerHTML=`<p class="msg err">No se pudo cargar la bandeja: ${esc(errMsg(e))}</p>`;return [];}}
 $('dAnt').onclick=()=>irA(addD(R.fecha,-1));$('dSig').onclick=()=>irA(addD(R.fecha,1));$('dHoy').onclick=()=>irA(hoyCO());
@@ -543,13 +579,15 @@ window.addEventListener('beforeprint',()=>{const d=R.dia||{},rs=(d.responsables|
     <td>${c(p.pago1_medio)}</td><td class="n">${pesos(p.pago1_valor)}</td><td class="c">${fD(p.pago1_fecha)}</td><td class="n">${pesos(p.pago2_valor)}</td>
     <td class="n">${p.peso==null?'':Number(p.peso).toLocaleString('es-CO')+' g'}</td><td>${c(p.entregado_por)}</td><td class="c">${c(p.recibo)}</td></tr>`).join('')||'<tr><td colspan="12" class="c">Sin ventas registradas este día.</td></tr>'}
   <tr class="tot"><td colspan="4">Totales</td><td class="n">${pesos(tv)}</td><td></td><td class="n">${pesos(t1)}</td><td></td><td class="n">${pesos(t2)}</td><td colspan="3"></td></tr></tbody></table>
+  ${Object.keys(R.obs||{}).length?`<h3 style="margin:10px 0 4px">Observaciones de Contabilidad</h3><table class="reg"><thead><tr><th>N.º pedido</th><th>Observación</th><th>Escrita por</th><th>Respuesta del asesor</th><th>Estado</th></tr></thead><tbody>${R.peds.filter(p=>R.obs[p.id]).map(p=>{const o=R.obs[p.id];
+    return `<tr><td class="c">${c(p.pedido)}</td><td>${c(o.texto)}</td><td>${c(o.creado_por_nombre)}</td><td>${o.respuesta?c(o.respuesta_por_nombre)+': '+c(o.respuesta):''}</td><td class="c">${o.estado==='resuelta'?'Resuelta':'Abierta'}</td></tr>`;}).join('')}</tbody></table>`:''}
   <div class="duo">${med.size?`<div><h3>Resumen por medio de pago</h3><table><thead><tr><th>Medio</th><th>Valor</th></tr></thead><tbody>${[...med.entries()].sort((a,b)=>b[1]-a[1]).map(([m,v])=>`<tr><td>${c(m)}</td><td class="n">${pesos(v)}</td></tr>`).join('')}<tr class="tot"><td><b>Total</b></td><td class="n"><b>${pesos(t1+t2)}</b></td></tr></tbody></table></div>`:''}
     ${mv.length?`<div><h3>Movimientos de caja</h3><table><thead><tr><th>Hora</th><th>Movimiento</th><th>Quién</th><th>Debería haber</th><th>Contado / valor</th><th>Diferencia</th><th>Detalle</th></tr></thead><tbody>${mv.map(e=>`<tr><td class="c">${e.h}</td><td>${e.mov.replace(/<[^>]+>/g,'')}</td><td>${c(e.quien)}</td><td class="n">${e.esp==null?'':pesos(e.esp)}</td><td class="n">${(e.neg?'− ':'')+pesos(e.val)}</td><td class="n">${e.dif?(e.dif>0?'+ ':'− ')+pesos(Math.abs(e.dif)):''}</td><td>${(e.det||'').replace(/<[^>]+>/g,' ')}</td></tr>`).join('')}</tbody></table></div>`:''}</div>
   <div class="fir"><div><b>${c(d.entregado_por)}</b>Recaudo entregado por</div><div><b>${c(d.enviado_por)}</b>Enviado por</div><div><b>${c(d.recibido_por)}</b>Cruzado por (Contabilidad)</div></div>`;});
 
 /* ===== Ancho de columnas: lo define un solo usuario (permiso pv.disenar) y lo ven todos ===== */
 const W0=[118,170,110,76,96,108,96,132,96,70,112,92];
-function anchos(){const b=R.ajC?R.wTmp:(R.cols||W0.map((w,i)=>i===1?null:w));return b.slice(0,12).concat([R.vc?72:34]);}
+function anchos(){const b=R.ajC?R.wTmp:(R.cols||W0.map((w,i)=>i===1?null:w));return b.slice(0,12).concat([R.vc?72:34]).concat(conObs()?[280]:[]);}
 function filaAjuste(W){return '<tr class="rz">'+W.map((w,i)=>`<th>${i<12?`<span data-rzv="${i}">${w}px</span><i class="rzh" data-rz="${i}" title="Arrastra para cambiar el ancho"></i>`:''}</th>`).join('')+'</tr>';}
 $('bCols').onclick=()=>{const cols=[...$('tabla').querySelectorAll('col')];R.wTmp=cols.slice(0,12).map(c=>Math.round(c.getBoundingClientRect().width)||W0[0]);
   R.wTmp=R.wTmp.map((w,i)=>Math.max(40,Math.min(600,w||W0[i])));R.ajC=true;pintar();};
