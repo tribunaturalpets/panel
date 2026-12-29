@@ -139,6 +139,16 @@ table.matriz .pcol{position:sticky;left:0;z-index:1;background:#fff;min-width:24
 table.matriz tbody tr:not(.sep):hover td{background:#FAFCF6}table.matriz tbody tr:not(.sep):hover td.pcol{background:#F3F8EA}
 .ck{display:inline-grid;place-items:center;cursor:pointer;position:relative;width:22px;height:22px}.ck input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.ck i{width:20px;height:20px;border-radius:6px;border:1.5px solid #C9CFC2;background:#fff;display:grid;place-items:center;transition:.1s}
 .ck input:checked+i{background:var(--ok);border-color:var(--ok)}.ck input:checked+i::after{content:'';width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}.ck input:disabled+i{opacity:.5}.ck input:focus-visible+i{outline:2px solid var(--azul2);outline-offset:2px}
+
+/* Ajustes: ancho completo, lupa sin tapar el texto, botones de buen tamaño */
+main{max-width:1700px}
+.barra .busca input{padding-left:36px!important;width:280px}.barra select{min-width:190px}
+button.mini{padding:7px 12px;font-size:14px;min-height:36px}button.mini.ic{width:36px;justify-content:center;padding:0}
+.seg button,.barra .seg button{padding:8px 14px;min-height:38px}
+select.sm,input.sm{font-size:14px;padding:7px 9px}input.cum{width:76px}table.tusr td{padding:6px 12px}table.tusr .ava{width:34px;height:34px;font-size:13px}
+table.tusr select.sm[data-c=rol]{max-width:none;min-width:200px}.mods{max-width:none}.mp{font-size:12.5px;padding:2px 9px}
+.sw{width:40px;height:24px}.sw i::after{width:18px;height:18px}.sw input:checked+i::after{left:19px}
+td.nw .mini:first-child{min-width:138px;justify-content:flex-start}label.sel{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--gris);font-weight:600}.seg.tri button{padding:6px 12px;font-size:13px;min-height:32px}
 </style>
 </head>
 <body>
@@ -187,7 +197,7 @@ const enVentas = u => ['ventas.acceso', 'b2b.visitas', 'b2b.coordinar', 'b2b.cot
 const APPS = [['logistica', 'Logística', 'camion', ['validacion', 'distribuidores', 'pesos', 'entregas', 'recepcion', 'inventario', 'novedades']], ['produccion', 'Producción', 'fabrica', ['produccion']],
   ['ventas', 'Ventas', 'ventas', ['ventas']], ['servicio', 'Servicio al cliente', 'persona', ['servicio']], ['contabilidad', 'Contabilidad', 'candado', ['contabilidad']], ['compras', 'Compras', 'compras', ['compras']], ['calidad', 'Calidad', 'calidad', ['calidad']], ['mercadeo', 'Mercadeo', 'mercadeo', ['mercadeo']], ['gestion', 'Gestión Humana', 'usuarios', ['gestion']], ['usuarios', 'Usuarios', 'usuarios', ['usuarios']]];
 const NOMBRE_MOD = { validacion:'Validación', distribuidores:'Distribuidores', pesos:'Preparación de pedidos', entregas:'Despachos', recepcion:'Recepción de producto', inventario:'Inventario de producto', novedades:'Novedades', contabilidad:'Contabilidad', gestion:'Talento humano y Gestión Humana anterior', mercadeo:'Mercadeo', compras:'Compras', calidad:'Calidad' };
-const S = { yo:null, admin:false, otorga:false, pmod:'', pSolo:false, tab:'', users:[], perms:[], rolp:new Set(), exc:{}, prod:{ chans:[], userch:{} }, q:'', fRol:'', fEst:'1' };
+const S = { yo:null, admin:false, otorga:false, pmod:'', pSolo:false, fMod:'', tab:'', users:[], perms:[], rolp:new Set(), exc:{}, prod:{ chans:[], userch:{} }, q:'', fRol:'', fEst:'1' };
 
 function aviso(t, tipo = '', ms = 3500) { const d = document.createElement('div'); d.className = 'aviso ' + tipo; d.textContent = t; $('#avisos').appendChild(d); setTimeout(() => d.remove(), ms); }
 function traducir(e) {
@@ -358,15 +368,17 @@ const iniciales = u => String(u.nombre || u.email || '?').trim().split(/\s+/).sl
 
 function pintarUsuarios() {
   const q = norm(S.q), act = S.users.filter(u => u.activo);
-  const l = S.users.filter(u => (!q || norm([u.nombre, u.email, u.usuario, NOMBRE_ROL[u.rol]].join(' ')).includes(q)) && (!S.fRol || (u.rol || '-') === S.fRol) && (S.fEst === '' || String(+!!u.activo) === S.fEst))
+  const fm = modsTodos().find(m => m.k === S.fMod);
+  const l = S.users.filter(u => (!q || norm([u.nombre, u.email, u.usuario, NOMBRE_ROL[u.rol]].join(' ')).includes(q)) && (!S.fRol || (u.rol || '-') === S.fRol) && (S.fEst === '' || String(+!!u.activo) === S.fEst)
+      && (!fm || esCoord(u.rol) || modsDe(u).includes(fm)))
     .sort((a, b) => esCoord(b.rol) - esCoord(a.rol) || String(a.nombre || a.email).localeCompare(String(b.nombre || b.email), 'es'));
   const porMod = modsTodos().map(m => [m, act.filter(u => esCoord(u.rol) || modsDe(u).includes(m)).length]).filter(x => x[1]);
   const roles = Object.entries(NOMBRE_ROL).sort((a, b) => a[1].localeCompare(b[1], 'es'));
-  let h = `<div class="cabv"><h2>${ico('usuarios')} Usuarios <span class="cnt">${act.length} activos</span></h2><span class="acc0"><button data-a="correo" class="mini" title="Correo que envía la app (encuestas, preavisos, políticas) con Zoho Mail">Correo de la app</button><button class="mini" data-a="forzar" title="Recarga la app en todos los computadores y celulares que la tengan abierta">Forzar actualización</button><button class="pri" data-a="nuevo">${ico('mas')} Nuevo usuario</button></span></div>
+  let h = `<div class="cabv"><h2>${ico('usuarios')} Usuarios <span class="cnt">${act.length} activos</span></h2><span class="acc0"><button data-a="correo" title="Correo que envía la app (encuestas, preavisos, políticas) con Zoho Mail">Correo de la app</button><button data-a="forzar" title="Recarga la app en todos los computadores y celulares que la tengan abierta">Forzar actualización</button><button class="pri" data-a="nuevo">${ico('mas')} Nuevo usuario</button></span></div>
     <div class="barra"><span class="busca">${ico('buscar')}<input id="fQ" type="search" placeholder="Buscar nombre, correo o usuario" value="${esc(S.q)}" aria-label="Buscar usuario"></span>
       <select id="fRol" aria-label="Filtrar por rol"><option value="">Todos los roles</option>${roles.map(([k, v]) => `<option value="${k}" ${S.fRol === k ? 'selected' : ''}>${v} (${S.users.filter(u => u.activo && u.rol === k).length})</option>`).join('')}<option value="-" ${S.fRol === '-' ? 'selected' : ''}>Sin rol</option></select>
       <span class="seg" role="group" aria-label="Estado">${[['1', 'Activos'], ['0', 'Inactivos'], ['', 'Todos']].map(([k, t]) => `<button type="button" data-fest="${k}" aria-pressed="${S.fEst === k}">${t}</button>`).join('')}</span>
-      <span class="resm" title="Personas activas con acceso a cada módulo">${porMod.map(([m, n]) => `<span>${esc(m.c)} <b>${n}</b></span>`).join('')}</span></div>
+      <select id="fMod" aria-label="Filtrar por área"><option value="">Todas las áreas</option>${porMod.map(([m, n]) => `<option value="${m.k}" ${S.fMod === m.k ? 'selected' : ''}>${esc(m.n)} (${n})</option>`).join('')}</select></div>
     ${S.otorga ? '' : '<p class="nota aviso-perm">Solo Sebastián (Coordinación de procesos) y Marla (Coordinación administrativa) asignan roles y permisos.</p>'}
     <div class="caja sin"><div class="scroll"><table class="tusr"><thead><tr><th>Persona</th><th>Rol</th><th>Accesos</th><th>Canal de ventas</th><th title="Día/mes, sin año">Cumple</th><th class="c">Activo</th><th></th></tr></thead><tbody>`;
   l.forEach(u => { const yo = u.id === S.yo.id, co = esCoord(u.rol), ms = modsDe(u), ex = nExc(u), nom = esc(u.nombre || u.email);
@@ -475,8 +487,7 @@ function pintarPermisos() {
   const mod = MS.find(m => m.k === S.pmod), grupos = gruposDe(mod);
   const roles = ROLES_CONF.filter(r => !S.pSolo || permsMod(mod).some(p => S.rolp.has(r + '|' + p.clave)));
   let h = `<div class="cabv"><h2>${ico('candado')} Roles y permisos</h2><span class="nota" style="margin:0">Lo que puede hacer cada rol. Coordinación de procesos y Coordinación administrativa siempre tienen todo.${S.otorga ? '' : ' Solo Sebastián y Marla pueden cambiarlos.'}</span></div>
-    <div class="mtabs" role="tablist" aria-label="Módulos">${MS.map(m => { const n = permsMod(m).length; return `<button type="button" role="tab" data-pmod="${m.k}" aria-selected="${m.k === mod.k}">${ico(m.i)} ${esc(m.n)} <small>${n}</small></button>`; }).join('')}</div>
-    <div class="barra"><label class="chk"><input type="checkbox" id="pSolo" ${S.pSolo ? 'checked' : ''}> Solo roles con algún permiso en ${esc(mod.n)}</label></div>
+    <div class="barra"><label class="sel">Área <select id="pMod">${MS.map(m => `<option value="${m.k}" ${m.k === mod.k ? 'selected' : ''}>${esc(m.n)} (${permsMod(m).length} permisos)</option>`).join('')}</select></label><label class="chk"><input type="checkbox" id="pSolo" ${S.pSolo ? 'checked' : ''}> Solo roles con algún permiso en ${esc(mod.n)}</label></div>
     <div class="caja sin"><div class="scroll mx"><table class="matriz"><thead><tr><th class="pcol">Permiso</th>${roles.map(r => `<th title="${esc(NOMBRE_ROL[r])}"><span>${esc(ROL_CORTO[r] || NOMBRE_ROL[r])}</span><small>${S.users.filter(u => u.activo && u.rol === r).length} pers.</small></th>`).join('')}</tr></thead><tbody>`;
   grupos.forEach(([t, ps]) => {
     if (t) h += `<tr class="sep"><td class="pcol">${esc(t)}</td><td colspan="${roles.length}"></td></tr>`;
@@ -636,6 +647,8 @@ $('#vista').addEventListener('change', ev => { const t = ev.target;
   if (t.dataset.pr) return cambiarPermisoRol(t);
   if (t.id === 'pSolo') { S.pSolo = t.checked; pintarPermisos(); return; }
   if (t.dataset.u) return cambiarUsuario(t);
+  if (t.id === 'fMod') { S.fMod = t.value; pintarUsuarios(); return; }
+  if (t.id === 'pMod') { S.pmod = t.value; pintarPermisos(); return; }
   if (t.id === 'fRol') { S.fRol = t.value; pintarUsuarios(); } if (t.id === 'fEst') { S.fEst = t.value; pintarUsuarios(); } });
 $('#vista').addEventListener('input', ev => { if (ev.target.id === 'fQ') { S.q = ev.target.value; const pos = ev.target.selectionStart; pintarUsuarios(); const i = $('#fQ'); i.focus(); i.setSelectionRange(pos, pos); } });
 iniciar();
