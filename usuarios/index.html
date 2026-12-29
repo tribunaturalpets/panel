@@ -300,7 +300,7 @@ function pintarUsuarios() {
   const l = S.users.filter(u => (!q || norm([u.nombre, u.email, u.usuario, NOMBRE_ROL[u.rol]].join(' ')).includes(q)) && (!S.fRol || (u.rol || '-') === S.fRol) && (S.fEst === '' || String(+!!u.activo) === S.fEst))
     .sort((a, b) => (b.rol === 'coordinador') - (a.rol === 'coordinador') || String(a.nombre || a.email).localeCompare(String(b.nombre || b.email), 'es'));
   const tile = (n, t) => `<div class="tile"><b>${n}</b><small>${t}</small></div>`;
-  let h = `<div class="cabv"><h2>${ico('usuarios')} Usuarios</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button data-a="forzar" title="Recarga la app en todos los computadores y celulares que la tengan abierta">Forzar actualización</button><button class="pri" data-a="nuevo">${ico('mas')} Nuevo usuario</button></span></div>
+  let h = `<div class="cabv"><h2>${ico('usuarios')} Usuarios</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button data-a="correo" title="Correo que envía la app (encuestas, preavisos, políticas) con Zoho Mail">Correo de la app</button><button data-a="forzar" title="Recarga la app en todos los computadores y celulares que la tengan abierta">Forzar actualización</button><button class="pri" data-a="nuevo">${ico('mas')} Nuevo usuario</button></span></div>
     <div class="tiles">${tile(act.length, 'usuarios activos')}${tile(act.filter(u => modsLog(u).length).length, 'con acceso a Logística')}${tile(act.filter(u => nivelProd(u) !== 'none').length, 'con acceso a Producción')}${tile(act.filter(enVentas).length, 'con acceso a Ventas')}</div>
     <div class="barra"><span class="busca">${ico('buscar')}<input id="fQ" type="search" placeholder="Buscar nombre, correo o usuario" value="${esc(S.q)}" aria-label="Buscar usuario"></span>
       <select id="fRol" aria-label="Filtrar por rol"><option value="">Todos los roles</option>${Object.entries(NOMBRE_ROL).map(([k, v]) => `<option value="${k}" ${S.fRol === k ? 'selected' : ''}>${v}</option>`).join('')}<option value="-" ${S.fRol === '-' ? 'selected' : ''}>Sin rol</option></select>
@@ -453,7 +453,44 @@ function verCuenta() {
 
 // ---------------- Eventos ----------------
 $('#vista').addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b) return;
-  if (b.dataset.a === 'nuevo') nuevoUsuario(); else if (b.dataset.a === 'forzar') forzarActualizacion(); else if (b.dataset.a === 'permisos-usuario') permisosUsuario(b.dataset.id); else if (b.dataset.a === 'clave-usuario') claveUsuario(b.dataset.id); });
+  if (b.dataset.a === 'nuevo') nuevoUsuario(); else if (b.dataset.a === 'forzar') forzarActualizacion(); else if (b.dataset.a === 'correo') correoApp(); else if (b.dataset.a === 'permisos-usuario') permisosUsuario(b.dataset.id); else if (b.dataset.a === 'clave-usuario') claveUsuario(b.dataset.id); });
+// Correo de la app (Zoho Mail, administracion@aspmascotas.com): encuestas, preavisos de no renovación y políticas, sin Make
+async function correoApp() {
+  const d = $('#dlg');
+  const cuando = t => t ? new Date(t).toLocaleString('es-CO', { timeZone:'America/Bogota', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) : '—';
+  let e; try { e = await rpc('zoho_estado'); } catch (er) { aviso(traducir(er), 'mal', 6000); return; }
+  const pasos = `<ol class="nota" style="margin:6px 0 10px;padding-left:20px;line-height:1.55">
+      <li>Abre <a href="https://api-console.zoho.com" target="_blank" rel="noopener">api-console.zoho.com</a> con la cuenta de administracion@aspmascotas.com y entra al <b>Self Client</b>.</li>
+      <li>En «Generate Code», en Scope escribe: <code style="user-select:all">ZohoMail.messages.CREATE,ZohoMail.accounts.READ</code></li>
+      <li>Duración: <b>10 minutes</b>. Descripción: «App Tribu». Pulsa «Create» y elige la cuenta.</li>
+      <li>Copia el código que aparece y pégalo aquí abajo enseguida.</li></ol>`;
+  d.innerHTML = `<form method="dialog"><h3>Correo de la app</h3>
+    <p class="nota" style="margin-top:0">La app envía sus correos desde <b>administracion@aspmascotas.com</b> con Zoho Mail: invitaciones de encuestas, preavisos de no renovación de contratos y avisos de políticas. Así ya no dependemos de Make.</p>
+    ${e.conectado ? `<div style="background:#F4F8EC;border-radius:10px;padding:10px 14px;margin:8px 0">
+        <b style="color:#3F7A12">● Conectado</b> · ${esc(e.email || '')}<br>
+        <span class="nota">Conectado por ${esc(e.conectado_por || '—')} el ${esc(cuando(e.conectado_en))} · Correos enviados: ${e.enviados || 0} · Último: ${esc(cuando(e.ultimo_envio))}</span>
+        ${e.ultimo_error ? `<br><span class="nota" style="color:#B42318">Último error (${esc(cuando(e.ultimo_error_en))}): ${esc(e.ultimo_error)}</span>` : ''}</div>
+      <details style="margin:6px 0"><summary class="nota" style="cursor:pointer">Volver a conectar (si Zoho dejó de aceptar los envíos)</summary>${pasos}</details>`
+    : `<div style="background:#FEF3F2;border-radius:10px;padding:10px 14px;margin:8px 0"><b style="color:#B42318">● Sin conectar</b></div>${pasos}`}
+    <label id="zcL" ${e.conectado ? 'hidden' : ''}>Código de Zoho<input id="zcCod" autocomplete="off" placeholder="1000.xxxxxxxx…"></label>
+    <div class="error" id="zcErr"></div>
+    <div class="acc"><button type="button" id="zcNo">Cerrar</button>
+      ${e.conectado ? '<button type="button" id="zcPrueba">Enviar prueba a administracion@</button>' : ''}
+      <button type="button" class="pri" id="zcOk" ${e.conectado ? 'hidden' : ''}>Conectar</button></div></form>`;
+  const det = d.querySelector('details');
+  if (det) det.ontoggle = () => { $('#zcL').hidden = !det.open; $('#zcOk').hidden = !det.open; };
+  $('#zcNo').onclick = () => d.close();
+  $('#zcOk').onclick = async () => { const cod = $('#zcCod').value.trim(); $('#zcErr').textContent = '';
+    if (!cod) { $('#zcErr').textContent = 'Pega el código que generaste en Zoho.'; return; }
+    $('#zcOk').disabled = true; $('#zcOk').textContent = 'Conectando…';
+    try { const r = await invocarFn('correo', { accion:'conectar', codigo:cod }); d.close(); aviso('Listo: Zoho Mail quedó conectado con ' + (r.email || 'la cuenta') + '.', 'ok', 6000); correoApp(); }
+    catch (er) { $('#zcOk').disabled = false; $('#zcOk').textContent = 'Conectar'; $('#zcErr').textContent = traducir(er); } };
+  const pb = $('#zcPrueba');
+  if (pb) pb.onclick = async () => { pb.disabled = true; pb.textContent = 'Enviando…'; $('#zcErr').textContent = '';
+    try { await invocarFn('correo', { accion:'prueba' }); d.close(); aviso('Correo de prueba enviado a administracion@aspmascotas.com. Revisa la bandeja.', 'ok', 6000); }
+    catch (er) { pb.disabled = false; pb.textContent = 'Enviar prueba a administracion@'; $('#zcErr').textContent = traducir(er); } };
+  if (d.open) d.close(); d.showModal();
+}
 // Forzar actualización: todas las páginas abiertas de la app se recargan solas cuando no se están usando (para que les lleguen los arreglos)
 async function forzarActualizacion() {
   const d = $('#dlg'); let ult = null;
