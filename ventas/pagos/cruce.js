@@ -1,6 +1,7 @@
 /* Validación de pagos: piezas compartidas entre la página de pagos y la página de cada comprobante.
    - Comparación columna por columna entre lo que registró el asesor y el aviso del banco.
    - Ventana «No se pudo cruzar»: revisar o corregir los datos y adjuntar (o pegar) la imagen del comprobante.
+     Si el banco se valida con voucher (Redeban: datáfono, sin avisos), pide además el número de recibo y el pago queda validado.
    - Ventana «Revisa el cruce»: el pago se validó con un aviso del banco; el asesor confirma o dice que no es suyo. */
 (function () {
   'use strict';
@@ -17,6 +18,13 @@
   var fPago = function (x) { return x.sin_hora ? fDia(x.fecha_pago) : fHora(x.fecha_pago); };
   var errMsg = function (e) { var m = String(e && e.message || e || ''); if (/row-level security|permission denied|42501/i.test(m)) return 'Tu usuario no tiene permiso para hacer esto.'; if (/Failed to fetch|NetworkError/i.test(m)) return 'No hay conexión. Revisa el internet e intenta de nuevo.'; return m; };
   var enlace = function (id) { return 'https://app.tribunaturalpets.com/ventas/pagos/comprobante/?c=' + id; };
+  // Bancos que se validan con el voucher del datáfono (los define la base: app_config «pagos_bancos_voucher»)
+  var VOU = null;
+  function cfg(sb) {
+    if (VOU) return Promise.resolve(VOU);
+    return sb.rpc('pag_config').then(function (r) { VOU = (r && r.data && r.data.voucher) || ['Redeban']; return VOU; }, function () { VOU = ['Redeban']; return VOU; });
+  }
+  var esVou = function (b) { return (VOU || ['Redeban']).some(function (x) { return norm(x) === norm(String(b || '').trim()); }); };
 
   var css = document.createElement('style');
   css.textContent = '.pxc{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;margin:6px 0}.pxc th{background:#F3F5EF;color:#4A4848;font-size:12px;font-weight:700;padding:8px;text-align:left;border-bottom:1px solid #E3E6DD}'
@@ -31,6 +39,7 @@
     + '.pxdrop{border:2px dashed #C9D3BD;border-radius:14px;padding:16px;text-align:center;color:#676565;background:#FAFBF7;cursor:pointer;display:grid;gap:6px;place-items:center;min-height:120px}.pxdrop.on{border-color:var(--azul,#106E20);background:#EEF7E8}'
     + '.pxdrop img{max-width:100%;max-height:260px;border-radius:10px}.pxdrop b{color:#26292D}.pxerr{color:#B42318;font-size:14px;min-height:0}'
     + '.pxacc{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.pxacc button{font:inherit;font-size:15px;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid #D5D9CF;background:#fff;color:#26292D;cursor:pointer}'
+    + '.pxrec input{font-size:20px !important;letter-spacing:.18em;font-variant-numeric:tabular-nums;font-weight:700}.pxrec small{font-weight:400}'
     + '.pxacc button.pri{background:var(--azul,#106E20);border-color:var(--azul,#106E20);color:#fff}.pxacc button.mal{color:#B42318;border-color:#F3B8B2}.pxacc button:disabled{opacity:.6;cursor:wait}.pxacc .izq{margin-right:auto}';
   document.head.appendChild(css);
 
@@ -93,22 +102,37 @@
 
   /* No se pudo cruzar: revisar (o corregir) los datos y adjuntar la imagen. Resuelve con el comprobante actualizado, o null si lo deja para después. */
   function adjuntar(sb, uid, c) {
-    return new Promise(function (resolver) {
+    return cfg(sb).then(function () { return new Promise(function (resolver) {
       var archivo = null, listo = false;
       var fecha = diaCO(c.fecha_pago);
-      var d = dialogo('<form novalidate><h3>No encontramos el aviso del banco</h3>'
-        + '<div class="pxav">Como no se pudo cruzar con un aviso del banco, <b>Contabilidad revisará este pago</b>. Revisa que los datos estén bien y adjunta la imagen del comprobante.</div>'
+      var d = dialogo('<form novalidate><h3 class="pxt"></h3>'
+        + '<div class="pxav pxi"></div>'
         + '<div class="pxg">'
         + '<label>Banco o medio de pago<select name="banco">' + BANCOS.map(function (b) { return '<option' + (b === c.banco ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + (BANCOS.indexOf(c.banco) < 0 ? '<option selected>' + esc(c.banco) + '</option>' : '') + '</select></label>'
         + '<label>Fecha del pago<input type="date" name="fecha" value="' + fecha + '" max="' + hoyCO() + '"></label>'
         + '<label>Valor pagado<input name="valor" inputmode="numeric" value="' + esc(pesos(c.valor)) + '"></label>'
         + '<label>Cédula o NIT del cliente<input name="cliente" inputmode="numeric" value="' + esc(c.cliente_doc || c.cliente || '') + '"></label>'
+        + '<label class="full pxrec">Número de recibo <small>(los 6 dígitos que dice «RECIBO» en el voucher)</small><input name="recibo" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000"></label>'
         + '<label class="full">Nota <small>(opcional)</small><textarea name="nota">' + esc(c.nota || '') + '</textarea></label></div>'
-        + '<div><div class="pxn" style="font-weight:600;margin-bottom:6px">Imagen del comprobante</div>'
+        + '<div><div class="pxn pxil" style="font-weight:600;margin-bottom:6px">Imagen del comprobante</div>'
         + '<label class="pxdrop" tabindex="0"><input type="file" accept="image/*,application/pdf" hidden><span class="pxdi"><b>Toca para elegir la imagen</b><br>o pégala aquí con Ctrl + V (en el celular: mantén presionado y «Pegar»)</span></label></div>'
         + '<div class="pxerr" role="alert"></div>'
-        + '<div class="pxacc"><button type="button" class="izq" data-x="luego">Hacerlo después</button><button type="submit" class="pri">Enviar a Contabilidad</button></div></form>');
+        + '<div class="pxacc"><button type="button" class="izq" data-x="luego">Hacerlo después</button><button type="submit" class="pri"></button></div></form>');
       var f = d.querySelector('form'), drop = d.querySelector('.pxdrop'), inp = drop.querySelector('input'), err = d.querySelector('.pxerr'), btn = f.querySelector('button[type=submit]');
+      // Con voucher (Redeban): imagen + número de recibo y el pago queda validado. Si no: la imagen va a Contabilidad.
+      var vou = false, txtBtn = '';
+      var modo = function () {
+        var b = f.elements.banco.value; vou = esVou(b);
+        d.querySelector('.pxt').textContent = vou ? 'Adjunta el voucher del datáfono' : 'No encontramos el aviso del banco';
+        d.querySelector('.pxi').innerHTML = vou ? esc(b) + ' no envía avisos a la app. Con la imagen del voucher y su número de recibo, <b>el pago queda validado</b>. Contabilidad lo revisa después.'
+          : 'Como no se pudo cruzar con un aviso del banco, <b>Contabilidad revisará este pago</b>. Revisa que los datos estén bien y adjunta la imagen del comprobante.';
+        d.querySelector('.pxi').classList.toggle('ok', vou);
+        d.querySelector('.pxrec').style.display = vou ? '' : 'none';
+        d.querySelector('.pxil').textContent = vou ? 'Imagen del voucher' : 'Imagen del comprobante';
+        txtBtn = vou ? 'Validar pago' : 'Enviar a Contabilidad'; btn.textContent = txtBtn;
+      };
+      modo(); f.elements.banco.addEventListener('change', modo);
+      var rec = f.elements.recibo; rec.addEventListener('input', function () { var v = rec.value.replace(/\D/g, '').slice(0, 6); if (v !== rec.value) rec.value = v; });
       var ponArchivo = function (file) {
         if (!file) return; if (!/^image\/|application\/pdf/.test(file.type)) { err.textContent = 'El comprobante debe ser una imagen o un PDF.'; return; }
         archivo = file; err.textContent = '';
@@ -126,17 +150,20 @@
         ev.preventDefault(); err.textContent = '';
         var b = f.elements.banco.value, fe = f.elements.fecha.value, v = Number(valor.value.replace(/\D/g, '')), cl = f.elements.cliente.value, no = f.elements.nota.value.trim();
         if (!fe || !v || cl.length < 5) { err.textContent = 'Revisa la fecha, el valor y la cédula o NIT del cliente.'; return; }
-        if (!archivo) { err.textContent = 'Adjunta o pega la imagen del comprobante.'; return; }
+        var nr = rec.value.replace(/\D/g, '');
+        if (vou && nr.length !== 6) { err.textContent = 'Escribe el número de recibo del voucher: son 6 dígitos.'; rec.focus(); return; }
+        if (!archivo) { err.textContent = vou ? 'Adjunta o pega la imagen del voucher.' : 'Adjunta o pega la imagen del comprobante.'; return; }
         var cambio = b !== c.banco || fe !== fecha || v !== Number(c.valor) || cl !== String(c.cliente_doc || c.cliente || '') || no !== (c.nota || '');
-        btn.disabled = true; btn.textContent = 'Enviando…';
+        btn.disabled = true; btn.textContent = vou ? 'Validando…' : 'Enviando…';
         var paso = cambio ? sb.rpc('pag_corregir', { p_id: c.id, p_banco: b, p_fecha: fe + 'T12:00:00-05:00', p_valor: v, p_cliente: cl, p_nota: no, p_sin_hora: true }).then(function (r) { if (r.error) throw r.error; return r.data; }) : Promise.resolve(c);
         paso.then(function (c2) {
           if (c2.estado !== 'pendiente') { listo = true; d.close(); resolver(c2); return null; }   // con los datos corregidos sí se cruzó
-          return subir(sb, uid, c.id, archivo).then(function (path) { return sb.rpc('pag_adjuntar', { p_id: c.id, p_archivo: path }); })
+          return subir(sb, uid, c.id, archivo).then(function (path) {
+              return esVou(c2.banco) ? sb.rpc('pag_voucher', { p_id: c.id, p_archivo: path, p_recibo: nr }) : sb.rpc('pag_adjuntar', { p_id: c.id, p_archivo: path }); })
             .then(function (r) { if (r.error) throw r.error; listo = true; d.close(); resolver(r.data); });
-        }).catch(function (e) { btn.disabled = false; btn.textContent = 'Enviar a Contabilidad'; err.textContent = errMsg(e); });
+        }).catch(function (e) { btn.disabled = false; btn.textContent = txtBtn; err.textContent = errMsg(e); });
       });
-    });
+    }); });
   }
 
   /* El pago se cruzó con un aviso del banco y quedó validado: el asesor revisa la comparación y confirma (o dice que no es su pago). */
@@ -162,5 +189,5 @@
     });
   }
 
-  window.PagCruce = { BANCOS: BANCOS, AUTO: AUTO, FUENTE: FUENTE, comparar: comparar, tablaCruce: tablaCruce, subir: subir, adjuntar: adjuntar, revisarCruce: revisarCruce, enlace: enlace, esc: esc, pesos: pesos, fHora: fHora, fPago: fPago, errMsg: errMsg };
+  window.PagCruce = { BANCOS: BANCOS, AUTO: AUTO, FUENTE: FUENTE, cfg: cfg, esVou: esVou, comparar: comparar, tablaCruce: tablaCruce, subir: subir, adjuntar: adjuntar, revisarCruce: revisarCruce, enlace: enlace, esc: esc, pesos: pesos, fHora: fHora, fPago: fPago, errMsg: errMsg };
 })();
