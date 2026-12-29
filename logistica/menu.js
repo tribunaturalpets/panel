@@ -205,6 +205,16 @@
     return H.cargando = (async () => {
       if (!S.hoy) S.hoy = await rpc('hoy');
       const d = S.hoy, ok = r => (r && !r.error ? r.data : null);
+      // Una sola consulta liviana con lo que usan Hoy y el menú; si nada cambió desde la anterior, el servidor solo responde «igual»
+      const m = await rpc('log_menu', { p_fecha:d, p_pv:!!hay('pv-emp'), p_firma:(H.d && H.f) || null }).catch(() => null);
+      if (m && m.igual && H.d) { H.t = Date.now(); return; }
+      if (m && m.firma) {
+        H.f = m.firma;
+        H.d = { val:m.val || [], prep:m.prep || [], ent:m.ent || [], gui:m.gui || [], res:m.res || {}, alp:Array.isArray(m.alp) ? m.alp : [], alv:m.alv || {}, pv:m.pv || [] }; H.t = Date.now();
+        return;
+      }
+      // Respaldo: la forma anterior (varias consultas)
+      H.f = null;
       const [val, prep, ent, gui, res, alp, alv, pv] = await Promise.all([
         sb.from('val_pedidos').select('grupo,estado,aprobado,enviado,dir_ok').eq('fecha', d).then(ok, () => null),
         rpc('obtener_pedidos', { p_fecha:d }).catch(() => null),

@@ -1408,11 +1408,19 @@ async function pesar() {
   if (!vals.length || vals.some(v => !(v > 0))) return aviso('Escribe cada peso en gramos, con números mayores que cero.', 'mal');
   const motivo = S.editPeso ? ($('#pMotivo').value || '').trim() : null;
   if (S.editPeso && !motivo) return aviso('Indica el motivo del cambio de peso.', 'mal');
-  await intentar(async () => {
+  // Un solo guardado a la vez: el botón queda bloqueado («Guardando…») hasta que el servidor responda
+  if (S.guardandoPeso) return;
+  S.guardandoPeso = true;
+  const bp = document.querySelector('[data-a="pesar"]'), txtBp = bp && bp.innerHTML;
+  if (bp) { bp.disabled = true; bp.textContent = 'Guardando…'; }
+  try { await intentar(async () => {
     const k = await rpc('guardar_pesos', { p_pedido:S.abierto, p_pesos:vals, p_motivo:motivo });
     const era = S.editPeso; S.pesos = []; S.editPeso = false;
     await trasCambio(k, era ? 'Peso corregido.' : (vals.length > 1 ? `Pedido empacado: ${vals.length} pesos sumados.` : 'Pedido empacado.') + ' Ya está en Despachos.');
-  });
+  }); } finally {
+    S.guardandoPeso = false;
+    if (bp && bp.isConnected) { bp.disabled = false; bp.innerHTML = txtBp; }   // si la vista se volvió a pintar, el botón nuevo ya viene habilitado
+  }
 }
 // Rótulos de todos los pedidos del día, para imprimirlos al iniciar
 async function rotulosDia() {
