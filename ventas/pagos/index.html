@@ -247,7 +247,7 @@ async function entrar(ses){
   const ac=a.data||{};
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   USER={id:ses.user.id,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol};
-  $('uNombre').textContent=USER.nombre;$('uRol').textContent=USER.rol==='coordinador'?'coordinador de procesos':USER.rol==='asesor'?'asesor comercial':USER.rol==='contable'?'auxiliar contable':(USER.rol||'');$('uRol').hidden=!USER.rol;
+  $('uNombre').textContent=USER.nombre;$('uRol').textContent=USER.rol==='coordinador'?'coordinador de procesos':USER.rol==='asesor'?'asesor comercial':USER.rol==='contable'?'auxiliar contable':USER.rol==='contadora'?'contadora':(USER.rol||'');$('uRol').hidden=!USER.rol;
   show('app');const okA=!!ac.pagos;$('home').hidden=!okA;$('sin').hidden=okA;if(!okA)return;
   P.val=!!ac.pagos_validar;
   $('pBanco').innerHTML='<option value="">Elige…</option>'+BANCOS.map(b=>`<option>${esc(b)}</option>`).join('');

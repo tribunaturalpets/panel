@@ -126,7 +126,7 @@ async function entrar(ses){
   const ac=a.data||{};
   const p=await sb.from('perfiles').select('nombre,rol').eq('id',ses.user.id).maybeSingle();
   USER={id:ses.user.id,email:ses.user.email,nombre:(p.data&&p.data.nombre)||ses.user.email,rol:p.data&&p.data.rol,ok:!!ac.indicadores};
-  $('uNombre').textContent=USER.nombre;$('uRol').textContent=(({coordinador:'coordinador de procesos',despachos:'auxiliar de empaque',contable:'auxiliar contable',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B'})[USER.rol]||USER.rol||'');$('uRol').hidden=!USER.rol;
+  $('uNombre').textContent=USER.nombre;$('uRol').textContent=(({coordinador:'coordinador de procesos',despachos:'auxiliar de empaque',contable:'auxiliar contable',contadora:'contadora',servicio:'servicio al cliente',coordinador_b2b:'coordinador B2B'})[USER.rol]||USER.rol||'');$('uRol').hidden=!USER.rol;
   show('app');$('home').hidden=!USER.ok;$('sin').hidden=USER.ok;if(USER.ok)cargar();
 }
 $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').disabled=true;$('lErr').textContent='';
