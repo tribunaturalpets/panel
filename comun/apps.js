@@ -504,3 +504,94 @@
     window.addEventListener('storage', function (e) { if (e.key === CLAVE) revisar(); }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
+
+/* Sugerir una mejora de la app: botón siempre a la vista (junto a la campana; en la ventana de pestañas, en el menú lateral).
+   Cada persona ve solo sus solicitudes; las gestiona la Coordinación de procesos (Usuarios → Mejoras de la app). */
+(function () {
+  'use strict';
+  try { var w = window; while (w !== w.parent) { w = w.parent; if (w.__tribuMejora) return; } } catch (e) {}
+  window.__tribuMejora = true;
+  var URL_SB = 'https://qmtbjeexervjkmjflfnl.supabase.co', KEY_SB = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v', CLAVE = 'sb-qmtbjeexervjkmjflfnl-auth-token';
+  var enPestanas = false; try { enPestanas = window.parent !== window && window.parent.__tribuPestanas === true; } catch (e) {}
+  function sesion() { try { var s = JSON.parse(localStorage.getItem(CLAVE) || 'null'); return s && s.access_token ? s : null; } catch (e) { return null; } }
+  function rpc(fn, args) { var s = sesion(); if (!s) return Promise.reject(new Error('Inicia sesión.'));
+    return fetch(URL_SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY_SB, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) })
+      .then(function (r) { return r.text().then(function (t) { var j = t ? JSON.parse(t) : null; if (!r.ok) throw new Error((j && j.message) || 'No se pudo conectar.'); return j; }); }); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var MODS = { logistica: 'Logística', ventas: 'Ventas', b2b: 'B2B', produccion: 'Producción', servicio: 'Servicio al cliente', talento: 'Talento humano', usuarios: 'Usuarios',
+    politicas: 'Políticas', compras: 'Compras', calidad: 'Calidad', mercadeo: 'Mercadeo', gestion: 'Gestión Humana' };
+  function dondeEstoy() {   // la página que la persona tiene abierta (si es la ventana de pestañas o un contenedor, la de adentro)
+    var l = location, t = document.title;
+    try { var f = document.querySelector('iframe:not([hidden])'); if (f && f.contentWindow && f.contentWindow.location.pathname) { l = f.contentWindow.location; t = f.contentWindow.document.title || t; } } catch (e) {}
+    var seg = (l.pathname.split('/').filter(Boolean)[0] || '');
+    return { pagina: (l.pathname + l.search + l.hash).slice(0, 300), modulo: MODS[seg] || (seg ? seg : 'Inicio'), titulo: t };
+  }
+  var TIPOS = [['falla', 'Algo no funciona'], ['mejora', 'Mejorar algo que existe'], ['idea', 'Idea nueva']];
+  var IMPACTOS = [['bloquea', 'Me bloquea'], ['tiempo', 'Me quita tiempo'], ['deseable', 'Sería bueno tenerlo']];
+  var ESTADOS = { nueva: ['Recibida', '#475467', '#F2F4F7'], revision: ['En revisión', '#7A4D00', '#FFF6E0'], planeada: ['Planeada', '#1E4E8C', '#E8F0FB'], desarrollo: ['En desarrollo', '#5B3D99', '#F1ECFB'], lista: ['Lista', '#1F6B1F', '#E6F4E1'], descartada: ['Descartada', '#B42318', '#FEECEB'] };
+  var css = '.mejb{position:fixed;left:22px;bottom:78px;z-index:9997;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#2F3A1F;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer;display:flex;align-items:center;justify-content:center}'
+    + '.mejb:hover{background:#F3F8EC}.mejb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.mejb:focus-visible{outline:3px solid #9BC53D;outline-offset:2px}'
+    + '.mejd{border:0;border-radius:16px;padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 32px);box-shadow:0 18px 50px rgba(0,0,0,.25);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1D2939}'
+    + '.mejd::backdrop{background:rgba(16,24,40,.45)}.mejd .mh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 18px 6px}.mejd h3{margin:0;font-size:18px;color:#2F3A1F}'
+    + '.mejd .mx{border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:#667085;padding:4px 8px}.mejd .mt{display:flex;gap:6px;padding:4px 18px 10px}'
+    + '.mejd .mt button{border:1px solid #D0D5DD;background:#fff;border-radius:999px;padding:6px 14px;font:600 13.5px system-ui,sans-serif;cursor:pointer;color:#344054}.mejd .mt button[aria-pressed=true]{background:#2F3A1F;border-color:#2F3A1F;color:#fff}'
+    + '.mejd form{padding:0!important;margin:0!important;width:auto!important}.mejd .mb{padding:4px 18px 18px;overflow:auto;max-height:calc(100vh - 140px)}.mejd label.mlab{display:block;font-size:13px;font-weight:600;color:#475467;margin:10px 0 6px}'
+    + '.mejd textarea{width:100%;box-sizing:border-box;min-height:110px;border:1px solid #D0D5DD;border-radius:10px;padding:10px 12px;font:inherit;resize:vertical}.mejd textarea:focus{outline:2px solid #9BC53D;border-color:#9BC53D}'
+    + '.mejd .mop{display:flex;flex-wrap:wrap;gap:8px}.mejd .mop label{display:flex;align-items:center;gap:6px;border:1px solid #D0D5DD;border-radius:10px;padding:9px 12px;cursor:pointer;font-size:14px;background:#fff}'
+    + '.mejd .mop input{margin:0;width:16px;height:16px;accent-color:#2F3A1F}.mejd .mop label:has(input:checked){border-color:#2F3A1F;background:#F3F8EC;font-weight:600}'
+    + '.mejd .mdonde{font-size:12.5px;color:#667085;margin-top:10px}.mejd .menv{margin-top:14px;width:100%;height:44px;border:0;border-radius:10px;background:#2F3A1F;color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer}.mejd .menv:disabled{opacity:.6;cursor:default}'
+    + '.mejd .mmsg{margin-top:10px;border-radius:10px;padding:10px 12px;font-size:14px}.mejd .mmsg.ok{background:#E6F4E1;color:#1F6B1F}.mejd .mmsg.mal{background:#FEECEB;color:#B42318}'
+    + '.mejd .mit{border:1px solid #EAECF0;border-radius:12px;padding:10px 12px;margin-bottom:8px}.mejd .mit p{margin:4px 0 0;white-space:pre-wrap}.mejd .mit small{color:#667085}.mejd .mest{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}'
+    + '.mejd .mres{margin-top:6px;background:#F9FAFB;border-radius:8px;padding:8px 10px;font-size:14px}.mejd .mvac{color:#667085;text-align:center;padding:24px 0}@media print{.mejb,.mejd{display:none!important}}';
+  var dlg = null, vista = 'nueva', ctx = null;
+  function montarEstilo() { if (document.getElementById('mej-css')) return; var st = document.createElement('style'); st.id = 'mej-css'; st.textContent = css; document.head.appendChild(st); }
+  function abrir(v) {
+    if (!sesion()) return; montarEstilo(); ctx = dondeEstoy(); vista = v || 'nueva';
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'mejd'; dlg.setAttribute('aria-labelledby', 'mejT'); document.body.appendChild(dlg);
+      dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); var b = e.target.closest('[data-mv]'); if (b) { vista = b.dataset.mv; pintar(); } if (e.target.closest('.mx')) dlg.close(); }); }
+    pintar(); if (!dlg.open) dlg.showModal();
+  }
+  function pintar() {
+    dlg.innerHTML = '<div class="mh"><h3 id="mejT">💡 Sugerir una mejora</h3><button type="button" class="mx" aria-label="Cerrar">×</button></div>'
+      + '<div class="mt" role="group" aria-label="Sección"><button type="button" data-mv="nueva" aria-pressed="' + (vista === 'nueva') + '">Nueva sugerencia</button><button type="button" data-mv="mias" aria-pressed="' + (vista === 'mias') + '">Mis solicitudes</button></div>'
+      + '<div class="mb" id="mejB"></div>';
+    var b = dlg.querySelector('#mejB');
+    if (vista === 'nueva') {
+      var op = function (n, l, def) { return '<div class="mop" role="radiogroup">' + l.map(function (x) { return '<label><input type="radio" name="' + n + '" value="' + x[0] + '"' + (x[0] === def ? ' checked' : '') + '> ' + esc(x[1]) + '</label>'; }).join('') + '</div>'; };
+      b.innerHTML = '<form id="mejF"><label class="mlab" for="mejTx">¿Qué te gustaría mejorar?</label><textarea id="mejTx" maxlength="4000" placeholder="Cuéntanos qué pasa o qué necesitas, y para qué te serviría." required></textarea>'
+        + '<label class="mlab">Tipo</label>' + op('mtipo', TIPOS, 'mejora') + '<label class="mlab">¿Qué tanto te afecta?</label>' + op('mimp', IMPACTOS, 'tiempo')
+        + '<div class="mdonde">Se envía con la página donde estás: <b>' + esc(ctx.modulo) + '</b>' + (ctx.titulo ? ' · ' + esc(ctx.titulo) : '') + '</div>'
+        + '<button type="submit" class="menv" id="mejE">Enviar sugerencia</button><div id="mejM" role="status" aria-live="polite"></div></form>';
+      setTimeout(function () { var t = dlg.querySelector('#mejTx'); if (t) t.focus(); }, 30);
+      dlg.querySelector('#mejF').onsubmit = function (e) { e.preventDefault(); var tx = dlg.querySelector('#mejTx').value.trim(), m = dlg.querySelector('#mejM');
+        if (tx.length < 5) { m.innerHTML = '<div class="mmsg mal">Cuéntanos un poco más de la mejora.</div>'; return; }
+        var bt = dlg.querySelector('#mejE'); bt.disabled = true; bt.textContent = 'Enviando…';
+        var dev = (window.innerWidth < 760 ? 'Celular' : 'Computador') + ' · ' + window.innerWidth + 'px · ' + navigator.userAgent.slice(0, 200);
+        rpc('mejora_crear', { p_texto: tx, p_tipo: (dlg.querySelector('[name=mtipo]:checked') || {}).value || 'mejora', p_impacto: (dlg.querySelector('[name=mimp]:checked') || {}).value || 'tiempo',
+          p_pagina: ctx.pagina, p_modulo: ctx.modulo, p_dispositivo: dev })
+          .then(function () { dlg.querySelector('#mejTx').value = ''; m.innerHTML = '<div class="mmsg ok"><b>¡Gracias!</b> Recibimos tu sugerencia. Te avisamos en la campana cuando cambie de estado; puedes seguirla en «Mis solicitudes».</div>'; })
+          .catch(function (er) { m.innerHTML = '<div class="mmsg mal">' + esc(er.message) + '</div>'; })
+          .then(function () { bt.disabled = false; bt.textContent = 'Enviar sugerencia'; }); };
+    } else {
+      b.innerHTML = '<p class="mvac">Cargando…</p>';
+      rpc('mejoras_mias').then(function (l) {
+        if (!l || !l.length) { b.innerHTML = '<p class="mvac">Aún no has enviado sugerencias.</p>'; return; }
+        var tx = function (lst, k) { var x = lst.filter(function (y) { return y[0] === k; })[0]; return x ? x[1] : k; };
+        b.innerHTML = l.map(function (x) { var e = ESTADOS[x.estado] || [x.estado, '#475467', '#F2F4F7'];
+          return '<div class="mit"><span class="mest" style="color:' + e[1] + ';background:' + e[2] + '">' + esc(e[0]) + '</span> <small>' + esc(tx(TIPOS, x.tipo)) + ' · ' + esc(x.modulo || '') + ' · '
+            + new Date(x.creado_en).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short' }) + '</small><p>' + esc(x.texto) + '</p>'
+            + (x.respuesta ? '<div class="mres"><b>Respuesta:</b> ' + esc(x.respuesta) + '</div>' : '') + '</div>'; }).join('');
+      }).catch(function (er) { b.innerHTML = '<div class="mmsg mal">' + esc(er.message) + '</div>'; });
+    }
+  }
+  window.TribuMejora = { abrir: abrir };
+  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.tribu === 'mejora-abrir') abrir(); });
+  function boton() {
+    if (enPestanas || document.querySelector('.mejb') || !sesion() || !document.body) return;
+    montarEstilo(); var b = document.createElement('button'); b.type = 'button'; b.className = 'mejb'; b.title = 'Sugerir una mejora de la app'; b.setAttribute('aria-label', b.title);
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0012 3z"/></svg>';
+    b.onclick = function () { abrir(); }; document.body.appendChild(b);
+  }
+  function iniciar() { boton(); setTimeout(boton, 3000); window.addEventListener('storage', function (e) { if (e.key === CLAVE) boton(); }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();

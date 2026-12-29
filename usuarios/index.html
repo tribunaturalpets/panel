@@ -95,6 +95,14 @@
   #avisos { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; z-index:20; }
   .aviso { background:var(--texto); color:#fff; padding:12px 16px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,.25); font-size:15px; } .aviso.mal { background:var(--mal); } .aviso.ok { background:var(--azul); }
   @media (max-width:700px) { header nav.apps { border:0; padding:0; } .busca input { width:100%; } }
+.mjl{display:flex;flex-direction:column;gap:10px}.mj{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:var(--sombra);border-left:4px solid var(--borde)}
+.mj.p-alta{border-left-color:var(--mal)}.mj.p-media{border-left-color:#F2B233}.mj.p-baja{border-left-color:var(--verde)}
+.mj .mjc{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--gris)}.mj .mjc b{color:var(--texto)}
+.mj .mjt{margin:8px 0;font-size:15px;white-space:pre-wrap}.mj details{margin-top:6px;font-size:12.5px;color:var(--gris)}
+.mj .mjg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px}.mj .mjg label{font-size:12.5px;color:var(--gris);font-weight:600}
+.mj .mjg select,.mj .mjg input{display:block;width:100%;margin-top:3px}.mj textarea{display:block;width:100%;min-height:54px;margin-top:3px;border:1px solid var(--borde);border-radius:8px;padding:7px 9px;font:inherit;font-size:14px;resize:vertical}
+.mj .mjta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}@media(max-width:700px){.mj .mjta{grid-template-columns:1fr}}.mj .mja{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;align-items:center}
+.est{font-weight:700}.est.nueva{background:#F2F4F7;color:#344054}.est.revision{background:#FFF6E0;color:#7A4D00}.est.planeada{background:#E8F0FB;color:#1E4E8C}.est.desarrollo{background:#F1ECFB;color:#5B3D99}.est.lista{background:var(--okf);color:var(--azul)}.est.descartada{background:var(--malf);color:var(--mal)}
 .vcan{display:inline-flex;align-items:center;gap:6px}.vcan select{font-size:13px;padding:4px 6px}
 </style>
 </head>
@@ -201,14 +209,68 @@ async function iniciar() {
   $('#login').hidden = true; $('#app').hidden = false;
   ir(location.hash.slice(1));
 }
-const TABS = () => S.admin ? [['usuarios', 'Usuarios', 'usuarios'], ['permisos', 'Roles y permisos', 'candado'], ['cuenta', 'Mi cuenta', 'persona']] : [['cuenta', 'Mi cuenta', 'persona']];
+const esGestorMej = () => !!S.yo && (S.yo.rol === 'coordinador' || S.yo.rol_real === 'coordinador');   // las mejoras de la app las gestiona la Coordinación de procesos
+const TABS = () => (S.admin ? [['usuarios', 'Usuarios', 'usuarios'], ['permisos', 'Roles y permisos', 'candado']] : []).concat(esGestorMej() ? [['mejoras', 'Mejoras de la app', 'idea']] : [], [['cuenta', 'Mi cuenta', 'persona']]);
 function ir(t) {
   const ts = TABS(); if (!ts.some(x => x[0] === t)) t = ts[0][0]; S.tab = t; if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t);
   $('#nav').innerHTML = ts.map(([k, l, i]) => `<button data-tab="${k}" class="${k === t ? 'act' : ''}">${ico(i)} ${l}</button>`).join('');
-  if (t === 'cuenta') verCuenta(); else cargarAdmin().then(() => t === 'usuarios' ? pintarUsuarios() : pintarPermisos());
+  if (t === 'cuenta') verCuenta(); else if (t === 'mejoras') verMejoras(); else cargarAdmin().then(() => t === 'usuarios' ? pintarUsuarios() : pintarPermisos());
 }
 $('#nav').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (b) ir(b.dataset.tab); });
 window.addEventListener('hashchange', () => { if (S.yo && location.hash.slice(1) !== S.tab) ir(location.hash.slice(1)); });
+
+// ---------------- Mejoras de la app (las sugieren todos con el botón 💡; aquí se gestionan) ----------------
+const MJ_EST = [['nueva','Nuevas'],['revision','En revisión'],['planeada','Planeadas'],['desarrollo','En desarrollo'],['lista','Listas'],['descartada','Descartadas']];
+const MJ_TIPO = { falla:'Algo no funciona', mejora:'Mejorar algo que existe', idea:'Idea nueva' }, MJ_IMP = { bloquea:'Me bloquea', tiempo:'Me quita tiempo', deseable:'Sería bueno tenerlo' };
+const MJ = { l:[], est:'abiertas', q:'', tipo:'', mod:'' };
+async function verMejoras() {
+  $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
+  const r = await sb.rpc('mejoras_lista'); if (r.error) { $('#vista').innerHTML = `<div class="caja">${esc(traducir(r.error))}</div>`; return; }
+  MJ.l = r.data || []; pintarMejoras();
+}
+function pintarMejoras() {
+  const cnt = k => MJ.l.filter(x => x.estado === k).length, abiertas = x => !['lista','descartada'].includes(x.estado);
+  const pr = { alta:0, media:1, baja:2 }, q = norm(MJ.q);
+  const l = MJ.l.filter(x => (MJ.est === 'abiertas' ? abiertas(x) : MJ.est === 'todas' || x.estado === MJ.est) && (!MJ.tipo || x.tipo === MJ.tipo) && (!MJ.mod || x.modulo === MJ.mod)
+      && (!q || norm([x.texto, x.usuario, x.modulo, x.respuesta, x.nota_interna, '#' + x.id].join(' ')).includes(q)))
+    .sort((a, b) => (a.estado === 'nueva' ? 0 : 1) - (b.estado === 'nueva' ? 0 : 1) || (pr[a.prioridad] ?? 3) - (pr[b.prioridad] ?? 3) || (a.impacto === 'bloquea' ? 0 : 1) - (b.impacto === 'bloquea' ? 0 : 1) || new Date(b.creado_en) - new Date(a.creado_en));
+  const mods = [...new Set(MJ.l.map(x => x.modulo).filter(Boolean))].sort();
+  const fecha = t => new Date(t).toLocaleString('es-CO', { timeZone:'America/Bogota', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' });
+  const opt = (v, t, sel) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${t}</option>`;
+  $('#vista').innerHTML = `<div class="cabv"><h2>${ico('idea')} Mejoras de la app</h2><span class="nota" style="margin:0">Las sugiere cualquier persona con el botón 💡. Solo tú las ves todas; cada quien ve las suyas y su estado.</span></div>
+    <div class="tiles">${[['nueva','Nuevas'],['planeada','Planeadas'],['desarrollo','En desarrollo'],['lista','Listas']].map(([k, t]) => `<div class="tile"><b>${cnt(k)}</b><small>${t}</small></div>`).join('')}</div>
+    <div class="barra"><span class="seg" role="group" aria-label="Estado">${[['abiertas','Abiertas (' + MJ.l.filter(abiertas).length + ')'], ...MJ_EST.map(([k, t]) => [k, t + ' (' + cnt(k) + ')']), ['todas','Todas']].map(([k, t]) => `<button type="button" data-mje="${k}" aria-pressed="${MJ.est === k}">${t}</button>`).join('')}</span></div>
+    <div class="barra"><span class="busca">${ico('buscar')}<input id="mjQ" type="search" placeholder="Buscar texto, persona o #número" value="${esc(MJ.q)}"></span>
+      <select id="mjT"><option value="">Todos los tipos</option>${Object.entries(MJ_TIPO).map(([k, t]) => opt(k, t, MJ.tipo)).join('')}</select>
+      <select id="mjM"><option value="">Todos los módulos</option>${mods.map(m => opt(esc(m), esc(m), MJ.mod)).join('')}</select></div>
+    <div class="mjl">${l.length ? l.map(x => `<article class="mj p-${x.prioridad || 'n'}" data-id="${x.id}">
+      <div class="mjc"><span class="chip est ${x.estado}">${esc((MJ_EST.find(e => e[0] === x.estado) || [, x.estado])[1].replace(/s$/, ''))}</span><b>#${x.id}</b><span>${esc(MJ_TIPO[x.tipo] || x.tipo)}</span>
+        <span class="chip ${x.impacto === 'bloquea' ? 'mal' : ''}">${esc(MJ_IMP[x.impacto] || x.impacto)}</span><span>· <b>${esc(x.usuario || '')}</b> ${x.rol ? '(' + esc(NOMBRE_ROL[x.rol] || x.rol) + ')' : ''}</span><span>· ${esc(x.modulo || '')}</span><span>· ${fecha(x.creado_en)}</span>
+        ${x.duplicado_de ? `<span class="chip">Repetida de #${x.duplicado_de}</span>` : ''}</div>
+      <div class="mjt">${esc(x.texto)}</div>
+      <details><summary>Dónde y en qué equipo</summary>Página: ${esc(x.pagina || '—')}<br>Equipo: ${esc(x.dispositivo || '—')}</details>
+      <div class="mjg"><label>Estado<select data-f="estado">${MJ_EST.map(([k, t]) => opt(k, t.replace(/s$/, ''), x.estado)).join('')}</select></label>
+        <label>Prioridad<select data-f="prioridad">${opt('', 'Sin prioridad', x.prioridad || '')}${opt('alta', 'Alta', x.prioridad)}${opt('media', 'Media', x.prioridad)}${opt('baja', 'Baja', x.prioridad)}</select></label>
+        <label>Repetida de (#)<input data-f="dup" type="number" min="1" value="${x.duplicado_de || ''}" placeholder="Número"></label></div>
+      <div class="mjta"><label style="font-size:12.5px;color:var(--gris);font-weight:600">Respuesta para ${esc((x.usuario || '').split(' ')[0])} (la ve en su campana)<textarea data-f="respuesta" placeholder="Ej.: La haremos esta semana">${esc(x.respuesta || '')}</textarea></label>
+        <label style="font-size:12.5px;color:var(--gris);font-weight:600">Nota interna (solo tú)<textarea data-f="nota">${esc(x.nota_interna || '')}</textarea></label></div>
+      <div class="mja"><small class="nota" style="margin:0">${x.actualizado_por && x.actualizado_en ? 'Actualizada ' + fecha(x.actualizado_en) : ''}</small><button type="button" class="pri" data-a="mj-guardar" data-id="${x.id}">Guardar</button></div></article>`).join('')
+      : '<div class="caja"><p class="nota" style="margin:0">No hay solicitudes con ese filtro.</p></div>'}</div>`;
+  $('#mjQ').oninput = e => { MJ.q = e.target.value; const p = e.target.selectionStart; pintarMejoras(); const i = $('#mjQ'); i.focus(); i.setSelectionRange(p, p); };
+  $('#mjT').onchange = e => { MJ.tipo = e.target.value; pintarMejoras(); }; $('#mjM').onchange = e => { MJ.mod = e.target.value; pintarMejoras(); };
+}
+$('#vista').addEventListener('click', async ev => {
+  const e = ev.target.closest('[data-mje]'); if (e) { MJ.est = e.dataset.mje; pintarMejoras(); return; }
+  const b = ev.target.closest('[data-a="mj-guardar"]'); if (!b) return;
+  const art = b.closest('.mj'), v = f => art.querySelector(`[data-f="${f}"]`).value, id = Number(b.dataset.id), x = MJ.l.find(y => y.id === id) || {};
+  const dup = v('dup').trim();
+  b.disabled = true; b.textContent = 'Guardando…';
+  const r = await sb.rpc('mejora_actualizar', { p_id:id, p_estado:v('estado'), p_prioridad:v('prioridad'), p_respuesta:v('respuesta'), p_nota:v('nota'), p_duplicado_de:dup ? Number(dup) : (x.duplicado_de ? 0 : null) });
+  b.disabled = false; b.textContent = 'Guardar';
+  if (r.error) { aviso(traducir(r.error), 'mal', 6000); return; }
+  const avisa = (r.data.estado !== x.estado || (r.data.respuesta || '') !== (x.respuesta || '')) && r.data.usuario_id !== S.yo.id;
+  Object.assign(x, r.data); aviso(avisa ? 'Guardado. Le avisamos en su campana.' : 'Guardado.', 'ok'); pintarMejoras();
+});
 
 // ---------------- Datos de administración ----------------
 async function cargarAdmin() {
