@@ -91,6 +91,7 @@ table.rt{border-collapse:separate;border-spacing:0;width:100%;min-width:1760px;t
   body{background:#fff!important}#app>*:not(#imp){display:none!important}#imp{display:block}
   #imp h1{text-align:center;font-size:15px;margin:0 0 8px}#imp table{border-collapse:collapse;width:100%;font-size:9.5px;margin-bottom:8px}
   #imp th,#imp td{border:1px solid #888;padding:3px 4px}#imp th{background:#e8e8e8}#imp .n{text-align:right}#imp .g1{background:#eef6e4}#imp .g2{background:#eaf1fb}#imp .lg{display:flex;justify-content:space-between;align-items:flex-start}#imp .lg img{height:34px}}
+.vsolo{display:inline-flex;align-items:center;font-size:12px;color:#6B4A00;background:#FFF6DC;border-radius:8px;padding:0 10px;min-height:34px}
 </style>
 <style>
 .cfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cfil input[type=search]{flex:1;min-width:240px;height:40px}
@@ -275,7 +276,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
   <p class="pnota">Compara el valor, la fecha y el nombre con tu comprobante. Si confirmas, el pago queda validado.</p>
   <div class="dbt"><button type="button" id="cfDes">Después</button><button type="button" class="mal" id="cfNo">No es este</button><button type="button" class="primary" id="cfSi">Sí, es este pago</button></div></dialog>
 <dialog id="dFicha"><h3>Comprobante de pago</h3><div class="cfbox"><div class="cfimg" id="fiImg"></div><div id="fiDat"></div></div>
-  <div class="dbt"><button type="button" class="cbtn" id="fiLink">Copiar enlace</button><button type="button" class="primary" onclick="this.closest('dialog').close()">Cerrar</button></div></dialog>
+  <div class="dbt"><button type="button" class="primary" onclick="this.closest('dialog').close()">Cerrar</button></div></dialog>
 <dialog id="dImg"><img id="dImgI" alt="Comprobante"><div class="dbt"><a id="dImgA" target="_blank" rel="noopener" style="color:#fff;margin-right:auto;align-self:center">Abrir en otra pestaña</a><button type="button" id="dImgC">Cerrar</button></div></dialog>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -415,9 +416,20 @@ $('pForm').addEventListener('submit',async ev=>{ev.preventDefault();const res=$(
   }catch(e){res.innerHTML=`<div class="pres mal">${esc(errMsg(e))}</div>`;}
   $('pBtn').disabled=false;$('pBtn').textContent='Registrar pago';});
 
+// Bancos «solo automáticos» (Mercado Pago): se busca ya en el banco; si no aparece, el pago queda rechazado al instante
+async function trasSolo(c){const res=$('pRes');
+  res.innerHTML=`<div class="pres esp"><b>Buscando el pago en ${esc(c.banco)}…</b>Un momento: estamos consultando ${esc(c.banco)}.</div>`;
+  try{const s=(await sb.auth.getSession()).data.session;await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/pagos-sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({accion:'mp'})});}catch(e){}
+  let v=null;try{const r=await sb.rpc('pag_auto_verificar',{p_id:c.id});if(!r.error)v=r.data;}catch(e){}
+  if(v&&v.estado==='validado'){const f=await ficha(c.id).catch(()=>null);await cargar(true);res.innerHTML=resOk(f||Object.assign(c,v));if(f&&f.aviso){const r2=await PagCruce.revisarCruce(sb,f);if(r2&&r2.estado==='pendiente'){await cargar(true);return tras(r2);}}await cargar(true);return;}
+  if(v&&v.sugerido_id){await cargar(true);res.innerHTML=`<div class="pres esp"><b>Registrado · confirma el aviso del banco</b>Abre el comprobante y confirma si es tu pago.</div>`;abrirFicha(c.id);return;}
+  await cargar(true);
+  if(v&&v.estado==='rechazado'){res.innerHTML=`<div class="pres mal"><b>Pago rechazado · no está en ${esc(c.banco)}</b>${esc(v.motivo||'')}</div>`;return;}
+  res.innerHTML=`<div class="pres esp"><b>Registrado · aún no aparece en ${esc(c.banco)}</b>Se vuelve a buscar en unos minutos: si no aparece, se rechaza solo y te llega el aviso. No hace falta adjuntar la imagen.</div>`;}
 // Después de registrar: si se cruzó, queda validado y el asesor revisa el cruce; si no, pide la imagen y va a Contabilidad
 async function ficha(id){const r=await sb.rpc('pag_ficha',{p_id:id});if(r.error)throw r.error;return r.data;}
 async function tras(c){const res=$('pRes');
+  if(c.estado==='pendiente'&&!c.sugerido_id&&PagCruce.soloAuto(c.banco))return trasSolo(c);
   if(c.estado==='pendiente'&&!c.sugerido_id&&AUTO[c.banco]){   // los avisos de este banco llegan solos: se espera unos segundos
     res.innerHTML=`<div class="pres esp"><b>Buscando el aviso de ${esc(c.banco)}…</b>Un momento: estamos revisando si ya llegó el pago.</div>`;
     for(let i=0;i<5&&c.estado==='pendiente';i++){await new Promise(ok=>setTimeout(ok,2500));try{c=await ficha(c.id);}catch(e){break;}}}
@@ -432,7 +444,7 @@ async function tras(c){const res=$('pRes');
     :`<div class="pres esp"><b>Registrado · falta la imagen del comprobante</b>Puedes adjuntarla después en «Pagos» → En espera. Mientras no la adjuntes, Contabilidad no lo puede revisar.</div>`;return;}
   if(r.estado==='validado'&&r.forma==='voucher'){res.innerHTML=resVou(r);return;}
   if(r.estado==='validado')return tras(r);
-  res.innerHTML=`<div class="pres esp"><b>Enviado a Contabilidad</b>Como no se pudo cruzar con un aviso del banco, Contabilidad lo revisará. Te avisamos en la campana cuando lo validen o rechacen. <button type="button" class="lnk" data-link="${r.id}">Copiar enlace del comprobante</button></div>`;}
+  res.innerHTML=`<div class="pres esp"><b>Enviado a Contabilidad</b>Como no se pudo cruzar con un aviso del banco, Contabilidad lo revisará. Te avisamos en la campana cuando lo validen o rechacen. El enlace del comprobante se puede copiar cuando quede validado.</div>`;}
 const resVou=c=>`<div class="pres ok"><b>✓ Pago validado con el voucher</b>${pesos(c.valor)} · ${esc(c.banco)} · recibo ${esc(c.recibo||'')}. Ya puedes registrar el pedido. <button type="button" class="lnk" data-link="${c.id}">Copiar enlace del comprobante</button></div>`;
 const resOk=c=>`<div class="pres ok"><b>✓ Pago validado</b>Coincide con el aviso de ${esc(c.banco)}. Ya puedes registrar el pedido. <button type="button" class="lnk" data-link="${c.id}">Copiar enlace del comprobante</button></div>`;
 
@@ -459,7 +471,7 @@ function pintar(){
   const av=$('avPend');av.hidden=!(P.val&&!CONT&&P.pend.length);   // en Ventas, quien valida ve el aviso y va a Contabilidad
   if(!av.hidden)av.innerHTML=`<span>⏳ Hay <b>${P.pend.length}</b> ${P.pend.length===1?'pago':'pagos'} esperando validación manual.</span><a href="../../ventas/pagos/?cont=1" target="_top">Ir a Validar pagos (Contabilidad) →</a>`;
   if(P.vista==='env')pintarUlt();if(P.vista==='pag')pintarMios();if(P.vista==='pend')pintarPend();if(P.vista==='hist')pintarHist();if(P.vista==='mov')pintarMov();}
-const accMio=x=>`<button type="button" class="cbtn" data-ficha="${x.id}">Ver</button>${x.estado==='pendiente'&&!x.sugerido_id&&!x.archivo?` <button type="button" class="cbtn primary" data-adj="${x.id}">${esVou(x.banco)?'Adjuntar voucher':'Adjuntar comprobante'}</button>`:''}${x.estado==='pendiente'&&x.sugerido_id?` <button type="button" class="cbtn primary" data-ficha="${x.id}">Confirmar</button>`:''}${x.estado==='validado'&&x.forma==='auto'&&!x.confirmado_en&&!x.validado_por?` <button type="button" class="cbtn primary" data-rev="${x.id}">Revisar cruce</button>`:''}${x.estado!=='pendiente'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}`;
+const accMio=x=>`<button type="button" class="cbtn" data-ficha="${x.id}">Ver</button>${x.estado==='pendiente'&&!x.sugerido_id&&!x.archivo&&!PagCruce.soloAuto(x.banco)?` <button type="button" class="cbtn primary" data-adj="${x.id}">${esVou(x.banco)?'Adjuntar voucher':'Adjuntar comprobante'}</button>`:''}${x.estado==='pendiente'&&x.sugerido_id?` <button type="button" class="cbtn primary" data-ficha="${x.id}">Confirmar</button>`:''}${x.estado==='validado'&&x.forma==='auto'&&!x.confirmado_en&&!x.validado_por?` <button type="button" class="cbtn primary" data-rev="${x.id}">Revisar cruce</button>`:''}${x.estado==='validado'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}`;
 function pintarUlt(){const L=P.mios.slice(0,5);
   $('lUlt').innerHTML=!L.length?'<p class="vacio">Aún no has registrado pagos.</p>':L.map(x=>`<div class="ui"><div><b>${pesos(x.valor)}</b> · ${esc(x.banco)}${tags(x)}<small>${cliTxt(x).replace(/<small>/,' · ').replace(/<\/small>/,'')} · pagó ${fPago(x)}</small></div><div style="text-align:right">${chip(x)}<div style="margin-top:6px">${accMio(x)}</div></div></div>`).join('');}
 function pintarMios(){
@@ -505,7 +517,7 @@ function pintarPend(){const todos=P.pend,L=filtrar(todos,'pend').sort((a,b)=>a.b
         <div class="vcl">${x.cliente_nombre?`<b title="${esc(x.cliente_nombre)}">${esc(x.cliente_nombre)}</b><span>${esc(x.cliente_doc||x.cliente||'')}</span>`:`<b>${esc(x.cliente_doc||x.cliente||'—')}</b><span>Nombre aún sin registrar</span>`}</div>
         <div class="vre"><b>${esc(P.nombres[x.asesor_id]||'—')}</b><span class="${tarde?'mal':''}">${tarde?'⏰ ':''}hace ${hace(x.creado_en)}</span></div>
         ${img}
-        <div class="vacc"><button type="button" class="primary" ${c.length?`data-ok="${x.id}" title="Validar con el aviso marcado"`:`data-man="${x.id}"`}>✓ Validar</button><button type="button" class="mal" data-no="${x.id}">✗ Rechazar</button><button type="button" data-ficha="${x.id}" title="Ver comprobante">Ver</button></div></div>
+        <div class="vacc">${PagCruce.soloAuto(x.banco)?`<span class="vsolo" title="Los pagos de ${esc(x.banco)} se validan solos con su aviso; si no aparece, se rechazan solos">Se decide solo</span>`:`<button type="button" class="primary" ${c.length?`data-ok="${x.id}" title="Validar con el aviso marcado"`:`data-man="${x.id}"`}>✓ Validar</button>`}<button type="button" class="mal" data-no="${x.id}">✗ Rechazar</button><button type="button" data-ficha="${x.id}" title="Ver comprobante">Ver</button></div></div>
       <div class="vx">${aviso}${extra}</div></article>`;}).join('');
   $('lPend').querySelectorAll('img[data-src]').forEach(async im=>{const u=await urlDe(im.dataset.src);if(u)im.src=u;});}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rb]');if(!b)return;P.F.pend.b=b.dataset.rb;const sel=document.querySelector('.fbar[data-fb="pend"] [data-f=b]');if(sel)sel.value=b.dataset.rb;pintarPend();});

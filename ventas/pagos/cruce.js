@@ -22,9 +22,12 @@
   var VOU = null;
   function cfg(sb) {
     if (VOU) return Promise.resolve(VOU);
-    return sb.rpc('pag_config').then(function (r) { VOU = (r && r.data && r.data.voucher) || ['Redeban']; return VOU; }, function () { VOU = ['Redeban']; return VOU; });
+    return sb.rpc('pag_config').then(function (r) { VOU = (r && r.data && r.data.voucher) || ['Redeban']; SOLO = (r && r.data && r.data.solo_auto) || ['Mercado Pago']; return VOU; }, function () { VOU = ['Redeban']; return VOU; });
   }
   var ESTN = { pendiente: 'En espera', validado: 'Validado', rechazado: 'Rechazado' };
+  // Bancos que solo se validan con su aviso: si no aparece, la app los rechaza sola (app_config «pagos_bancos_solo_auto»)
+  var SOLO = null;
+  var soloAuto = function (b) { return (SOLO || ['Mercado Pago']).some(function (x) { return norm(x) === norm(String(b || '').trim()); }); };
   var esVou = function (b) { return (VOU || ['Redeban']).some(function (x) { return norm(x) === norm(String(b || '').trim()); }); };
 
   var css = document.createElement('style');
@@ -222,5 +225,5 @@
     });
   }
 
-  window.PagCruce = { confirmarIgual: confirmarIgual, iguales: iguales, BANCOS: BANCOS, AUTO: AUTO, FUENTE: FUENTE, cfg: cfg, esVou: esVou, comparar: comparar, tablaCruce: tablaCruce, subir: subir, adjuntar: adjuntar, revisarCruce: revisarCruce, enlace: enlace, esc: esc, pesos: pesos, fHora: fHora, fPago: fPago, errMsg: errMsg };
+  window.PagCruce = { confirmarIgual: confirmarIgual, iguales: iguales, BANCOS: BANCOS, AUTO: AUTO, FUENTE: FUENTE, cfg: cfg, esVou: esVou, soloAuto: soloAuto, comparar: comparar, tablaCruce: tablaCruce, subir: subir, adjuntar: adjuntar, revisarCruce: revisarCruce, enlace: enlace, esc: esc, pesos: pesos, fHora: fHora, fPago: fPago, errMsg: errMsg };
 })();

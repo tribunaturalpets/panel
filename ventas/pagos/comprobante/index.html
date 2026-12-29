@@ -56,7 +56,7 @@ async function cargar() {
   if (!ID) { $('main').innerHTML = '<div class="sin"><h1>Falta el número del comprobante</h1></div>'; return; }
   const r = await sb.rpc('pag_ficha', { p_id: ID });
   if (r.error || !r.data) { $('main').innerHTML = `<div class="sin"><h1>${r.error ? 'Sin acceso' : 'No existe'}</h1><p>${esc(r.error ? X.errMsg(r.error) : 'Ese comprobante no existe.')}</p><a href="../../../">Ir a la app</a></div>`; return; }
-  C = r.data; pintar();
+  C = r.data; try { await X.cfg(sb); } catch (e) {} pintar();
 }
 function linea(cls, t, sub) { return `<li class="${cls}"><i></i><div>${t}${sub ? `<small>${sub}</small>` : ''}</div></li>`; }
 function pintar() {
@@ -77,7 +77,7 @@ function pintar() {
   if (revisar) acc.push('<button class="pri" data-a="rev">Revisar el cruce</button>');
   if (x.es_mio && x.estado === 'pendiente' && x.sugerido_id) acc.push('<button class="pri" data-a="conf">Sí, es mi pago</button><button class="mal" data-a="noconf">No es mi pago</button>');
   if (x.es_mio && x.estado === 'pendiente' && !x.sugerido_id) acc.push(x.voucher ? '<button class="pri" data-a="adj">Adjuntar voucher</button>' : `<button class="${x.archivo ? '' : 'pri'}" data-a="adj">${x.archivo ? 'Cambiar datos o imagen' : 'Adjuntar comprobante'}</button>`);
-  if (x.puede_validar && x.estado === 'pendiente' && !x.voucher) acc.push('<button class="pri" data-a="val">Validar</button><button class="mal" data-a="rech">Rechazar</button>');
+  if (x.puede_validar && x.estado === 'pendiente' && !x.voucher) acc.push(X.soloAuto(x.banco) ? '<button class="mal" data-a="rech">Rechazar</button>' : '<button class="pri" data-a="val">Validar</button><button class="mal" data-a="rech">Rechazar</button>');
   const fila = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
   const tl = [linea('ok', `Registrado por <b>${esc(x.asesor || '')}</b>`, fHora(x.creado_en))];
   if (x.adjuntado_en && !vou) tl.push(linea('ok', 'Adjuntó la imagen del comprobante', fHora(x.adjuntado_en)));
@@ -86,14 +86,14 @@ function pintar() {
   if (x.estado === 'validado' && !vou) tl.push(linea('ok', auto ? 'Validado automáticamente con el aviso del banco' : `Validado por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + (x.motivo && !auto ? ' · ' + esc(x.motivo) : '')));
   if (x.estado === 'validado' && x.distinto_ok) tl.push(linea('ok', 'Contabilidad revisó en el banco que es distinto de otro pago igual del mismo día', ''));
   if (x.estado === 'validado' && auto && (x.confirmado_en || x.validado_por)) tl.push(linea('ok', 'El asesor confirmó que el cruce es su pago', x.confirmado_en ? fHora(x.confirmado_en) : ''));
-  if (x.estado === 'rechazado') tl.push(linea('mal', `${vou ? 'El voucher no coincide · rechazado' : 'Rechazado'} por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + ' · ' + esc(x.motivo || '')));
+  if (x.estado === 'rechazado') tl.push(linea('mal', auto ? `Rechazado automáticamente: no apareció en ${esc(x.banco)}` : `${vou ? 'El voucher no coincide · rechazado' : 'Rechazado'} por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + ' · ' + esc(x.motivo || '')));
   if (x.respond_comentado_en) tl.push(linea('ok', `Comentario en la conversación de respond.io · <b>${esc(x.respond_contacto_nombre || '')}</b>`, fHora(x.respond_comentado_en)));
   if (x.respond_campos_en) tl.push(linea('ok', 'Campos del pago llenos en respond.io (enlace del comprobante, valor, cuenta de destino y fecha)', fHora(x.respond_campos_en)));
   if (x.respond_abierto_en) tl.push(linea('ok', `Conversación abierta en respond.io (estaba ${({ snoozed: 'postergada', closed: 'cerrada', pending: 'pendiente', done: 'terminada' })[x.respond_estado_previo] || esc(x.respond_estado_previo || 'sin abrir')})`, fHora(x.respond_abierto_en)));
   else if (x.respond_pend) tl.push(linea('esp', 'Comentario en respond.io en proceso', ''));
   if (x.estado === 'pendiente') tl.push(linea('', 'Pendiente de validación', ''));
   $('main').innerHTML = `<div class="cab"><div><h1>Comprobante N.° ${x.id}</h1><p class="sub">${pesos(x.valor)} · ${esc(x.banco)} · ${esc(x.cliente_nombre || x.cliente_doc || x.cliente || '')}</p></div>
-      <div class="acc"><button data-a="link">Copiar enlace</button>${EMB ? `<a class="bt" href="${X.enlace(x.id)}" target="_blank" rel="noopener">Abrir en otra pestaña</a>` : '<button data-a="print">Imprimir</button>'}</div></div>
+      <div class="acc">${x.estado === 'validado' ? '<button data-a="link">Copiar enlace</button>' : ''}${EMB ? `<a class="bt" href="${X.enlace(x.id)}" target="_blank" rel="noopener">Abrir en otra pestaña</a>` : '<button data-a="print">Imprimir</button>'}</div></div>
     <div class="est ${x.estado}"><span class="ic">${est.ic}</span><div><b>${est.t}</b>${est.d}</div></div>
     ${x.respond_nota ? `<div class="rnota">💬 ${esc(x.respond_nota)}</div>` : ''}
     ${acc.length ? `<div class="caja"><h2>Qué falta</h2><div class="accs">${acc.join('')}</div>${revisar ? '<p class="nota">Compara los datos con el aviso del banco y confirma que es el pago de tu cliente.</p>' : ''}</div>` : ''}
@@ -115,7 +115,7 @@ function pintar() {
 document.addEventListener('click', async e => {
   const z = e.target.closest('[data-zoom]'); if (z) { const d = document.createElement('dialog'); d.className = 'img'; d.innerHTML = `<img src="${z.src}" alt="Comprobante">`; d.onclick = () => d.close(); d.onclose = () => d.remove(); document.body.appendChild(d); d.showModal(); return; }
   const b = e.target.closest('[data-a]'); if (!b || !C) return; const a = b.dataset.a;
-  if (a === 'link') { msg(await copiar(X.enlace(C.id)) ? 'Enlace copiado. Pégalo en el campo «Comprobante» de respond.io.' : X.enlace(C.id)); return; }
+  if (a === 'link') { if (C.estado !== 'validado') return; msg(await copiar(X.enlace(C.id)) ? 'Enlace copiado. Pégalo en el campo «Comprobante» de respond.io.' : X.enlace(C.id)); return; }
   if (a === 'print') { window.print(); return; }
   if (a === 'rev') { const r = await X.revisarCruce(sb, C); if (r) { msg(r.estado === 'validado' ? 'Gracias: confirmaste el cruce.' : 'El pago volvió a quedar en espera.'); avisarPadre(); await cargar(); if (r.estado === 'pendiente' && !r.archivo) adjuntar(); } return; }
   if (a === 'adj') { adjuntar(); return; }
