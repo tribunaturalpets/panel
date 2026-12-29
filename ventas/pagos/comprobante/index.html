@@ -84,6 +84,7 @@ function pintar() {
   if (!x.voucher && (x.avisado_en && x.estado !== 'validado' || (x.avisado_en && x.forma === 'manual'))) tl.push(linea('esp', 'Enviado a Contabilidad para revisión', fHora(x.avisado_en)));
   if (x.estado !== 'pendiente' && vou) tl.push(linea('ok', `Validado con el voucher del datáfono por <b>${esc(x.asesor || '')}</b> · recibo ${esc(x.recibo || '')}`, fHora(x.adjuntado_en || x.validado_en)));
   if (x.estado === 'validado' && !vou) tl.push(linea('ok', auto ? 'Validado automáticamente con el aviso del banco' : `Validado por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + (x.motivo && !auto ? ' · ' + esc(x.motivo) : '')));
+  if (x.estado === 'validado' && x.distinto_ok) tl.push(linea('ok', 'Contabilidad revisó en el banco que es distinto de otro pago igual del mismo día', ''));
   if (x.estado === 'validado' && auto && (x.confirmado_en || x.validado_por)) tl.push(linea('ok', 'El asesor confirmó que el cruce es su pago', x.confirmado_en ? fHora(x.confirmado_en) : ''));
   if (x.estado === 'rechazado') tl.push(linea('mal', `${vou ? 'El voucher no coincide · rechazado' : 'Rechazado'} por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + ' · ' + esc(x.motivo || '')));
   if (x.respond_comentado_en) tl.push(linea('ok', `Comentario en la conversación de respond.io · <b>${esc(x.respond_contacto_nombre || '')}</b>`, fHora(x.respond_comentado_en)));
@@ -100,7 +101,7 @@ function pintar() {
         ${fila('Valor', `<span style="font-size:22px;font-weight:700;color:var(--azul)">${pesos(x.valor)}</span>`)}${fila('Banco o plataforma', esc(x.banco))}${fila('Fecha del pago', fPago(x))}${fila('Número de recibo', esc(x.recibo || ''))}
         ${fila('Cliente', esc(x.cliente_nombre || '') + (x.cliente_doc || x.cliente ? `${x.cliente_nombre ? ' · ' : ''}${esc(x.cliente_doc || x.cliente)}` : ''))}
         ${fila('Canal', x.canal === 'b2b' ? 'B2B' : 'Ecommerce')}${x.pronto_pago ? fila('Descuento', 'Incluye descuento por pronto pago') : ''}
-        ${fila('Registrado por', esc(x.asesor || ''))}${fila('Registrado el', fHora(x.creado_en))}${fila('Nota', esc(x.nota || ''))}</dl></div>
+        ${(x.similares || []).length ? fila('Pagos iguales ese día', x.similares.map(n => `<a href="?c=${n}${EMB ? '&emb=1' : ''}">N.° ${n}</a>`).join(', ')) : ''}${fila('Registrado por', esc(x.asesor || ''))}${fila('Registrado el', fHora(x.creado_en))}${fila('Nota', esc(x.nota || ''))}</dl></div>
       ${a ? `<div class="caja"><h2>${x.aviso ? 'Cruce con el aviso del banco' : 'Aviso del banco sugerido'}</h2>${X.tablaCruce(x, a)}</div>`
           : `<div class="caja"><h2>Cruce con el banco</h2><p class="nota" style="margin:0">${vou ? esc(x.banco) + ' no envía avisos a la app: se validó con el voucher del datáfono (recibo ' + esc(x.recibo || '') + ').' : x.voucher && x.estado === 'pendiente' ? esc(x.banco) + ' no envía avisos a la app: se valida con el voucher del datáfono.' : x.estado === 'validado' ? 'Se validó sin aviso del banco (revisión manual de Contabilidad).' : x.automatico ? 'Aún no hay un aviso de ' + esc(x.banco) + ' que coincida.' : esc(x.banco) + ' no envía avisos a la app: lo revisa Contabilidad.'}</p></div>`}
     </div><div>
@@ -122,12 +123,19 @@ document.addEventListener('click', async e => {
   if (a === 'val' || a === 'rech') {
     const d = document.createElement('dialog'); d.className = 'v';
     d.innerHTML = `<h3>${a === 'val' ? 'Validar sin aviso del banco' : 'Rechazar el pago'}</h3><p class="nota">${pesos(C.valor)} · ${esc(C.banco)} · ${fPago(C)} · ${esc(C.asesor || '')}</p>
+      <div class="ig"></div>
       <textarea placeholder="${a === 'val' ? 'Nota (opcional). Ej.: revisado en la app de Davivienda' : 'Motivo (le llega al asesor). Ej.: el pago no aparece en el banco'}"></textarea>
       <div class="accs" style="justify-content:flex-end"><button data-x="no">Cancelar</button><button class="${a === 'val' ? 'pri' : 'mal'}" data-x="si">${a === 'val' ? 'Validar' : 'Rechazar'}</button></div>`;
     document.body.appendChild(d); d.onclose = () => d.remove(); d.showModal();
     d.querySelector('[data-x=no]').onclick = () => d.close();
-    d.querySelector('[data-x=si]').onclick = async ev => { const t = d.querySelector('textarea').value.trim(); if (a === 'rech' && !t) { d.querySelector('textarea').focus(); return; }
-      ev.target.disabled = true; const r = await sb.rpc('pag_resolver', { p_id: C.id, p_accion: a === 'val' ? 'validar' : 'rechazar', p_mov: null, p_motivo: t || null });
+    const si = d.querySelector('[data-x=si]');
+    // Validar: antes se revisa si el aviso de ese día ya se usó o si hay pagos iguales validados (mismo banco, valor y día)
+    if (a === 'val') { si.disabled = true; d.querySelector('.ig').innerHTML = '<p class="nota">Revisando si hay pagos iguales ese día…</p>';
+      X.iguales(sb, C.id).then(g => { d.querySelector('.ig').innerHTML = g.html; si.disabled = g.bloqueo; }).catch(() => { d.querySelector('.ig').innerHTML = ''; si.disabled = false; }); }
+    si.onclick = async ev => { const t = d.querySelector('textarea').value.trim(); if (a === 'rech' && !t) { d.querySelector('textarea').focus(); return; }
+      const ch = d.querySelector('[name=distinto]'); if (ch && !ch.checked) { msg('Marca que revisaste en el banco que son pagos distintos.'); return; }
+      ev.target.disabled = true; const r = ch ? await sb.rpc('pag_validar_distinto', { p_id: C.id, p_motivo: t || null })
+        : await sb.rpc('pag_resolver', { p_id: C.id, p_accion: a === 'val' ? 'validar' : 'rechazar', p_mov: null, p_motivo: t || null });
       if (r.error) { ev.target.disabled = false; msg(X.errMsg(r.error)); return; }
       d.close(); msg(a === 'val' ? 'Pago validado. Se le avisó a quien lo registró.' : 'Pago rechazado. Se le avisó a quien lo registró.'); avisarPadre(); await cargar(); };
   }

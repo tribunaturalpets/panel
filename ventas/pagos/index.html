@@ -150,7 +150,7 @@ dialog{border:0;border-radius:16px;padding:22px;max-width:440px;width:92vw;box-s
 .vimg{width:40px;height:40px;border-radius:8px;border:1px solid var(--borde);background:#F3F5EF;overflow:hidden;padding:0;cursor:zoom-in;display:grid;place-items:center;font-size:16px;color:var(--gris)}
 .vimg img{width:100%;height:100%;object-fit:cover}.vimg.vsin{cursor:help;border-style:dashed;background:#FFF8E6}
 .vacc{display:flex;gap:6px;justify-content:flex-end}.vacc button{height:32px;padding:0 10px;font-size:13px;border-radius:8px;white-space:nowrap;min-width:0}.vacc .mal{color:var(--mal)}.vacc .mal:hover{border-color:var(--mal)}
-.vx{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;font-size:12.5px;color:#5C5A5A;line-height:1.35}.vx .tag{margin-left:0}.vx .esp{color:#7A4D00;font-weight:600}
+.vx{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;font-size:12.5px;color:#5C5A5A;line-height:1.35}.vx .tag{margin-left:0}.vx .esp{color:#7A4D00;font-weight:600}.vx .mal{color:var(--mal);font-weight:700}
 .vx .pcand{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin:0}.vx .pcand>span{font-weight:700;color:var(--gris)}
 .vx .pcand label{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--borde);border-radius:8px;padding:3px 8px;font-size:12.5px;cursor:pointer;background:#fff}
 .vx .pcand label:has(input:checked){border-color:var(--azul);background:var(--azulf)}.vx .pcand input{margin:0;width:14px;height:14px}
@@ -267,8 +267,9 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 <dialog id="dRech"><form method="dialog" id="dRForm"><h3>Rechazar comprobante</h3><p id="dRTxt"></p><label for="dRMot" style="font-size:13px;font-weight:600;color:var(--gris)">Motivo (le llega al asesor)</label>
   <textarea id="dRMot" required placeholder="Ej.: el pago no aparece en el banco; el valor no coincide; comprobante repetido"></textarea>
   <div class="dbt"><button type="button" id="dRNo">Cancelar</button><button type="submit" class="primary" id="dRSi" style="background:var(--mal);border-color:var(--mal)">Rechazar</button></div></form></dialog>
-<dialog id="dVal"><form method="dialog" id="dVForm"><h3>Validar sin aviso del banco</h3><p id="dVTxt">Confirmas que revisaste el pago en el banco.</p><label for="dVNota" style="font-size:13px;font-weight:600;color:var(--gris)">Nota (opcional)</label>
+<dialog id="dVal"><form method="dialog" id="dVForm"><h3>Validar sin aviso del banco</h3><p id="dVTxt">Confirmas que revisaste el pago en el banco.</p><div id="dVIg"></div><label for="dVNota" style="font-size:13px;font-weight:600;color:var(--gris)">Nota (opcional)</label>
   <textarea id="dVNota" placeholder="Ej.: revisado en la app de Davivienda"></textarea>
+  <p class="msg err" id="dVErr" style="margin:6px 0 0"></p>
   <div class="dbt"><button type="button" id="dVNo">Cancelar</button><button type="submit" class="primary" id="dVSi">Validar</button></div></form></dialog>
 <dialog id="dConf"><h3>¿Este es el pago de tu comprobante?</h3><div class="cfbox"><div class="cfimg" id="cfImg"></div><div><p class="pnota" style="margin:0 0 6px">Llegó este aviso del banco:</p><dl class="cfdl" id="cfDat"></dl></div></div>
   <p class="pnota">Compara el valor, la fecha y el nombre con tu comprobante. Si confirmas, el pago queda validado.</p>
@@ -298,6 +299,7 @@ let msgT=0;function msg(t,err){const m=$('msg');m.textContent=t||'';m.className=
 // Los mismos medios del campo «Cuenta de destino» de respond.io (sin efectivo). Bancolombia, Wompi, Addi (por Shopify) y Mercado Pago traen su aviso a la app y el asesor lo confirma.
 const BANCOS=['Bancolombia','Mercado Pago','Davivienda','Wompi','Bold','Addi','Rappi','Banco de Bogotá','Redeban','Caja Social'];
 const AUTO={'Bancolombia':1,'Mercado Pago':1,'Wompi':1,'Addi':1};
+const FUENTE_DE={'Bancolombia':'bancolombia','Mercado Pago':'mercadopago','Wompi':'wompi','Addi':'addi'};
 let USER=null;
 const cliTxt=x=>x.cliente_nombre?`${esc(x.cliente_nombre)}${x.cliente_doc?`<small>${esc(x.cliente_doc)}</small>`:''}`:esc(x.cliente_doc||x.cliente||'');
 const tags=x=>(x.canal==='b2b'?'<span class="tag b2b">B2B</span>':'')+(x.pronto_pago?'<span class="tag pp">Pronto pago</span>':'');
@@ -403,6 +405,10 @@ $('pForm').addEventListener('submit',async ev=>{ev.preventDefault();const res=$(
   if(falta){res.innerHTML=`<div class="pres mal">${esc(falta)}</div>`;return;}
   if(f>hoyCO()){res.innerHTML='<div class="pres mal">La fecha del pago no puede ser futura.</div>';return;}
   $('pBtn').disabled=true;$('pBtn').textContent='Registrando…';
+  try{const s=await sb.rpc('pag_similares',{p_banco:banco,p_fecha:`${f}T12:00:00-05:00`,p_valor:valor,p_cliente:doc});   // pagos iguales ese día (mismo banco y valor)
+    if(!s.error&&s.data&&s.data.length&&!(await PagCruce.confirmarIgual(s.data,{banco,valor,fecha:f}))){
+      res.innerHTML='<div class="pres esp"><b>No se registró</b>Ya había un pago igual ese día. Si de verdad es otro pago, vuelve a registrarlo y confírmalo.</div>';$('pBtn').disabled=false;$('pBtn').textContent='Registrar pago';return;}
+  }catch(e){}
   try{const r=await sb.rpc('pag_enviar',{p_banco:banco,p_fecha:`${f}T12:00:00-05:00`,p_sin_hora:true,p_valor:valor,p_cliente:doc,p_nota:$('pNota').value,p_pronto_pago:USER.canal==='b2b'&&$('pPP').checked});if(r.error)throw r.error;
     const c=r.data;$('pForm').reset();$('pCliN').textContent='';$('pFecha').value=hoyCO();
     await tras(c);
@@ -482,10 +488,15 @@ function pintarPend(){const todos=P.pend,L=filtrar(todos,'pend').sort((a,b)=>a.b
     if(P.sel[x.id]==null&&c.length===1)P.sel[x.id]=c[0].id;
     const img=x.archivo?`<button type="button" class="vimg" data-img="${esc(x.archivo)}" aria-label="Ver la imagen del comprobante" title="Ver la imagen">${/\.pdf$/i.test(x.archivo)?'📄':`<img data-src="${esc(x.archivo)}" alt="">`}</button>`:'<div class="vimg vsin" title="El asesor aún no adjunta la imagen" aria-label="Sin imagen">📷</div>';
     // segunda línea, solo con lo que aplica: avisos del banco, notas y etiquetas
+    // Mismo banco, valor y día: avisos del banco ya usados en otro pago y pagos iguales ya validados
+    const dX=diaDe(x.fecha_pago),fu=FUENTE_DE[x.banco],mov=fu&&P.movs.find(m=>m.fuente===fu&&Math.abs(Number(m.valor)-Number(x.valor))<1&&diaDe(m.fecha)===dX&&P.usoMov[m.id]&&P.usoMov[m.id].id!==x.id);
+    const igu=P.hist.filter(y=>y.id!==x.id&&y.estado==='validado'&&y.banco===x.banco&&Math.abs(Number(y.valor)-Number(x.valor))<1&&diaDe(y.fecha_pago)===dX);
+    const dup=(mov&&!c.length?`<span class="mal">⛔ El aviso de ese día por este valor ya se usó en el pago N.° ${P.usoMov[mov.id].id} (${esc(P.nombres[P.usoMov[mov.id].asesor_id]||'')})</span>`:'')
+      +(igu.length&&!(mov&&!c.length)?`<span class="mal">⚠️ Igual a ${igu.map(y=>`N.° ${y.id} (validado · ${esc(P.nombres[y.asesor_id]||'')}${y.cliente_doc&&y.cliente_doc===x.cliente_doc?' · mismo cliente':''})`).join(', ')}</span>`:'');
     const aviso=AUTO[x.banco]?(c.length?`<span class="pcand" role="radiogroup" aria-label="Avisos del banco con el mismo valor"><span>Aviso${c.length>1?'s':''} de ${esc(x.banco)}:</span>${c.map(m=>`<label><input type="radio" name="m${x.id}" value="${m.id}" ${P.sel[x.id]===m.id?'checked':''}><span><b>${pesos(m.valor)}</b> · ${fHora(m.fecha)}${m.pagador?' · '+esc(m.pagador):''}${m.cuenta||m.medio?' · '+esc([m.cuenta,m.medio].filter(Boolean).join(' · ')):''}</span></label>`).join('')}</span><button type="button" class="lk" data-man="${x.id}">Validar sin aviso</button>`
-        :`<span>🔎 Aún no llega un aviso de ${esc(x.banco)} por ese valor (±3 días): búscalo en el banco.</span>`)
+        :mov?'':`<span>🔎 Aún no llega un aviso de ${esc(x.banco)} por ese valor (±3 días): búscalo en el banco.</span>`)
       :`<span>🏦 ${esc(x.banco)} no envía avisos a la app: búscalo en su plataforma.</span>`;
-    const extra=(x.sugerido_id?'<span class="esp">⏳ Aviso sugerido: falta que el asesor confirme que es su pago.</span>':'')+(x.canal==='b2b'?'<span class="tag b2b">B2B</span>':'')+(x.pronto_pago?'<span class="tag pp">Pronto pago</span>':'')+(x.nota?`<span>📝 ${esc(x.nota)}</span>`:'');
+    const extra=dup+(x.sugerido_id?'<span class="esp">⏳ Aviso sugerido: falta que el asesor confirme que es su pago.</span>':'')+(x.canal==='b2b'?'<span class="tag b2b">B2B</span>':'')+(x.pronto_pago?'<span class="tag pp">Pronto pago</span>':'')+(x.nota?`<span>📝 ${esc(x.nota)}</span>`:'');
     return `<article class="vc${tarde?' tarde':''}" id="c${x.id}">
       <div class="vg">
         <div class="vbk">${bancoIco(x.banco)}<b>${esc(x.banco)}</b></div>
@@ -572,7 +583,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
   if(b.dataset.ok){const id=Number(b.dataset.ok),m=P.sel[id];if(!m){msg('Marca el aviso del banco que corresponde.',true);return;}b.disabled=true;
     const r=await sb.rpc('pag_resolver',{p_id:id,p_accion:'validar',p_mov:m,p_motivo:null});b.disabled=false;if(r.error){msg(errMsg(r.error),true);return;}
     delete P.cand[id];msg('Pago validado. Se le avisó al asesor.');await cargar(true);return;}
-  if(b.dataset.man){dId=Number(b.dataset.man);const x=P.pend.find(y=>y.id===dId);$('dVTxt').textContent=`${pesos(x.valor)} · ${x.banco} · ${fPago(x)}. Confirma que lo viste en el banco.`;$('dVNota').value='';$('dVal').showModal();return;}
+  if(b.dataset.man){dId=Number(b.dataset.man);const x=P.pend.find(y=>y.id===dId);$('dVTxt').textContent=`${pesos(x.valor)} · ${x.banco} · ${fPago(x)}. Confirma que lo viste en el banco.`;$('dVNota').value='';$('dVErr').textContent='';
+    $('dVIg').innerHTML='<p class="msg">Revisando si hay pagos iguales ese día…</p>';$('dVSi').disabled=true;$('dVal').showModal();const id=dId;
+    try{const g=await PagCruce.iguales(sb,id);if(dId!==id)return;$('dVIg').innerHTML=g.html;$('dVSi').disabled=g.bloqueo;}catch(e){$('dVIg').innerHTML='';$('dVSi').disabled=false;}
+    return;}
   if(b.dataset.no){dId=Number(b.dataset.no);const x=P.pend.find(y=>y.id===dId);$('dRTxt').textContent=`${pesos(x.valor)} · ${x.banco} · ${fPago(x)} · ${P.nombres[x.asesor_id]||''}`;$('dRMot').value='';$('dRech').showModal();return;}
 });
 $('dImgC').onclick=()=>$('dImg').close();
@@ -580,9 +594,11 @@ $('dRNo').onclick=()=>$('dRech').close();$('dVNo').onclick=()=>$('dVal').close()
 $('dRForm').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('dRMot').value.trim();if(!m){$('dRMot').focus();return;}$('dRSi').disabled=true;
   const r=await sb.rpc('pag_resolver',{p_id:dId,p_accion:'rechazar',p_mov:null,p_motivo:m});$('dRSi').disabled=false;$('dRech').close();
   if(r.error){msg(errMsg(r.error),true);return;}msg('Comprobante rechazado. Se le avisó al asesor.');await cargar(true);});
-$('dVForm').addEventListener('submit',async ev=>{ev.preventDefault();$('dVSi').disabled=true;
-  const r=await sb.rpc('pag_resolver',{p_id:dId,p_accion:'validar',p_mov:null,p_motivo:$('dVNota').value.trim()||null});$('dVSi').disabled=false;$('dVal').close();
-  if(r.error){msg(errMsg(r.error),true);return;}msg('Pago validado. Se le avisó al asesor.');await cargar(true);});
+$('dVForm').addEventListener('submit',async ev=>{ev.preventDefault();const ch=$('dVIg').querySelector('[name=distinto]');
+  if(ch&&!ch.checked){$('dVErr').textContent='Marca que revisaste en el banco que son pagos distintos.';return;}
+  $('dVSi').disabled=true;const nota=$('dVNota').value.trim()||null;
+  const r=ch?await sb.rpc('pag_validar_distinto',{p_id:dId,p_motivo:nota}):await sb.rpc('pag_resolver',{p_id:dId,p_accion:'validar',p_mov:null,p_motivo:nota});$('dVSi').disabled=false;
+  if(r.error){$('dVErr').textContent=errMsg(r.error);return;}$('dVal').close();msg('Pago validado. Se le avisó al asesor.');await cargar(true);});
 $('bSync').onclick=async()=>{const b=$('bSync');b.disabled=true;$('sync').textContent='Buscando…';
   try{const s=(await sb.auth.getSession()).data.session;const r=await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/pagos-sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({accion:'sync'})});
     const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);const n=(j.bancolombia&&j.bancolombia.nuevos||0)+(j.mercadopago&&j.mercadopago.leidos||0)+(j.wompi&&j.wompi.aprobadas||0)+(j.addi&&j.addi.aprobados||0);

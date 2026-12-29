@@ -24,6 +24,7 @@
     if (VOU) return Promise.resolve(VOU);
     return sb.rpc('pag_config').then(function (r) { VOU = (r && r.data && r.data.voucher) || ['Redeban']; return VOU; }, function () { VOU = ['Redeban']; return VOU; });
   }
+  var ESTN = { pendiente: 'En espera', validado: 'Validado', rechazado: 'Rechazado' };
   var esVou = function (b) { return (VOU || ['Redeban']).some(function (x) { return norm(x) === norm(String(b || '').trim()); }); };
 
   var css = document.createElement('style');
@@ -39,6 +40,8 @@
     + '.pxdrop{border:2px dashed #C9D3BD;border-radius:14px;padding:16px;text-align:center;color:#676565;background:#FAFBF7;cursor:pointer;display:grid;gap:6px;place-items:center;min-height:120px}.pxdrop.on{border-color:var(--azul,#106E20);background:#EEF7E8}'
     + '.pxdrop img{max-width:100%;max-height:260px;border-radius:10px}.pxdrop b{color:#26292D}.pxerr{color:#B42318;font-size:14px;min-height:0}'
     + '.pxacc{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.pxacc button{font:inherit;font-size:15px;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid #D5D9CF;background:#fff;color:#26292D;cursor:pointer}'
+    + '.pxav.mal{background:#FEF3F2;border-color:#F3B8B2;color:#B42318}.pxig{margin:6px 0 2px;padding-left:18px;display:grid;gap:3px}.pxig a{color:inherit;font-weight:700}'
+    + '.pxchk{display:flex;gap:8px;align-items:center;font-weight:700;margin-top:8px;cursor:pointer}.pxchk input{width:18px;height:18px;margin:0;flex:none}'
     + '.pxrec input{font-size:20px !important;letter-spacing:.18em;font-variant-numeric:tabular-nums;font-weight:700}.pxrec small{font-weight:400}'
     + '.pxacc button.pri{background:var(--azul,#106E20);border-color:var(--azul,#106E20);color:#fff}.pxacc button.mal{color:#B42318;border-color:#F3B8B2}.pxacc button:disabled{opacity:.6;cursor:wait}.pxacc .izq{margin-right:auto}';
   document.head.appendChild(css);
@@ -189,5 +192,35 @@
     });
   }
 
-  window.PagCruce = { BANCOS: BANCOS, AUTO: AUTO, FUENTE: FUENTE, cfg: cfg, esVou: esVou, comparar: comparar, tablaCruce: tablaCruce, subir: subir, adjuntar: adjuntar, revisarCruce: revisarCruce, enlace: enlace, esc: esc, pesos: pesos, fHora: fHora, fPago: fPago, errMsg: errMsg };
+  // ---------- Pagos iguales (mismo banco, valor y día de pago) ----------
+  /* Al registrar: ya hay pagos iguales ese día. Resuelve true si el asesor confirma que es otro pago. */
+  function confirmarIgual(lista, dat) {
+    return new Promise(function (resolver) {
+      var mismo = lista.some(function (x) { return x.mismo_cliente; }), listo = false;
+      var d = dialogo('<div class="pxb"><h3>Ya hay un pago igual ese día</h3>'
+        + '<p class="pxn">' + esc(pesos(dat.valor)) + ' · ' + esc(dat.banco) + ' · ' + esc(fDia(dat.fecha + 'T12:00:00-05:00')) + '</p>'
+        + '<ul class="pxig">' + lista.map(function (x) { return '<li><b>N.° ' + x.id + '</b> · ' + esc(ESTN[x.estado] || x.estado) + ' · registrado por ' + esc(x.es_mio ? 'ti' : (x.asesor || 'otro asesor')) + (x.mismo_cliente ? ' · <b>mismo cliente</b>' : '') + '</li>'; }).join('') + '</ul>'
+        + '<div class="pxav">Si es el mismo pago, no lo registres otra vez.' + (mismo ? ' Si es otro pago del mismo cliente, <b>no se validará solo</b>: lo revisará Contabilidad.' : '') + '</div>'
+        + '<div class="pxacc"><button type="button" class="izq" data-x="no">No, no lo registro</button><button type="button" class="pri" data-x="si">Sí, es otro pago</button></div></div>');
+      d.querySelector('[data-x=no]').onclick = function () { listo = true; d.close(); resolver(false); };
+      d.querySelector('[data-x=si]').onclick = function () { listo = true; d.close(); resolver(true); };
+      d.addEventListener('close', function () { if (!listo) resolver(false); });
+    });
+  }
+  /* Antes de validar a mano (Contabilidad): avisos del banco de ese día ya usados en otro pago, y pagos iguales ya validados.
+     bloqueo: no se puede validar sin aviso; pide: hay que confirmar que son pagos distintos (casilla name="distinto"). */
+  function iguales(sb, id) {
+    return sb.rpc('pag_iguales', { p_id: id }).then(function (r) {
+      if (r.error) throw r.error;
+      var j = r.data || {}, us = j.avisos_usados || [], ig = j.iguales || [], bloqueo = us.length > 0 && !j.avisos_libres, h = '';
+      if (bloqueo) h = '<div class="pxav mal">⛔ <b>El aviso del banco de ese día y valor ya se usó</b> en ' + us.map(function (a) { return 'el pago <a href="' + enlace(a.comprobante) + '" target="_blank" rel="noopener">N.° ' + a.comprobante + '</a> (' + esc(a.asesor || 'otro asesor') + (a.cliente ? ' · ' + esc(a.cliente) : '') + ')'; }).join(', ')
+        + '. Si es el mismo pago, recházalo; si es otro, espera su aviso: se valida solo.</div>';
+      else if (ig.length) h = '<div class="pxav">⚠️ <b>Ya hay ' + (ig.length === 1 ? 'un pago igual validado' : ig.length + ' pagos iguales validados') + ' ese día</b> (mismo banco y valor):<ul class="pxig">'
+        + ig.map(function (x) { return '<li><a href="' + enlace(x.id) + '" target="_blank" rel="noopener">N.° ' + x.id + '</a> · ' + esc(x.cliente || '') + (x.mismo_cliente ? ' · <b>mismo cliente</b>' : '') + ' · registró ' + esc(x.asesor || '') + ' · ' + (x.forma === 'auto' ? 'validado con el aviso del banco' : x.forma === 'voucher' ? 'validado con voucher' : 'validó ' + esc(x.validador || 'Contabilidad')) + '</li>'; }).join('')
+        + '</ul><label class="pxchk"><input type="checkbox" name="distinto"> Revisé en el banco: son pagos distintos</label></div>';
+      return { html: h, bloqueo: bloqueo, pide: !bloqueo && ig.length > 0 };
+    });
+  }
+
+  window.PagCruce = { confirmarIgual: confirmarIgual, iguales: iguales, BANCOS: BANCOS, AUTO: AUTO, FUENTE: FUENTE, cfg: cfg, esVou: esVou, comparar: comparar, tablaCruce: tablaCruce, subir: subir, adjuntar: adjuntar, revisarCruce: revisarCruce, enlace: enlace, esc: esc, pesos: pesos, fHora: fHora, fPago: fPago, errMsg: errMsg };
 })();
