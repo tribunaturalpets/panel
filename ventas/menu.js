@@ -22,7 +22,7 @@
     ['bitacora-ecommerce/', 'Bitácora', I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), 'ecommerce', 'equipo'],
     ['cobros-treli/', 'Suscripciones Treli', I('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M16 15h2"/><path d="M7 15l2-2M7 13l2 2"/>'), 'treli', 'pedidos'],
     ['forecast/', 'Forecast', I('<path d="M3 3v18h18"/><path d="M7 14l3-3 3 2 4-5"/><path d="M17 8l3-2" stroke-dasharray="2 2"/>'), 'forecast', 'analisis'],
-    ['recaudo/', 'Punto de venta', I('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>'), 'pv', 'pedidos'],
+    ['recaudo/', 'Punto de venta', I('<path d="M3 21h18M5 21V11M19 21V11M3 8l2-5h14l2 5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"/><path d="M9 21v-5h6v5"/>'), 'pv', 'pedidos'],   // tienda con toldo (el mismo ícono de «Punto de venta» en la Bitácora)
     ['cupones/', 'Cupones', I('<path d="M3 8a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 000-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>'), 'cupones', 'pedidos'],
     ['indicadores/', 'Indicadores', I('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'), 'indicadores', 'analisis'],
     ['bitacora/', 'Bitácora (anterior)', I('<path d="M6 3h11a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3v18M12 8h4M12 12h4"/>'), 'ecommerce', 'equipo']

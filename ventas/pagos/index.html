@@ -172,6 +172,8 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 </style>
 <style>.sin{max-width:420px;margin:8vh auto;background:#fff;border-radius:16px;padding:28px;box-shadow:var(--sombra);text-align:center}.sin b{display:block;font-size:18px;color:var(--azul);margin-bottom:6px}.sin p{color:var(--gris);margin:0 0 16px}.sin a{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:10px 16px;text-decoration:none;font-weight:600}
 .miga{max-width:1840px;margin:14px auto 0;padding:0 16px;text-align:left}
+.dpag{border:0;border-radius:18px;padding:0;width:min(1000px,96vw);height:min(900px,92vh);overflow:hidden}.dpag::backdrop{background:rgba(20,24,20,.45)}.dpag[open]{display:flex;flex-direction:column}.dpagb{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--borde)}.dpagb b{color:var(--azul)}.dpag iframe{flex:1;border:0;width:100%;background:var(--fondo)}
+.fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:10px;border-radius:12px;background:#F6F8F2}.fbar input[type=search]{flex:1;min-width:200px;height:38px}.fbar select{height:38px;min-width:200px}.fbar input[type=date]{height:38px}
 .rtabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.seg button b{font-weight:700}.seg button[hidden]{display:none}
 .bmov{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--borde);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;color:var(--gris);margin-left:6px}
 .bmov svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.bmov[aria-pressed="true"]{background:var(--azul);border-color:var(--azul);color:#fff}.bmov[hidden]{display:none}
@@ -208,13 +210,15 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 
   <section id="sPag" hidden>
     <div class="rcaja"><div class="pbar"><div class="seg" role="group" aria-label="Estado" id="segP"><button type="button" data-e="pendiente" aria-pressed="true">En espera <b></b></button><button type="button" data-e="validado" aria-pressed="false">Validados <b></b></button><button type="button" data-e="rechazado" aria-pressed="false">Rechazados <b></b></button></div>
-      <input type="search" id="qP" placeholder="Buscar por cliente, valor o banco" aria-label="Buscar en mis pagos" style="flex:1;min-width:220px;height:40px"></div>
+</div>
+      <div class="fbar" data-fb="pag"><label class="rng">Pago desde <input type="date" data-f="d"></label><label class="rng">hasta <input type="date" data-f="h"></label><input type="search" data-f="c" placeholder="Cliente: nombre o cédula" aria-label="Filtrar por cliente"><select data-f="b" aria-label="Banco o plataforma"><option value="">Todos los bancos y plataformas</option></select><button type="button" data-f="x">Quitar filtros</button><span class="msg" data-f="n"></span></div>
       <p class="msg" style="margin:-4px 0 10px">Los pagos que registraste. «En espera» son los que aún esperan el aviso del banco o la revisión de Contabilidad.</p>
       <div class="tw"><table class="ct" id="tMios"></table></div></div>
   </section>
 
   <section id="sPend" hidden>
     <div class="rcaja"><div class="pbar"><h3>Por validar</h3><div class="racc"><span class="msg" id="sync"></span><button type="button" id="bSync" title="Trae ya los avisos nuevos de Bancolombia, Wompi, Addi y Mercado Pago">Buscar avisos nuevos</button></div></div>
+      <div class="fbar" data-fb="pend"><label class="rng">Pago desde <input type="date" data-f="d"></label><label class="rng">hasta <input type="date" data-f="h"></label><input type="search" data-f="c" placeholder="Cliente: nombre o cédula" aria-label="Filtrar por cliente"><select data-f="b" aria-label="Banco o plataforma"><option value="">Todos los bancos y plataformas</option></select><button type="button" data-f="x">Quitar filtros</button><span class="msg" data-f="n"></span></div>
       <div class="pcards" id="lPend"></div></div>
   </section>
 
@@ -245,6 +249,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 <dialog id="dImg"><img id="dImgI" alt="Comprobante"><div class="dbt"><a id="dImgA" target="_blank" rel="noopener" style="color:#fff;margin-right:auto;align-self:center">Abrir en otra pestaña</a><button type="button" id="dImgC">Cerrar</button></div></dialog>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="cruce.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const sb=supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co','sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
@@ -272,7 +277,7 @@ const QS=new URLSearchParams(location.search);
 // ?cont=1: página «Validar pagos» de Contabilidad (también los enlaces viejos ?vista=validar)
 const CONT=QS.get('cont')==='1'||QS.get('vista')==='validar';
 const ESTN={pendiente:'En espera',validado:'Validado',rechazado:'Rechazado'};
-const P={val:false,vista:'env',mios:[],pend:[],hist:[],movs:[],nombres:{},urls:{},cand:{},sel:{},estP:'pendiente',qP:'',fH:{},hDesde:'',hHasta:'',hOpc:'',archivo:null};
+const P={val:false,vista:'env',mios:[],pend:[],hist:[],movs:[],nombres:{},urls:{},cand:{},sel:{},estP:'pendiente',F:{pag:{},pend:{}},fH:{},hDesde:'',hHasta:'',hOpc:'',archivo:null};
 
 async function entrar(ses){
   $('lErr').textContent='';
@@ -369,44 +374,63 @@ $('pForm').addEventListener('submit',async ev=>{ev.preventDefault();const res=$(
   if(f>hoyCO()){res.innerHTML='<div class="pres mal">La fecha del pago no puede ser futura.</div>';return;}
   $('pBtn').disabled=true;$('pBtn').textContent='Registrando…';
   try{const r=await sb.rpc('pag_enviar',{p_banco:banco,p_fecha:`${f}T12:00:00-05:00`,p_sin_hora:true,p_valor:valor,p_cliente:doc,p_nota:$('pNota').value,p_pronto_pago:USER.canal==='b2b'&&$('pPP').checked});if(r.error)throw r.error;
-    const c=r.data;
-    res.innerHTML=c.estado==='validado'?`<div class="pres ok"><b>✓ Pago validado</b>Coincide con el aviso de ${esc(c.banco)}. Ya puedes registrar el pedido.</div>`
-      :c.canal==='b2b'&&AUTO[c.banco]?`<div class="pres esp"><b>Enviado · esperando el aviso del banco</b>Cuando llegue el aviso de ${esc(c.banco)} se valida solo. Si no llega, Contabilidad lo revisa.</div>`
-      :c.sugerido_id?`<div class="pres esp"><b>Enviado · confirma el aviso del banco</b>Encontramos un aviso de ${esc(c.banco)} por ese valor. Revisa si es el de tu comprobante.</div>`
-      :AUTO[c.banco]?`<div class="pres esp"><b>Enviado · esperando el aviso del banco</b>Cuando llegue el aviso de ${esc(c.banco)} te pediremos confirmarlo (te avisamos en la campana). Si en 10 minutos no llega, Contabilidad lo revisa.</div>`
-      :`<div class="pres esp"><b>Enviado a Contabilidad</b>${esc(c.banco)} no envía avisos a la app: Contabilidad lo revisa y te avisamos en la campana.</div>`;
-    $('pForm').reset();$('pCliN').textContent='';$('pFecha').value=hoyCO();await cargar(true);if(c.sugerido_id)abrirConfirmar(c);
+    const c=r.data;$('pForm').reset();$('pCliN').textContent='';$('pFecha').value=hoyCO();
+    await tras(c);
   }catch(e){res.innerHTML=`<div class="pres mal">${esc(errMsg(e))}</div>`;}
   $('pBtn').disabled=false;$('pBtn').textContent='Registrar pago';});
+
+// Después de registrar: si se cruzó, queda validado y el asesor revisa el cruce; si no, pide la imagen y va a Contabilidad
+async function ficha(id){const r=await sb.rpc('pag_ficha',{p_id:id});if(r.error)throw r.error;return r.data;}
+async function tras(c){const res=$('pRes');
+  if(c.estado==='pendiente'&&!c.sugerido_id&&AUTO[c.banco]){   // los avisos de este banco llegan solos: se espera unos segundos
+    res.innerHTML=`<div class="pres esp"><b>Buscando el aviso de ${esc(c.banco)}…</b>Un momento: estamos revisando si ya llegó el pago.</div>`;
+    for(let i=0;i<5&&c.estado==='pendiente';i++){await new Promise(ok=>setTimeout(ok,2500));try{c=await ficha(c.id);}catch(e){break;}}}
+  await cargar(true);
+  if(c.estado==='validado'){const f=await ficha(c.id).catch(()=>null);res.innerHTML=resOk(c);if(f&&f.aviso){const r2=await PagCruce.revisarCruce(sb,f);if(r2&&r2.estado==='pendiente'){await cargar(true);return tras(r2);}}await cargar(true);return;}
+  if(c.sugerido_id){res.innerHTML=`<div class="pres esp"><b>Registrado · confirma el aviso del banco</b>Abre el comprobante y confirma si es tu pago.</div>`;abrirFicha(c.id);return;}
+  res.innerHTML=`<div class="pres esp"><b>Registrado · falta la imagen del comprobante</b>No se pudo cruzar con un aviso del banco. Adjunta la imagen para que Contabilidad lo revise.</div>`;
+  const r=await PagCruce.adjuntar(sb,USER.id,c);await cargar(true);
+  if(!r){res.innerHTML=`<div class="pres esp"><b>Registrado · falta la imagen del comprobante</b>Puedes adjuntarla después en «Pagos» → En espera. Mientras no la adjuntes, Contabilidad no lo puede revisar.</div>`;return;}
+  if(r.estado==='validado')return tras(r);
+  res.innerHTML=`<div class="pres esp"><b>Enviado a Contabilidad</b>Como no se pudo cruzar con un aviso del banco, Contabilidad lo revisará. Te avisamos en la campana cuando lo validen o rechacen. <button type="button" class="lnk" data-link="${r.id}">Copiar enlace del comprobante</button></div>`;}
+const resOk=c=>`<div class="pres ok"><b>✓ Pago validado</b>Coincide con el aviso de ${esc(c.banco)}. Ya puedes registrar el pedido. <button type="button" class="lnk" data-link="${c.id}">Copiar enlace del comprobante</button></div>`;
 
 // ---------- Pintar ----------
 const chip=x=>x.estado==='validado'?`<span class="pe validado">Validado</span><small>${x.forma==='auto'?(x.validado_por&&x.validado_por===x.asesor_id?'Con el aviso del banco · confirmó el asesor':'Automático (aviso del banco)'):'Por '+esc(P.nombres[x.validado_por]||'Contabilidad')}</small>`
   :x.estado==='pendiente'&&x.sugerido_id?`<span class="pe pendiente">Por confirmar</span><small>Llegó el aviso del banco</small>`
+  :x.estado==='pendiente'&&!x.archivo?`<span class="pe pendiente">Falta la imagen</span><small>No se cruzó con el banco</small>`
   :x.estado==='rechazado'?`<span class="pe rechazado">Rechazado</span><small>${esc(x.motivo||'')}</small>`
   :`<span class="pe pendiente">${AUTO[x.banco]&&!x.avisado_en?'Esperando aviso del banco':'En revisión'}</span><small>Hace ${hace(x.creado_en)}</small>`;
+// Filtros de Pagos y de Por validar: fecha del pago, cliente y banco o plataforma
+function filtrar(L,p){const f=P.F[p]||{},ws=norm(f.c||'').split(/\s+/).filter(Boolean);
+  return L.filter(x=>{const d=diaDe(x.fecha_pago);return (!f.d||d>=f.d)&&(!f.h||d<=f.h)&&(!f.b||x.banco===f.b)&&(!ws.length||ws.every(w=>norm([x.cliente_nombre,x.cliente_doc,x.cliente].join(' ')).includes(w)));});}
+const diaDe=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date(t));
+function barra(p,L,n){const b=document.querySelector(`.fbar[data-fb="${p}"]`);if(!b)return;const sel=b.querySelector('[data-f=b]'),bs=[...new Set(BANCOS.concat(L.map(x=>x.banco)))];
+  if(sel.options.length!==bs.length+1){const v=sel.value;sel.innerHTML='<option value="">Todos los bancos y plataformas</option>'+bs.map(x=>`<option>${esc(x)}</option>`).join('');sel.value=v;}
+  const act=Object.values(P.F[p]||{}).some(Boolean);b.querySelector('[data-f=n]').textContent=act?`${n} con estos filtros`:'';b.querySelector('[data-f=x]').hidden=!act;}
+document.addEventListener('input',e=>{const el=e.target.closest('.fbar [data-f]');if(!el||el.dataset.f==='x')return;const p=el.closest('.fbar').dataset.fb;P.F[p][el.dataset.f]=el.value;clearTimeout(barra.t);barra.t=setTimeout(()=>p==='pag'?pintarMios():pintarPend(),120);});
+document.addEventListener('click',e=>{const el=e.target.closest('.fbar [data-f=x]');if(!el)return;const b=el.closest('.fbar'),p=b.dataset.fb;P.F[p]={};b.querySelectorAll('input,select').forEach(i=>i.value='');p==='pag'?pintarMios():pintarPend();});
 function pintar(){
   const esp=P.mios.filter(x=>x.estado==='pendiente').length;$('nEsp').textContent=esp?'('+esp+')':'';
   $('nPend').textContent=P.val&&P.pend.length?'('+P.pend.length+')':'';
   const av=$('avPend');av.hidden=!(P.val&&!CONT&&P.pend.length);   // en Ventas, quien valida ve el aviso y va a Contabilidad
   if(!av.hidden)av.innerHTML=`<span>⏳ Hay <b>${P.pend.length}</b> ${P.pend.length===1?'pago':'pagos'} esperando validación manual.</span><a href="../../ventas/pagos/?cont=1" target="_top">Ir a Validar pagos (Contabilidad) →</a>`;
   if(P.vista==='env')pintarUlt();if(P.vista==='pag')pintarMios();if(P.vista==='pend')pintarPend();if(P.vista==='hist')pintarHist();if(P.vista==='mov')pintarMov();}
-const accMio=x=>`<button type="button" class="cbtn" data-ficha="${x.id}">Ver</button>${x.estado==='pendiente'&&x.sugerido_id?` <button type="button" class="cbtn primary" data-conf="${x.id}">Confirmar</button>`:''}${x.estado==='validado'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}`;
+const accMio=x=>`<button type="button" class="cbtn" data-ficha="${x.id}">Ver</button>${x.estado==='pendiente'&&!x.sugerido_id&&!x.archivo?` <button type="button" class="cbtn primary" data-adj="${x.id}">Adjuntar comprobante</button>`:''}${x.estado==='pendiente'&&x.sugerido_id?` <button type="button" class="cbtn primary" data-ficha="${x.id}">Confirmar</button>`:''}${x.estado==='validado'&&x.forma==='auto'&&!x.confirmado_en&&!x.validado_por?` <button type="button" class="cbtn primary" data-rev="${x.id}">Revisar cruce</button>`:''}${x.estado!=='pendiente'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}`;
 function pintarUlt(){const L=P.mios.slice(0,5);
   $('lUlt').innerHTML=!L.length?'<p class="vacio">Aún no has registrado pagos.</p>':L.map(x=>`<div class="ui"><div><b>${pesos(x.valor)}</b> · ${esc(x.banco)}${tags(x)}<small>${cliTxt(x).replace(/<small>/,' · ').replace(/<\/small>/,'')} · pagó ${fPago(x)}</small></div><div style="text-align:right">${chip(x)}<div style="margin-top:6px">${accMio(x)}</div></div></div>`).join('');}
 function pintarMios(){
   const n={pendiente:0,validado:0,rechazado:0};P.mios.forEach(x=>n[x.estado]=(n[x.estado]||0)+1);
   document.querySelectorAll('#segP button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.e===P.estP));b.querySelector('b').textContent=n[b.dataset.e]?'('+n[b.dataset.e]+')':'';});
-  const ws=norm(P.qP).split(/\s+/).filter(Boolean);
-  const L=P.mios.filter(x=>x.estado===P.estP&&(!ws.length||ws.every(w=>norm([x.cliente,x.cliente_nombre,x.cliente_doc,x.banco,x.valor,pesos(x.valor),x.motivo,x.nota].join(' ')).includes(w))));
-  $('tMios').innerHTML=!L.length?`<tr><td class="vacio">${ws.length?'Ningún pago coincide con la búsqueda.':P.estP==='pendiente'?'No tienes pagos en espera.':P.estP==='validado'?'Aún no tienes pagos validados.':'No tienes pagos rechazados.'}</td></tr>`
+  const act=Object.values(P.F.pag).some(Boolean),L=filtrar(P.mios.filter(x=>x.estado===P.estP),'pag');barra('pag',P.mios,L.length);
+  $('tMios').innerHTML=!L.length?`<tr><td class="vacio">${act?'Ningún pago coincide con los filtros.':P.estP==='pendiente'?'No tienes pagos en espera.':P.estP==='validado'?'Aún no tienes pagos validados.':'No tienes pagos rechazados.'}</td></tr>`
     :`<thead><tr><th>Pago</th><th>Banco</th><th class="n">Valor</th><th>Cliente</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(x=>`<tr>
       <td>${fPago(x)}<small>Registrado ${fHora(x.creado_en)}</small></td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b>${tags(x)}</td><td>${cliTxt(x)}</td><td>${chip(x)}</td>
       <td>${accMio(x)}</td></tr>`).join('')}</tbody>`;}
 $('segP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.estP=b.dataset.e;pintarMios();});
-let qPT=0;$('qP').addEventListener('input',()=>{clearTimeout(qPT);qPT=setTimeout(()=>{P.qP=$('qP').value;pintarMios();},150);});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-irv]');if(b)irV(b.dataset.irv);});
-function pintarPend(){const L=P.pend;
-  if(!L.length){$('lPend').innerHTML='<p class="vacio">No hay comprobantes por validar. 🎉</p>';return;}
+function pintarPend(){const L=filtrar(P.pend,'pend');barra('pend',P.pend,L.length);
+  if(!L.length){$('lPend').innerHTML=P.pend.length?'<p class="vacio">Ningún pago coincide con los filtros.</p>':'<p class="vacio">No hay pagos por validar. 🎉</p>';return;}
   $('lPend').innerHTML=L.map(x=>{const min=(Date.now()-new Date(x.creado_en))/60000,tarde=min>=60,c=P.cand[x.id]||[];
     if(P.sel[x.id]==null&&x.sugerido_id&&c.some(m=>m.id===x.sugerido_id))P.sel[x.id]=x.sugerido_id;
     if(P.sel[x.id]==null&&c.length===1)P.sel[x.id]=c[0].id;
@@ -414,14 +438,14 @@ function pintarPend(){const L=P.pend;
       ${x.archivo?`<button type="button" class="pthumb" data-img="${esc(x.archivo)}" aria-label="Ver el comprobante">${/\.pdf$/i.test(x.archivo)?'<span>📄 PDF<br>Ver comprobante</span>':`<img data-src="${esc(x.archivo)}" alt="">`}</button>`:''}
       <div><div class="pdat"><span class="v">${pesos(x.valor)}</span><span><b>${esc(x.banco)}</b> · pagó ${fPago(x)}</span>${tags(x)}</div>
         <div class="pdat"><span>Asesor: <b>${esc(P.nombres[x.asesor_id]||'')}</b></span>${x.cliente_nombre||x.cliente?`<span>Cliente: <b>${esc(x.cliente_nombre||x.cliente)}</b>${x.cliente_doc&&x.cliente_nombre?' · '+esc(x.cliente_doc):''}</span>`:''}<span class="pesp${tarde?' mal':''}">${tarde?'⏰ ':''}Hace ${hace(x.creado_en)}</span></div>
-        ${x.nota?`<p class="pnota">Nota: ${esc(x.nota)}</p>`:''}
+        ${x.nota?`<p class="pnota">Nota: ${esc(x.nota)}</p>`:''}${!x.archivo?'<p class="pnota">📷 El asesor aún no adjunta la imagen del comprobante.</p>':''}
         ${x.sugerido_id?'<p class="pnota">⏳ Hay un aviso del banco sugerido; falta que el asesor confirme que es su pago.</p>':''}
         ${AUTO[x.banco]?(c.length?`<div class="pcand" role="radiogroup" aria-label="Avisos del banco con el mismo valor">${c.map(m=>`<label><input type="radio" name="m${x.id}" value="${m.id}" ${P.sel[x.id]===m.id?'checked':''}>
             <span><b>${pesos(m.valor)}</b> · ${fHora(m.fecha)} · ${esc(m.pagador||'')}<br><small>${esc([m.cuenta,m.medio].filter(Boolean).join(' · '))} · ${x.sin_hora?(m.id===x.sugerido_id?'aviso sugerido al asesor':''):Math.round(Math.abs(new Date(m.fecha)-new Date(x.fecha_pago))/60000)+' min de diferencia con la hora digitada'}</small></span></label>`).join('')}</div>`
           :`<p class="pnota">No hay avisos de ${esc(x.banco)} por ese valor (±3 días). Revisa la fecha y el valor, o valida si lo ves en el banco.</p>`)
           :`<p class="pnota">${esc(x.banco)} no envía avisos a la app: revisa el pago en su plataforma.</p>`}
         <div class="pacc">${c.length?`<button type="button" class="primary" data-ok="${x.id}">Validar con el aviso marcado</button>`:''}
-          <button type="button" data-man="${x.id}">${c.length?'Validar sin aviso':'Validar'}</button><button type="button" class="mal" data-no="${x.id}">Rechazar</button></div></div></article>`;}).join('');
+          <button type="button" data-man="${x.id}">${c.length?'Validar sin aviso':'Validar'}</button><button type="button" class="mal" data-no="${x.id}">Rechazar</button><button type="button" data-ficha="${x.id}" style="margin-left:auto">Ver comprobante</button></div></div></article>`;}).join('');
   $('lPend').querySelectorAll('img[data-src]').forEach(async im=>{const u=await urlDe(im.dataset.src);if(u)im.src=u;});}
 // Historial: todos los pagos del periodo, con un filtro por columna
 const cruceDe=x=>x.movimiento_id?'si':x.estado==='pendiente'&&x.sugerido_id?'sug':'no';
@@ -477,32 +501,20 @@ async function responderConf(ok){if(!cfX)return;const bs=['cfSi','cfNo','cfDes']
   else if(c.sugerido_id){msg('Hay otro aviso del banco por ese valor; revísalo.');abrirConfirmar(c);}
   else{$('pRes').innerHTML=`<div class="pres esp"><b>Queda en revisión</b>Si llega otro aviso por ese valor te pediremos confirmarlo; si no, Contabilidad lo revisa.</div>`;}}
 $('cfSi').onclick=()=>responderConf(true);$('cfNo').onclick=()=>responderConf(false);$('cfDes').onclick=()=>$('dConf').close();
-const enlaceDe=id=>`https://app.tribunaturalpets.com/ventas/ecommerce/#/pagos/?c=${id}`;
+const enlaceDe=id=>PagCruce.enlace(id);   // página del comprobante
 async function copiar(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}a.remove();return ok;}}
 // Enlace a un comprobante (?c=id): abre su ficha (o la confirmación si al asesor le falta confirmar el aviso)
 const FUENTE={bancolombia:'Bancolombia',wompi:'Wompi',addi:'Addi (Shopify)',mercadopago:'Mercado Pago'};
 async function abrirDeEnlace(){const id=Number(new URLSearchParams(location.search).get('c'));if(id)abrirFicha(id);}
-async function abrirFicha(id){
-  const r=await sb.rpc('pag_ficha',{p_id:id});
-  if(r.error||!r.data){msg(r.error?errMsg(r.error):'Ese comprobante no existe.',true);return;}
-  const x=r.data,a=x.aviso;
-  if(x.estado==='pendiente'&&x.sugerido_id&&x.asesor_id===USER.id){abrirConfirmar(x);return;}
-  const est=x.estado==='validado'?'<span class="pe validado">Validado</span>':x.estado==='rechazado'?'<span class="pe rechazado">Rechazado</span>':'<span class="pe pendiente">Pendiente</span>';
-  const forma=x.estado!=='validado'?'':x.forma==='auto'?(x.validado_por&&x.validado_por===x.asesor_id?'Con el aviso del banco (confirmó el asesor)':'Automático con el aviso del banco'):'Manual por Contabilidad';
-  const fila=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'';
-  $('fiDat').innerHTML=`<p style="margin:0 0 8px">${est}</p><dl class="cfdl">
-    ${fila('Valor',`<span style="font-size:20px;color:var(--azul)">${pesos(x.valor)}</span>`)}${fila('Medio de pago',esc(x.banco))}${fila('Fecha del pago',fPago(x))}
-    ${fila('Cliente',x.cliente_nombre?esc(x.cliente_nombre)+(x.cliente_doc?' · '+esc(x.cliente_doc):''):esc(x.cliente||''))}${x.canal==='b2b'?fila('Canal','B2B'):''}${x.pronto_pago?fila('Descuento','Incluye descuento por pronto pago'):''}${fila('Asesor',esc(x.asesor||''))}${fila('Enviado',fHora(x.creado_en))}
-    ${x.estado==='validado'?fila('Validó',esc(x.validador||'')+(forma?`<small style="display:block;color:var(--gris);font-weight:400">${esc(forma)}</small>`:'')):''}
-    ${x.estado!=='pendiente'?fila(x.estado==='validado'?'Validado el':'Rechazado el',x.validado_en?fHora(x.validado_en):''):''}
-    ${fila('Motivo',esc(x.motivo||''))}${fila('Nota',esc(x.nota||''))}</dl>
-    ${a?`<h4 style="margin:12px 0 6px;color:var(--azul)">Aviso del banco</h4><dl class="cfdl">${fila('Fuente',esc(FUENTE[a.fuente]||a.fuente))}${fila('Fecha y hora',fHora(a.fecha))}${fila('Valor',pesos(a.valor))}${fila('De',esc(a.pagador||''))}${fila('Medio',esc(a.medio||''))}${fila('Cuenta',esc(a.cuenta||''))}${fila('Referencia',esc(a.referencia||''))}</dl>`:''}`;
-  const u=!x.archivo||/\.pdf$/i.test(x.archivo)?null:await urlDe(x.archivo);
-  $('fiImg').innerHTML=u?`<img src="${esc(u)}" alt="Comprobante" data-img="${esc(x.archivo)}">`:x.archivo?`<button type="button" class="cbtn" data-img="${esc(x.archivo)}">Ver comprobante</button>`:'<span class="sinimg">Sin imagen del comprobante</span>';
-  $('fiLink').dataset.link=x.id;$('dFicha').showModal();}
+function abrirFicha(id){   // la página del comprobante, dentro de una ventana
+  const d=document.createElement('dialog');d.className='dpag';d.innerHTML=`<div class="dpagb"><b>Comprobante N.° ${id}</b><button type="button" class="cbtn" data-cerrar>Cerrar</button></div><iframe src="comprobante/?c=${id}&emb=1" title="Comprobante de pago"></iframe>`;
+  document.body.appendChild(d);d.querySelector('[data-cerrar]').onclick=()=>d.close();d.addEventListener('close',()=>{d.remove();cargar(true);});d.showModal();}
+window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.tribu==='pag-cambio')cargar(true);});
 document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-img]');if(!b)return;
   if(b.dataset.ficha){abrirFicha(Number(b.dataset.ficha));return;}
-  if(b.dataset.conf){const x=P.mios.find(y=>y.id===Number(b.dataset.conf));if(x)abrirConfirmar(x);return;}
+  if(b.dataset.conf){abrirFicha(Number(b.dataset.conf));return;}
+  if(b.dataset.adj){const x=P.mios.find(y=>y.id===Number(b.dataset.adj));if(!x)return;const r=await PagCruce.adjuntar(sb,USER.id,x);await cargar(true);if(r)msg(r.estado==='validado'?'Con los datos corregidos se cruzó con el aviso del banco.':'Enviado a Contabilidad. Te avisamos cuando lo revisen.');if(r&&r.estado==='validado')abrirFicha(r.id);return;}
+  if(b.dataset.rev){const f=await ficha(Number(b.dataset.rev)).catch(e=>{msg(errMsg(e),true);return null;});if(!f||!f.aviso)return;const r=await PagCruce.revisarCruce(sb,f);await cargar(true);if(r&&r.estado==='pendiente'){msg('El pago volvió a quedar en espera.');const r2=await PagCruce.adjuntar(sb,USER.id,r);await cargar(true);}else if(r)msg('Gracias: confirmaste el cruce.');return;}
   if(b.dataset.link){const ok=await copiar(enlaceDe(b.dataset.link));msg(ok?'Enlace copiado. Pégalo en el campo «Comprobante» de respond.io.':'No se pudo copiar: '+enlaceDe(b.dataset.link),!ok);return;}
   if(b.dataset.img){const u=await urlDe(b.dataset.img);if(!u){msg('No se pudo abrir el comprobante.',true);return;}
     if(/\.pdf$/i.test(b.dataset.img)){window.open(u,'_blank','noopener');return;}$('dImgI').src=u;$('dImgA').href=u;$('dImg').showModal();return;}

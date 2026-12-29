@@ -235,51 +235,92 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', revisar); else revisar();
 })();
 
-/* Sonidos de la campana. Cada persona elige el suyo en Usuarios → Mi cuenta (perfiles.sonidos: urg, norm, vol).
-   Se guardan también en este navegador (tribu-sonidos-<usuario>) para que todas las pestañas los usen sin consultar. */
+/* Sonidos de la campana (se generan en el navegador, sin archivos de audio).
+   El coordinador elige el sonido por defecto para todos (app_config «sonidos_defecto»); cada persona puede cambiar el suyo en Usuarios → Mi cuenta.
+   El sonido que aplica queda guardado en este navegador (tribu-sonidos-<usuario>) para que todas las pestañas lo usen sin consultar. */
 (function () {
   'use strict';
   if (window.TribuSonido) return;
-  var audio = null;
-  var LISTA = [['triple', 'Triple aviso'], ['doble', 'Doble tono'], ['timbre', 'Timbre (din-don)'], ['campana', 'Campana'], ['sirena', 'Sirena'], ['pulsos', 'Pulsos rápidos'], ['suave', 'Suave']];
+  var audio = null, ruido = null;
+  // [id, nombre, grupo]
+  var LISTA = [
+    ['doble', 'Doble tono', 'Cortos'], ['pulsos', 'Pulsos rápidos', 'Cortos'], ['guau', 'Ladrido corto 🐶', 'Cortos'], ['miau', 'Maullido corto 🐱', 'Cortos'], ['pio', 'Pío de pajarito 🐦', 'Cortos'],
+    ['timbre', 'Timbre (din-don)', 'Largos'], ['campana', 'Campana', 'Largos'], ['aullido', 'Aullido de perro 🐶', 'Largos'], ['miau_largo', 'Maullido largo 🐱', 'Largos'],
+    ['triple', 'Triple aviso', 'Alarmantes'], ['sirena', 'Sirena', 'Alarmantes'], ['guau3', 'Ladridos de alerta 🐶', 'Alarmantes'], ['bufido', 'Gato bufando 🐱', 'Alarmantes'],
+    ['suave', 'Suave', 'Tranquilos'], ['ronroneo', 'Ronroneo 🐱', 'Tranquilos'], ['miau_suave', 'Maullido suave 🐱', 'Tranquilos'], ['gotas', 'Gotas de agua', 'Tranquilos']];
+  var GRUPOS = ['Cortos', 'Largos', 'Alarmantes', 'Tranquilos'];
   var DEF = { urg: 'triple', norm: 'doble', vol: 1 };
   function ctx() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} return audio; }
   document.addEventListener('pointerdown', function () { ctx(); }, { once: true });
-  // nota: [frecuencia, inicio, duración, volumen, forma]
-  function notas(l, vol) { var a = ctx(); if (!a) return;
-    l.forEach(function (n) { var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + n[1], v = Math.max(0.0002, (n[3] || 0.25) * vol);
-      o.type = n[4] || 'sine'; o.frequency.value = n[0];
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
-      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + n[2] + 0.05); }); }
-  function patron(id, urg) {
-    var r = function (l, veces, cada) { var out = []; for (var i = 0; i < veces; i++) l.forEach(function (n) { out.push([n[0], n[1] + i * cada, n[2], n[3], n[4]]); }); return out; };
-    var k = urg ? 2 : 1;
+  function buf(a) { if (ruido) return ruido; ruido = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); var d = ruido.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return ruido; }
+  function curva(p, pts, t0) { pts.forEach(function (x, i) { var t = t0 + x[0]; if (i === 0) p.setValueAtTime(x[1], t); else p.linearRampToValueAtTime(x[1], t); }); }
+  /* Una voz: o = {tipo:'sawtooth'|'sine'|'triangle'|'square'|'ruido', f:[[t,Hz]], g:[[t,vol]], fil:{tipo, f:[[t,Hz]], q}, vib:[Hz, profundidad], am:[Hz, profundidad]} */
+  function voz(a, t0, vol, o) {
+    var g = a.createGain(), src, fin = o.g[o.g.length - 1][0];
+    g.gain.setValueAtTime(0.0001, t0); o.g.forEach(function (x) { g.gain.linearRampToValueAtTime(Math.max(0.0001, x[1] * vol), t0 + x[0]); });
+    if (o.tipo === 'ruido') { src = a.createBufferSource(); src.buffer = buf(a); src.loop = true; }
+    else { src = a.createOscillator(); src.type = o.tipo; curva(src.frequency, o.f, t0);
+      if (o.vib) { var l = a.createOscillator(), lg = a.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(src.frequency); l.start(t0); l.stop(t0 + fin + 0.05); } }
+    var ult = src;
+    if (o.fil) { var fl = a.createBiquadFilter(); fl.type = o.fil.tipo; fl.Q.value = o.fil.q || 1; curva(fl.frequency, o.fil.f, t0); ult.connect(fl); ult = fl; }
+    if (o.am) { var m = a.createGain(), lo = a.createOscillator(), log = a.createGain(); m.gain.value = 1 - o.am[1]; lo.frequency.value = o.am[0]; log.gain.value = o.am[1]; lo.connect(log); log.connect(m.gain); lo.start(t0); lo.stop(t0 + fin + 0.05); ult.connect(m); ult = m; }
+    ult.connect(g); g.connect(a.destination); src.start(t0); src.stop(t0 + fin + 0.05);
+  }
+  function tono(f, t, d, v, tipo) { return { tipo: tipo || 'sine', f: [[0, f]], g: [[0, 0.0001], [0.015, v || 0.25], [d, 0.0001]], t: t }; }
+  var gato = function (t, largo, suave) { var k = largo || 1;
+    return [{ tipo: suave ? 'triangle' : 'sawtooth', t: t, f: [[0, 470], [0.13 * k, 820], [0.45 * k, 700], [0.62 * k, 520]], g: [[0, 0.0001], [0.05, suave ? 0.55 : 0.62], [0.42 * k, suave ? 0.45 : 0.58], [0.64 * k, 0.0001]],
+             fil: { tipo: 'bandpass', f: [[0, 1000], [0.15 * k, 1750], [0.5 * k, 1300]], q: suave ? 2 : 4 }, vib: [6, 10] },
+            { tipo: 'sawtooth', t: t, f: [[0, 470], [0.13 * k, 820], [0.45 * k, 700], [0.62 * k, 520]], g: [[0, 0.0001], [0.05, suave ? 0.08 : 0.22], [0.42 * k, 0.15], [0.64 * k, 0.0001]], fil: { tipo: 'bandpass', f: [[0, 2600], [0.5 * k, 2900]], q: 6 } }]; };
+  var perro = function (t) { return [{ tipo: 'sawtooth', t: t, f: [[0, 330], [0.05, 290], [0.16, 170]], g: [[0, 0.0001], [0.012, 0.55], [0.09, 0.3], [0.19, 0.0001]], fil: { tipo: 'bandpass', f: [[0, 800], [0.16, 550]], q: 1.4 } },
+                                     { tipo: 'ruido', t: t, g: [[0, 0.0001], [0.01, 0.3], [0.09, 0.0001]], fil: { tipo: 'bandpass', f: [[0, 1300]], q: 1.2 } }]; };
+  function patron(id) {
+    var r = function (l, veces, cada) { var out = []; for (var i = 0; i < veces; i++) l.forEach(function (n) { var c = Object.assign({}, n); c.t = (n.t || 0) + i * cada; out.push(c); }); return out; };
     switch (id) {
-      case 'triple': return r([[988, 0, 0.35], [1319, 0.18, 0.35], [988, 0.36, 0.35]], k, 0.9);
-      case 'doble': return r([[880, 0, 0.35], [1320, 0.16, 0.35]], k, 0.7);
-      case 'timbre': return r([[659, 0, 0.9, 0.3], [523, 0.45, 1.1, 0.3]], k, 1.5);
-      case 'campana': return r([[1047, 0, 1.4, 0.28], [2893, 0, 0.6, 0.06], [1568, 0, 1, 0.08]], urg ? 3 : 1, 0.8);
-      case 'sirena': var l = []; for (var i = 0; i < (urg ? 8 : 4); i++) l.push([i % 2 ? 660 : 990, i * 0.25, 0.25, 0.16, 'square']); return l;
-      case 'pulsos': var p = []; for (var j = 0; j < (urg ? 8 : 4); j++) p.push([1500, j * 0.14, 0.09, 0.22]); return p;
-      case 'suave': return r([[523, 0, 0.5, 0.2, 'triangle'], [659, 0.15, 0.5, 0.2, 'triangle'], [784, 0.3, 0.7, 0.2, 'triangle']], k, 1.1);
+      case 'triple': return r([tono(988, 0, 0.35), tono(1319, 0.18, 0.35), tono(988, 0.36, 0.35)], 1, 0);
+      case 'doble': return [tono(880, 0, 0.35), tono(1320, 0.16, 0.35)];
+      case 'timbre': return [tono(659, 0, 0.9, 0.3), tono(523, 0.45, 1.1, 0.3)];
+      case 'campana': return r([tono(1047, 0, 1.4, 0.28), tono(2893, 0, 0.6, 0.06), tono(1568, 0, 1, 0.08)], 2, 0.8);
+      case 'sirena': var l = []; for (var i = 0; i < 6; i++) l.push(tono(i % 2 ? 660 : 990, i * 0.25, 0.25, 0.24, 'square')); return l;
+      case 'pulsos': var p = []; for (var j = 0; j < 4; j++) p.push(tono(1500, j * 0.14, 0.09, 0.22)); return p;
+      case 'suave': return [tono(523, 0, 0.5, 0.2, 'triangle'), tono(659, 0.15, 0.5, 0.2, 'triangle'), tono(784, 0.3, 0.7, 0.2, 'triangle')];
+      case 'miau': return gato(0, 1);
+      case 'miau_largo': return gato(0, 1.9);
+      case 'miau_suave': return gato(0, 1.3, true);
+      case 'guau': return perro(0);
+      case 'guau3': return perro(0).concat(perro(0.26), perro(0.52), perro(1.05), perro(1.31));
+      case 'aullido': return [{ tipo: 'triangle', t: 0, f: [[0, 380], [0.6, 640], [1.6, 590], [2.2, 430]], g: [[0, 0.0001], [0.35, 0.32], [1.7, 0.28], [2.25, 0.0001]], fil: { tipo: 'lowpass', f: [[0, 1600]], q: 1 }, vib: [5, 9] },
+                              { tipo: 'sawtooth', t: 0, f: [[0, 380], [0.6, 640], [1.6, 590], [2.2, 430]], g: [[0, 0.0001], [0.35, 0.05], [1.7, 0.04], [2.25, 0.0001]], fil: { tipo: 'bandpass', f: [[0, 1200]], q: 3 }, vib: [5, 9] }];
+      case 'bufido': return [{ tipo: 'ruido', t: 0, g: [[0, 0.0001], [0.06, 0.22], [0.7, 0.17], [1, 0.0001]], fil: { tipo: 'highpass', f: [[0, 2200], [1, 3200]], q: 0.7 } },
+                             { tipo: 'sawtooth', t: 0.05, f: [[0, 95], [0.9, 80]], g: [[0, 0.0001], [0.1, 0.18], [0.85, 0.12], [0.95, 0.0001]], fil: { tipo: 'lowpass', f: [[0, 500]], q: 1 }, am: [28, 0.6] }];
+      case 'ronroneo': return [{ tipo: 'ruido', t: 0, g: [[0, 0.0001], [0.3, 0.5], [1.9, 0.45], [2.4, 0.0001]], fil: { tipo: 'lowpass', f: [[0, 320]], q: 0.8 }, am: [24, 0.85] },
+                               { tipo: 'sawtooth', t: 0, f: [[0, 48]], g: [[0, 0.0001], [0.3, 0.12], [1.9, 0.1], [2.4, 0.0001]], fil: { tipo: 'lowpass', f: [[0, 260]], q: 1 }, am: [24, 0.9] }];
+      case 'pio': return [{ tipo: 'sine', t: 0, f: [[0, 2600], [0.07, 4200]], g: [[0, 0.0001], [0.01, 0.2], [0.08, 0.0001]] }, { tipo: 'sine', t: 0.13, f: [[0, 2800], [0.07, 4400]], g: [[0, 0.0001], [0.01, 0.2], [0.09, 0.0001]] }];
+      case 'gotas': return [0, 0.28, 0.65].map(function (t, i) { return { tipo: 'sine', t: t, f: [[0, 1300 - i * 150], [0.09, 520 - i * 60]], g: [[0, 0.0001], [0.008, 0.28], [0.18, 0.0001]] }; });
       default: return [];
     }
+  }
+  function duracion(l) { return l.reduce(function (m, o) { return Math.max(m, (o.t || 0) + o.g[o.g.length - 1][0]); }, 0); }
+  function tocar(id, urg, vol) {
+    if (!id || id === 'mudo') return; var a = ctx(); if (!a) return;
+    var l = patron(id); if (!l.length) return; var v = vol == null ? prefs().vol : vol, d = duracion(l), veces = urg && d < 1.6 ? 2 : 1;   // urgente: se repite si es corto
+    for (var k = 0; k < veces; k++) l.forEach(function (o) { try { voz(a, a.currentTime + 0.02 + (o.t || 0) + k * (d + 0.35), v, o); } catch (e) {} });
   }
   function clave() { try { var s = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'); return 'tribu-sonidos-' + (s && s.user ? s.user.id : ''); } catch (e) { return 'tribu-sonidos-'; } }
   function prefs() { var p = null; try { p = JSON.parse(localStorage.getItem(clave()) || 'null'); } catch (e) {} p = p || {};
     return { urg: p.urg || DEF.urg, norm: p.norm || DEF.norm, vol: p.vol == null ? DEF.vol : Number(p.vol) }; }
   function guardarLocal(p) { try { localStorage.setItem(clave(), JSON.stringify(p || {})); localStorage.setItem(clave() + '-t', String(Date.now())); } catch (e) {} }
   window.TribuSonido = {
-    LISTA: LISTA, DEF: DEF, prefs: prefs, guardarLocal: guardarLocal,
-    tocar: function (id, urg, vol) { if (id === 'mudo') return; notas(patron(id, urg), vol == null ? prefs().vol : vol); },
-    aviso: function (urg) { var p = prefs(); this.tocar(urg ? p.urg : p.norm, urg, p.vol); }
+    LISTA: LISTA, GRUPOS: GRUPOS, DEF: DEF, prefs: prefs, guardarLocal: guardarLocal, tocar: tocar,
+    nombre: function (id) { var x = LISTA.filter(function (y) { return y[0] === id; })[0]; return id === 'mudo' ? 'Sin sonido' : x ? x[1] : id; },
+    aviso: function (urg) { var p = prefs(); tocar(urg ? p.urg : p.norm, urg, p.vol); }
   };
-  // traer lo que la persona eligió (una vez por carga, solo en la ventana de más arriba)
+  // traer el sonido que aplica (el propio o el de la empresa), una vez por carga, solo en la ventana de más arriba de la app
   try { var w = window; while (w !== w.parent) { w = w.parent; if (w.TribuSonido) return; } } catch (e) {}
   setTimeout(function () { try { var s = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'); if (!s || !s.access_token) return;
     var t0 = Date.now();
     fetch('https://qmtbjeexervjkmjflfnl.supabase.co/rest/v1/rpc/mis_sonidos', { method: 'POST', headers: { apikey: 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v', Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: '{}' })
-      .then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { var t = 0; try { t = Number(localStorage.getItem(clave() + '-t')) || 0; } catch (e) {} if (p && typeof p === 'object' && t < t0) guardarLocal(p); }).catch(function () {}); } catch (e) {} }, 4000);
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { var t = 0; try { t = Number(localStorage.getItem(clave() + '-t')) || 0; } catch (e) {}
+        if (p && typeof p === 'object' && t < t0) guardarLocal({ urg: p.urg, norm: p.norm, vol: p.vol }); }).catch(function () {}); } catch (e) {} }, 4000);
 })();
 
 /* Panel de solicitudes: tareas que el usuario debe atender (p. ej. revisar un ticket cerrado donde quedó como responsable).

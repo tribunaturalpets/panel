@@ -419,25 +419,32 @@ async function cambiarPermisoRol(el) {
 }
 
 // ---------------- Mi cuenta (todos los usuarios) ----------------
-// Sonidos de la campana: cada persona elige el de las solicitudes urgentes, el de las normales y el volumen
+// Sonidos de la campana: el coordinador elige los de toda la empresa; cada persona puede cambiar los suyos
 async function sonidosCuenta(n = 0) {
   const T = window.TribuSonido, box = $('#cSonB'); if (!box) return;
   if (!T && n < 25) { setTimeout(() => sonidosCuenta(n + 1), 200); return; }   // comun/apps.js se carga después de la página
   if (!T) { box.innerHTML = '<p class="nota" style="margin:0">Recarga la página para elegir los sonidos.</p>'; return; }
-  let p = T.prefs(); try { const r = await rpc('mis_sonidos'); if (r && r.urg) { T.guardarLocal(r); p = T.prefs(); } } catch (e) {}
-  const ops = (sel, mudo) => (mudo ? `<option value="mudo" ${sel === 'mudo' ? 'selected' : ''}>Sin sonido</option>` : '') + T.LISTA.map(([k, t]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${t}</option>`).join('');
-  box.innerHTML = `<label>Solicitud urgente<div class="fila"><select id="sUrg" style="flex:1">${ops(p.urg)}</select><button type="button" id="sUrgP">▶ Probar</button></div></label>
-    <label>Solicitudes y notificaciones normales<div class="fila"><select id="sNorm" style="flex:1">${ops(p.norm, true)}</select><button type="button" id="sNormP">▶ Probar</button></div></label>
-    <label>Volumen <b id="sVolT">${Math.round(p.vol * 100)} %</b><input type="range" id="sVol" min="20" max="100" step="10" value="${Math.round(p.vol * 100)}" style="padding:0"></label>
-    <div class="fila" style="margin-top:6px"><button type="button" class="pri" id="sGuar">Guardar sonidos</button><button type="button" id="sDef">Volver a los de siempre</button></div>`;
-  const vol = () => Number($('#sVol').value) / 100;
-  $('#sVol').oninput = () => { $('#sVolT').textContent = $('#sVol').value + ' %'; };
-  $('#sUrgP').onclick = () => T.tocar($('#sUrg').value, true, vol());
-  $('#sNormP').onclick = () => { if ($('#sNorm').value === 'mudo') aviso('Las solicitudes normales no sonarán; solo se verá el aviso en pantalla.', 'ok'); else T.tocar($('#sNorm').value, false, vol()); };
-  $('#sDef').onclick = () => { $('#sUrg').value = T.DEF.urg; $('#sNorm').value = T.DEF.norm; $('#sVol').value = 100; $('#sVolT').textContent = '100 %'; };
-  $('#sGuar').onclick = async ev => { const b = ev.currentTarget; b.disabled = true;
-    try { const r = await rpc('mis_sonidos_guardar', { p:{ urg:$('#sUrg').value, norm:$('#sNorm').value, vol:vol() } }); T.guardarLocal(r); aviso('Sonidos guardados.', 'ok'); }
-    catch (e) { aviso(traducir(e), 'mal', 6000); } b.disabled = false; };
+  let r = null; try { r = await rpc('mis_sonidos'); } catch (e) {}
+  const def = (r && r.defecto) || T.DEF, propio = !!(r && r.propio), p = r && r.urg ? { urg:r.urg, norm:r.norm, vol:Number(r.vol) } : T.prefs();
+  if (r && r.urg) T.guardarLocal(p);
+  const ops = (sel, mudo) => (mudo ? `<option value="mudo" ${sel === 'mudo' ? 'selected' : ''}>Sin sonido</option>` : '')
+    + T.GRUPOS.map(g => `<optgroup label="${g}">${T.LISTA.filter(x => x[2] === g).map(([k, t]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${t}</option>`).join('')}</optgroup>`).join('');
+  const bloque = (k, v, txtG) => `<label>Solicitud urgente<div class="fila"><select id="${k}Urg" style="flex:1">${ops(v.urg)}</select><button type="button" data-prob="${k}Urg" data-urg="1">▶ Probar</button></div></label>
+    <label>Solicitudes y notificaciones normales<div class="fila"><select id="${k}Norm" style="flex:1">${ops(v.norm, true)}</select><button type="button" data-prob="${k}Norm">▶ Probar</button></div></label>
+    <label>Volumen <b id="${k}VolT">${Math.round(v.vol * 100)} %</b><input type="range" id="${k}Vol" min="20" max="100" step="10" value="${Math.round(v.vol * 100)}" style="padding:0"></label>
+    <div class="fila" style="margin-top:6px;flex-wrap:wrap"><button type="button" class="pri" id="${k}Guar">${txtG}</button>${k === 's' && propio ? '<button type="button" id="sEmp">Usar los de la empresa</button>' : ''}</div>`;
+  box.innerHTML = `<p class="nota" style="margin:0 0 8px">${propio ? 'Usas sonidos propios.' : 'Usas los sonidos de la empresa.'} Los de la empresa: <b>${esc(T.nombre(def.urg))}</b> para urgentes y <b>${esc(T.nombre(def.norm))}</b> para las demás.</p>`
+    + bloque('s', p, 'Guardar mis sonidos')
+    + (S.admin ? `<div style="border-top:1px solid #E3E6DD;margin-top:14px;padding-top:12px"><h3 style="margin:0 0 4px">Sonidos por defecto para todos</h3>
+       <p class="nota" style="margin:0 0 8px">Los usa todo el equipo, salvo quien haya elegido los suyos en Mi cuenta.</p>${bloque('d', { urg:def.urg, norm:def.norm, vol:Number(def.vol == null ? 1 : def.vol) }, 'Guardar para todos')}</div>` : '');
+  box.querySelectorAll('input[type=range]').forEach(i => i.oninput = () => { $('#' + i.id + 'T').textContent = i.value + ' %'; });
+  box.querySelectorAll('[data-prob]').forEach(b => b.onclick = () => { const k = b.dataset.prob, v = $('#' + k).value, vol = Number($('#' + k.slice(0, 1) + 'Vol').value) / 100;
+    if (v === 'mudo') aviso('Sin sonido: solo se verá el aviso en pantalla.', 'ok'); else T.tocar(v, !!b.dataset.urg, vol); });
+  const datos = k => ({ urg:$('#' + k + 'Urg').value, norm:$('#' + k + 'Norm').value, vol:Number($('#' + k + 'Vol').value) / 100 });
+  const guardar = async (b, fn, args, ok) => { b.disabled = true; try { await rpc(fn, args); aviso(ok, 'ok'); /* trae y guarda el sonido que aplica */ await sonidosCuenta(); } catch (e) { aviso(traducir(e), 'mal', 6000); } b.disabled = false; };
+  $('#sGuar').onclick = ev => guardar(ev.currentTarget, 'mis_sonidos_guardar', { p:datos('s') }, 'Tus sonidos quedaron guardados.');
+  if ($('#sEmp')) $('#sEmp').onclick = ev => guardar(ev.currentTarget, 'mis_sonidos_guardar', { p:{} }, 'Listo: usas los sonidos de la empresa.');
+  if ($('#dGuar')) $('#dGuar').onclick = ev => guardar(ev.currentTarget, 'sonidos_defecto_guardar', { p:datos('d') }, 'Sonidos por defecto guardados. Le llegan a cada persona la próxima vez que abra la app.');
 }
 const MESES_C = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const cumpleTxt = u => u.cumple_mes ? `${u.cumple_dia}/${u.cumple_mes}` : '';

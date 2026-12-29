@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../../../comun/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="../../../comun/icon-192.png">
+<title>Tribu · Comprobante de pago</title>
+<style>
+:root{--azul:#106E20;--azul2:#005C0A;--azulf:#D6F3D5;--fondo:#F6F8F2;--borde:#E3E6DD;--texto:#313030;--gris:#676565;--mal:#B00C19;--malf:#FCCFD3}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:12px;background:#fff;border-bottom:3px solid #94D32C;padding:10px 18px}header img{height:34px}header b{color:var(--azul);font-size:18px}
+.emb header{display:none}main{max-width:980px;margin:0 auto;padding:18px 16px 40px}.emb main{padding-top:6px}
+h1{margin:0;font-size:24px;color:var(--azul)}.sub{color:var(--gris);margin:2px 0 0;font-size:14px}
+.cab{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between;margin-bottom:14px}.cab .acc{display:flex;gap:8px;flex-wrap:wrap}
+.caja{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 6px 18px rgba(0,0,0,.04);padding:16px 18px;margin-bottom:14px}.caja h2{margin:0 0 10px;font-size:16px;color:var(--azul)}
+.est{display:flex;gap:12px;align-items:center;border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:15px}.est b{font-size:18px;display:block}
+.est.validado{background:#EAF7E3;color:#1E5410}.est.pendiente{background:#FFF6DC;color:#6B4A00}.est.rechazado{background:#FEF3F2;color:#912018}.est .ic{font-size:28px}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 14px;margin:0}dt{color:var(--gris);font-size:13px;font-weight:600}dd{margin:0}dd.v{font-size:22px;font-weight:700;color:var(--azul)}
+.img{display:grid;place-items:center;background:#F3F5EF;border-radius:12px;min-height:160px;overflow:hidden}.img img{max-width:100%;max-height:520px;cursor:zoom-in}.img .vac{color:var(--gris);padding:20px;text-align:center}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:10px}.tl li{display:grid;grid-template-columns:14px 1fr;gap:10px}.tl i{width:12px;height:12px;border-radius:99px;background:#C9D3BD;margin-top:5px}.tl li.ok i{background:#5B9E1F}.tl li.mal i{background:#D92D20}.tl li.esp i{background:#E3A008}
+.tl small{display:block;color:var(--gris);font-size:12.5px}
+button,.bt{font:inherit;font-size:14px;font-weight:600;border-radius:10px;padding:9px 14px;border:1px solid #D5D9CF;background:#fff;color:var(--texto);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.pri{background:var(--azul);border-color:var(--azul);color:#fff}button.mal{color:var(--mal);border-color:#F3B8B2}button:disabled{opacity:.6;cursor:wait}
+.accs{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.nota{color:var(--gris);font-size:13.5px;margin:6px 0 0}
+.sin{max-width:440px;margin:12vh auto;background:#fff;border-radius:16px;padding:28px;text-align:center}.sin a{color:var(--azul);font-weight:700}
+#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#26292D;color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;display:none;z-index:50}
+dialog.v{border:0;border-radius:16px;padding:20px;width:min(480px,94vw)}dialog.v h3{margin:0 0 8px;color:var(--azul)}dialog.v textarea{width:100%;min-height:80px;font:inherit;padding:8px;border:1px solid #D5D9CF;border-radius:10px;margin:6px 0 10px}
+dialog.img{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh}dialog.img img{max-width:96vw;max-height:92vh;border-radius:8px}dialog::backdrop{background:rgba(20,24,20,.5)}
+@media print{header,.acc,.accs,#msg{display:none!important}body{background:#fff}.caja{box-shadow:none;border:1px solid #ddd}}
+</style>
+</head>
+<body>
+<header><a href="../../../" title="Todas las apps"><img src="../../logo.png" alt="Tribu"></a><b>Comprobante de pago</b></header>
+<main id="main"><p class="sub">Cargando…</p></main>
+<div id="msg" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../cruce.js"></script>
+<script>
+const QS = new URLSearchParams(location.search), ID = Number(QS.get('c')), EMB = QS.get('emb') === '1';
+if (EMB) document.documentElement.classList.add('emb');
+else { const s = document.createElement('script'); s.src = '../../../comun/apps.js'; s.defer = true; document.head.appendChild(s); }
+const sb = supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co', 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
+const $ = id => document.getElementById(id), X = window.PagCruce, esc = X.esc, pesos = X.pesos, fHora = X.fHora, fPago = X.fPago;
+let C = null, UID = null;
+function msg(t) { const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', 4500); }
+const avisarPadre = () => { try { if (window.parent !== window) window.parent.postMessage({ tribu: 'pag-cambio', id: ID }, location.origin); } catch (e) {} };
+async function copiar(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} a.remove(); return ok; } }
+
+async function cargar() {
+  const s = (await sb.auth.getSession()).data.session;
+  if (!s) { $('main').innerHTML = `<div class="sin"><h1>Inicia sesión</h1><p>Para ver este comprobante entra a la app de Tribu con tu usuario.</p><a href="../../../">Ir a la app</a></div>`; return; }
+  UID = s.user.id;
+  if (!ID) { $('main').innerHTML = '<div class="sin"><h1>Falta el número del comprobante</h1></div>'; return; }
+  const r = await sb.rpc('pag_ficha', { p_id: ID });
+  if (r.error || !r.data) { $('main').innerHTML = `<div class="sin"><h1>${r.error ? 'Sin acceso' : 'No existe'}</h1><p>${esc(r.error ? X.errMsg(r.error) : 'Ese comprobante no existe.')}</p><a href="../../../">Ir a la app</a></div>`; return; }
+  C = r.data; pintar();
+}
+function linea(cls, t, sub) { return `<li class="${cls}"><i></i><div>${t}${sub ? `<small>${sub}</small>` : ''}</div></li>`; }
+function pintar() {
+  const x = C, a = x.aviso || x.sugerido, auto = x.forma === 'auto';
+  document.title = `Tribu · Comprobante ${x.id} · ${pesos(x.valor)}`;
+  const revisar = x.es_mio && x.estado === 'validado' && auto && !x.confirmado_en && !x.validado_por;
+  const est = x.estado === 'validado'
+    ? { ic: '✓', t: 'Pago validado', d: auto ? (x.validado_por ? 'Con el aviso del banco · lo confirmó el asesor' : x.confirmado_en ? 'Automáticamente con el aviso del banco · el asesor confirmó el cruce' : 'Automáticamente con el aviso del banco') : `Por ${esc(x.validador || 'Contabilidad')}` }
+    : x.estado === 'rechazado' ? { ic: '✗', t: 'Pago rechazado', d: 'Motivo: ' + esc(x.motivo || '') }
+    : x.sugerido_id ? { ic: '⏳', t: 'En espera · falta confirmar el aviso del banco', d: 'Llegó un aviso del banco con ese valor. El asesor debe confirmar si es su pago.' }
+    : !x.archivo ? { ic: '⏳', t: 'En espera · sin imagen del comprobante', d: x.automatico ? 'No se ha cruzado con un aviso del banco. Si llega, se valida solo; si no, falta la imagen para que Contabilidad lo revise.' : 'Este medio no envía avisos a la app: falta la imagen del comprobante para que Contabilidad lo revise.' }
+    : { ic: '⏳', t: 'En espera · en revisión de Contabilidad', d: 'No se pudo cruzar con un aviso del banco. Contabilidad lo revisa y le avisamos a quien lo registró.' };
+  const acc = [];
+  if (revisar) acc.push('<button class="pri" data-a="rev">Revisar el cruce</button>');
+  if (x.es_mio && x.estado === 'pendiente' && x.sugerido_id) acc.push('<button class="pri" data-a="conf">Sí, es mi pago</button><button class="mal" data-a="noconf">No es mi pago</button>');
+  if (x.es_mio && x.estado === 'pendiente' && !x.sugerido_id) acc.push(`<button class="${x.archivo ? '' : 'pri'}" data-a="adj">${x.archivo ? 'Cambiar datos o imagen' : 'Adjuntar comprobante'}</button>`);
+  if (x.puede_validar && x.estado === 'pendiente') acc.push('<button class="pri" data-a="val">Validar</button><button class="mal" data-a="rech">Rechazar</button>');
+  const fila = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
+  const tl = [linea('ok', `Registrado por <b>${esc(x.asesor || '')}</b>`, fHora(x.creado_en))];
+  if (x.adjuntado_en) tl.push(linea('ok', 'Adjuntó la imagen del comprobante', fHora(x.adjuntado_en)));
+  if (x.avisado_en && x.estado !== 'validado' || (x.avisado_en && x.forma === 'manual')) tl.push(linea('esp', 'Enviado a Contabilidad para revisión', fHora(x.avisado_en)));
+  if (x.estado === 'validado') tl.push(linea('ok', auto ? 'Validado automáticamente con el aviso del banco' : `Validado por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + (x.motivo && !auto ? ' · ' + esc(x.motivo) : '')));
+  if (x.estado === 'validado' && auto && (x.confirmado_en || x.validado_por)) tl.push(linea('ok', 'El asesor confirmó que el cruce es su pago', x.confirmado_en ? fHora(x.confirmado_en) : ''));
+  if (x.estado === 'rechazado') tl.push(linea('mal', `Rechazado por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + ' · ' + esc(x.motivo || '')));
+  if (x.estado === 'pendiente') tl.push(linea('', 'Pendiente de validación', ''));
+  $('main').innerHTML = `<div class="cab"><div><h1>Comprobante N.° ${x.id}</h1><p class="sub">${pesos(x.valor)} · ${esc(x.banco)} · ${esc(x.cliente_nombre || x.cliente_doc || x.cliente || '')}</p></div>
+      <div class="acc"><button data-a="link">Copiar enlace</button>${EMB ? `<a class="bt" href="${X.enlace(x.id)}" target="_blank" rel="noopener">Abrir en otra pestaña</a>` : '<button data-a="print">Imprimir</button>'}</div></div>
+    <div class="est ${x.estado}"><span class="ic">${est.ic}</span><div><b>${est.t}</b>${est.d}</div></div>
+    ${acc.length ? `<div class="caja"><h2>Qué falta</h2><div class="accs">${acc.join('')}</div>${revisar ? '<p class="nota">Compara los datos con el aviso del banco y confirma que es el pago de tu cliente.</p>' : ''}</div>` : ''}
+    <div class="grid"><div>
+      <div class="caja"><h2>Datos del pago</h2><dl>
+        ${fila('Valor', `<span style="font-size:22px;font-weight:700;color:var(--azul)">${pesos(x.valor)}</span>`)}${fila('Banco o plataforma', esc(x.banco))}${fila('Fecha del pago', fPago(x))}
+        ${fila('Cliente', esc(x.cliente_nombre || '') + (x.cliente_doc || x.cliente ? `${x.cliente_nombre ? ' · ' : ''}${esc(x.cliente_doc || x.cliente)}` : ''))}
+        ${fila('Canal', x.canal === 'b2b' ? 'B2B' : 'Ecommerce')}${x.pronto_pago ? fila('Descuento', 'Incluye descuento por pronto pago') : ''}
+        ${fila('Registrado por', esc(x.asesor || ''))}${fila('Registrado el', fHora(x.creado_en))}${fila('Nota', esc(x.nota || ''))}</dl></div>
+      ${a ? `<div class="caja"><h2>${x.aviso ? 'Cruce con el aviso del banco' : 'Aviso del banco sugerido'}</h2>${X.tablaCruce(x, a)}</div>`
+          : `<div class="caja"><h2>Cruce con el banco</h2><p class="nota" style="margin:0">${x.estado === 'validado' ? 'Se validó sin aviso del banco (revisión manual de Contabilidad).' : x.automatico ? 'Aún no hay un aviso de ' + esc(x.banco) + ' que coincida.' : esc(x.banco) + ' no envía avisos a la app: lo revisa Contabilidad.'}</p></div>`}
+    </div><div>
+      <div class="caja"><h2>Imagen del comprobante</h2><div class="img" id="img">${x.archivo ? '<span class="vac">Cargando…</span>' : '<span class="vac">Sin imagen</span>'}</div></div>
+      <div class="caja"><h2>Historial</h2><ul class="tl">${tl.join('')}</ul></div>
+    </div></div>`;
+  if (x.archivo) sb.storage.from('comprobantes').createSignedUrl(x.archivo, 3600).then(r => { const u = r.data && r.data.signedUrl, b = $('img'); if (!b) return;
+    b.innerHTML = !u ? '<span class="vac">No se pudo abrir la imagen</span>' : /\.pdf$/i.test(x.archivo) ? `<a class="bt" href="${esc(u)}" target="_blank" rel="noopener">📄 Ver el PDF</a>` : `<img src="${esc(u)}" alt="Comprobante" data-zoom>`; });
+}
+document.addEventListener('click', async e => {
+  const z = e.target.closest('[data-zoom]'); if (z) { const d = document.createElement('dialog'); d.className = 'img'; d.innerHTML = `<img src="${z.src}" alt="Comprobante">`; d.onclick = () => d.close(); d.onclose = () => d.remove(); document.body.appendChild(d); d.showModal(); return; }
+  const b = e.target.closest('[data-a]'); if (!b || !C) return; const a = b.dataset.a;
+  if (a === 'link') { msg(await copiar(X.enlace(C.id)) ? 'Enlace copiado. Pégalo en el campo «Comprobante» de respond.io.' : X.enlace(C.id)); return; }
+  if (a === 'print') { window.print(); return; }
+  if (a === 'rev') { const r = await X.revisarCruce(sb, C); if (r) { msg(r.estado === 'validado' ? 'Gracias: confirmaste el cruce.' : 'El pago volvió a quedar en espera.'); avisarPadre(); await cargar(); if (r.estado === 'pendiente' && !r.archivo) adjuntar(); } return; }
+  if (a === 'adj') { adjuntar(); return; }
+  if (a === 'conf' || a === 'noconf') { b.disabled = true; const r = await sb.rpc('pag_confirmar', { p_id: C.id, p_mov: C.sugerido_id, p_ok: a === 'conf' }); b.disabled = false;
+    if (r.error) { msg(X.errMsg(r.error)); return; } avisarPadre(); await cargar(); return; }
+  if (a === 'val' || a === 'rech') {
+    const d = document.createElement('dialog'); d.className = 'v';
+    d.innerHTML = `<h3>${a === 'val' ? 'Validar sin aviso del banco' : 'Rechazar el pago'}</h3><p class="nota">${pesos(C.valor)} · ${esc(C.banco)} · ${fPago(C)} · ${esc(C.asesor || '')}</p>
+      <textarea placeholder="${a === 'val' ? 'Nota (opcional). Ej.: revisado en la app de Davivienda' : 'Motivo (le llega al asesor). Ej.: el pago no aparece en el banco'}"></textarea>
+      <div class="accs" style="justify-content:flex-end"><button data-x="no">Cancelar</button><button class="${a === 'val' ? 'pri' : 'mal'}" data-x="si">${a === 'val' ? 'Validar' : 'Rechazar'}</button></div>`;
+    document.body.appendChild(d); d.onclose = () => d.remove(); d.showModal();
+    d.querySelector('[data-x=no]').onclick = () => d.close();
+    d.querySelector('[data-x=si]').onclick = async ev => { const t = d.querySelector('textarea').value.trim(); if (a === 'rech' && !t) { d.querySelector('textarea').focus(); return; }
+      ev.target.disabled = true; const r = await sb.rpc('pag_resolver', { p_id: C.id, p_accion: a === 'val' ? 'validar' : 'rechazar', p_mov: null, p_motivo: t || null });
+      if (r.error) { ev.target.disabled = false; msg(X.errMsg(r.error)); return; }
+      d.close(); msg(a === 'val' ? 'Pago validado. Se le avisó a quien lo registró.' : 'Pago rechazado. Se le avisó a quien lo registró.'); avisarPadre(); await cargar(); };
+  }
+});
+async function adjuntar() { const r = await X.adjuntar(sb, UID, C); if (!r) return; avisarPadre(); await cargar();
+  msg(r.estado === 'validado' ? 'Con los datos corregidos se cruzó con el aviso del banco.' : 'Enviado a Contabilidad. Te avisamos cuando lo revisen.');
+  if (r.estado === 'validado' && r.forma === 'auto') { const f = (await sb.rpc('pag_ficha', { p_id: C.id })).data; if (f && f.aviso) { C = f; X.revisarCruce(sb, C).then(() => cargar()); } } }
+cargar();
+</script>
+</body>
+</html>
