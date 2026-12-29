@@ -419,6 +419,26 @@ async function cambiarPermisoRol(el) {
 }
 
 // ---------------- Mi cuenta (todos los usuarios) ----------------
+// Sonidos de la campana: cada persona elige el de las solicitudes urgentes, el de las normales y el volumen
+async function sonidosCuenta(n = 0) {
+  const T = window.TribuSonido, box = $('#cSonB'); if (!box) return;
+  if (!T && n < 25) { setTimeout(() => sonidosCuenta(n + 1), 200); return; }   // comun/apps.js se carga después de la página
+  if (!T) { box.innerHTML = '<p class="nota" style="margin:0">Recarga la página para elegir los sonidos.</p>'; return; }
+  let p = T.prefs(); try { const r = await rpc('mis_sonidos'); if (r && r.urg) { T.guardarLocal(r); p = T.prefs(); } } catch (e) {}
+  const ops = (sel, mudo) => (mudo ? `<option value="mudo" ${sel === 'mudo' ? 'selected' : ''}>Sin sonido</option>` : '') + T.LISTA.map(([k, t]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${t}</option>`).join('');
+  box.innerHTML = `<label>Solicitud urgente<div class="fila"><select id="sUrg" style="flex:1">${ops(p.urg)}</select><button type="button" id="sUrgP">▶ Probar</button></div></label>
+    <label>Solicitudes y notificaciones normales<div class="fila"><select id="sNorm" style="flex:1">${ops(p.norm, true)}</select><button type="button" id="sNormP">▶ Probar</button></div></label>
+    <label>Volumen <b id="sVolT">${Math.round(p.vol * 100)} %</b><input type="range" id="sVol" min="20" max="100" step="10" value="${Math.round(p.vol * 100)}" style="padding:0"></label>
+    <div class="fila" style="margin-top:6px"><button type="button" class="pri" id="sGuar">Guardar sonidos</button><button type="button" id="sDef">Volver a los de siempre</button></div>`;
+  const vol = () => Number($('#sVol').value) / 100;
+  $('#sVol').oninput = () => { $('#sVolT').textContent = $('#sVol').value + ' %'; };
+  $('#sUrgP').onclick = () => T.tocar($('#sUrg').value, true, vol());
+  $('#sNormP').onclick = () => { if ($('#sNorm').value === 'mudo') aviso('Las solicitudes normales no sonarán; solo se verá el aviso en pantalla.', 'ok'); else T.tocar($('#sNorm').value, false, vol()); };
+  $('#sDef').onclick = () => { $('#sUrg').value = T.DEF.urg; $('#sNorm').value = T.DEF.norm; $('#sVol').value = 100; $('#sVolT').textContent = '100 %'; };
+  $('#sGuar').onclick = async ev => { const b = ev.currentTarget; b.disabled = true;
+    try { const r = await rpc('mis_sonidos_guardar', { p:{ urg:$('#sUrg').value, norm:$('#sNorm').value, vol:vol() } }); T.guardarLocal(r); aviso('Sonidos guardados.', 'ok'); }
+    catch (e) { aviso(traducir(e), 'mal', 6000); } b.disabled = false; };
+}
 const MESES_C = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const cumpleTxt = u => u.cumple_mes ? `${u.cumple_dia}/${u.cumple_mes}` : '';
 function verCuenta() {
@@ -428,6 +448,7 @@ function verCuenta() {
     <div class="caja"><h3>Cumpleaños</h3><p class="nota" style="margin:0 0 8px">Solo el día y el mes: aparece en el inicio para que el equipo lo celebre contigo.</p><div class="fila">
       <select id="cCDia" aria-label="Día"><option value="">Día</option>${Array.from({ length:31 }, (_, i) => `<option ${y.cumple_dia === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
       <select id="cCMes" aria-label="Mes"><option value="">Mes</option>${MESES_C.map((m, i) => `<option value="${i + 1}" ${y.cumple_mes === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select><button id="cGCumple">Guardar</button></div></div>
+    <div class="caja" id="cSon"><h3>Sonidos de la campana</h3><p class="nota" style="margin:0 0 8px">Cómo suena la app cuando te llega una solicitud o notificación. Se guarda en tu usuario: aplica en el computador y en el celular.</p><div id="cSonB">Cargando…</div></div>
     ${y.sin_clave ? `<div class="caja"><h3>Ingreso</h3><p class="nota" style="margin:0">Ingresas escribiendo tu usuario <b>${esc(y.usuario)}</b>, sin contraseña. Si necesitas cambiarlo, pídeselo al coordinador.</p></div>` : `
     <div class="caja"><h3>Correo de ingreso</h3><label>Correo nuevo<input id="cEmail" type="email" value="${esc(y.email)}" autocomplete="username"></label>
       <label>Contraseña actual<input id="cPassE" type="password" autocomplete="current-password"></label><button id="cGEmail">Cambiar correo</button></div>
@@ -441,6 +462,7 @@ function verCuenta() {
   $('#cGCumple').onclick = ev => con(ev.currentTarget, async () => { const d = $('#cCDia').value, m = $('#cCMes').value;
     if (!!d !== !!m) throw new Error('Elige el día y el mes (o deja los dos vacíos para quitarlo).');
     await rpc('mi_cumple_guardar', { p_mes:m ? Number(m) : null, p_dia:d ? Number(d) : null }); y.cumple_mes = m ? Number(m) : null; y.cumple_dia = d ? Number(d) : null; aviso(m ? 'Cumpleaños guardado.' : 'Cumpleaños quitado.', 'ok'); });
+  sonidosCuenta();
   if (y.sin_clave) return;
   $('#cGEmail').onclick = ev => con(ev.currentTarget, async () => { const nuevo = $('#cEmail').value.trim().toLowerCase(), pass = $('#cPassE').value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevo)) throw new Error('Escribe un correo válido.'); if (!pass) throw new Error('Escribe tu contraseña actual para cambiar el correo.');

@@ -235,6 +235,53 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', revisar); else revisar();
 })();
 
+/* Sonidos de la campana. Cada persona elige el suyo en Usuarios → Mi cuenta (perfiles.sonidos: urg, norm, vol).
+   Se guardan también en este navegador (tribu-sonidos-<usuario>) para que todas las pestañas los usen sin consultar. */
+(function () {
+  'use strict';
+  if (window.TribuSonido) return;
+  var audio = null;
+  var LISTA = [['triple', 'Triple aviso'], ['doble', 'Doble tono'], ['timbre', 'Timbre (din-don)'], ['campana', 'Campana'], ['sirena', 'Sirena'], ['pulsos', 'Pulsos rápidos'], ['suave', 'Suave']];
+  var DEF = { urg: 'triple', norm: 'doble', vol: 1 };
+  function ctx() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} return audio; }
+  document.addEventListener('pointerdown', function () { ctx(); }, { once: true });
+  // nota: [frecuencia, inicio, duración, volumen, forma]
+  function notas(l, vol) { var a = ctx(); if (!a) return;
+    l.forEach(function (n) { var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + n[1], v = Math.max(0.0002, (n[3] || 0.25) * vol);
+      o.type = n[4] || 'sine'; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
+      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + n[2] + 0.05); }); }
+  function patron(id, urg) {
+    var r = function (l, veces, cada) { var out = []; for (var i = 0; i < veces; i++) l.forEach(function (n) { out.push([n[0], n[1] + i * cada, n[2], n[3], n[4]]); }); return out; };
+    var k = urg ? 2 : 1;
+    switch (id) {
+      case 'triple': return r([[988, 0, 0.35], [1319, 0.18, 0.35], [988, 0.36, 0.35]], k, 0.9);
+      case 'doble': return r([[880, 0, 0.35], [1320, 0.16, 0.35]], k, 0.7);
+      case 'timbre': return r([[659, 0, 0.9, 0.3], [523, 0.45, 1.1, 0.3]], k, 1.5);
+      case 'campana': return r([[1047, 0, 1.4, 0.28], [2893, 0, 0.6, 0.06], [1568, 0, 1, 0.08]], urg ? 3 : 1, 0.8);
+      case 'sirena': var l = []; for (var i = 0; i < (urg ? 8 : 4); i++) l.push([i % 2 ? 660 : 990, i * 0.25, 0.25, 0.16, 'square']); return l;
+      case 'pulsos': var p = []; for (var j = 0; j < (urg ? 8 : 4); j++) p.push([1500, j * 0.14, 0.09, 0.22]); return p;
+      case 'suave': return r([[523, 0, 0.5, 0.2, 'triangle'], [659, 0.15, 0.5, 0.2, 'triangle'], [784, 0.3, 0.7, 0.2, 'triangle']], k, 1.1);
+      default: return [];
+    }
+  }
+  function clave() { try { var s = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'); return 'tribu-sonidos-' + (s && s.user ? s.user.id : ''); } catch (e) { return 'tribu-sonidos-'; } }
+  function prefs() { var p = null; try { p = JSON.parse(localStorage.getItem(clave()) || 'null'); } catch (e) {} p = p || {};
+    return { urg: p.urg || DEF.urg, norm: p.norm || DEF.norm, vol: p.vol == null ? DEF.vol : Number(p.vol) }; }
+  function guardarLocal(p) { try { localStorage.setItem(clave(), JSON.stringify(p || {})); localStorage.setItem(clave() + '-t', String(Date.now())); } catch (e) {} }
+  window.TribuSonido = {
+    LISTA: LISTA, DEF: DEF, prefs: prefs, guardarLocal: guardarLocal,
+    tocar: function (id, urg, vol) { if (id === 'mudo') return; notas(patron(id, urg), vol == null ? prefs().vol : vol); },
+    aviso: function (urg) { var p = prefs(); this.tocar(urg ? p.urg : p.norm, urg, p.vol); }
+  };
+  // traer lo que la persona eligió (una vez por carga, solo en la ventana de más arriba)
+  try { var w = window; while (w !== w.parent) { w = w.parent; if (w.TribuSonido) return; } } catch (e) {}
+  setTimeout(function () { try { var s = JSON.parse(localStorage.getItem('sb-qmtbjeexervjkmjflfnl-auth-token') || 'null'); if (!s || !s.access_token) return;
+    var t0 = Date.now();
+    fetch('https://qmtbjeexervjkmjflfnl.supabase.co/rest/v1/rpc/mis_sonidos', { method: 'POST', headers: { apikey: 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v', Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { var t = 0; try { t = Number(localStorage.getItem(clave() + '-t')) || 0; } catch (e) {} if (p && typeof p === 'object' && t < t0) guardarLocal(p); }).catch(function () {}); } catch (e) {} }, 4000);
+})();
+
 /* Panel de solicitudes: tareas que el usuario debe atender (p. ej. revisar un ticket cerrado donde quedó como responsable).
    Botón con campana en todas las apps; al llegar una nueva: aviso en pantalla, sonido, número en el ícono de la pestaña y en el título,
    y aviso del navegador si el usuario lo activó. Se consulta cada 30 s (cada 2 min con la pestaña oculta). */
@@ -287,13 +334,7 @@
     + '.solav.urg{background:#B42318;border:2px solid #fff}.solsec i.u{background:#B42318;box-shadow:0 0 0 2px #FECDCA}'
     + '.solav b{display:block;margin-bottom:2px}@media print{.solb,.solp,.solav{display:none!important}}';
 
-  function sonar(urg) {   // dos tonos cortos; urgente: tres tonos repetidos dos veces (no necesita archivo de audio)
-    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
-      (urg ? [[988, 0], [1319, 0.18], [988, 0.36], [988, 0.9], [1319, 1.08], [988, 1.26]] : [[880, 0], [1320, 0.16]]).forEach(function (n) { var o = audio.createOscillator(), g = audio.createGain(); o.type = 'sine'; o.frequency.value = n[0];
-        g.gain.setValueAtTime(0.0001, audio.currentTime + n[1]); g.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + n[1] + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + n[1] + 0.35);
-        o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + n[1]); o.stop(audio.currentTime + n[1] + 0.4); });
-    } catch (e) {}
-  }
+  function sonar(urg) { try { window.TribuSonido.aviso(urg); } catch (e) {} }   // el sonido que la persona eligió en Mi cuenta
   function alarma5s() {   // alarma de 5 segundos (sirena de dos tonos), p. ej. un pago sin validar después de 1 hora
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
       var t0 = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(); o.type = 'square';
