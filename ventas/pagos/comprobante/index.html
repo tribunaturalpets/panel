@@ -23,6 +23,7 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 14px;margin:0}dt{c
 .tl small{display:block;color:var(--gris);font-size:12.5px}
 button,.bt{font:inherit;font-size:14px;font-weight:600;border-radius:10px;padding:9px 14px;border:1px solid #D5D9CF;background:#fff;color:var(--texto);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 button.pri{background:var(--azul);border-color:var(--azul);color:#fff}button.mal{color:var(--mal);border-color:#F3B8B2}button:disabled{opacity:.6;cursor:wait}
+.rnota{background:#FFF6DC;border:1px solid #F3DE9E;color:#6B4A00;border-radius:12px;padding:10px 14px;margin:-4px 0 14px;font-size:14px}
 .accs{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.nota{color:var(--gris);font-size:13.5px;margin:6px 0 0}
 .sin{max-width:440px;margin:12vh auto;background:#fff;border-radius:16px;padding:28px;text-align:center}.sin a{color:var(--azul);font-weight:700}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#26292D;color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;display:none;z-index:50}
@@ -80,10 +81,13 @@ function pintar() {
   if (x.estado === 'validado') tl.push(linea('ok', auto ? 'Validado automáticamente con el aviso del banco' : `Validado por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + (x.motivo && !auto ? ' · ' + esc(x.motivo) : '')));
   if (x.estado === 'validado' && auto && (x.confirmado_en || x.validado_por)) tl.push(linea('ok', 'El asesor confirmó que el cruce es su pago', x.confirmado_en ? fHora(x.confirmado_en) : ''));
   if (x.estado === 'rechazado') tl.push(linea('mal', `Rechazado por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + ' · ' + esc(x.motivo || '')));
+  if (x.respond_comentado_en) tl.push(linea('ok', `Comentario en la conversación de respond.io · <b>${esc(x.respond_contacto_nombre || '')}</b>`, fHora(x.respond_comentado_en)));
+  else if (x.respond_pend) tl.push(linea('esp', 'Comentario en respond.io en proceso', ''));
   if (x.estado === 'pendiente') tl.push(linea('', 'Pendiente de validación', ''));
   $('main').innerHTML = `<div class="cab"><div><h1>Comprobante N.° ${x.id}</h1><p class="sub">${pesos(x.valor)} · ${esc(x.banco)} · ${esc(x.cliente_nombre || x.cliente_doc || x.cliente || '')}</p></div>
       <div class="acc"><button data-a="link">Copiar enlace</button>${EMB ? `<a class="bt" href="${X.enlace(x.id)}" target="_blank" rel="noopener">Abrir en otra pestaña</a>` : '<button data-a="print">Imprimir</button>'}</div></div>
     <div class="est ${x.estado}"><span class="ic">${est.ic}</span><div><b>${est.t}</b>${est.d}</div></div>
+    ${x.respond_nota ? `<div class="rnota">💬 ${esc(x.respond_nota)}</div>` : ''}
     ${acc.length ? `<div class="caja"><h2>Qué falta</h2><div class="accs">${acc.join('')}</div>${revisar ? '<p class="nota">Compara los datos con el aviso del banco y confirma que es el pago de tu cliente.</p>' : ''}</div>` : ''}
     <div class="grid"><div>
       <div class="caja"><h2>Datos del pago</h2><dl>
