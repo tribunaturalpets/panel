@@ -78,7 +78,17 @@ body.embebido header.lh,body.embebido .miga{display:none!important}
 .rt .obsm{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:var(--gris);margin-top:2px;padding:0 2px}.rt .obsm label{display:inline-flex;gap:4px;align-items:center;font-weight:700;color:var(--texto);cursor:pointer;white-space:nowrap}
 .rt .obsm input{width:14px;height:14px;padding:0;margin:0}.rt .obsx{font-size:13px;line-height:1.35;color:#5A3E00;padding:2px}.rt .obsr{font-size:12px;line-height:1.35;color:#1E4E8C;margin-top:3px;padding:0 2px}
 .rt input.obsi{height:30px;font-size:12.5px;border-color:var(--borde);background:#fff;margin-top:4px}.rt tr.obsab td:first-child{box-shadow:inset 3px 0 0 #7C3AED}
-.rt td.ok{text-align:center}.rt td.ok input{width:18px;height:18px;accent-color:var(--azul)}
+.rt td.ok{text-align:center}
+/* Entregas a tesorería: días del efectivo */
+.pvdlg .cjbl{display:flex;flex-direction:column;gap:6px}.pvdlg .cjt{font-size:13.5px;font-weight:600}
+.pvdlg .cjdias{display:flex;flex-direction:column;gap:4px;max-height:210px;overflow:auto;border:1px solid var(--borde);border-radius:10px;padding:6px}
+.pvdlg .cjdias label.cjd{flex-direction:row;align-items:center;gap:10px;font-weight:400;padding:6px 8px;border-radius:8px;cursor:pointer}.pvdlg .cjd:has(input:checked){background:#EEF6E6}
+.pvdlg .cjd input{width:16px;height:16px;margin:0}.pvdlg .cjd span{flex:1;display:flex;flex-direction:column}.pvdlg .cjd small{color:var(--gris);font-size:11.5px;font-weight:400}
+.pvdlg .cjd b{font-variant-numeric:tabular-nums;text-align:right;display:flex;flex-direction:column}.pvdlg .cjd.ya span{color:var(--gris)}
+.pvdlg label.cjver{flex-direction:row;align-items:center;gap:6px;font-weight:400;font-size:12.5px;color:var(--gris)}.pvdlg .cjver input{width:14px;height:14px;margin:0}
+.pvdlg .cjq{margin:0;font-size:13px}.okc{color:#2E7D32;font-weight:700}.mal{color:var(--mal)}.cobs{display:block;color:#5E4A12;font-size:12.5px;margin-top:2px}
+#kpis em.kef{display:block;font-style:normal;font-size:11.5px;line-height:1.3;color:var(--gris);margin-top:2px}.kef.mal{color:var(--mal)!important;font-weight:700}.kef.ok{color:#2E7D32!important}.kef.pc{color:#8A4B08!important}
+.bandeja .kef{font-size:12.5px;display:inline-block}.rt td.ok input{width:18px;height:18px;accent-color:var(--azul)}
 .rcaja{background:#fff;border-radius:16px;box-shadow:var(--sombra);padding:16px 18px;margin-bottom:14px}
 .rper{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px;align-items:end}.rper label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.rper select,.rper .val{display:block;width:100%;margin-top:4px;height:38px}
 .rper .val{display:flex;align-items:center;font-size:15px;font-weight:600;color:var(--texto)}
@@ -405,6 +415,7 @@ function problemas(p){const e={},pon=(k,m)=>{if(!e[k])e[k]=m;},hoy=hoyCO();
   if(p.pago1_medio&&!p.pago1_fecha)pon('pago1_fecha','Falta la fecha del comprobante');
   if(p.pago1_fecha&&p.pago1_fecha>hoy)pon('pago1_fecha','La fecha del comprobante no puede ser futura');
   if(p.pago1_fecha&&p.pago1_fecha<addD(R.fecha,-60))pon('pago1_fecha','La fecha del comprobante es de hace más de 60 días');
+  if(usada&&p.valor!=null&&(p.pago1_valor!=null||p.pago2_valor!=null)&&pagado(p)<p.valor){const m='Los pagos suman '+pesos(p.valor-pagado(p))+' menos que el valor del pedido';if(p.pago1_valor!=null)pon('pago1_valor',m);else pon('pago2_valor',m);}
   if(p.valor!=null&&pagado(p)>p.valor){const m='Los pagos suman '+pesos(pagado(p)-p.valor)+' más que el valor del pedido';if(p.pago1_valor!=null)pon('pago1_valor',m);if(p.pago2_valor!=null)pon('pago2_valor',m);}
   const ev=R.pv&&R.pv[p.id];if(ev&&ev.estado==='empacado'){if(ev.cruce==='no_coincide')pon('peso','El peso no coincide con el que registró Logística al empacar. Vuelve a pesar el pedido y corrige el peso (en gramos).');
     else if(ev.cruce==='sin_peso_ventas')pon('peso','Logística ya empacó este pedido: registra su peso en gramos para cruzarlo.');}
@@ -474,7 +485,7 @@ function resumen(){const tv=R.peds.reduce((a,p)=>a+(Number(p.valor)||0),0);
   // Resumen: lo que se entrega en efectivo y lo que llegó por otros medios
   let ef=0,otros=0;R.peds.forEach(p=>{ef+=Number(p.pago2_valor)||0;otros+=Number(p.pago1_valor)||0;});   // Pago 2 es efectivo; Pago 1, los demás medios
   const dt=R.peds.reduce((a,p)=>a+dif(p),0),nRev=R.peds.filter(p=>Object.keys(problemas(p)).length).length;
-  $('kpis').innerHTML=`<div><small>Pedidos</small><b>${R.peds.length}</b></div><div><small>Valor</small><b>${pesos(tv)||'$ 0'}</b></div><div><small>Efectivo a entregar</small><b>${pesos(ef)||'$ 0'}</b></div>
+  $('kpis').innerHTML=`<div><small>Pedidos</small><b>${R.peds.length}</b></div><div><small>Valor</small><b>${pesos(tv)||'$ 0'}</b></div><div><small>Efectivo a entregar</small><b>${pesos(ef)||'$ 0'}</b>${(e=>e?`<em class="kef ${e.cls}">${esc(e.txt)}</em>`:'')(estadoEf(R.fecha))}</div>
     <div><small>Transferencias y otros</small><b>${pesos(otros)||'$ 0'}</b></div><div><small title="Pedidos − pagos">Diferencia</small><b class="${dt?'mal':''}">${dt?(dt<0?'− ':'')+pesos(Math.abs(dt)):'$ 0'}</b></div><div><small>Por revisar</small><b class="${nRev?'mal':''}">${nRev}</b></div>${nObs()?`<div><small>Observaciones abiertas</small><b class="mal">${nObs()}</b></div>`:''}`;
 }
 // Después de guardar: solo se actualizan los datos de esa fila (no la celda donde está escribiendo), los totales y el resumen
@@ -528,8 +539,12 @@ $('tabla').addEventListener('click',async ev=>{const b=ev.target.closest('[data-
 const nRevision=()=>R.peds.filter(p=>Object.keys(problemas(p)).length).length,difTotal=()=>R.peds.reduce((a,p)=>a+dif(p),0);
 const accion=async(f,ok_)=>{try{R.dia=ok(await f());msg(ok_);}catch(e){msg(errMsg(e),true);}pintar();if(R.vc)bandeja();};
 // Asesor: enviar el recaudo del día a Contabilidad (queda bloqueado) o retirar el envío para corregir
-$('bEnviar').onclick=()=>{const n=nRevision(),dt=difTotal();
-  if(!confirm(`¿Enviar a Contabilidad el recaudo del ${fLarga(R.fecha)}?${n?`\n\n${n} ${n===1?'pedido tiene':'pedidos tienen'} datos por revisar (celdas en rojo).`:''}${dt?`\n\nHay una diferencia de ${pesos(Math.abs(dt))} entre los pedidos y los pagos.`:''}\n\nDespués de enviarlo ya no podrás editarlo ni retirarlo: si hay que corregir algo, Contabilidad te lo devuelve.`))return;
+// Solo la factura puede quedar pendiente: cualquier otro dato que falte o esté mal impide enviar
+const bloqueos=()=>R.peds.map((p,i)=>{const e=problemas(p);if(e.factura==='Falta la factura')delete e.factura;const k=Object.keys(e);return k.length?{i,p,m:e[k[0]]}:null;}).filter(Boolean);
+$('bEnviar').onclick=()=>{const B=bloqueos(),sinF=R.peds.filter(p=>!p.factura).length;
+  if(B.length){msg(`No se puede enviar: ${B.length===1?'1 pedido tiene':B.length+' pedidos tienen'} datos por completar o corregir (celdas en rojo). ${B.slice(0,4).map(b=>(b.p.pedido?'Pedido '+b.p.pedido:'Fila '+(b.i+1))+': '+b.m.charAt(0).toLowerCase()+b.m.slice(1)).join('; ')}${B.length>4?'…':''}. La factura sí puede quedar pendiente.`,true);
+    const x=$('tabla').querySelector('td.malo');if(x)x.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  if(!confirm(`¿Enviar a Contabilidad el recaudo del ${fLarga(R.fecha)}?${sinF?`\n\n${sinF===1?'1 pedido queda':sinF+' pedidos quedan'} sin factura (pendiente).`:''}\n\nDespués de enviarlo ya no podrás editarlo ni retirarlo: si hay que corregir algo, Contabilidad te lo devuelve.`))return;
   accion(()=>sb.rpc('ven_pv_enviar',{p_fecha:R.fecha,p_enviar:true}),'Recaudo enviado a Contabilidad.');};
 $('bRetirar').onclick=()=>{if(!confirm('¿Retirar el envío? Contabilidad dejará de verlo como pendiente y el asesor podrá corregir y volver a enviarlo.'))return;
   accion(()=>sb.rpc('ven_pv_enviar',{p_fecha:R.fecha,p_enviar:false}),'Envío retirado: ya puedes corregir.');};
@@ -550,12 +565,16 @@ const rpc0=async(n,a)=>{const r=await sb.rpc(n,a);if(r.error)throw r.error;retur
 // Bandeja de Contabilidad: recaudos enviados por cruzar y los últimos cruzados
 async function bandeja(){const el=$('bandejaC');el.hidden=false;
   try{const d=ok(await sb.from('ven_pv_dias').select('fecha,enviado_en,enviado_por,recibido_en,recibido_por').not('enviado_en','is',null).order('fecha',{ascending:false}).limit(60))||[];
-    const fs=d.map(x=>x.fecha),ps=fs.length?(ok(await sb.from('ven_pv_pedidos').select('fecha,valor,ok').in('fecha',fs))||[]):[];
+    const fs=d.map(x=>x.fecha),ps=fs.length?(ok(await sb.from('ven_pv_pedidos').select('fecha,valor,ok,pago2_valor').in('fecha',fs))||[]):[];
     const os=fs.length?(ok(await sb.from('ven_pv_observaciones').select('fecha,estado').in('fecha',fs).eq('estado','abierta'))||[]):[];
+    const ents=ok(await sb.from('pv_caja_retiros').select('id,estado,creado_en,recaudo_fecha,recaudo_fechas').eq('tipo','tesoreria').neq('estado','anulado'))||[];
+    const efe=x=>{const ef=ps.filter(p=>p.fecha===x.fecha).reduce((a,p)=>a+(Number(p.pago2_valor)||0),0);if(!ef)return '<span class="kef">Sin efectivo</span>';
+      const E=ents.filter(e=>diasDe(e).includes(x.fecha));if(!E.length)return `<b style="color:var(--mal)">${p0(ef)} pendiente</b>`;
+      return E.map(e=>`<span class="kef ${e.estado==='confirmado'?'ok':'pc'}">${p0(ef)} · entregado el ${diasTxt([dCO(e.creado_en)])}${e.estado==='confirmado'?' ✓':' · por confirmar'}</span>`).join(' ');};
     const por=d.filter(x=>!x.recibido_en),hechos=d.filter(x=>x.recibido_en).slice(0,10);
     const fila=x=>{const l=ps.filter(p=>p.fecha===x.fecha),tv=l.reduce((a,p)=>a+(Number(p.valor)||0),0),okn=l.filter(p=>p.ok).length;
-      return `<tr class="cl" data-f="${x.fecha}"><td><b>${esc(fLarga(x.fecha))}</b></td><td>${esc(x.enviado_por||'')}</td><td class="n">${l.length}</td><td class="n">${pesos(tv)||'$ 0'}</td><td class="n">${okn} de ${l.length}</td><td class="n">${(n=>n?`<b style="color:var(--mal)">${n} abierta${n===1?'':'s'}</b>`:'—')(os.filter(o=>o.fecha===x.fecha).length)}</td><td>${x.recibido_en?`<span class="est rec">Cruzado · ${esc(x.recibido_por||'')}</span>`:'<span class="est env">Por cruzar</span>'}</td></tr>`;};
-    el.innerHTML=`<h3 style="margin:0 0 10px;color:var(--azul)">Recaudos enviados por los asesores</h3>${por.length||hechos.length?`<table class="bandeja"><tr><th>Día</th><th>Enviado por</th><th class="n" style="text-align:right">Pedidos</th><th style="text-align:right">Valor</th><th style="text-align:right">Cruzados</th><th style="text-align:right">Observaciones</th><th>Estado</th></tr>${[...por,...hechos].map(fila).join('')}</table>`:'<p class="nota" style="margin:0">Aún no hay recaudos enviados.</p>'}`;
+      return `<tr class="cl" data-f="${x.fecha}"><td><b>${esc(fLarga(x.fecha))}</b></td><td>${esc(x.enviado_por||'')}</td><td class="n">${l.length}</td><td class="n">${pesos(tv)||'$ 0'}</td><td class="n">${okn} de ${l.length}</td><td class="n">${(n=>n?`<b style="color:var(--mal)">${n} abierta${n===1?'':'s'}</b>`:'—')(os.filter(o=>o.fecha===x.fecha).length)}</td><td>${efe(x)}</td><td>${x.recibido_en?`<span class="est rec">Cruzado · ${esc(x.recibido_por||'')}</span>`:'<span class="est env">Por cruzar</span>'}</td></tr>`;};
+    el.innerHTML=`<h3 style="margin:0 0 10px;color:var(--azul)">Recaudos enviados por los asesores</h3>${por.length||hechos.length?`<table class="bandeja"><tr><th>Día</th><th>Enviado por</th><th class="n" style="text-align:right">Pedidos</th><th style="text-align:right">Valor</th><th style="text-align:right">Cruzados</th><th style="text-align:right">Observaciones</th><th>Efectivo</th><th>Estado</th></tr>${[...por,...hechos].map(fila).join('')}</table>`:'<p class="nota" style="margin:0">Aún no hay recaudos enviados.</p>'}`;
     el.querySelectorAll('tr[data-f]').forEach(t=>t.onclick=()=>{irA(t.dataset.f);document.getElementById('kpis').scrollIntoView({behavior:'smooth'});});
     return por;}catch(e){el.innerHTML=`<p class="msg err">No se pudo cargar la bandeja: ${esc(errMsg(e))}</p>`;return [];}}
 $('dAnt').onclick=()=>irA(addD(R.fecha,-1));$('dSig').onclick=()=>irA(addD(R.fecha,1));$('dHoy').onclick=()=>irA(hoyCO());
@@ -604,9 +623,30 @@ const numP=v=>{const t=String(v==null?'':v).replace(/[^\d]/g,'');return t?Number
 const hCO=t=>t?new Date(t).toLocaleTimeString('es-CO',{timeZone:'America/Bogota',hour:'numeric',minute:'2-digit'}):'';
 const dCO=t=>t?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date(t)):'';
 const p0=n=>pesos(n)||'$ 0';
+// Entregas a tesorería: días del efectivo que incluyen (las viejas solo tienen recaudo_fecha)
+const MESC=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const diasDe=r=>r&&r.recaudo_fechas&&r.recaudo_fechas.length?r.recaudo_fechas.slice().sort():(r&&r.recaudo_fecha?[r.recaudo_fecha]:[]);
+function diasTxt(a){a=[...new Set(a||[])].sort();if(!a.length)return '';const ps=a.map((d,i)=>Number(d.slice(8,10))+(i===a.length-1||a[i+1].slice(0,7)!==d.slice(0,7)?' '+MESC[Number(d.slice(5,7))-1]:''));
+  return ps.length===1?ps[0]:ps.slice(0,-1).join(', ')+' y '+ps[ps.length-1];}
+const diaInfo=f=>((R.caja&&R.caja.dias)||[]).find(x=>x.fecha===f);
+function efDias(a){let ef=0,ga=0;(a||[]).forEach(f=>{const d=diaInfo(f);if(d){ef+=Number(d.efectivo)||0;ga+=Number(d.gastos)||0;}});return {ef,ga,deb:ef-ga};}
+const fSem=f=>new Intl.DateTimeFormat('es-CO',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}).format(new Date(f+'T12:00:00Z'));
+// Lista de días para marcar: pendientes por entregar (y los ya marcados); los ya entregados se ven con «Ver también…»
+function listaDias(sel,excepto){const S=new Set(sel||[]),L=((R.caja&&R.caja.dias)||[]).filter(d=>Number(d.efectivo)>0||S.has(d.fecha)).slice();
+  S.forEach(f=>{if(!L.some(d=>d.fecha===f))L.push({fecha:f,efectivo:0,gastos:0,entregas:[]});});L.sort((a,b)=>a.fecha<b.fecha?1:-1);
+  if(!L.length)return '<p class="nota">No hay días con efectivo de ventas.</p>';
+  return L.map(d=>{const otras=(d.entregas||[]).filter(e=>e.id!==excepto),ya=otras.length>0;
+    return `<label class="cjd${ya?' ya':''}"${ya&&!S.has(d.fecha)?' hidden':''}><input type="checkbox" value="${d.fecha}" ${S.has(d.fecha)?'checked':''}><span>${esc(fSem(d.fecha))}${ya?`<small>Ya está en la entrega del ${diasTxt([dCO(otras[0].creado_en)])}</small>`:''}</span><b>${p0(d.efectivo)}${Number(d.gastos)?`<small>− gastos ${p0(d.gastos)}</small>`:''}</b></label>`;}).join('');}
+const diasSel=()=>[...dCaja.querySelectorAll('#cjD input:checked')].map(x=>x.value).sort();
+function cuadreTxt(sel,monto,quien){if(!sel.length)return '<span class="mal">Marca al menos un día.</span>';const {ef,ga,deb}=efDias(sel),d=monto==null||isNaN(monto)?null:monto-deb;
+  return `Efectivo de ${sel.length===1?'ese día':'esos días'}: <b>${p0(ef)}</b>${ga?` − gastos ${p0(ga)} = <b>${p0(deb)}</b>`:''}${d==null?'':d===0?' · <span class="okc">cuadra</span>':` · <span class="mal">${quien} ${p0(monto)}: ${d>0?'sobran':'faltan'} ${p0(Math.abs(d))}</span>`}`;}
+// Estado del efectivo de un día: pendiente o en qué entrega se fue
+function estadoEf(f){const d=diaInfo(f);if(!d||!(Number(d.efectivo)>0))return null;const E=d.entregas||[];
+  if(!E.length)return {cls:f>=hoyCO()?'':'mal',txt:'Pendiente por entregar a tesorería'};
+  return {cls:E.every(e=>e.estado==='confirmado')?'ok':'pc',txt:E.map(e=>{const o=(e.dias||[]).filter(x=>x!==f);return `Entregado el ${diasTxt([dCO(e.creado_en)])}${o.length?' junto con el '+diasTxt(o):''} · ${e.estado==='confirmado'?'confirmado':'por confirmar'}`;}).join(' · ')};}
 async function cargarCaja(silencio){const r=await sb.rpc('pv_caja_estado',{p_fecha:R.fecha});
   if(r.error){R.caja=null;R.dis=false;$('cajaCard').hidden=true;if(!silencio)msg(errMsg(r.error),true);return;}
-  R.caja=r.data;R.dis=!!(R.caja.puede&&R.caja.puede.disenar);pintarCaja();if(!silencio){$('bCols').hidden=!R.dis||R.ajC;}}
+  R.caja=r.data;R.dis=!!(R.caja.puede&&R.caja.puede.disenar);pintarCaja();if(R.dia!==undefined)resumen();if(!silencio){$('bCols').hidden=!R.dis||R.ajC;}}
 function pintarCaja(){const C=R.caja;if(!C){$('cajaCard').hidden=true;return;}$('cajaCard').hidden=false;
   const a=C.actual,yo=C.yo,pu=C.puede||{},b=[];let est='';
   if(!a){est=`<div class="quien sin">La caja <b>no se ha abierto</b>. Quien empiece el turno la abre contando la base de ${p0(C.base)}.</div>`;if(pu.caja&&!R.vc)b.push('<button type="button" class="primary" data-cj="recibir">Abrir caja</button>');}
@@ -625,7 +665,7 @@ function pintarCaja(){const C=R.caja;if(!C){$('cajaCard').hidden=true;return;}$(
   $('cajaAcc').innerHTML=`<span class="cbase">Base de la caja: <b>${p0(C.base)}</b>${pu.disenar?'<button type="button" data-cj="base">Cambiar</button>':''}</span>`;
   // Entregas a tesorería por confirmar (Contabilidad)
   const pc=C.por_confirmar||[];
-  $('cajaPend').innerHTML=pu.tesoreria&&pc.length?`<div class="cpend"><h4>Efectivo entregado a tesorería por confirmar (${pc.length})</h4>${pc.map(r=>`<div><span><b>${p0(r.monto)}</b> · recaudo del ${fCorta(r.recaudo_fecha)} · entregó ${esc(r.creado_nombre||'')} el ${fCorta(dCO(r.creado_en))} a las ${hCO(r.creado_en)}${r.entregado_a?' a '+esc(r.entregado_a):''}</span><button type="button" class="primary" data-cj="confirmar" data-id="${r.id}">Confirmar recibido</button></div>`).join('')}</div>`:'';
+  $('cajaPend').innerHTML=pu.tesoreria&&pc.length?`<div class="cpend"><h4>Efectivo entregado a tesorería por confirmar (${pc.length})</h4>${pc.map(r=>{const ds=diasDe(r),q=efDias(ds),df=Number(r.monto)-q.deb;return `<div><span><b>${p0(r.monto)}</b> · efectivo del ${esc(diasTxt(ds))} <small class="${df?'mal':'okc'}">(esos días dan ${p0(q.deb)}${df?' · '+(df>0?'sobran ':'faltan ')+p0(Math.abs(df)):' · cuadra'})</small> · entregó ${esc(r.creado_nombre||'')} el ${fCorta(dCO(r.creado_en))} a las ${hCO(r.creado_en)}${r.entregado_a?' a '+esc(r.entregado_a):''}${r.observacion?`<small class="cobs">Observación: ${esc(r.observacion)}</small>`:''}</span><button type="button" class="primary" data-cj="confirmar" data-id="${r.id}">Confirmar recibido</button></div>`;}).join('')}</div>`:'';
   // Movimientos del día
   const ev=movimientos();
   $('cajaTab').innerHTML=`<thead><tr><th>Hora</th><th>Movimiento</th><th>Quién</th><th class="n">Debería haber</th><th class="n">Contado / valor</th><th class="n">Diferencia</th><th>Detalle</th><th></th></tr></thead><tbody>${ev.length?ev.map(e=>`<tr class="${e.anu?'anu':''}"><td>${e.h}</td><td>${e.mov}</td><td>${esc(e.quien||'')}</td><td class="n">${e.esp==null?'':p0(e.esp)}</td><td class="n ${e.neg?'neg':''}">${e.val==null?'':(e.neg?'− ':'')+p0(e.val)}</td><td class="n ${e.dif?'mal':''}">${e.dif==null?'':e.dif?(e.dif>0?'+ ':'− ')+p0(Math.abs(e.dif)):'$ 0'}</td><td>${e.det||''}</td><td>${e.acc||''}</td></tr>`).join(''):'<tr><td colspan="8" class="vacio">Sin movimientos de caja este día.</td></tr>'}</tbody>`;
@@ -641,15 +681,18 @@ function movimientos(){const C=R.caja,f=R.fecha,ev=[],yo=C.yo,pu=C.puede||{},cor
       ev.push({t:t.fin_en,h:hCO(t.fin_en),mov:tx+(t.estado==='en_entrega'?' <span class="chip pc">Sin recibir</span>':''),est:t.estado==='en_entrega'?'sin recibir':'',quien:t.responsable_nombre,esp:t.fin_esperado,val:t.fin_contado,dif:Number(t.fin_contado)-Number(t.fin_esperado),det:`<small>Ventas en efectivo del turno: ${p0(t.efectivo)} · Retiros: ${p0(t.retiros)}</small>${esc(t.fin_nota||'')}${cambiosDe(t.id,null,true)}`,acc:cor?`<button type="button" data-cj="corrTurno" data-id="${t.id}">Corregir</button>`:''});}});
   (C.retiros||[]).forEach(r=>{const tes=r.tipo==='tesoreria',otroDia=dCO(r.creado_en)!==f;
     const chip=r.estado==='anulado'?`<span class="chip no">Anulado</span>`:tes?(r.estado==='confirmado'?`<span class="chip ok">Confirmado</span>`:`<span class="chip pc">Por confirmar</span>`):'';
-    let det=tes?`Recaudo del ${fCorta(r.recaudo_fecha)}${r.entregado_a?' · recibe '+esc(r.entregado_a):''}`:esc(r.concepto||'');
+    const ds=diasDe(r),q=efDias(ds),dfe=Number(r.monto)-q.deb;
+    let det=tes?`Efectivo del ${esc(diasTxt(ds))} <span class="${dfe?'mal':'okc'}">(esos días dan ${p0(q.deb)}${dfe?', '+(dfe>0?'sobran ':'faltan ')+p0(Math.abs(dfe)):''})</span>${r.entregado_a?' · recibe '+esc(r.entregado_a):''}${r.observacion?`<small>Observación: ${esc(r.observacion)}</small>`:''}`:esc(r.concepto||'');
     if(r.estado==='confirmado')det+=`<small>Confirmó ${esc(r.confirmado_nombre||'')} el ${fCorta(dCO(r.confirmado_en))}: ${p0(r.confirmado_monto)}${Number(r.confirmado_monto)!==Number(r.monto)?' (distinto)':''}${r.confirmado_nota?' · '+esc(r.confirmado_nota):''}</small>`;
     if(r.estado==='anulado')det+=`<small>Anuló ${esc(r.anulado_nombre||'')}: ${esc(r.anulado_motivo||'')}</small>`;
     if(otroDia)det+=`<small>Registrado el ${fCorta(dCO(r.creado_en))}</small>`;det+=cambiosDe(r.turno_id,r.id);
     const act=C.actual,puedeAn=r.estado!=='anulado'&&r.estado!=='confirmado'&&!R.vc&&(pu.coordina||(act&&act.estado==='abierta'&&act.responsable_id===yo&&act.id===r.turno_id));
-    ev.push({est:r.estado==='anulado'?'anulado':tes?(r.estado==='confirmado'?'confirmado':'por confirmar'):'',txt:tes?`recaudo del ${fCorta(r.recaudo_fecha)}${r.entregado_a?', recibe '+r.entregado_a:''}`:(r.concepto||''),t:r.creado_en,h:(otroDia?fCorta(dCO(r.creado_en))+' ':'')+hCO(r.creado_en),mov:(tes?'Entrega a tesorería':'Gasto')+' '+chip,quien:r.creado_nombre,val:r.monto,neg:true,det,anu:r.estado==='anulado',
+    ev.push({est:r.estado==='anulado'?'anulado':tes?(r.estado==='confirmado'?'confirmado':'por confirmar'):'',txt:tes?`efectivo del ${diasTxt(ds)}${r.entregado_a?', recibe '+r.entregado_a:''}${r.observacion?'. '+r.observacion:''}`:(r.concepto||''),t:r.creado_en,h:(otroDia?fCorta(dCO(r.creado_en))+' ':'')+hCO(r.creado_en),mov:(tes?'Entrega a tesorería':'Gasto')+' '+chip,quien:r.creado_nombre,val:r.monto,neg:true,det,anu:r.estado==='anulado',
       acc:(pu.tesoreria&&r.estado==='por_confirmar'?`<button type="button" data-cj="confirmar" data-id="${r.id}">Confirmar</button> `:'')+(cor&&r.estado!=='anulado'&&r.estado!=='confirmado'?`<button type="button" data-cj="corrRet" data-id="${r.id}">Corregir</button> `:'')+(puedeAn?`<button type="button" data-cj="anular" data-id="${r.id}">Anular</button>`:'')});});
   return ev.sort((x,y)=>String(x.t).localeCompare(String(y.t)));}
 
+const bloqueDias=(sel,excepto)=>`<div class="cjbl"><span class="cjt">¿De qué días es el efectivo?</span><div class="cjdias" id="cjD" data-ex="${excepto||''}">${listaDias(sel,excepto)}</div>
+  <label class="cjver"><input type="checkbox" id="cjVer"> Ver también días ya entregados</label><p class="cjq" id="cjQ"></p></div>`;
 const dCaja=document.createElement('dialog');dCaja.className='pvdlg';document.body.appendChild(dCaja);
 function abrirCaja(modo,id){const C=R.caja,a=C.actual;let h='',titulo='';
   const campo=(lab,inp)=>`<label>${lab}${inp}</label>`,mon=(i,v)=>`<input id="${i}" inputmode="numeric" autocomplete="off" placeholder="$ 0" value="${v==null?'':esc(pesos(v))}">`;
@@ -662,11 +705,12 @@ function abrirCaja(modo,id){const C=R.caja,a=C.actual;let h='',titulo='';
   else if(modo==='retiro'){titulo=a.responsable_id!==C.yo?'Registrar retiro a nombre de '+a.responsable_nombre:'Registrar retiro';const ay=new Date(Date.now()-864e5),ayer=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(ay);
     h=`<p class="info">En la caja debería haber <b>${p0(a.esperado)}</b>.</p>
       <div class="tipos" role="radiogroup" aria-label="Tipo de retiro"><label><input type="radio" name="cjT" value="tesoreria" checked> Entrega a tesorería</label><label><input type="radio" name="cjT" value="gasto"> Gasto</label></div>
-      ${campo('Valor',mon('cjM'))}<div id="cjTes">${campo('¿De qué día es el recaudo?',`<input id="cjF" type="date" value="${ayer}">`)}${campo('¿Quién lo recibe? (opcional)','<input id="cjE" maxlength="120" autocomplete="off">')}</div>
+      ${campo('Valor',mon('cjM'))}<div id="cjTes">${bloqueDias(diaInfo(ayer)&&!(diaInfo(ayer).entregas||[]).length&&Number(diaInfo(ayer).efectivo)>0?[ayer]:[],null)}
+      ${campo('Observación (obligatoria si no cuadra)','<textarea id="cjO" rows="2" maxlength="500" placeholder="Ej.: incluye $ 88.200 de excedentes"></textarea>')}${campo('¿Quién lo recibe? (opcional)','<input id="cjE" maxlength="120" autocomplete="off">')}</div>
       <div id="cjGas" hidden>${campo('¿En qué se gastó?','<input id="cjC" maxlength="300" autocomplete="off" placeholder="Bolsas, domicilio, papelería…">')}</div>`;}
   else if(modo==='confirmar'){const r=(C.por_confirmar||[]).concat(C.retiros||[]).find(x=>x.id===Number(id));if(!r)return;titulo='Confirmar efectivo recibido';
-    h=`<p class="info">${esc(r.creado_nombre||'El asesor')} entregó <b>${p0(r.monto)}</b> del recaudo del ${fCorta(r.recaudo_fecha)}${r.entregado_a?' a '+esc(r.entregado_a):''}. Cuéntalo y escribe lo que recibiste.</p>
-      ${campo('Valor recibido',mon('cjM',r.monto))}${campo('Nota (obligatoria si no coincide)','<input id="cjN" maxlength="500" autocomplete="off">')}`;dCaja.dataset.esp=r.monto;}
+    h=`<p class="info">${esc(r.creado_nombre||'El asesor')} entregó <b>${p0(r.monto)}</b> el ${fCorta(dCO(r.creado_en))} a las ${hCO(r.creado_en)}${r.entregado_a?' a '+esc(r.entregado_a):''}. Revisa los días, cuéntalo y escribe lo que recibiste.${r.observacion?`<br><b>Observación:</b> ${esc(r.observacion)}`:''}</p>
+      ${bloqueDias(diasDe(r),r.id)}${campo('Valor recibido',mon('cjM',r.monto))}${campo('Nota (obligatoria si no coincide)','<input id="cjN" maxlength="500" autocomplete="off">')}`;dCaja.dataset.esp=r.monto;dCaja.dataset.ent=r.monto;}
   else if(modo==='corrTurno'){const t=(C.turnos||[]).find(x=>x.id===Number(id));if(!t)return;titulo='Corregir turno de '+t.responsable_nombre;
     h=`<p class="info">Corrige lo que se contó o se escribió. Lo que debería haber se recalcula y la corrección queda registrada con tu nombre.</p>
       <div class="dos">${campo('Contado al '+(t.inicio_tipo==='apertura'?'abrir':'recibir'),mon('cjM',t.inicio_contado))}${campo('Nota','<input id="cjN" maxlength="500" autocomplete="off" value="'+esc(t.inicio_nota||'')+'">')}</div>
@@ -674,27 +718,45 @@ function abrirCaja(modo,id){const C=R.caja,a=C.actual;let h='',titulo='';
       ${campo('Motivo de la corrección','<input id="cjMo" maxlength="300" autocomplete="off" placeholder="Ej.: se digitó mal el conteo">')}`;dCaja.dataset.esp='';}
   else if(modo==='corrRet'){const r=(C.retiros||[]).find(x=>x.id===Number(id));if(!r)return;const tes=r.tipo==='tesoreria';titulo='Corregir '+(tes?'entrega a tesorería':'gasto');
     h=`<p class="info">Registró ${esc(r.creado_nombre||'')} el ${fCorta(dCO(r.creado_en))} a las ${hCO(r.creado_en)}.${tes?' Si Tesorería ya lo confirmó, no se puede corregir.':''}</p>${campo('Valor',mon('cjM',r.monto))}
-      ${tes?campo('¿De qué día es el recaudo?',`<input id="cjF" type="date" value="${r.recaudo_fecha||''}">`)+campo('¿Quién lo recibe?','<input id="cjE" maxlength="120" autocomplete="off" value="'+esc(r.entregado_a||'')+'">'):campo('¿En qué se gastó?','<input id="cjC" maxlength="300" autocomplete="off" value="'+esc(r.concepto||'')+'">')}
+      ${tes?bloqueDias(diasDe(r),r.id)+campo('Observación (obligatoria si no cuadra)','<textarea id="cjO" rows="2" maxlength="500">'+esc(r.observacion||'')+'</textarea>')+campo('¿Quién lo recibe?','<input id="cjE" maxlength="120" autocomplete="off" value="'+esc(r.entregado_a||'')+'">'):campo('¿En qué se gastó?','<input id="cjC" maxlength="300" autocomplete="off" value="'+esc(r.concepto||'')+'">')}
       ${campo('Motivo de la corrección','<input id="cjMo" maxlength="300" autocomplete="off">')}`;dCaja.dataset.esp='';dCaja.dataset.tes=tes?'1':'';}
   else if(modo==='base'){titulo='Base de la caja';h=`<p class="info">Dinero fijo que siempre queda en la caja. Se usa al abrirla por primera vez.</p>${campo('Base',mon('cjM',C.base))}`;}
   dCaja.innerHTML=`<form method="dialog"><h3>${titulo}</h3>${h}<p class="msg err" id="cjErr"></p><div class="acc"><button type="button" id="cjNo">Cancelar</button><button type="submit" class="primary" id="cjOk">Guardar</button></div></form>`;
   dCaja.dataset.modo=modo;dCaja.dataset.id=id||'';$('cjNo').onclick=()=>dCaja.close();
   dCaja.querySelectorAll('input[name=cjT]').forEach(x=>x.onchange=()=>{const g=dCaja.querySelector('input[name=cjT]:checked').value==='gasto';$('cjTes').hidden=g;$('cjGas').hidden=!g;});
   dCaja.querySelectorAll('[inputmode=numeric]').forEach(x=>x.addEventListener('blur',()=>{const n=numP(x.value);if(!isNaN(n))x.value=pesos(n);}));
+  ligarDias();
   dCaja.querySelector('form').onsubmit=enviarCaja;dCaja.showModal();const m=$('cjM');if(m)m.focus();}
+// Cuadre de los días marcados; al registrar, el valor se llena con lo que dan los días hasta que lo escriban a mano
+function ligarDias(){const D=$('cjD');if(!D)return;const modo=dCaja.dataset.modo,M=$('cjM');dCaja.dataset.auto=modo==='retiro'?'1':'';
+  const tesSel=()=>{const x=dCaja.querySelector('input[name=cjT]:checked');return !x||x.value==='tesoreria';};
+  const pinta=()=>{const sel=diasSel();if(modo==='retiro'&&dCaja.dataset.auto==='1'&&M){const d=efDias(sel).deb;M.value=tesSel()&&sel.length&&d>0?pesos(d):'';}
+    const m=modo==='confirmar'?Number(dCaja.dataset.ent):numP(M&&M.value);$('cjQ').innerHTML=cuadreTxt(sel,isNaN(m)?null:m,modo==='confirmar'?'Entregó':'Entregas');};
+  D.addEventListener('change',pinta);if(M&&modo!=='confirmar')M.addEventListener('input',()=>{dCaja.dataset.auto='';pinta();});
+  $('cjVer').onchange=()=>D.querySelectorAll('.cjd.ya').forEach(x=>{x.hidden=!$('cjVer').checked&&!x.querySelector('input').checked;});
+  const tp=dCaja.querySelectorAll('input[name=cjT]');tp.forEach(x=>x.addEventListener('change',pinta));pinta();}
 async function enviarCaja(ev){ev.preventDefault();const modo=dCaja.dataset.modo,m=numP($('cjM')&&$('cjM').value),n=$('cjN')?$('cjN').value.trim():'',err=$('cjErr');err.textContent='';
   if(isNaN(m)){err.textContent='Escribe el valor en pesos.';return;}
   const esp=Number(dCaja.dataset.esp);if(['recibir','entregar','confirmar'].includes(modo)&&m!==esp&&!n){err.textContent=`Escribiste ${p0(m)} y deberían ser ${p0(esp)}. Explica la diferencia en la nota.`;return;}
   let r;$('cjOk').disabled=true;
   if(modo==='recibir')r=await sb.rpc('pv_caja_recibir',{p_contado:m,p_nota:n||null});
   else if(modo==='entregar')r=await sb.rpc('pv_caja_entregar',{p_contado:m,p_a:$('cjA').value||null,p_nota:n||null});
+  else if(modo==='retiro'&&dCaja.querySelector('input[name=cjT]:checked').value==='tesoreria'){const sel=diasSel(),o=$('cjO').value.trim();
+    if(!sel.length){err.textContent='Marca los días del efectivo que entregas.';$('cjOk').disabled=false;return;}
+    if(m!==efDias(sel).deb&&!o){err.textContent='Lo que entregas no cuadra con el efectivo de esos días: explica la diferencia en la observación.';$('cjOk').disabled=false;return;}
+    r=await sb.rpc('pv_caja_entrega',{p_monto:m,p_fechas:sel,p_entregado_a:$('cjE').value.trim()||null,p_observacion:o||null});}
   else if(modo==='retiro'){const t=dCaja.querySelector('input[name=cjT]:checked').value;
     r=await sb.rpc('pv_caja_retiro',{p_tipo:t,p_monto:m,p_concepto:t==='gasto'?$('cjC').value.trim():null,p_recaudo_fecha:t==='tesoreria'?$('cjF').value||null:null,p_entregado_a:t==='tesoreria'?$('cjE').value.trim()||null:null});}
-  else if(modo==='confirmar')r=await sb.rpc('pv_caja_tesoreria_confirmar',{p_id:Number(dCaja.dataset.id),p_monto:m,p_nota:n||null});
+  else if(modo==='confirmar'){const sel=diasSel();if(!sel.length){err.textContent='Marca los días del efectivo que recibiste.';$('cjOk').disabled=false;return;}
+    r=await sb.rpc('pv_caja_entrega_confirmar',{p_id:Number(dCaja.dataset.id),p_monto:m,p_fechas:sel,p_nota:n||null});}
   else if(modo==='base')r=await sb.rpc('pv_caja_base_guardar',{p_base:m});
   else if(modo==='corrTurno'||modo==='corrRet'){const mo=$('cjMo').value.trim();if(!mo){err.textContent='Escribe el motivo de la corrección.';$('cjOk').disabled=false;return;}
     if(modo==='corrTurno'){const m2=$('cjM2')?numP($('cjM2').value):null;if($('cjM2')&&isNaN(m2)){err.textContent='Escribe el conteo al entregar.';$('cjOk').disabled=false;return;}
       r=await sb.rpc('pv_caja_turno_corregir',{p_id:Number(dCaja.dataset.id),p_inicio_contado:m,p_inicio_nota:n||null,p_fin_contado:m2,p_fin_nota:$('cjN2')?$('cjN2').value.trim()||null:null,p_motivo:mo});}
+    else if(dCaja.dataset.tes){const sel=diasSel(),o=$('cjO').value.trim();
+      if(!sel.length){err.textContent='Marca los días del efectivo de la entrega.';$('cjOk').disabled=false;return;}
+      if(m!==efDias(sel).deb&&!o){err.textContent='La entrega no cuadra con el efectivo de esos días: explica la diferencia en la observación.';$('cjOk').disabled=false;return;}
+      r=await sb.rpc('pv_caja_entrega_corregir',{p_id:Number(dCaja.dataset.id),p_monto:m,p_fechas:sel,p_entregado_a:$('cjE').value.trim()||null,p_observacion:o||null,p_motivo:mo});}
     else r=await sb.rpc('pv_caja_retiro_corregir',{p_id:Number(dCaja.dataset.id),p_monto:m,p_concepto:$('cjC')?$('cjC').value.trim():null,p_recaudo_fecha:$('cjF')?$('cjF').value||null:null,p_entregado_a:$('cjE')?$('cjE').value.trim()||null:null,p_motivo:mo});}
   $('cjOk').disabled=false;if(r.error){err.textContent=errMsg(r.error);return;}
   dCaja.close();msg({recibir:'Caja recibida: el efectivo que se registre queda a tu cargo.',entregar:$('cjA')&&$('cjA').value?'Caja entregada: falta que la reciban.':'Caja cerrada y guardada.',retiro:'Retiro registrado.',confirmar:'Entrega confirmada.',base:'Base guardada.',corrTurno:'Corrección guardada.',corrRet:'Corrección guardada.'}[modo]);await cargarCaja();}
