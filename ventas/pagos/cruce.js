@@ -21,7 +21,7 @@
   var css = document.createElement('style');
   css.textContent = '.pxc{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;margin:6px 0}.pxc th{background:#F3F5EF;color:#4A4848;font-size:12px;font-weight:700;padding:8px;text-align:left;border-bottom:1px solid #E3E6DD}'
     + '.pxc td{padding:9px 8px;border-bottom:1px solid #EEF0EA;vertical-align:top}.pxc td:first-child{font-weight:600;color:#4A4848;white-space:nowrap}.pxc tr.ok td{background:#F3FAEE}.pxc tr.no td{background:#FEF3F2}'
-    + '.pxk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:99px;font-weight:700;font-size:13px}.pxk.ok{background:#DDF3D3;color:#24600F}.pxk.no{background:#FEE4E2;color:#B42318}.pxk.na{background:#EEF0EA;color:#676565}'
+    + '.pxml{display:inline-block;background:#FFF159;color:#2D3277;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:800;margin-left:4px;vertical-align:middle}.pxk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:99px;font-weight:700;font-size:13px}.pxk.ok{background:#DDF3D3;color:#24600F}.pxk.no{background:#FEE4E2;color:#B42318}.pxk.na{background:#EEF0EA;color:#676565}'
     + '.pxd{border:0;border-radius:18px;padding:0;width:min(720px,96vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}.pxd::backdrop{background:rgba(20,24,20,.45)}'
     + '.pxd form,.pxd .pxb{padding:20px 22px;display:grid;gap:12px}.pxd h3{margin:0;font-size:19px;color:var(--azul,#106E20)}.pxd p{margin:0}.pxn{color:#676565;font-size:14px}'
     + '.pxav{background:#FFF6DC;border:1px solid #F3DE9E;color:#6B4A00;border-radius:12px;padding:10px 14px;font-size:14px}.pxav.ok{background:#F3FAEE;border-color:#CFE8C0;color:#24600F}'
@@ -44,14 +44,16 @@
     var okF = c.sin_hora ? mismoDia || (new Date(a.fecha) > new Date(c.fecha_pago) && min < 26 * 60) : min <= 20;
     fil.push(['Fecha del pago', fPago(c), fHora(a.fecha), okF ? 'ok' : 'no']);
     var fb = FUENTE[a.fuente] || a.fuente || '';
-    fil.push(['Banco o plataforma', esc(c.banco), esc(fb), norm(c.banco) === norm(fb) ? 'ok' : 'no']);
+    fil.push(['Banco o plataforma', esc(c.banco), esc(fb) + (a.ml ? ' <span class="pxml">Mercado Libre</span>' : ''), norm(c.banco) === norm(fb) ? 'ok' : 'no']);
+    if (a.partes && a.partes.length > 1) fil.push(['Pagos que suman el valor', '—', a.partes.map(function (p) { return '<b>' + pesos(p.valor) + '</b>' + (p.orden ? ' · orden ' + esc(p.orden) : '') + (p.texto ? '<br><small>' + esc(p.texto) + '</small>' : ''); }).join('<br>'), 'ok']);
+    else if (a.ml && a.texto) fil.push(['Producto (Mercado Libre)', '—', esc(a.texto) + (a.referencia ? '<br><small>Orden ' + esc(a.referencia) + '</small>' : ''), 'na']);
     var cli = [c.cliente_nombre, c.cliente_doc || c.cliente].filter(Boolean).join(' · ');
     var pw = palabras(a.pagador), cw = palabras(c.cliente_nombre), docOk = a.pagador && (c.cliente_doc || c.cliente) && String(a.pagador).replace(/\D/g, '').indexOf(String(c.cliente_doc || c.cliente)) >= 0;
     var okC = !a.pagador ? 'na' : docOk || cw.some(function (w) { return pw.indexOf(w) >= 0; }) ? 'ok' : cw.length ? 'no' : 'na';
-    fil.push(['Cliente / quien pagó', esc(cli) || '—', esc(a.pagador || '') || '<small>El aviso no trae el nombre</small>', okC]);
+    fil.push(['Cliente / quien pagó', esc(cli) || '—', esc(a.pagador || '') || (a.ml ? '<small>Mercado Libre no envía el nombre del comprador</small>' : '<small>El aviso no trae el nombre</small>'), okC]);
     if (a.medio) fil.push(['Medio', '—', esc(a.medio), 'na']);
     if (a.cuenta) fil.push(['Cuenta que recibió', '—', esc(a.cuenta), 'na']);
-    if (a.referencia) fil.push(['Referencia', '—', esc(a.referencia), 'na']);
+    if (a.referencia && !a.ml) fil.push(['Referencia', '—', esc(a.referencia), 'na']);
     return fil;
   }
   function tablaCruce(c, a, t1, t2) {

@@ -123,7 +123,7 @@ dialog{border:0;border-radius:16px;padding:22px;max-width:440px;width:92vw;box-s
 .fatajos{display:flex;gap:6px;margin-top:6px}.fatajos button{font:inherit;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--azul);cursor:pointer}.fatajos button:hover{background:var(--azulf)}
 .pcli{display:block;margin-top:5px;font-size:13px;font-weight:500}.pcli.ok{color:var(--azul)}.pcli.no{color:var(--gris)}
 .pform .chk{display:flex;gap:10px;align-items:center;font-size:14px;color:#1D2939;font-weight:500;background:#FAFCF6;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}.pform .chk input{width:20px;height:20px;margin:0;flex:none}
-.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}.tag.b2b{background:#E8F0FB;color:#1E4E8C}.tag.pp{background:#FFF1D6;color:#7A4D00}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}.tag.b2b{background:#E8F0FB;color:#1E4E8C}.tag.pp{background:#FFF1D6;color:#7A4D00}.tag.ml{background:#FFF159;color:#2D3277;margin-left:0}
 .sinimg{font-size:12px;color:var(--gris);text-align:center;padding:8px;display:block}
 .pres{border-radius:12px;padding:12px 14px;font-size:14px}.pres.ok{background:var(--azulf);color:var(--azul)}.pres.esp{background:#FFF6E0;color:#7A4D00}.pres.mal{background:var(--malf);color:var(--mal)}.pres b{display:block;font-size:15px;margin-bottom:2px}
 .pe{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -339,10 +339,10 @@ async function cargar(callado){
       q.push(sb.from('pag_comprobantes').select('*').eq('estado','pendiente').order('creado_en').limit(500));
       q.push(sb.from('pag_comprobantes').select('*, mov:pag_movimientos!pag_comprobantes_movimiento_id_fkey(fecha,valor,pagador,cuenta,medio)').gte('creado_en',d).lt('creado_en',h).order('creado_en',{ascending:false}).limit(3000));
       q.push(sb.from('pag_movimientos').select('*').gte('fecha',new Date(Date.now()-3*86400e3).toISOString()).order('fecha',{ascending:false}).limit(500));
-      q.push(sb.from('pag_comprobantes').select('id,movimiento_id,asesor_id').not('movimiento_id','is',null).gte('creado_en',new Date(Date.now()-10*86400e3).toISOString()));}
+      q.push(sb.from('pag_comprobantes').select('id,movimiento_id,movimientos_extra,asesor_id').not('movimiento_id','is',null).gte('creado_en',new Date(Date.now()-10*86400e3).toISOString()));}
     const r=await Promise.all(q);r.forEach(x=>{if(x.error)throw x.error;});
     P.mios=r[0].data||[];
-    if(P.val){P.pend=r[1].data||[];P.hist=r[2].data||[];P.movs=r[3].data||[];P.usoMov={};(r[4].data||[]).forEach(x=>P.usoMov[x.movimiento_id]=x);
+    if(P.val){P.pend=r[1].data||[];P.hist=r[2].data||[];P.movs=r[3].data||[];P.usoMov={};(r[4].data||[]).forEach(x=>{P.usoMov[x.movimiento_id]=x;(x.movimientos_extra||[]).forEach(m=>P.usoMov[m]=x);});
       await nombres([...P.pend,...P.hist,...(r[4].data||[])].flatMap(x=>[x.asesor_id,x.validado_por]));
       if(CONT)await Promise.all(P.pend.filter(x=>!P.cand[x.id]&&AUTO[x.banco]).map(async x=>{const c=await sb.rpc('pag_candidatos',{p_id:x.id});P.cand[x.id]=c.data||[];}));}
     pintar();if(!callado)msg('');
@@ -496,7 +496,7 @@ function pintarHist(){
       <td>${fPago(x)}<small>Registrado ${fHora(x.creado_en)}</small></td><td>${esc(P.nombres[x.asesor_id]||'')}</td><td>${x.canal==='b2b'?'B2B':'Ecommerce'}${x.pronto_pago?'<small>Pronto pago</small>':''}</td><td>${esc(x.banco)}</td>
       <td class="n"><b>${pesos(x.valor)}</b></td><td>${cliTxt(x)}</td>
       <td><span class="pe ${x.estado}">${ESTN[x.estado]}</span>${x.estado==='rechazado'&&x.motivo?`<small>${esc(x.motivo)}</small>`:''}</td>
-      <td>${cz==='si'?`<span class="cz si">✓ Cruzado</span><small>${x.mov?`${esc(x.mov.pagador||'')} · ${fHora(x.mov.fecha)}${x.mov.cuenta?' · '+esc(x.mov.cuenta):''}`:''}</small>`:cz==='sug'?'<span class="cz sug">Aviso por confirmar</span><small>Falta que el asesor confirme</small>':`<span class="cz no">Sin cruzar</span>${x.estado==='validado'?'<small>Validado sin aviso del banco</small>':''}`}</td>
+      <td>${cz==='si'?`<span class="cz si">✓ Cruzado</span><small>${(x.movimientos_extra||[]).length?`${(x.movimientos_extra||[]).length+1} pagos de Mercado Libre · `:''}${x.mov?`${esc(x.mov.pagador||'')}${x.mov.pagador?' · ':''}${fHora(x.mov.fecha)}${x.mov.cuenta?' · '+esc(x.mov.cuenta):''}`:''}</small>`:cz==='sug'?'<span class="cz sug">Aviso por confirmar</span><small>Falta que el asesor confirme</small>':`<span class="cz no">Sin cruzar</span>${x.estado==='validado'?'<small>Validado sin aviso del banco</small>':''}`}</td>
       <td>${esc(validoDe(x))}${x.estado!=='pendiente'&&x.validado_en?`<small>${fHora(x.validado_en)}</small>`:''}${x.estado==='validado'&&x.motivo?`<small>${esc(x.motivo)}</small>`:''}</td>
       <td><button type="button" class="cbtn" data-ficha="${x.id}">Ver</button></td></tr>`;}).join('');}
 let fhT=0;$('tHist').addEventListener('input',e=>{const el=e.target.closest('[data-fh]');if(!el)return;clearTimeout(fhT);fhT=setTimeout(()=>{P.fH[el.dataset.fh]=el.value;pintarHist();},el.tagName==='SELECT'?0:150);});
@@ -505,7 +505,7 @@ $('hLimpiar').onclick=()=>{P.fH={};P.hOpc='';pintarHist();};
 function pintarMov(){const L=P.movs;
   $('tMov').innerHTML=!L.length?'<tr><td class="vacio">No han llegado avisos en los últimos 3 días.</td></tr>'
     :`<thead><tr><th>Fecha</th><th>Cuenta</th><th>Medio</th><th>Quién pagó</th><th class="n">Valor</th><th>Comprobante</th></tr></thead><tbody>${L.map(m=>{const u=P.usoMov[m.id];return `<tr${m.leido?'':' class="off"'}>
-      <td>${fHora(m.fecha)}</td><td>${esc(m.cuenta||'')}</td><td>${esc(m.medio||'')}${m.fuente==='mercadopago'&&m.estado!=='approved'?`<small>${esc(m.estado||'')}</small>`:''}</td><td>${esc(m.pagador||'')}${m.leido?'':`<small>No se pudo leer: ${esc((m.texto||'').slice(0,120))}</small>`}</td>
+      <td>${fHora(m.fecha)}</td><td>${esc(m.cuenta||'')}</td><td>${m.detalle&&m.detalle.ml?'<span class="tag ml">Mercado Libre</span> ':''}${esc(m.medio||'')}${m.fuente==='mercadopago'&&m.estado!=='approved'?`<small>${esc(m.estado||'')}</small>`:''}${m.detalle&&m.detalle.ml?`<small>${esc(m.texto||'')}${m.detalle.orden_ml?' · orden '+esc(m.detalle.orden_ml):''}</small>`:''}</td><td>${esc(m.pagador||'')}${m.leido?'':`<small>No se pudo leer: ${esc((m.texto||'').slice(0,120))}</small>`}</td>
       <td class="n"><b>${pesos(m.valor)}</b></td><td>${u?`<span class="pe validado">Asignado</span><small>${esc(P.nombres[u.asesor_id]||'')}</small>`:'<small>Sin comprobante</small>'}</td></tr>`;}).join('')}</tbody>`;}
 
 // ---------- Acciones de quien valida ----------
