@@ -132,7 +132,7 @@ dialog{border:0;border-radius:16px;padding:22px;max-width:440px;width:92vw;box-s
 .pcards{display:grid;gap:12px}
 .pcard{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;border:1px solid var(--borde);border-radius:14px;padding:12px;background:#fff}
 .pcard.tarde{border:2px solid var(--mal);background:#FFF8F8}
-@media (max-width:640px){.pcard{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.pcard{grid-template-columns:minmax(0,1fr)}}.pcard.simg{grid-template-columns:minmax(0,1fr)}
 .pthumb{width:150px;height:190px;border-radius:10px;background:#F3F5EF;display:grid;place-items:center;overflow:hidden;border:1px solid var(--borde);cursor:zoom-in;padding:0}
 .pthumb img{width:100%;height:100%;object-fit:cover}.pthumb span{font-size:13px;color:var(--gris);padding:8px;text-align:center}
 .pdat{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}.pdat .v{font-size:22px;font-weight:700;color:var(--texto)}.pdat span{color:var(--gris);font-size:14px}
@@ -159,7 +159,7 @@ dialog textarea{width:100%;min-height:80px;border:1px solid var(--line);border-r
   <div class="error" id="lErr" role="alert"></div>
 </div>
 <div id="app" hidden>
-<header class="lh"><h1><a href="../../" title="Todas las apps"><img src="../logo.png" alt="Tribu"></a><span>Validación de pagos</span></h1>
+<header class="lh"><h1><a href="../../" title="Todas las apps"><img src="../logo.png" alt="Tribu"></a><span id="hTit">Validación de pagos</span></h1>
   <div class="usr"><nav class="apps" aria-label="Otras apps de Tribu"><a href="../../" title="Ir a la app principal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg> Apps</a><a href="../../produccion/" title="Ir a la app de Producción"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></svg> Producción</a><a href="../../logistica/" title="Ir a la app de Logística"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 7h13v10H1zM14 10h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg> Logística</a><a href="../../usuarios/" title="Usuarios, roles y permisos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0110-5.5"/><path d="M15 14.5l3-1.5 3 1.5v2.5c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4z"/></svg> Usuarios</a></nav><a id="bCuenta" href="../../usuarios/#cuenta" title="Mi cuenta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> <span id="uNombre"></span></a><span class="rolp" id="uRol" hidden></span><button id="bSalir" type="button">Salir</button></div></header>
 <style>
 body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63,98,18,.09) 1.1px,transparent 1.4px),radial-gradient(rgba(63,98,18,.05) 1.1px,transparent 1.4px);background-size:22px 22px,22px 22px;background-position:0 0,11px 11px;background-attachment:fixed}
@@ -171,27 +171,46 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 .mod b{font-size:19px;color:var(--azul);font-weight:600}.mod small{color:var(--gris);font-size:14px}
 </style>
 <style>.sin{max-width:420px;margin:8vh auto;background:#fff;border-radius:16px;padding:28px;box-shadow:var(--sombra);text-align:center}.sin b{display:block;font-size:18px;color:var(--azul);margin-bottom:6px}.sin p{color:var(--gris);margin:0 0 16px}.sin a{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:10px 16px;text-decoration:none;font-weight:600}
-.miga{max-width:1840px;margin:14px auto 0;padding:0 16px;text-align:left}</style><div class="miga"><a class="tb-volver" href="../ecommerce/" title="Volver a Ecommerce"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>Ecommerce</a></div>
+.miga{max-width:1840px;margin:14px auto 0;padding:0 16px;text-align:left}
+.rtabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.seg button b{font-weight:700}.seg button[hidden]{display:none}
+.bmov{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--borde);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;color:var(--gris);margin-left:6px}
+.bmov svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.bmov[aria-pressed="true"]{background:var(--azul);border-color:var(--azul);color:#fff}.bmov[hidden]{display:none}
+.envw{max-width:980px}.ult{display:grid;gap:8px}.ult .ui{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #EEF0EA;border-radius:12px}
+.ult .ui b{color:var(--azul)}.ult .ui small{display:block;color:var(--gris);font-size:12px;margin-top:2px}.lnk{border:0;background:none;color:var(--azul);font-weight:600;padding:4px 0;text-decoration:underline;cursor:pointer;font-size:14px}
+.avpend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#FFF6DC;border:1px solid #F3DE9E;color:#6B4A00;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px}.avpend a{color:#6B4A00;font-weight:700}
+.ht thead tr.fil th{background:#fff;padding:6px 4px;border-bottom:1px solid var(--borde)}.ht .fil input,.ht .fil select{width:100%;min-width:84px;height:32px;font-size:13px;padding:4px 6px;border:1px solid var(--borde);border-radius:8px;background:#fff;box-sizing:border-box}
+.ht .fil .on{border-color:var(--azul);background:var(--azulf)}.rng{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--gris)}.rng input{height:36px}
+.cz{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}.cz.si{background:var(--azulf);color:var(--azul)}.cz.no{background:#EEF0EA;color:#5C5A5A}.cz.sug{background:#FFF0C7;color:#7A4D00}
+</style><div class="miga"><a class="tb-volver" id="miga" href="../ecommerce/" title="Volver a Ecommerce"><span class="tb-fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span><span id="migaT">Ecommerce</span></a></div>
 
 <main class="rv" id="home">
-  <div class="rcab"><div><h2>Validación de pagos</h2><p class="rsub" id="rsub">Registra el pago del cliente. Se valida solo cuando llega el aviso del banco; si no, Contabilidad lo revisa.</p></div>
-    <div class="seg" role="group" aria-label="Sección" id="segV" hidden><button type="button" data-v="pend" aria-pressed="true">Por validar <b id="nPend"></b></button><button type="button" data-v="hist" aria-pressed="false">Historial</button><button type="button" data-v="mov" aria-pressed="false">Avisos del banco</button><button type="button" data-v="env" aria-pressed="false">Enviar comprobante</button></div></div>
+  <div class="rcab"><div><h2 id="tit">Validación de pagos</h2><p class="rsub" id="rsub">Registra el pago del cliente. Se valida solo cuando llega el aviso del banco; si no, Contabilidad lo revisa.</p></div>
+    <div class="rtabs"><div class="seg" role="group" aria-label="Sección" id="segV"><button type="button" data-v="env" aria-pressed="true">Registro de pagos</button><button type="button" data-v="pag" aria-pressed="false">Pagos <b id="nEsp"></b></button><button type="button" data-v="pend" aria-pressed="false" hidden>Por validar <b id="nPend"></b></button><button type="button" data-v="hist" aria-pressed="false" hidden>Historial</button></div>
+      <button type="button" class="bmov" id="bMov" data-v="mov" aria-pressed="false" hidden title="Pagos que reportan Bancolombia, Wompi, Addi y Mercado Pago"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>Avisos del banco</button></div></div>
+  <div class="avpend" id="avPend" hidden></div>
 
   <section id="sEnv">
-    <div class="pgrid">
+    <div class="pgrid envw">
       <div class="rcaja"><form class="pform" id="pForm" novalidate>
-        <h3>Enviar comprobante</h3>
+        <h3>Registro de pagos</h3>
         <label for="pBanco">Banco o medio de pago<div class="combo"><input type="text" id="pBanco" role="combobox" aria-expanded="false" aria-controls="pBancoL" aria-autocomplete="list" placeholder="Escribe o elige…" autocomplete="off" required><ul class="clist" id="pBancoL" role="listbox" hidden></ul></div></label>
         <label for="pFecha">Fecha del pago<input type="date" id="pFecha" required><span class="fatajos"><button type="button" data-fd="0">Hoy</button><button type="button" data-fd="1">Ayer</button></span></label>
         <label for="pValor">Valor pagado<input type="text" id="pValor" inputmode="numeric" placeholder="$ 0" required autocomplete="off"></label>
         <label for="pCliente">Cédula o NIT del cliente<input type="text" id="pCliente" inputmode="numeric" autocomplete="off" placeholder="Solo números" required><span class="pcli" id="pCliN" aria-live="polite"></span></label>
         <label class="chk" id="pPPw" hidden><input type="checkbox" id="pPP"> El pago incluye descuento por pronto pago</label>
         <label for="pNota">Nota <small>(opcional)</small><textarea id="pNota"></textarea></label>
-        <button class="primary" type="submit" id="pBtn">Enviar comprobante</button>
+        <button class="primary" type="submit" id="pBtn">Registrar pago</button>
         <div id="pRes" role="status" aria-live="polite"></div>
       </form></div>
-      <div class="rcaja"><div class="pbar"><h3>Mis comprobantes</h3><span class="msg">Últimos 30 días</span></div><div class="tw"><table class="ct" id="tMios"></table></div></div>
+      <div class="rcaja"><div class="pbar"><h3>Tus últimos registros</h3><button type="button" class="lnk" data-irv="pag">Ver todos mis pagos</button></div><div class="ult" id="lUlt"></div></div>
     </div>
+  </section>
+
+  <section id="sPag" hidden>
+    <div class="rcaja"><div class="pbar"><div class="seg" role="group" aria-label="Estado" id="segP"><button type="button" data-e="pendiente" aria-pressed="true">En espera <b></b></button><button type="button" data-e="validado" aria-pressed="false">Validados <b></b></button><button type="button" data-e="rechazado" aria-pressed="false">Rechazados <b></b></button></div>
+      <input type="search" id="qP" placeholder="Buscar por cliente, valor o banco" aria-label="Buscar en mis pagos" style="flex:1;min-width:220px;height:40px"></div>
+      <p class="msg" style="margin:-4px 0 10px">Los pagos que registraste. «En espera» son los que aún esperan el aviso del banco o la revisión de Contabilidad.</p>
+      <div class="tw"><table class="ct" id="tMios"></table></div></div>
   </section>
 
   <section id="sPend" hidden>
@@ -200,13 +219,13 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
   </section>
 
   <section id="sHist" hidden>
-    <div class="rcaja"><div class="pbar"><div class="seg" role="group" aria-label="Estado" id="segH"><button type="button" data-e="validado" aria-pressed="true">Validados</button><button type="button" data-e="rechazado" aria-pressed="false">Rechazados</button></div>
-      <input type="search" id="qH" placeholder="Buscar por asesor, cliente, valor o banco" aria-label="Buscar" style="flex:1;min-width:220px;height:40px"></div>
-      <div class="tw"><table class="ct" id="tHist"></table></div></div>
+    <div class="rcaja"><div class="pbar"><h3>Historial de pagos</h3><div class="racc" style="align-items:center"><label class="rng">Registrados desde <input type="date" id="hDesde"></label><label class="rng">hasta <input type="date" id="hHasta"></label><button type="button" id="hLimpiar">Quitar filtros</button></div></div>
+      <p class="msg" id="hN" style="margin:-4px 0 10px"></p>
+      <div class="tw"><table class="ct ht" id="tHist"><thead></thead><tbody></tbody></table></div></div>
   </section>
 
   <section id="sMov" hidden>
-    <div class="rcaja"><div class="pbar"><h3>Avisos del banco <span class="msg">· últimos 3 días</span></h3><span class="msg">Llegan solos cada 5 minutos desde el correo (Bancolombia) y Mercado Pago.</span></div>
+    <div class="rcaja"><div class="pbar"><h3>Avisos del banco <span class="msg">· últimos 3 días</span></h3><span class="msg">Llegan solos cada 5 minutos desde el correo (Bancolombia), Wompi, Addi y Mercado Pago. Solo los ve quien valida pagos.</span></div>
       <div class="tw"><table class="ct" id="tMov"></table></div></div>
   </section>
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
@@ -234,6 +253,7 @@ const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const pesos=n=>n==null||n===''?'':'$ '+Number(n).toLocaleString('es-CO',{maximumFractionDigits:2});
 const fHora=t=>t?new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(t)):'';
 const fPago=x=>x.sin_hora?new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',day:'numeric',month:'short'}).format(new Date(x.fecha_pago)):fHora(x.fecha_pago);
+const diaCO=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date(Date.now()-n*86400e3));
 const hoyCO=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date());
 const horaCO=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -245,10 +265,14 @@ let msgT=0;function msg(t,err){const m=$('msg');m.textContent=t||'';m.className=
 const BANCOS=['Bancolombia','Mercado Pago','Davivienda','Wompi','Bold','Addi','Rappi','Banco de Bogotá','Redeban','Caja Social'];
 const AUTO={'Bancolombia':1,'Mercado Pago':1,'Wompi':1,'Addi':1};
 let USER=null;
-const cliTxt=x=>x.cliente_nombre?`${esc(x.cliente_nombre)}${x.cliente_doc?`<small>${esc(x.cliente_doc)}</small>`:''}`:esc(x.cliente||'');
+const cliTxt=x=>x.cliente_nombre?`${esc(x.cliente_nombre)}${x.cliente_doc?`<small>${esc(x.cliente_doc)}</small>`:''}`:esc(x.cliente_doc||x.cliente||'');
 const tags=x=>(x.canal==='b2b'?'<span class="tag b2b">B2B</span>':'')+(x.pronto_pago?'<span class="tag pp">Pronto pago</span>':'');
 const verBtn=(x,t)=>x.archivo?`<button type="button" class="cbtn" data-img="${esc(x.archivo)}">${t||'Ver'}</button>`:'';
-const P={val:false,vista:'env',mios:[],pend:[],hist:[],movs:[],nombres:{},urls:{},cand:{},sel:{},estH:'validado',qH:'',archivo:null};
+const QS=new URLSearchParams(location.search);
+// ?cont=1: página «Validar pagos» de Contabilidad (también los enlaces viejos ?vista=validar)
+const CONT=QS.get('cont')==='1'||QS.get('vista')==='validar';
+const ESTN={pendiente:'En espera',validado:'Validado',rechazado:'Rechazado'};
+const P={val:false,vista:'env',mios:[],pend:[],hist:[],movs:[],nombres:{},urls:{},cand:{},sel:{},estP:'pendiente',qP:'',fH:{},hDesde:'',hHasta:'',hOpc:'',archivo:null};
 
 async function entrar(ses){
   $('lErr').textContent='';
@@ -262,9 +286,16 @@ async function entrar(ses){
   P.val=!!ac.pagos_validar;
   $('pPPw').hidden=USER.canal!=='b2b';   // B2B: descuento por pronto pago
   $('pFecha').value=hoyCO();$('pFecha').max=hoyCO();
-  if(P.val){$('segV').hidden=false;$('rsub').textContent='Comprobantes que no se validaron solos con el aviso del banco. Revisa el pago, valídalo o recházalo.';
-    const v=new URLSearchParams(location.search).get('vista');irV(v==='env'?'env':'pend');}
-  else irV('env');
+  P.hDesde=diaCO(30);P.hHasta=hoyCO();$('hDesde').value=P.hDesde;$('hHasta').value=P.hHasta;$('hDesde').max=$('hHasta').max=hoyCO();
+  const seg=v=>document.querySelector(`#segV [data-v="${v}"]`);
+  if(CONT){   // Contabilidad: solo quien valida pagos
+    if(!P.val){$('home').hidden=true;$('sin').hidden=false;return;}
+    document.title='Tribu · Validar pagos';$('hTit').textContent='Contabilidad · Validar pagos';$('tit').textContent='Validar pagos';$('migaT').textContent='Contabilidad';$('miga').href='../../logistica/?app=contabilidad';$('miga').title='Volver a Contabilidad';
+    $('rsub').textContent='Pagos registrados por los asesores que no se cruzaron solos con un aviso del banco. Búscalos en el banco y valídalos o recházalos.';
+    seg('env').hidden=seg('pag').hidden=true;seg('pend').hidden=seg('hist').hidden=false;$('bMov').hidden=false;irV('pend');}
+  else{
+    if(P.val){seg('hist').hidden=false;$('bMov').hidden=false;}
+    const v=QS.get('vista'),ok={pagos:'pag',pag:'pag',env:'env',hist:P.val&&'hist',mov:P.val&&'mov'}[v];irV(ok||'env');}
   await cargar();abrirDeEnlace();
   setInterval(()=>{if(document.visibilityState==='visible')cargar(true);},30000);
 }
@@ -273,9 +304,10 @@ $('lForm').addEventListener('submit',async ev=>{ev.preventDefault();$('lBtn').di
   if(r.error){$('lErr').textContent='Correo o contraseña incorrectos.';return;}$('lPass').value='';entrar(r.data.session);});
 $('bSalir').onclick=async()=>{try{await sb.auth.signOut({scope:'local'});}catch(e){}location.reload();};
 
-function irV(v){P.vista=v;document.querySelectorAll('#segV button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
-  $('sEnv').hidden=v!=='env';$('sPend').hidden=v!=='pend';$('sHist').hidden=v!=='hist';$('sMov').hidden=v!=='mov';pintar();}
+function irV(v){P.vista=v;document.querySelectorAll('#segV button,#bMov').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+  $('sEnv').hidden=v!=='env';$('sPag').hidden=v!=='pag';$('sPend').hidden=v!=='pend';$('sHist').hidden=v!=='hist';$('sMov').hidden=v!=='mov';pintar();}
 $('segV').addEventListener('click',e=>{const b=e.target.closest('button');if(b)irV(b.dataset.v);});
+$('bMov').onclick=()=>irV('mov');
 
 async function nombres(ids){const f=[...new Set(ids.filter(x=>x&&!P.nombres[x]))];if(!f.length)return;
   const r=await sb.from('perfiles').select('id,nombre').in('id',f);(r.data||[]).forEach(x=>P.nombres[x.id]=x.nombre);}
@@ -283,17 +315,17 @@ async function urlDe(path){if(P.urls[path])return P.urls[path];const r=await sb.
 
 async function cargar(callado){
   try{
-    const desde=new Date(Date.now()-30*86400e3).toISOString();
-    const q=[sb.from('pag_comprobantes').select('*').eq('asesor_id',USER.id).gte('creado_en',desde).order('creado_en',{ascending:false}).limit(200)];
-    if(P.val){q.push(sb.from('pag_comprobantes').select('*').eq('estado','pendiente').order('creado_en').limit(200));
-      q.push(sb.from('pag_comprobantes').select('*, mov:pag_movimientos!pag_comprobantes_movimiento_id_fkey(fecha,valor,pagador,cuenta,medio)').neq('estado','pendiente').gte('creado_en',desde).order('validado_en',{ascending:false}).limit(500));
+    const q=[sb.from('pag_comprobantes').select('*').eq('asesor_id',USER.id).order('creado_en',{ascending:false}).limit(1000)];   // mis pagos: todos
+    if(P.val){const d=new Date(P.hDesde+'T00:00:00-05:00').toISOString(),h=new Date(new Date(P.hHasta+'T00:00:00-05:00').getTime()+864e5).toISOString();
+      q.push(sb.from('pag_comprobantes').select('*').eq('estado','pendiente').order('creado_en').limit(500));
+      q.push(sb.from('pag_comprobantes').select('*, mov:pag_movimientos!pag_comprobantes_movimiento_id_fkey(fecha,valor,pagador,cuenta,medio)').gte('creado_en',d).lt('creado_en',h).order('creado_en',{ascending:false}).limit(3000));
       q.push(sb.from('pag_movimientos').select('*').gte('fecha',new Date(Date.now()-3*86400e3).toISOString()).order('fecha',{ascending:false}).limit(500));
       q.push(sb.from('pag_comprobantes').select('id,movimiento_id,asesor_id').not('movimiento_id','is',null).gte('creado_en',new Date(Date.now()-10*86400e3).toISOString()));}
     const r=await Promise.all(q);r.forEach(x=>{if(x.error)throw x.error;});
     P.mios=r[0].data||[];
     if(P.val){P.pend=r[1].data||[];P.hist=r[2].data||[];P.movs=r[3].data||[];P.usoMov={};(r[4].data||[]).forEach(x=>P.usoMov[x.movimiento_id]=x);
       await nombres([...P.pend,...P.hist,...(r[4].data||[])].flatMap(x=>[x.asesor_id,x.validado_por]));
-      await Promise.all(P.pend.filter(x=>!P.cand[x.id]&&AUTO[x.banco]).map(async x=>{const c=await sb.rpc('pag_candidatos',{p_id:x.id});P.cand[x.id]=c.data||[];}));}
+      if(CONT)await Promise.all(P.pend.filter(x=>!P.cand[x.id]&&AUTO[x.banco]).map(async x=>{const c=await sb.rpc('pag_candidatos',{p_id:x.id});P.cand[x.id]=c.data||[];}));}
     pintar();if(!callado)msg('');
   }catch(e){msg(errMsg(e),true);}
 }
@@ -320,7 +352,6 @@ $('pBanco').addEventListener('keydown',e=>{const ls=[...$('pBancoL').querySelect
 $('pBancoL').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-b]');if(li){e.preventDefault();cbElegir(li.dataset.b);}});
 $('pBanco').addEventListener('blur',()=>{setTimeout(()=>{const b=bancoDe($('pBanco').value);if(b)$('pBanco').value=b;cbCerrar();},150);});
 // Fecha: accesos directos
-const diaCO=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date(Date.now()-n*86400e3));
 document.querySelectorAll('[data-fd]').forEach(b=>b.addEventListener('click',()=>{$('pFecha').value=diaCO(Number(b.dataset.fd));}));
 // Cliente: cédula o NIT; si está en Validación o en la base de clientes, se muestra el nombre
 let cliT=0,cliQ='';
@@ -336,7 +367,7 @@ $('pForm').addEventListener('submit',async ev=>{ev.preventDefault();const res=$(
   const falta=!banco?'Elige el banco de la lista.':!f?'Escribe la fecha del pago.':!valor?'Escribe el valor pagado.':doc.length<5?'Escribe la cédula o NIT del cliente.':'';
   if(falta){res.innerHTML=`<div class="pres mal">${esc(falta)}</div>`;return;}
   if(f>hoyCO()){res.innerHTML='<div class="pres mal">La fecha del pago no puede ser futura.</div>';return;}
-  $('pBtn').disabled=true;$('pBtn').textContent='Enviando…';
+  $('pBtn').disabled=true;$('pBtn').textContent='Registrando…';
   try{const r=await sb.rpc('pag_enviar',{p_banco:banco,p_fecha:`${f}T12:00:00-05:00`,p_sin_hora:true,p_valor:valor,p_cliente:doc,p_nota:$('pNota').value,p_pronto_pago:USER.canal==='b2b'&&$('pPP').checked});if(r.error)throw r.error;
     const c=r.data;
     res.innerHTML=c.estado==='validado'?`<div class="pres ok"><b>✓ Pago validado</b>Coincide con el aviso de ${esc(c.banco)}. Ya puedes registrar el pedido.</div>`
@@ -346,7 +377,7 @@ $('pForm').addEventListener('submit',async ev=>{ev.preventDefault();const res=$(
       :`<div class="pres esp"><b>Enviado a Contabilidad</b>${esc(c.banco)} no envía avisos a la app: Contabilidad lo revisa y te avisamos en la campana.</div>`;
     $('pForm').reset();$('pCliN').textContent='';$('pFecha').value=hoyCO();await cargar(true);if(c.sugerido_id)abrirConfirmar(c);
   }catch(e){res.innerHTML=`<div class="pres mal">${esc(errMsg(e))}</div>`;}
-  $('pBtn').disabled=false;$('pBtn').textContent='Enviar comprobante';});
+  $('pBtn').disabled=false;$('pBtn').textContent='Registrar pago';});
 
 // ---------- Pintar ----------
 const chip=x=>x.estado==='validado'?`<span class="pe validado">Validado</span><small>${x.forma==='auto'?(x.validado_por&&x.validado_por===x.asesor_id?'Con el aviso del banco · confirmó el asesor':'Automático (aviso del banco)'):'Por '+esc(P.nombres[x.validado_por]||'Contabilidad')}</small>`
@@ -354,20 +385,33 @@ const chip=x=>x.estado==='validado'?`<span class="pe validado">Validado</span><s
   :x.estado==='rechazado'?`<span class="pe rechazado">Rechazado</span><small>${esc(x.motivo||'')}</small>`
   :`<span class="pe pendiente">${AUTO[x.banco]&&!x.avisado_en?'Esperando aviso del banco':'En revisión'}</span><small>Hace ${hace(x.creado_en)}</small>`;
 function pintar(){
+  const esp=P.mios.filter(x=>x.estado==='pendiente').length;$('nEsp').textContent=esp?'('+esp+')':'';
   $('nPend').textContent=P.val&&P.pend.length?'('+P.pend.length+')':'';
-  if(P.vista==='env')pintarMios();if(P.vista==='pend')pintarPend();if(P.vista==='hist')pintarHist();if(P.vista==='mov')pintarMov();}
-function pintarMios(){const L=P.mios;
-  $('tMios').innerHTML=!L.length?'<tr><td class="vacio">Aún no has enviado comprobantes.</td></tr>'
+  const av=$('avPend');av.hidden=!(P.val&&!CONT&&P.pend.length);   // en Ventas, quien valida ve el aviso y va a Contabilidad
+  if(!av.hidden)av.innerHTML=`<span>⏳ Hay <b>${P.pend.length}</b> ${P.pend.length===1?'pago':'pagos'} esperando validación manual.</span><a href="../../ventas/pagos/?cont=1" target="_top">Ir a Validar pagos (Contabilidad) →</a>`;
+  if(P.vista==='env')pintarUlt();if(P.vista==='pag')pintarMios();if(P.vista==='pend')pintarPend();if(P.vista==='hist')pintarHist();if(P.vista==='mov')pintarMov();}
+const accMio=x=>`<button type="button" class="cbtn" data-ficha="${x.id}">Ver</button>${x.estado==='pendiente'&&x.sugerido_id?` <button type="button" class="cbtn primary" data-conf="${x.id}">Confirmar</button>`:''}${x.estado==='validado'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}`;
+function pintarUlt(){const L=P.mios.slice(0,5);
+  $('lUlt').innerHTML=!L.length?'<p class="vacio">Aún no has registrado pagos.</p>':L.map(x=>`<div class="ui"><div><b>${pesos(x.valor)}</b> · ${esc(x.banco)}${tags(x)}<small>${cliTxt(x).replace(/<small>/,' · ').replace(/<\/small>/,'')} · pagó ${fPago(x)}</small></div><div style="text-align:right">${chip(x)}<div style="margin-top:6px">${accMio(x)}</div></div></div>`).join('');}
+function pintarMios(){
+  const n={pendiente:0,validado:0,rechazado:0};P.mios.forEach(x=>n[x.estado]=(n[x.estado]||0)+1);
+  document.querySelectorAll('#segP button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.e===P.estP));b.querySelector('b').textContent=n[b.dataset.e]?'('+n[b.dataset.e]+')':'';});
+  const ws=norm(P.qP).split(/\s+/).filter(Boolean);
+  const L=P.mios.filter(x=>x.estado===P.estP&&(!ws.length||ws.every(w=>norm([x.cliente,x.cliente_nombre,x.cliente_doc,x.banco,x.valor,pesos(x.valor),x.motivo,x.nota].join(' ')).includes(w))));
+  $('tMios').innerHTML=!L.length?`<tr><td class="vacio">${ws.length?'Ningún pago coincide con la búsqueda.':P.estP==='pendiente'?'No tienes pagos en espera.':P.estP==='validado'?'Aún no tienes pagos validados.':'No tienes pagos rechazados.'}</td></tr>`
     :`<thead><tr><th>Pago</th><th>Banco</th><th class="n">Valor</th><th>Cliente</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(x=>`<tr>
-      <td>${fPago(x)}<small>Enviado ${fHora(x.creado_en)}</small></td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b>${tags(x)}</td><td>${cliTxt(x)}</td><td>${chip(x)}</td>
-      <td><button type="button" class="cbtn" data-ficha="${x.id}">Ver</button>${x.estado==='pendiente'&&x.sugerido_id?` <button type="button" class="cbtn primary" data-conf="${x.id}">Confirmar</button>`:''}${x.estado==='validado'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}</td></tr>`).join('')}</tbody>`;}
+      <td>${fPago(x)}<small>Registrado ${fHora(x.creado_en)}</small></td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b>${tags(x)}</td><td>${cliTxt(x)}</td><td>${chip(x)}</td>
+      <td>${accMio(x)}</td></tr>`).join('')}</tbody>`;}
+$('segP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.estP=b.dataset.e;pintarMios();});
+let qPT=0;$('qP').addEventListener('input',()=>{clearTimeout(qPT);qPT=setTimeout(()=>{P.qP=$('qP').value;pintarMios();},150);});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-irv]');if(b)irV(b.dataset.irv);});
 function pintarPend(){const L=P.pend;
   if(!L.length){$('lPend').innerHTML='<p class="vacio">No hay comprobantes por validar. 🎉</p>';return;}
   $('lPend').innerHTML=L.map(x=>{const min=(Date.now()-new Date(x.creado_en))/60000,tarde=min>=60,c=P.cand[x.id]||[];
     if(P.sel[x.id]==null&&x.sugerido_id&&c.some(m=>m.id===x.sugerido_id))P.sel[x.id]=x.sugerido_id;
     if(P.sel[x.id]==null&&c.length===1)P.sel[x.id]=c[0].id;
-    return `<article class="pcard${tarde?' tarde':''}" id="c${x.id}">
-      ${x.archivo?`<button type="button" class="pthumb" data-img="${esc(x.archivo)}" aria-label="Ver el comprobante">${/\.pdf$/i.test(x.archivo)?'<span>📄 PDF<br>Ver comprobante</span>':`<img data-src="${esc(x.archivo)}" alt="">`}</button>`:'<div class="pthumb"><span class="sinimg">Sin imagen<br>Revisa el pago en el banco</span></div>'}
+    return `<article class="pcard${tarde?' tarde':''}${x.archivo?'':' simg'}" id="c${x.id}">
+      ${x.archivo?`<button type="button" class="pthumb" data-img="${esc(x.archivo)}" aria-label="Ver el comprobante">${/\.pdf$/i.test(x.archivo)?'<span>📄 PDF<br>Ver comprobante</span>':`<img data-src="${esc(x.archivo)}" alt="">`}</button>`:''}
       <div><div class="pdat"><span class="v">${pesos(x.valor)}</span><span><b>${esc(x.banco)}</b> · pagó ${fPago(x)}</span>${tags(x)}</div>
         <div class="pdat"><span>Asesor: <b>${esc(P.nombres[x.asesor_id]||'')}</b></span>${x.cliente_nombre||x.cliente?`<span>Cliente: <b>${esc(x.cliente_nombre||x.cliente)}</b>${x.cliente_doc&&x.cliente_nombre?' · '+esc(x.cliente_doc):''}</span>`:''}<span class="pesp${tarde?' mal':''}">${tarde?'⏰ ':''}Hace ${hace(x.creado_en)}</span></div>
         ${x.nota?`<p class="pnota">Nota: ${esc(x.nota)}</p>`:''}
@@ -379,15 +423,33 @@ function pintarPend(){const L=P.pend;
         <div class="pacc">${c.length?`<button type="button" class="primary" data-ok="${x.id}">Validar con el aviso marcado</button>`:''}
           <button type="button" data-man="${x.id}">${c.length?'Validar sin aviso':'Validar'}</button><button type="button" class="mal" data-no="${x.id}">Rechazar</button></div></div></article>`;}).join('');
   $('lPend').querySelectorAll('img[data-src]').forEach(async im=>{const u=await urlDe(im.dataset.src);if(u)im.src=u;});}
-function pintarHist(){document.querySelectorAll('#segH button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.e===P.estH)));
-  const ws=norm(P.qH).split(/\s+/).filter(Boolean);
-  const L=P.hist.filter(x=>x.estado===P.estH&&(!ws.length||ws.every(w=>norm([P.nombres[x.asesor_id],x.cliente,x.cliente_nombre,x.banco,x.valor,pesos(x.valor),x.motivo].join(' ')).includes(w))));
-  $('tHist').innerHTML=!L.length?'<tr><td class="vacio">No hay comprobantes con ese filtro en los últimos 30 días.</td></tr>'
-    :`<thead><tr><th>Pago</th><th>Asesor</th><th>Banco</th><th class="n">Valor</th><th>Cliente</th><th>${P.estH==='validado'?'Validación':'Motivo'}</th><th>Aviso del banco</th><th></th></tr></thead><tbody>${L.map(x=>`<tr>
-      <td>${fPago(x)}<small>Enviado ${fHora(x.creado_en)}</small></td><td>${esc(P.nombres[x.asesor_id]||'')}</td><td>${esc(x.banco)}</td><td class="n"><b>${pesos(x.valor)}</b>${tags(x)}</td><td>${cliTxt(x)}</td>
-      <td>${x.estado==='validado'?(x.forma==='auto'?'Automático':esc(P.nombres[x.validado_por]||''))+`<small>${fHora(x.validado_en)}</small>`+(x.motivo?`<small>${esc(x.motivo)}</small>`:''):esc(x.motivo||'')+`<small>${esc(P.nombres[x.validado_por]||'')} · ${fHora(x.validado_en)}</small>`}</td>
-      <td>${x.mov?`${esc(x.mov.pagador||'')}<small>${fHora(x.mov.fecha)} · ${esc(x.mov.cuenta||'')}</small>`:'<small>—</small>'}</td>
-      <td>${verBtn(x)}</td></tr>`).join('')}</tbody>`;}
+// Historial: todos los pagos del periodo, con un filtro por columna
+const cruceDe=x=>x.movimiento_id?'si':x.estado==='pendiente'&&x.sugerido_id?'sug':'no';
+const validoDe=x=>x.estado==='pendiente'?'':x.estado==='rechazado'?(P.nombres[x.validado_por]||'Contabilidad'):x.forma==='auto'?(x.validado_por&&x.validado_por===x.asesor_id?'El asesor (confirmó el aviso)':'Automático'):(P.nombres[x.validado_por]||'Contabilidad');
+const HCOL=[['pago','Pago','t'],['asesor','Asesor','s'],['canal','Canal','s'],['banco','Banco','s'],['valor','Valor','t'],['cliente','Cliente','t'],['estado','Estado','s'],['cruce','Cruce con el banco','s'],['valido','Validó','s']];
+const hVal=(x,k)=>k==='pago'?norm(fPago(x)+' '+fHora(x.creado_en)):k==='asesor'?(P.nombres[x.asesor_id]||''):k==='canal'?(x.canal==='b2b'?'B2B':'Ecommerce'):k==='banco'?x.banco:k==='valor'?String(x.valor)+' '+pesos(x.valor):k==='cliente'?norm([x.cliente_nombre,x.cliente_doc,x.cliente].join(' ')):k==='estado'?ESTN[x.estado]:k==='cruce'?{si:'Cruzado',no:'Sin cruzar',sug:'Aviso por confirmar'}[cruceDe(x)]:validoDe(x);
+function pintarHist(){
+  const opc={};HCOL.filter(c=>c[2]==='s').forEach(([k])=>opc[k]=[...new Set(P.hist.map(x=>hVal(x,k)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')));
+  const key=JSON.stringify(opc);
+  if(key!==P.hOpc){P.hOpc=key;   // la fila de filtros solo se rehace si cambian las opciones (no se pierde lo que se escribe)
+    $('tHist').tHead.innerHTML=`<tr>${HCOL.map(c=>`<th${c[0]==='valor'?' class="n"':''}>${c[1]}</th>`).join('')}<th></th></tr><tr class="fil">${HCOL.map(([k,t,tp])=>`<th>${tp==='s'
+      ?`<select data-fh="${k}" aria-label="Filtrar ${t}"><option value="">Todos</option>${opc[k].map(o=>`<option${P.fH[k]===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`
+      :`<input type="search" data-fh="${k}" aria-label="Filtrar ${t}" placeholder="Filtrar" value="${esc(P.fH[k]||'')}">`}</th>`).join('')}<th></th></tr>`;}
+  $('tHist').tHead.querySelectorAll('[data-fh]').forEach(el=>el.classList.toggle('on',!!P.fH[el.dataset.fh]));
+  const act=Object.entries(P.fH).filter(([k,v])=>v);
+  const L=P.hist.filter(x=>act.every(([k,v])=>HCOL.find(c=>c[0]===k)[2]==='s'?hVal(x,k)===v:norm(v).split(/\s+/).filter(Boolean).every(w=>norm(hVal(x,k)).includes(w))));
+  const tot=L.reduce((a,x)=>a+Number(x.valor||0),0);
+  $('hN').textContent=`${L.length} de ${P.hist.length} pagos registrados en el periodo${L.length?' · Total '+pesos(tot):''}${P.hist.length>=3000?' · Se muestran los 3000 más recientes: acorta el periodo':''}`;
+  $('tHist').tBodies[0].innerHTML=!L.length?`<tr><td class="vacio" colspan="${HCOL.length+1}">No hay pagos con ese filtro.</td></tr>`:L.map(x=>{const cz=cruceDe(x);return `<tr>
+      <td>${fPago(x)}<small>Registrado ${fHora(x.creado_en)}</small></td><td>${esc(P.nombres[x.asesor_id]||'')}</td><td>${x.canal==='b2b'?'B2B':'Ecommerce'}${x.pronto_pago?'<small>Pronto pago</small>':''}</td><td>${esc(x.banco)}</td>
+      <td class="n"><b>${pesos(x.valor)}</b></td><td>${cliTxt(x)}</td>
+      <td><span class="pe ${x.estado}">${ESTN[x.estado]}</span>${x.estado==='rechazado'&&x.motivo?`<small>${esc(x.motivo)}</small>`:''}</td>
+      <td>${cz==='si'?`<span class="cz si">✓ Cruzado</span><small>${x.mov?`${esc(x.mov.pagador||'')} · ${fHora(x.mov.fecha)}${x.mov.cuenta?' · '+esc(x.mov.cuenta):''}`:''}</small>`:cz==='sug'?'<span class="cz sug">Aviso por confirmar</span><small>Falta que el asesor confirme</small>':`<span class="cz no">Sin cruzar</span>${x.estado==='validado'?'<small>Validado sin aviso del banco</small>':''}`}</td>
+      <td>${esc(validoDe(x))}${x.estado!=='pendiente'&&x.validado_en?`<small>${fHora(x.validado_en)}</small>`:''}${x.estado==='validado'&&x.motivo?`<small>${esc(x.motivo)}</small>`:''}</td>
+      <td><button type="button" class="cbtn" data-ficha="${x.id}">Ver</button></td></tr>`;}).join('');}
+let fhT=0;$('tHist').addEventListener('input',e=>{const el=e.target.closest('[data-fh]');if(!el)return;clearTimeout(fhT);fhT=setTimeout(()=>{P.fH[el.dataset.fh]=el.value;pintarHist();},el.tagName==='SELECT'?0:150);});
+$('hLimpiar').onclick=()=>{P.fH={};P.hOpc='';pintarHist();};
+['hDesde','hHasta'].forEach(id=>$(id).addEventListener('change',()=>{const d=$('hDesde').value,h=$('hHasta').value;if(!d||!h)return;if(d>h){msg('La fecha «desde» no puede ser posterior a «hasta».',true);return;}P.hDesde=d;P.hHasta=h;$('hN').textContent='Cargando…';cargar(true);}));
 function pintarMov(){const L=P.movs;
   $('tMov').innerHTML=!L.length?'<tr><td class="vacio">No han llegado avisos en los últimos 3 días.</td></tr>'
     :`<thead><tr><th>Fecha</th><th>Cuenta</th><th>Medio</th><th>Quién pagó</th><th class="n">Valor</th><th>Comprobante</th></tr></thead><tbody>${L.map(m=>{const u=P.usoMov[m.id];return `<tr${m.leido?'':' class="off"'}>
@@ -458,8 +520,6 @@ $('dRForm').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('
 $('dVForm').addEventListener('submit',async ev=>{ev.preventDefault();$('dVSi').disabled=true;
   const r=await sb.rpc('pag_resolver',{p_id:dId,p_accion:'validar',p_mov:null,p_motivo:$('dVNota').value.trim()||null});$('dVSi').disabled=false;$('dVal').close();
   if(r.error){msg(errMsg(r.error),true);return;}msg('Pago validado. Se le avisó al asesor.');await cargar(true);});
-document.querySelector('#segH').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.estH=b.dataset.e;pintarHist();});
-let qT=0;$('qH').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{P.qH=$('qH').value;pintarHist();},150);});
 $('bSync').onclick=async()=>{const b=$('bSync');b.disabled=true;$('sync').textContent='Buscando…';
   try{const s=(await sb.auth.getSession()).data.session;const r=await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/pagos-sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({accion:'sync'})});
     const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);const n=(j.bancolombia&&j.bancolombia.nuevos||0)+(j.mercadopago&&j.mercadopago.leidos||0)+(j.wompi&&j.wompi.aprobadas||0)+(j.addi&&j.addi.aprobados||0);

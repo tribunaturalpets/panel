@@ -36,6 +36,8 @@
   var rel = location.pathname.replace(/index\.html$/, ''), actual = (ITEMS.filter(function (x) { return rel.indexOf('/ventas/' + x[0]) >= 0; })[0] || [''])[0];
   var relDe = function (path) { var i = path.indexOf('/ventas/'); return i < 0 ? '' : path.slice(i + 8).replace(/index\.html$/, ''); };
   var B2B = /[?&]b2b=1/.test(location.search);   // abierta desde el módulo B2B: se queda suelta, con solo lo que la persona puede ver
+  // Validar pagos (?cont=1) es una página de Contabilidad: se abre suelta, sin el menú de Ventas
+  if (!SHELL && !EMB && /[?&](cont=1|vista=validar)\b/.test(location.search) && actual === 'pagos/') return;
   if (!SHELL && !EMB && !B2B && actual && actual !== 'ecommerce/') {   // abierta suelta (un enlace, un favorito): se abre dentro de la principal
     location.replace(BASE + 'ecommerce/#/' + relDe(location.pathname) + location.search + location.hash); return;
   }
