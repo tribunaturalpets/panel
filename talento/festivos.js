@@ -76,10 +76,12 @@ function tomarComisiones(m){return new Promise(res=>{const f=document.createElem
   let t;const fin=v=>{window.removeEventListener('message',on);clearTimeout(t);f.remove();res(v);};
   const on=ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.festSnap!==m)return;fin(ev.data);};
   window.addEventListener('message',on);t=setTimeout(()=>fin(null),90000);document.body.appendChild(f);});}
+/* mes base de comisiones: el mes anterior al actual (el último cerrado); p. ej. en diciembre, para los festivos de enero, noviembre */
+const baseDef=mes=>{const b=addMes(hoy().slice(0,7),-1);return b<mes?b:addMes(mes,-1);};
 async function coord(mes,recargar){S.mes=mes;S.rec=recargar;S.cambio=false;const d=dlg();d.innerHTML='<p class="n">Cargando…</p>';if(!d.open)d.showModal();
   try{S.E=await rpc('th_fest_estado',{p_mes:mes+'-01'});}catch(e){d.innerHTML=`<p class="n">${esc(msg(e))}</p><div class="bar" style="justify-content:flex-end"><button type="button" data-fc="cerrar">Cerrar</button></div>`;return;}
   if(S.E&&S.E.id&&S.E.mes.slice(0,7)!==mes)S.E=null;   // la abierta de otro mes no se mezcla
-  if(S.E&&S.E.id)pintarEstado();else{S.base=S.base&&S.base<mes?S.base:addMes(mes,-1);await preparar(true);}}
+  if(S.E&&S.E.id)pintarEstado();else{S.base=baseDef(mes);await preparar(true);}}
 async function preparar(auto){const d=dlg();
   try{S.P=await rpc('th_fest_preparar',{p_mes:S.mes+'-01',p_base:S.base+'-01'});}catch(e){d.innerHTML=`<p class="n">${esc(msg(e))}</p>`;return;}
   const oc={};(S.P.ocupados||[]).forEach(o=>{oc[o.fecha]=o.nombre;});S.oc=oc;
@@ -91,7 +93,7 @@ async function tomar(){if(S.tomando)return;S.tomando=true;pintarPrep();
   if(!r||!r.ok)aviso('No se pudo tomar el resumen de Comisiones. Ábrelo en Ventas → Comisiones con el mes completo y vuelve a intentar.',true);
   else if(!r.n)aviso(`${nMes(S.base)} no tiene facturas cargadas en Comisiones. Elige otro mes o importa las facturas.`,true);
   await preparar(false);}
-function pintarPrep(){const d=dlg(),P=S.P,m=nMes(S.mes),sinCom=!P.part.some(p=>p.comision!=null),meses=[1,2,3].map(n=>addMes(S.mes,-n));
+function pintarPrep(){const d=dlg(),P=S.P,m=nMes(S.mes),sinCom=!P.part.some(p=>p.comision!=null),meses=[...new Set([1,2,3,4].map(n=>addMes(S.mes,-n)).concat(S.base))].sort().reverse();
   const nSel=S.dias.filter(x=>S.sel[x.fecha]&&!S.oc[x.fecha]).length;
   d.innerHTML=`<h3>Festivos de ${esc(m)}</h3>
     <div class="reg">1 persona por día · 8:00 a. m. a 5:00 p. m. · 1 hora de almuerzo · 24 horas para elegir. Eligen por turnos de quien más comisionó a quien menos; nadie toma un segundo festivo mientras otro no tenga el primero. Si a alguien se le vencen las 24 horas, el turno pasa al siguiente y elige al final de la vuelta.</div>
@@ -120,7 +122,7 @@ function pintarEstado(){const d=dlg(),E=S.E,t=E.turno,ab=E.estado==='abierta';
 async function clic(ev){const b=ev.target.closest('[data-fc]');if(!b||b.tagName==='SELECT')return;const c=b.dataset.fc,d=dlg();
   if(c==='cerrar')d.close();
   else if(c==='tomar')tomar();
-  else if(c==='nueva'){S.E=null;S.sel={};S.base=addMes(S.mes,-1);await preparar(false);}
+  else if(c==='nueva'){S.E=null;S.sel={};S.base=baseDef(S.mes);await preparar(false);}
   else if(c==='iniciar'){const dias=S.dias.filter(x=>S.sel[x.fecha]&&!S.oc[x.fecha]),p=S.P.part[0];
     if(!await confirmar('Iniciar elección',`Se abre la elección de ${dias.length} día${dias.length===1?'':'s'} de ${nMes(S.mes)}. Empieza ${p?p.nombre:'el primero'}, que recibe el aviso y tiene 24 horas para elegir.`,'Iniciar'))return;
     if(!d.open)d.showModal();b.disabled=true;
