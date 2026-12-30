@@ -230,6 +230,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
         <label for="pValor">Valor pagado<input type="text" id="pValor" inputmode="numeric" placeholder="$ 0" required autocomplete="off"></label>
         <label for="pCliente">Cédula o NIT del cliente<input type="text" id="pCliente" inputmode="numeric" autocomplete="off" placeholder="Solo números" required><span class="pcli" id="pCliN" aria-live="polite"></span></label>
         <label class="chk" id="pPPw" hidden><input type="checkbox" id="pPP"> El pago incluye descuento por pronto pago</label>
+        <label for="pRappi" id="pRappiW" hidden>Enlace del pedido de Rappi<input type="url" id="pRappi" inputmode="url" autocomplete="off" placeholder="https://…"><small>Rappi se valida a mano: Contabilidad revisa el pedido con este enlace.</small></label>
         <label for="pNota">Nota <small>(opcional)</small><textarea id="pNota"></textarea></label>
         <button class="primary" type="submit" id="pBtn">Registrar pago</button>
         <div id="pRes" role="status" aria-live="polite"></div>
@@ -324,6 +325,11 @@ async function entrar(ses){
   P.val=!!ac.pagos_validar;
   $('pPPw').hidden=USER.canal!=='b2b';   // B2B: descuento por pronto pago
   $('pFecha').value=hoyCO();$('pFecha').max=hoyCO();
+  // Llega desde el formato de recaudo de Punto de venta con el valor y la fecha del pedido
+  if(QS.get('valor')){const v=Number(QS.get('valor'));if(v>0)$('pValor').value=pesos(v);}
+  if(/^\d{4}-\d{2}-\d{2}$/.test(QS.get('fecha')||'')&&QS.get('fecha')<=hoyCO())$('pFecha').value=QS.get('fecha');
+  if(QS.get('banco')&&bancoDe(QS.get('banco')))$('pBanco').value=bancoDe(QS.get('banco'));
+  verRappi();
   P.hDesde=diaCO(30);P.hHasta=hoyCO();$('hDesde').value=P.hDesde;$('hHasta').value=P.hHasta;$('hDesde').max=$('hHasta').max=hoyCO();
   const seg=v=>document.querySelector(`#segV [data-v="${v}"]`);
   if(CONT){   // Contabilidad: solo quien valida pagos
@@ -379,7 +385,9 @@ function cbPintar(){const v=$('pBanco').value,q=bancoDe(v)?'':norm(v),l=$('pBanc
   l.innerHTML=L.length?L.map((b,k)=>`<li role="option" data-b="${esc(b)}" aria-selected="${k===cbI}">${esc(b)}</li>`).join(''):'<li class="nada">No hay un medio con ese nombre</li>';
   l.hidden=false;$('pBanco').setAttribute('aria-expanded','true');}
 function cbCerrar(){$('pBancoL').hidden=true;$('pBanco').setAttribute('aria-expanded','false');cbI=-1;}
-function cbElegir(b){$('pBanco').value=b;cbCerrar();}
+function cbElegir(b){$('pBanco').value=b;cbCerrar();verRappi();}
+function verRappi(){const r=bancoDe($('pBanco').value)==='Rappi';$('pRappiW').hidden=!r;$('pRappi').required=r;}
+$('pBanco').addEventListener('change',verRappi);$('pBanco').addEventListener('blur',()=>setTimeout(verRappi,200));
 $('pBanco').addEventListener('focus',()=>{cbI=-1;cbPintar();});
 $('pBanco').addEventListener('click',()=>{if($('pBancoL').hidden)cbPintar();});
 $('pBanco').addEventListener('input',()=>{cbI=0;cbPintar();});
@@ -402,7 +410,8 @@ $('pCliente').addEventListener('input',()=>{const d=$('pCliente').value.replace(
     else{n.className='pcli no';n.textContent='Aún no está en la base. El nombre se tomará del pedido cuando se suba a Validación.';}},400);});
 $('pForm').addEventListener('submit',async ev=>{ev.preventDefault();const res=$('pRes');res.innerHTML='';
   const banco=bancoDe($('pBanco').value),f=$('pFecha').value,valor=numDe($('pValor').value),doc=$('pCliente').value.replace(/\D/g,'');
-  const falta=!banco?'Elige el banco de la lista.':!f?'Escribe la fecha del pago.':!valor?'Escribe el valor pagado.':doc.length<5?'Escribe la cédula o NIT del cliente.':'';
+  const rap=banco==='Rappi'?$('pRappi').value.trim():'';
+  const falta=!banco?'Elige el banco de la lista.':!f?'Escribe la fecha del pago.':!valor?'Escribe el valor pagado.':doc.length<5?'Escribe la cédula o NIT del cliente.':banco==='Rappi'&&!/^https?:\/\/\S+$/i.test(rap)?'Pega el enlace del pedido de Rappi (empieza por https://).':'';
   if(falta){res.innerHTML=`<div class="pres mal">${esc(falta)}</div>`;return;}
   if(f>hoyCO()){res.innerHTML='<div class="pres mal">La fecha del pago no puede ser futura.</div>';return;}
   $('pBtn').disabled=true;$('pBtn').textContent='Registrando…';
@@ -410,8 +419,8 @@ $('pForm').addEventListener('submit',async ev=>{ev.preventDefault();const res=$(
     if(!s.error&&s.data&&s.data.length&&!(await PagCruce.confirmarIgual(s.data,{banco,valor,fecha:f}))){
       res.innerHTML='<div class="pres esp"><b>No se registró</b>Ya había un pago igual ese día. Si de verdad es otro pago, vuelve a registrarlo y confírmalo.</div>';$('pBtn').disabled=false;$('pBtn').textContent='Registrar pago';return;}
   }catch(e){}
-  try{const r=await sb.rpc('pag_enviar',{p_banco:banco,p_fecha:`${f}T12:00:00-05:00`,p_sin_hora:true,p_valor:valor,p_cliente:doc,p_nota:$('pNota').value,p_pronto_pago:USER.canal==='b2b'&&$('pPP').checked});if(r.error)throw r.error;
-    const c=r.data;$('pForm').reset();$('pCliN').textContent='';$('pFecha').value=hoyCO();
+  try{const r=await sb.rpc('pag_enviar',{p_banco:banco,p_fecha:`${f}T12:00:00-05:00`,p_sin_hora:true,p_valor:valor,p_cliente:doc,p_nota:rap?('Pedido Rappi: '+rap+($('pNota').value.trim()?'\n'+$('pNota').value.trim():'')):$('pNota').value,p_pronto_pago:USER.canal==='b2b'&&$('pPP').checked});if(r.error)throw r.error;
+    const c=r.data;$('pForm').reset();$('pCliN').textContent='';$('pFecha').value=hoyCO();verRappi();
     await tras(c);
   }catch(e){res.innerHTML=`<div class="pres mal">${esc(errMsg(e))}</div>`;}
   $('pBtn').disabled=false;$('pBtn').textContent='Registrar pago';});

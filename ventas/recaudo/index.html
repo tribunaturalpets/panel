@@ -161,6 +161,15 @@ table.ct{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;fo
   #imp .duo{display:flex;gap:10pt;align-items:flex-start}#imp .duo>div{flex:1;max-width:38%}#imp .duo>div+div{flex:2;max-width:none}
   #imp h3{font-size:9.5pt;margin:6pt 0 3pt;font-weight:700}
   #imp .fir{display:flex;gap:14pt;margin-top:16pt;page-break-inside:avoid}#imp .fir div{flex:1;border-top:.8pt solid #000;padding-top:3pt;font-size:8.5pt}#imp .fir b{display:block;font-size:9pt;min-height:11pt}}
+/* Pago 1 amarrado a un pago validado (desde el 30 dic 2026) */
+td.p1 .pvel{white-space:nowrap;font-size:13px;padding:5px 10px;border-radius:8px;border:1px solid #B25E00;background:#FFF4E2;color:#7A3E00;font-weight:600;cursor:pointer}
+td.p1 .pvok{display:inline-block;font-weight:600;color:#1F6B1F;text-decoration:none;white-space:nowrap}td.p1 .pvok:hover{text-decoration:underline}
+td.p1 .pvx{border:0;background:none;color:#98A2B3;font-size:18px;line-height:1;cursor:pointer;padding:0 4px}td.p1 .pvx:hover{color:#B42318}
+td.p1 .pvold{display:block;color:#B42318;font-size:11.5px;margin-top:2px}td.p1 .pvro{color:var(--texto);white-space:nowrap}
+#dPago{width:min(640px,96vw);padding:18px 20px}#dPago h3{margin:0 0 6px}#dPago .nota{margin:0 0 6px}#dPago .pvl{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin:10px 0}
+#dPago .pvi{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:left;border:1px solid #E4E7EC;border-radius:10px;padding:9px 12px;background:#fff;cursor:pointer;font:inherit}
+#dPago .pvi:hover,#dPago .pvi:focus-visible{border-color:var(--verde);background:#F6FAF0}#dPago .pvi b{font-size:15px}#dPago .pvi small{color:var(--gris);grid-column:1/-1}
+#dPago .pvi .ex{background:#E6F4E1;color:#1F6B1F;border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:700;margin-left:6px}
 </style>
 </head>
 <body class="en-inicio">
@@ -223,7 +232,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
 </main>
 <div class="sin" id="sin" hidden><b>Sin acceso al punto de venta</b><p>Su usuario no tiene permiso para el punto de venta. Pídalo al coordinador.</p><a href="../ecommerce/">Volver a Ecommerce</a></div>
 <div id="imp"></div>
-<datalist id="medios"><option value="Bancolombia"><option value="Mercado Pago"><option value="Nequi"><option value="Daviplata"><option value="Wompi"><option value="Addi"><option value="Datáfono"><option value="Rappi"></datalist>
+<datalist id="medios"><option value="Bancolombia"><option value="Mercado Pago"><option value="Nequi"><option value="Daviplata"><option value="Wompi"><option value="Addi"><option value="Redeban"><option value="Rappi"></datalist>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -358,14 +367,21 @@ const opPersonas=(sel,vacio)=>{const l=[...R.ases];if(sel&&!l.includes(sel))l.pu
 const COLS=[['hora','time'],['cliente','txt'],['pedido','txt'],['factura','txt'],['valor','money'],
   ['pago1_medio','medio','p1'],['pago1_valor','money','p1'],['pago1_fecha','date','p1'],['pago2_valor','money','p2'],
   ['peso','gramos'],['entregado_por','persona'],['recibo','txt']];
-const MEDIOS=[...document.querySelectorAll('#medios option')].map(o=>o.value);
+const MEDIOS=[...document.querySelectorAll('#medios option')].map(o=>o.value).concat(['Datáfono']);
+/* Desde el 30 dic 2026 el pago 1 (todo lo que no es efectivo) se elige de un pago ya validado en Validación de pagos; el efectivo se escribe como siempre */
+const PV_VAL_DESDE='2026-12-30',conValidado=()=>R.fecha>=PV_VAL_DESDE,fDd=f=>f?String(f).slice(0,10).split('-').reverse().join('/'):'';
 const colsVista=()=>R.vc?[...COLS,['ok','ok']]:COLS;
 const ETQ={hora:'Hora',ok:'Cruzado',cliente:'Nombre del cliente',pedido:'Pedido',factura:'Factura',valor:'Valor del pedido',pago1_medio:'Pago 1: medio de pago',pago1_valor:'Pago 1: valor',pago1_fecha:'Pago 1: fecha de comprobante',
   pago2_valor:'Pago 2: efectivo',peso:'Peso (g)',entregado_por:'Entregado por',recibo:'Recibo de caja'};
 const pagado=p=>(Number(p.pago1_valor)||0)+(Number(p.pago2_valor)||0);
 const dif=p=>p.valor==null?0:Math.round((Number(p.valor)||0)-pagado(p));
 
-function celda(p,[k,t,g]){const ed=editable(),dis=k==='ok'?!cruzando():!ed,v=p[k],lab=`aria-label="${esc(ETQ[k])} (fila ${R.peds.indexOf(p)+1})"`,a=`data-id="${p.id}" data-k="${k}" ${lab} ${dis?'disabled':''}`;
+function celdaPago1(p,k,lab){const ed=editable(),c=p.pago1_comp_id,a=`data-id="${p.id}" data-k="${k}" ${lab}`;
+  if(k!=='pago1_medio')return `<td class="p1"><input class="${k==='pago1_valor'?'n ':''}pvro" ${a} disabled value="${esc(k==='pago1_valor'?pesos(p[k]):fDd(p[k]))}" title="Se llena solo con el pago validado"></td>`;
+  if(c)return `<td class="p1"><a class="pvok" ${a} href="../pagos/comprobante/?c=${c}" target="_blank" rel="noopener" title="Ver el pago validado N.° ${c}">✔ ${esc(p.pago1_medio||'Validado')}</a>${ed?`<button type="button" class="pvx" data-pvq="${p.id}" title="Quitar este pago" aria-label="Quitar el pago validado de la fila ${R.peds.indexOf(p)+1}">×</button>`:''}</td>`;
+  const viejo=p.pago1_medio||p.pago1_valor!=null?`<small class="pvold">${esc(p.pago1_medio||'')} ${esc(pesos(p.pago1_valor))} sin validar</small>`:'';
+  return `<td class="p1">${ed?`<button type="button" class="pvel" ${a} data-pvp="${p.id}">Elegir pago validado</button>`:`<span ${a}>—</span>`}${viejo}</td>`;}
+function celda(p,[k,t,g]){if(g==='p1'&&conValidado())return celdaPago1(p,k,`aria-label="${esc(ETQ[k])} (fila ${R.peds.indexOf(p)+1})"`);const ed=editable(),dis=k==='ok'?!cruzando():!ed,v=p[k],lab=`aria-label="${esc(ETQ[k])} (fila ${R.peds.indexOf(p)+1})"`,a=`data-id="${p.id}" data-k="${k}" ${lab} ${dis?'disabled':''}`;
   let h;
   if(t==='ok')h=`<input type="checkbox" ${a} ${v?'checked':''} title="Marca cuando el pedido y su pago cuadran con lo recibido">`;
   else if(t==='date')h=`<input type="date" ${a} value="${esc(v||'')}">`;
@@ -411,9 +427,10 @@ function problemas(p){const e={},pon=(k,m)=>{if(!e[k])e[k]=m;},hoy=hoyCO();
   if(usada){if(!p.cliente)pon('cliente','Falta el nombre del cliente');if(!p.pedido)pon('pedido','Falta el número del pedido');if(!p.factura)pon('factura','Falta la factura');
     if(p.valor==null)pon('valor','Falta el valor del pedido');if(p.pago1_valor==null&&p.pago2_valor==null)pon('pago1_valor','Falta registrar el pago (pago 1 o efectivo)');
     if(!p.entregado_por)pon('entregado_por','Falta quién entregó');}
+  if(conValidado()&&(p.pago1_valor!=null||p.pago1_medio)&&!p.pago1_comp_id)pon('pago1_medio','El pago no está validado: toca «Elegir pago validado». Si aún no lo registras, hazlo en Validación de pagos.');
   if(p.pago1_valor!=null&&!p.pago1_medio)pon('pago1_medio','Falta el medio de pago');
   if(p.pago1_medio&&p.pago1_valor==null)pon('pago1_valor','Falta el valor del pago 1');
-  if(p.pago1_medio&&!MEDIOS.includes(p.pago1_medio))pon('pago1_medio','Medio de pago no reconocido: elija uno de la lista');
+  if(p.pago1_medio&&!p.pago1_comp_id&&!MEDIOS.includes(p.pago1_medio))pon('pago1_medio','Medio de pago no reconocido: elija uno de la lista');
   if(p.pago1_medio&&!p.pago1_fecha)pon('pago1_fecha','Falta la fecha del comprobante');
   if(p.pago1_fecha&&p.pago1_fecha>hoy)pon('pago1_fecha','La fecha del comprobante no puede ser futura');
   if(p.pago1_fecha&&p.pago1_fecha<addD(R.fecha,-60))pon('pago1_fecha','La fecha del comprobante es de hace más de 60 días');
@@ -539,6 +556,26 @@ $('tabla').addEventListener('change',ev=>{const x=ev.target,k=x.dataset.k;if(!k)
 $('tabla').addEventListener('click',async ev=>{const b=ev.target.closest('[data-del]');if(!b)return;
   if(!b.dataset.seguro){b.dataset.seguro='1';b.textContent='¿?';b.title='Toque otra vez para quitar';setTimeout(()=>{if(b.isConnected){b.dataset.seguro='';b.textContent='×';}},3500);return;}
   const id=Number(b.dataset.del);try{ok(await sb.from('ven_pv_pedidos').delete().eq('id',id));R.peds=R.peds.filter(p=>p.id!==id);msg('Pedido quitado.');}catch(e){msg(errMsg(e),true);}pintar();});
+// ---------- Elegir el pago validado del pedido (Validación de pagos) ----------
+function dlgPago(){let d=$('dPago');if(!d){d=document.createElement('dialog');d.id='dPago';d.className='pvdlg';document.body.appendChild(d);
+  d.addEventListener('click',async ev=>{if(ev.target===d){d.close();return;}const b=ev.target.closest('button');if(!b)return;
+    if(b.dataset.c==='cerrar')d.close();else if(b.dataset.c==='act')elegirPago(Number(d.dataset.ped));
+    else if(b.dataset.comp){b.disabled=true;try{const r=await sb.rpc('pv_pago_vincular',{p_pedido:Number(d.dataset.ped),p_comp:Number(b.dataset.comp)});if(r.error)throw r.error;
+        const i=R.peds.findIndex(q=>q.id===r.data.id);if(i>=0)R.peds[i]=r.data;d.close();msg('Pago validado agregado al pedido.');pintar();}catch(e){b.disabled=false;msg(errMsg(e),true);}}});}return d;}
+async function elegirPago(id){const p=R.peds.find(q=>q.id===id);if(!p)return;const d=dlgPago();d.dataset.ped=id;
+  d.innerHTML='<p>Cargando pagos validados…</p>';if(!d.open)d.showModal();
+  let r;try{r=await sb.rpc('pv_pagos_candidatos',{p_pedido:id});if(r.error)throw r.error;}catch(e){d.innerHTML=`<p>${esc(errMsg(e))}</p><div class="acc"><button type="button" data-c="cerrar">Cerrar</button></div>`;return;}
+  const L=r.data.pagos||[],falta=Number(r.data.falta)||0,url=`../pagos/?valor=${falta||''}&fecha=${R.fecha<=hoyCO()?R.fecha:hoyCO()}`;
+  d.innerHTML=`<h3>Pago del pedido ${esc(p.pedido||'')}</h3><p class="nota">${esc(p.cliente||'')}${falta?` · por pagar sin efectivo: <b>${pesos(falta)}</b>`:''}. Elige el pago que ya está validado en Validación de pagos (de los últimos 7 días y sin usar en otro pedido).</p>
+    <div class="pvl">${L.length?L.map(x=>`<button type="button" class="pvi" data-comp="${x.id}"><span><b>${pesos(x.valor)}</b> · ${esc(x.banco)}${x.exacto?'<span class="ex">Mismo valor</span>':''}</span><span>${fDd(x.fecha)}</span>
+      <small>${esc(x.cliente||'Sin cliente')} · registrado por ${esc(x.mio?'ti':x.asesor||'')} · N.° ${x.id}${x.recibo?' · recibo '+esc(x.recibo):''}</small></button>`).join('')
+      :'<p class="nota">No hay pagos validados disponibles. Regístralo primero en Validación de pagos; cuando quede validado, vuelve aquí y toca «Actualizar».</p>'}</div>
+    <p class="nota">¿No está en la lista? <a href="${url}" target="_blank" rel="noopener">Registrar el pago en Validación de pagos</a>. Bancolombia, Addi y Mercado Pago se validan solos; Redeban, con el voucher y el número de recibo; Rappi, con el enlace del pedido (lo valida Contabilidad).</p>
+    <div class="acc"><button type="button" data-c="act">Actualizar</button><button type="button" data-c="cerrar">Cerrar</button></div>`;}
+$('tabla').addEventListener('click',async ev=>{const b=ev.target.closest('[data-pvp],[data-pvq]');if(!b)return;ev.preventDefault();
+  if(b.dataset.pvp){elegirPago(Number(b.dataset.pvp));return;}
+  const id=Number(b.dataset.pvq);if(!confirm('¿Quitar el pago validado de este pedido? Quedará libre para elegirlo otra vez.'))return;
+  try{const r=await sb.rpc('pv_pago_vincular',{p_pedido:id,p_comp:null});if(r.error)throw r.error;const i=R.peds.findIndex(q=>q.id===id);if(i>=0)R.peds[i]=r.data;msg('Pago quitado del pedido.');}catch(e){msg(errMsg(e),true);}pintar();});
 const nRevision=()=>R.peds.filter(p=>Object.keys(problemas(p)).length).length,difTotal=()=>R.peds.reduce((a,p)=>a+dif(p),0);
 const accion=async(f,ok_)=>{try{R.dia=ok(await f());msg(ok_);}catch(e){msg(errMsg(e),true);}pintar();if(R.vc)bandeja();};
 // Asesor: enviar el recaudo del día a Contabilidad (queda bloqueado) o retirar el envío para corregir
