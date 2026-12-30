@@ -350,6 +350,8 @@ const habilitado=()=>!!(R.dia&&R.dia.habilitado_hasta&&new Date(R.dia.habilitado
 const diaAbierto=()=>R.fecha===hoyCO()||habilitado()||R.hab;
 const editable=()=>!R.vc&&R.reg&&!recibido()&&!enviado()&&diaAbierto();
 const cruzando=()=>R.vc&&enviado()&&!recibido();
+/* Contabilidad pide corrección de un día anterior que no se envió (se abre 24 horas y les llega el aviso a los responsables) */
+const pideCorr=()=>R.vc&&!enviado()&&!recibido()&&R.fecha<hoyCO()&&(!!R.dia||R.peds.length>0)&&!habilitado();
 const opPersonas=(sel,vacio)=>{const l=[...R.ases];if(sel&&!l.includes(sel))l.push(sel);return `<option value="">${vacio||'—'}</option>`+l.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('');};
 
 // Pago 1: transferencias y otros medios (con fecha del comprobante). Pago 2: solo efectivo.
@@ -455,8 +457,8 @@ function pintar(){
   // Botones: el asesor envía (o retira el envío); Contabilidad cruza, devuelve o deshace el cruce
   $('bEnviar').hidden=R.vc||!(R.reg&&!enviado()&&!recibido()&&diaAbierto()&&R.peds.length);
   $('bRetirar').hidden=R.vc||!(R.hab&&enviado()&&!recibido());   // solo Coordinación; el asesor no retira el envío
-  $('bRecibir').hidden=!cruzando();$('bDevolver').hidden=!cruzando();$('bDeshacer').hidden=!(R.vc&&recibido());$('bEmp').hidden=!ed;$('rSub').hidden=!ed;$('bCols').hidden=!R.dis||R.ajC;$('colBar').hidden=!R.ajC;
-  $('nota').textContent=R.vc?(cruzando()?'Marca «Cruzado» en cada pedido que cuadre con lo recibido.':''):recibido()?'Contabilidad ya cruzó este recaudo: no se puede cambiar.':enviado()?'Enviado a Contabilidad: ya no se puede cambiar. Si hay que corregir algo, Contabilidad lo devuelve.':!R.reg?'Solo consulta.':ed?'Al terminar el día, toca «Enviar recaudo».':'';
+  $('bRecibir').hidden=!cruzando();$('bDevolver').hidden=!(cruzando()||pideCorr());$('bDevolver').textContent=cruzando()?'Devolver al asesor':'Pedir corrección al asesor';$('bDeshacer').hidden=!(R.vc&&recibido());$('bEmp').hidden=!ed;$('rSub').hidden=!ed;$('bCols').hidden=!R.dis||R.ajC;$('colBar').hidden=!R.ajC;
+  $('nota').textContent=R.vc?(cruzando()?'Marca «Cruzado» en cada pedido que cuadre con lo recibido.':pideCorr()?'Los asesores no han enviado este recaudo. Con «Pedir corrección al asesor» se abre el día 24 horas y les llega el aviso con lo que hay que corregir.':R.vc&&!enviado()&&!recibido()&&habilitado()?'Este día está abierto para que los asesores lo corrijan y lo envíen.':''):recibido()?'Contabilidad ya cruzó este recaudo: no se puede cambiar.':enviado()?'Enviado a Contabilidad: ya no se puede cambiar. Si hay que corregir algo, Contabilidad lo devuelve.':!R.reg?'Solo consulta.':ed?'Al terminar el día, toca «Enviar recaudo».':'';
   // Aviso del día: solo se registra hoy; días anteriores con habilitación de Coordinación; devoluciones de Contabilidad
   let av='';
   if(!R.vc&&d&&d.devuelto_nota&&!enviado())av+=`<div class="aviso-dia dev"><span><b>Contabilidad devolvió este recaudo:</b> ${esc(d.devuelto_nota)} <small>(${esc(d.devuelto_por||'')} · ${cuando(d.devuelto_en)})</small>. Corrige y vuelve a enviarlo.</span></div>`;
@@ -553,8 +555,8 @@ $('bRetirar').onclick=()=>{if(!confirm('¿Retirar el envío? Contabilidad dejar�
 $('bRecibir').onclick=()=>{const sin=R.peds.filter(p=>!p.ok).length,dt=difTotal(),no=nObs();
   if(!confirm(`¿Terminar el cruce del recaudo del ${fLarga(R.fecha)}?${sin?`\n\n${sin} ${sin===1?'pedido no está marcado':'pedidos no están marcados'} como cruzado.`:''}${dt?`\n\nHay una diferencia de ${pesos(Math.abs(dt))} entre los pedidos y los pagos.`:''}${no?`\n\n${no===1?'Hay 1 observación abierta':'Hay '+no+' observaciones abiertas'}.`:''}`))return;
   accion(()=>sb.rpc('ven_pv_recibir',{p_fecha:R.fecha,p_recibir:true}),'Cruce terminado.');};
-$('bDevolver').onclick=()=>{const m=prompt('¿Qué debe corregir el asesor? (le llega en la campana y el día queda abierto 24 horas)');if(m==null)return;if(!m.trim())return msg('Escribe qué debe corregir.',true);
-  accion(()=>sb.rpc('ven_pv_devolver',{p_fecha:R.fecha,p_motivo:m.trim()}),'Recaudo devuelto al asesor.');};
+$('bDevolver').onclick=()=>{const m=prompt('¿Qué debe corregir el asesor? (le llega en la campana con los errores que ve la app, y el día queda abierto 24 horas)');if(m==null)return;if(!m.trim())return msg('Escribe qué debe corregir.',true);
+  accion(()=>sb.rpc('ven_pv_devolver',{p_fecha:R.fecha,p_motivo:m.trim()}),enviado()?'Recaudo devuelto al asesor.':'Listo: se pidió la corrección y el día quedó abierto 24 horas.');};
 $('bDeshacer').onclick=()=>{if(!confirm('¿Deshacer el cruce terminado? El recaudo vuelve a quedar por cruzar.'))return;
   accion(()=>sb.rpc('ven_pv_recibir',{p_fecha:R.fecha,p_recibir:false}),'Cruce deshecho.');};
 // Habilitar un día anterior (Coordinación) o pedir que lo habiliten (asesor)
