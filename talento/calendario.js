@@ -222,7 +222,7 @@ function calendario(id,edit){const fs=fechas(),ss=semanas(id);let h=`<div class=
   return h+'</div>';}
 const leyenda=()=>`<div class="ley"><span><i style="background:var(--t1)"></i>Turno 1</span><span><i style="background:var(--t2)"></i>Turno 2</span><span><i style="border:1px dashed #999"></i>Sigue el horario base</span><span><i style="background:var(--fef);border:1px solid #F2B45A"></i>Domingo o festivo trabajado (cuenta como dominical)</span><span><i style="background:var(--rmf);border:1px solid var(--rm)"></i>Remunerado (cuenta en la jornada)</span><span><i style="background:var(--nvf)"></i>Novedad</span></div>`;
 function vMes(){const v=visibles();if(!v.some(e=>e.id===C.sel))C.sel=v.length?v[0].id:null;const e=empDe(C.sel);
-  let h=`<div class="thbar">${C.seg}<span class="sp"></span>${navMes()}</div><div class="panel">`;
+  let h=`<div class="thbar">${C.seg}<span class="sp"></span>${btnFest()}${navMes()}</div><div class="panel">`;
   if(!C.emp.length)return root(h+'<div class="vacio">No hay personas con cargo de Comercial y logística. Asigna los cargos en “Equipo y jerarquía”.</div></div>');
   h+=`<div class="cbar">${filtroCargo()}${visibles().length?selPersona():''}${e?`<span class="inf">${esc(nomCargo(e))} · jornada de ${hN(jornada(e))} h por semana</span>`:''}
     ${C.edita?'':'<p class="nota">Solo el coordinador de procesos puede editar los horarios.</p>'}</div>`;
@@ -260,20 +260,21 @@ function tablaEq(L,ase){const fs=delMes();
     h+=`<tr class="cob"><td class="nm">En ${t}</td>${fs.map(f=>{const n=cnt(f,(e,x)=>x.rol===k),lab=usa&&dow(f)<7&&!festivo(f);return `<td class="${!n&&lab?'cero':''}" title="${!n&&lab?'Nadie en '+t+' este día':''}">${n}</td>`;}).join('')}<td></td><td></td><td></td><td></td></tr>`;});
   return h+'</tbody></table></div>';}
 function vEquipo(){
-  let h=`<div class="thbar">${C.seg}<span class="sp"></span>${navMes()}</div><div class="panel"><h2>Equipo · ${esc(nomMes(C.mes))}</h2><p class="sub">Cada fila es una persona y cada columna un día. Toque un día para abrir el calendario de la persona.</p>`;
+  let h=`<div class="thbar">${C.seg}<span class="sp"></span>${btnFest()}${navMes()}</div><div class="panel"><h2>Equipo · ${esc(nomMes(C.mes))}</h2><p class="sub">Cada fila es una persona y cada columna un día. Toque un día para abrir el calendario de la persona.</p>`;
   if(!C.emp.length)return root(h+'<div class="vacio">No hay personas con cargo de Comercial y logística.</div></div>');
   h+=`<div class="cbar">${filtroCargo()}</div><div class="ley"><span><i style="background:var(--t1f);border:1px solid var(--t1)"></i>Turno 1</span><span><i style="background:var(--t2f);border:1px solid var(--t2)"></i>Turno 2</span><span><b>C</b> Clientes · <b>L</b> Leads · <b>H</b> Híbrido · <b>✓</b> trabaja</span><span><b>·</b> descansa · <b>R</b> remunerado</span><span><i style="background:var(--nvf)"></i>V vacaciones · I incapacidad · L licencia · P permiso</span><span><i style="box-shadow:inset 0 0 0 2px #F2B45A"></i>Festivo</span><span><i style="background:#FDECEA"></i>Sin nadie en un rol</span></div>`;
   const G=grupos();if(!G.length)h+='<div class="vacio">No hay personas con ese cargo.</div>';
   G.forEach(([t,L],i)=>{h+=`<div class="grp">${t}</div>`+tablaEq(L,i===0&&esAsesor(L[0]));});
   root(h+'</div>');}
+const btnFest=()=>C.edita?`<button type="button" data-c="festivos" title="Los asesores eligen por turnos el domingo o festivo que trabajan, en orden de comisión">Festivos de ${esc(nomMes(C.mes).split(' ')[0].toLowerCase())}</button>`:'';
 function vMio(){const e=C.emp[0];
   let h=`<div class="panel"><div class="bar"><h2 style="margin:0">Mi horario</h2><span class="sp"></span>${navMes()}</div>`;
   if(!e)return root(h+'<p class="n">Tu usuario no está vinculado a un empleado de Talento humano. Pídele al coordinador que te agregue.</p></div>');
   const tm=totMes(e.id);
   h+=`<p class="sub">${esc(e.cargo||'')} · jornada de ${hN(jornada(e))} h por semana. Los días con borde punteado siguen tu horario base.</p>
     <div class="kp"><div><small>Horas del mes</small><b>${hN(tm.o)} h</b></div><div class="rm"><small>Horas remuneradas</small><b>${hN(tm.r)} h</b></div><div class="f"><small>Horas dominicales</small><b>${hN(tm.f)} h</b></div><div><small>Días con novedad</small><b>${tm.n}</b></div></div>
-    ${leyenda()}${calendario(e.id,false)}`;
-  root(h+'</div>');}
+    <div id="thfest"></div>${leyenda()}${calendario(e.id,false)}`;
+  root(h+'</div>');if(window.THFEST)window.THFEST.mio(C.mes,()=>{C.cargado=null;mio();});}
 function pintar(){if(C.mio)return vMio();return C.modo==='equipo'?vEquipo():vMes();}
 async function abrir(modo,seg){C.mio=false;C.modo=modo;C.seg=seg||'';
   if(!$('thcal'))$('vista').innerHTML='<p class="n">Cargando…</p>';
@@ -318,6 +319,7 @@ $('vista').addEventListener('click',async ev=>{const b=ev.target.closest('#thcal
   else if(c==='pk'){const f=b.dataset.f,i=C.ap.picks.indexOf(f);if(i<0)C.ap.picks.push(f);else C.ap.picks.splice(i,1);pintar();}
   else if(c==='pks'){marcar(v);pintar();}
   else if(c==='aplicar')aplicar();
+  else if(c==='festivos'){if(window.THFEST)window.THFEST.coord(C.mes,()=>{C.cargado=null;abrir(C.modo,C.seg);});}
   else if(c==='abase')aBase(C.ap.picks.slice());});
 $('vista').addEventListener('change',ev=>{const el=ev.target.closest('#thcal [data-c]');if(!el)return;const c=el.dataset.c;
   if(c==='fc'){C.fc=el.value||'';C.ap.picks=[];pintar();return;}
@@ -326,5 +328,5 @@ $('vista').addEventListener('change',ev=>{const el=ev.target.closest('#thcal [da
   else if(c==='ap'){C.ap[el.dataset.k]=el.value;const s=document.querySelector('#thcal #apH');if(s)s.textContent=hN(horas(C.ap.entrada,C.ap.salida,C.ap.alm))+' h';}
   else if(c==='ap-f'){C.ap.fest=el.checked;}});
 
-return {abrir,mio,recargar:()=>{C.cargado=null;}};
+return {abrir,mio,recargar:()=>{C.cargado=null;},festivo};
 })();

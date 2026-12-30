@@ -467,7 +467,7 @@ async function cargarVentas(){
   const[r,cn,yo,im]=await Promise.all([sb.rpc('com_lineas',{p_desde:d,p_hasta:h}),sb.rpc('com_canales'),V.yo||USER.edita?null:sb.rpc('com_mi_nombre'),sb.rpc('com_impacto_mensual',{p_desde:d,p_hasta:h})]);
   V.cal=[];if(im&&!im.error&&im.data){const M=new Map();(im.data.pedidos||[]).forEach(x=>{const c=M.get(x.asesor)||{asesor:x.asesor,pts:0,ped:0,nov:0};c.ped+=Number(x.pedidos)||0;M.set(x.asesor,c);});
     (im.data.novedades||[]).forEach(x=>{const c=M.get(x.asesor)||{asesor:x.asesor,pts:0,ped:0,nov:0};c.pts+=Number(x.puntos)||0;c.nov++;M.set(x.asesor,c);});V.cal=[...M.values()];}V.canales=(cn&&cn.data)||[];if(yo&&yo.data)V.yo=yo.data;
-  if(r.error){$('vResumen').innerHTML='<p class="msg mal">No se pudieron cargar las facturas. Revise la conexión.</p>';return;}
+  if(r.error){$('vResumen').innerHTML='<p class="msg mal">No se pudieron cargar las facturas. Revise la conexión.</p>';avisarSnap(false);return;}
   let todas=(r.data||[]).flatMap(dividir).map(calcular);
   if(!USER.edita){const yo=nrm(V.yo||USER.nombre);todas=todas.filter(x=>{const a=nrm(x.asesor);return a&&(yo.startsWith(a)||a.startsWith(yo));});}     /* el asesor ve solo su parte */
   V.filas=todas.filter(x=>x.canal==='B2C');     /* solo asesores comerciales con canal Ecommerce */
@@ -475,7 +475,20 @@ async function cargarVentas(){
   const reps=[...new Set(V.filas.map(x=>x.asesor))].sort((a,b)=>a.localeCompare(b,'es'));
   const sel=$('fRep'),cur=V.rep;sel.innerHTML='<option value="">Todos los asesores</option>'+reps.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
   sel.hidden=!USER.edita||reps.length<2;pintarVentas();if(USER.edita)pintarVal();
+  if(USER.edita)guardarResumen().then(n=>avisarSnap(n!=null,n)).catch(()=>avisarSnap(false));else avisarSnap(false);
 }
+/* Resumen del mes por asesor (comisión con el ajuste de calidad): Talento humano lo usa para el orden de la elección de festivos.
+   Se guarda solo cuando se mira un mes calendario completo. ?snap=AAAA-MM abre ese mes y avisa a la página que lo pidió. */
+const SNAP=(()=>{try{const m=new URLSearchParams(location.search).get('snap');return /^\d{4}-\d{2}$/.test(m||'')?m:'';}catch(e){return '';}})();
+function finDe(d){const f=new Date(d.slice(0,7)+'-01T12:00:00Z');f.setUTCMonth(f.getUTCMonth()+1);f.setUTCDate(0);return f.toISOString().slice(0,10);}
+async function guardarResumen(){
+  const d=$('fDesde').value,h=$('fHasta').value;if(!d||d.slice(8)!=='01'||h!==finDe(d))return null;
+  const porRep={};V.filas.forEach(x=>{if(x.asesor&&x.asesor!=='Sin asesor')(porRep[x.asesor]=porRep[x.asesor]||[]).push(x);});
+  const filas=Object.keys(porRep).map(k=>{const l=porRep[k],c=l.reduce((a,x)=>a+x.com,0),q=calDe(k),aj=q&&q.t?c*q.t.aj/100:0;
+    return{asesor:k,comision:Math.round(c+aj),ventas:Math.round(l.reduce((a,x)=>a+x.importe,0))};});
+  const r=await sb.rpc('com_resumen_guardar',{p_mes:d,p_filas:filas});return r.error?null:filas.length;}
+let snapAvisado=false;
+function avisarSnap(ok,n){if(!SNAP||snapAvisado)return;snapAvisado=true;try{window.parent.postMessage({festSnap:SNAP,ok:!!ok,n:n||0},location.origin);}catch(e){}}
 /* Calidad del servicio: índice = puntos de novedades ÷ ventas cerradas × 100 (un decimal) y ajuste sobre la comisión según los tramos */
 const CAL_DEF=[{max:1.9,aj:10},{max:3.9,aj:0},{max:5.9,aj:-10},{max:null,aj:-30,plan:true}];
 const tramosCal=()=>(T.calidad&&Array.isArray(T.calidad.tramos)&&T.calidad.tramos.length?T.calidad.tramos:CAL_DEF);
@@ -949,7 +962,7 @@ function formato(){
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([H,ej]),'Facturas');XLSX.writeFile(wb,'Formato facturas comisiones.xlsx');
 }
 function iniciarVentas(){
-  const[a,b]=mes(0);$('fDesde').value=a;$('fHasta').value=b;
+  const[a,b]=SNAP?[SNAP+'-01',finDe(SNAP+'-01')]:mes(0);$('fDesde').value=a;$('fHasta').value=b;
   ['lImp','bFormato','bBorrar'].forEach(i=>$(i).hidden=!USER.edita);$('tabVal').hidden=!USER.edita;$('tabShop').hidden=!USER.edita;$('tabCond').hidden=!USER.edita;
   if(!USER.edita)$('vTit').textContent='Mis ventas facturadas y mis comisiones';   /* el asesor ve solo lo suyo (com_lineas filtra por su nombre) */
   $('vNota').textContent=USER.edita?'Importe el Excel de facturas con ítems del ERP. Las notas crédito restan. El número de compra de cada cliente (ciclo) se cuenta con el historial de facturas importadas.':'Sus ventas facturadas y su comisión según los porcentajes vigentes.';
