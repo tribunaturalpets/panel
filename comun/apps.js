@@ -471,7 +471,7 @@
       + ((VISTA === 'at' ? at : VISTA === 'pend' && aviso ? p : []).length > 1 ? '<div class="solbar"><button type="button" data-a="archtodas">Archivar todas (' + (VISTA === 'at' ? at : p).length + ')</button></div>' : '')
       + (permiso === 'default' ? '<p class="solnot">¿Quieres que el navegador te avise aunque estés en otra pestaña? <button type="button" data-a="notif">Activar avisos</button></p>' : '')
       + '<div class="soll">' + (ver.length ? ver.map(function (s) {
-        var acc = Array.isArray(s.acciones) ? s.acciones : [], abrirE = s.enlace ? '<a href="' + esc(RAIZ + s.enlace) + '">Abrir</a>' : '';
+        var acc = Array.isArray(s.acciones) ? s.acciones : [], abrirE = s.enlace ? '<a href="' + esc(RAIZ + s.enlace) + '">Abrir</a>' : s.ref_tabla === 'app_mejoras' && s.ref_id ? '<button type="button" data-mej="' + s.ref_id + '">Abrir</button>' : '';
         var res = s.estado === 'anulada' ? '<div class="solres">' + (s.respuesta === 'otro' ? esc(s.comentario || 'La atendió otra persona') : s.respuesta === 'no_aplica' ? 'Ya no aplica: ' + esc(s.comentario || '') : 'Ya no aplica (' + esc(s.respuesta === 'reabierto' ? 'el ticket se reabrió' : 'anulada') + ')') + '</div>'
           : s.estado === 'atendida' ? (function () { var a = acc.filter(function (x) { return x.id === s.respuesta; })[0]; return '<div class="solres ' + (s.respuesta === 'desacuerdo' ? 'mal' : 'ok') + '">' + esc(a ? a.t : s.respuesta) + ' · ' + esc(cuando(s.atendida_en, esAviso(s))) + '</div>' + (s.comentario ? '<small>' + esc(s.comentario) + '</small>' : ''); })() : '';
         var arcB = s.estado === 'pendiente' && !esAviso(s) ? '' : '<button type="button" class="arc" data-arc="' + (s.archivada_en ? 0 : 1) + '"' + (s.estado === 'pendiente' ? ' title="Queda como leída y se archiva"' : '') + '>' + (s.archivada_en ? 'Sacar del archivo' : 'Archivar') + '</button>';
@@ -486,6 +486,8 @@
     var nb = panel.querySelector('[data-a="notif"]'); if (nb) nb.onclick = function () { try { Notification.requestPermission().then(function () { pintarPanel(); }); } catch (e) {} };
     var tb = panel.querySelector('[data-a="archtodas"]'); if (tb) tb.onclick = function () { archivar((VISTA === 'at' ? at : p).map(function (x) { return x.id; }), true, tb); };
     [].forEach.call(panel.querySelectorAll('[data-r]'), function (b) { b.onclick = function () { responder(b); }; });
+    [].forEach.call(panel.querySelectorAll('[data-mej]'), function (b) { b.onclick = function () { var id = Number(b.dataset.mej); cerrar();
+      if (window.TribuMejora) window.TribuMejora.abrir('mias', id); else { try { window.top.postMessage({ tribu: 'mejora-abrir', id: id }, location.origin); } catch (e) {} } }; });
     [].forEach.call(panel.querySelectorAll('[data-arc]'), function (b) { b.onclick = function () { archivar([Number(b.closest('.soli').dataset.id)], b.dataset.arc === '1', b); }; });
   }
   function archivar(ids, si, b) {
@@ -624,11 +626,14 @@
     + '.mejd .mdonde{font-size:12.5px;color:#667085;margin-top:10px}.mejd .menv{margin-top:14px;width:100%;height:44px;border:0;border-radius:10px;background:#2F3A1F;color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer}.mejd .menv:disabled{opacity:.6;cursor:default}'
     + '.mejd .mmsg{margin-top:10px;border-radius:10px;padding:10px 12px;font-size:14px}.mejd .mmsg.ok{background:#E6F4E1;color:#1F6B1F}.mejd .mmsg.mal{background:#FEECEB;color:#B42318}'
     + '.mejd .mit{border:1px solid #EAECF0;border-radius:12px;padding:10px 12px;margin-bottom:8px}.mejd .mit p{margin:4px 0 0;white-space:pre-wrap}.mejd .mit small{color:#667085}.mejd .mest{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}'
+    + '.mejd .mconvb{margin-top:8px;border:1px solid #D0D5DD;background:#fff;border-radius:999px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer;color:#344054}.mejd .mnuevo{background:#FFF4E2;color:#B25E00;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-left:6px}'
+    + '.mejd .mhilo{display:flex;flex-direction:column;gap:6px;margin:10px 0 8px;max-height:300px;overflow:auto}.mejd .mmsj{max-width:85%;background:#F2F4F7;border-radius:12px;padding:8px 11px;white-space:pre-wrap;font-size:14px}.mejd .mmsj.yo{align-self:flex-end;background:#E8F2DC}.mejd .mmsj small{display:block;font-size:11.5px;color:#667085;margin-bottom:2px}'
+    + '.mejd .menvm{display:flex;gap:8px;align-items:flex-end}.mejd .menvm textarea{min-height:46px;flex:1}.mejd .menvm button{height:44px;border:0;border-radius:10px;background:#2F3A1F;color:#fff;font:600 14px system-ui,sans-serif;padding:0 16px;cursor:pointer}.mejd .menvm button:disabled{opacity:.6}'
     + '.mejd .mres{margin-top:6px;background:#F9FAFB;border-radius:8px;padding:8px 10px;font-size:14px}.mejd .mvac{color:#667085;text-align:center;padding:24px 0}@media print{.mejb,.mejd{display:none!important}}';
-  var dlg = null, vista = 'nueva', ctx = null;
+  var dlg = null, vista = 'nueva', ctx = null, conv = null;
   function montarEstilo() { if (document.getElementById('mej-css')) return; var st = document.createElement('style'); st.id = 'mej-css'; st.textContent = css; document.head.appendChild(st); }
-  function abrir(v) {
-    if (!sesion()) return; montarEstilo(); ctx = dondeEstoy(); vista = v || 'nueva';
+  function abrir(v, id) {
+    if (!sesion()) return; montarEstilo(); ctx = dondeEstoy(); vista = v || 'nueva'; conv = id ? Number(id) : null;
     if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'mejd'; dlg.setAttribute('aria-labelledby', 'mejT'); document.body.appendChild(dlg);
       dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); var b = e.target.closest('[data-mv]'); if (b) { vista = b.dataset.mv; pintar(); } if (e.target.closest('.mx')) dlg.close(); }); }
     pintar(); if (!dlg.open) dlg.showModal();
@@ -660,14 +665,36 @@
         if (!l || !l.length) { b.innerHTML = '<p class="mvac">Aún no has enviado sugerencias.</p>'; return; }
         var tx = function (lst, k) { var x = lst.filter(function (y) { return y[0] === k; })[0]; return x ? x[1] : k; };
         b.innerHTML = l.map(function (x) { var e = ESTADOS[x.estado] || [x.estado, '#475467', '#F2F4F7'];
-          return '<div class="mit"><span class="mest" style="color:' + e[1] + ';background:' + e[2] + '">' + esc(e[0]) + '</span> <small>' + esc(tx(TIPOS, x.tipo)) + ' · ' + esc(x.modulo || '') + ' · '
+          return '<div class="mit" data-mid="' + x.id + '"><span class="mest" style="color:' + e[1] + ';background:' + e[2] + '">' + esc(e[0]) + '</span> <small>#' + x.id + ' · ' + esc(tx(TIPOS, x.tipo)) + ' · ' + esc(x.modulo || '') + ' · '
             + new Date(x.creado_en).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short' }) + '</small><p>' + esc(x.texto) + '</p>'
-            + (x.respuesta ? '<div class="mres"><b>Respuesta:</b> ' + esc(x.respuesta) + '</div>' : '') + '</div>'; }).join('');
+            + (x.respuesta ? '<div class="mres"><b>Respuesta:</b> ' + esc(x.respuesta) + '</div>' : '')
+            + '<button type="button" class="mconvb" data-conv="' + x.id + '" aria-expanded="' + (conv === x.id) + '">💬 Conversación (' + (x.n_msgs || 0) + ')' + (x.ult_otro ? '<span class="mnuevo">Te respondieron</span>' : '') + '</button>'
+            + '<div class="mconv" id="mconv-' + x.id + '"' + (conv === x.id ? '' : ' hidden') + '></div></div>'; }).join('');
+        if (conv) { abrirConv(conv); var it = b.querySelector('[data-mid="' + conv + '"]'); if (it) it.scrollIntoView({ block: 'start' }); }
       }).catch(function (er) { b.innerHTML = '<div class="mmsg mal">' + esc(er.message) + '</div>'; });
     }
   }
+  /* Conversación de una sugerencia con la Coordinación de procesos */
+  function hiloHtml(l) {
+    return (l.length ? l.map(function (m) { return '<div class="mmsj' + (m.mio ? ' yo' : '') + '"><small>' + esc(m.mio ? 'Tú' : (m.nombre || '') + (m.gestor ? ' · Coordinación' : '')) + ' · '
+      + new Date(m.creado_en).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '</small>' + esc(m.texto) + '</div>'; }).join('')
+      : '<p class="mvac" style="padding:6px 0">Aún no hay comentarios. Escribe si quieres explicar mejor tu idea.</p>');
+  }
+  function pintarConv(id, l) { var c = dlg && dlg.querySelector('#mconv-' + id); if (!c) return;
+    c.innerHTML = '<div class="mhilo">' + hiloHtml(l) + '</div><div class="menvm"><textarea maxlength="4000" placeholder="Escribe a la Coordinación de procesos…" aria-label="Comentario"></textarea><button type="button" data-env="' + id + '">Enviar</button></div><div class="mcm" role="status" aria-live="polite"></div>';
+    var h = c.querySelector('.mhilo'); h.scrollTop = h.scrollHeight;
+    var bt = c.querySelector('[data-env]'), ta = c.querySelector('textarea');
+    bt.onclick = function () { var t = ta.value.trim(); if (!t) { ta.focus(); return; } bt.disabled = true;
+      rpc('mejora_comentar', { p_id: id, p_texto: t }).then(function (nl) { pintarConv(id, nl || []); var cb = dlg.querySelector('[data-conv="' + id + '"]'); if (cb) cb.innerHTML = '💬 Conversación (' + (nl || []).length + ')'; })
+        .catch(function (er) { bt.disabled = false; c.querySelector('.mcm').innerHTML = '<div class="mmsg mal">' + esc(er.message) + '</div>'; }); };
+  }
+  function abrirConv(id) { var c = dlg && dlg.querySelector('#mconv-' + id); if (!c) return; c.hidden = false; c.innerHTML = '<p class="mvac" style="padding:6px 0">Cargando…</p>';
+    var cb = dlg.querySelector('[data-conv="' + id + '"]'); if (cb) cb.setAttribute('aria-expanded', 'true');
+    rpc('mejora_mensajes', { p_id: id }).then(function (l) { pintarConv(id, l || []); }).catch(function (er) { c.innerHTML = '<div class="mmsg mal">' + esc(er.message) + '</div>'; }); }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.mejd [data-conv]'); if (!b) return; var id = Number(b.dataset.conv), c = dlg.querySelector('#mconv-' + id);
+    if (c && !c.hidden) { c.hidden = true; b.setAttribute('aria-expanded', 'false'); conv = null; } else { conv = id; abrirConv(id); } });
   window.TribuMejora = { abrir: abrir };
-  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.tribu === 'mejora-abrir') abrir(); });
+  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.tribu === 'mejora-abrir') abrir(e.data.id ? 'mias' : undefined, e.data.id); });
   function boton() {
     if (enPestanas || document.querySelector('.mejb') || !sesion() || !document.body) return;
     montarEstilo(); var b = document.createElement('button'); b.type = 'button'; b.className = 'mejb'; b.title = 'Sugerir una mejora de la app'; b.setAttribute('aria-label', b.title);

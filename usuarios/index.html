@@ -95,7 +95,11 @@
   #avisos { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; z-index:20; }
   .aviso { background:var(--texto); color:#fff; padding:12px 16px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,.25); font-size:15px; } .aviso.mal { background:var(--mal); } .aviso.ok { background:var(--azul); }
   @media (max-width:700px) { header nav.apps { border:0; padding:0; } .busca input { width:100%; } }
-.mjl{display:flex;flex-direction:column;gap:10px}.mj{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:var(--sombra);border-left:4px solid var(--borde)}
+.mjl{display:flex;flex-direction:column;gap:10px}
+.mj details.mjconv{margin-top:12px;border:1px solid var(--borde);border-radius:12px;padding:8px 12px;font-size:14px;color:var(--texto)}.mj details.mjconv summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--texto)}
+.mjhilo{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:360px;overflow:auto}.mjm{max-width:82%;background:#F2F4F7;border-radius:12px;padding:8px 12px;white-space:pre-wrap;font-size:14px}
+.mjm.yo{align-self:flex-end;background:#E8F2DC}.mjm small{display:block;color:var(--gris);font-size:11.5px;margin-bottom:2px}.mjenv{display:flex;gap:8px;align-items:flex-end}.mjenv textarea{flex:1;min-height:44px!important}
+.chip.nuevo{background:#FFF4E2;color:#B25E00}.mj{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:var(--sombra);border-left:4px solid var(--borde)}
 .mj.p-alta{border-left-color:var(--mal)}.mj.p-media{border-left-color:#F2B233}.mj.p-baja{border-left-color:var(--verde)}
 .mj .mjc{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--gris)}.mj .mjc b{color:var(--texto)}
 .mj .mjt{margin:8px 0;font-size:15px;white-space:pre-wrap}.mj details{margin-top:6px;font-size:12.5px;color:var(--gris)}
@@ -268,7 +272,7 @@ window.addEventListener('hashchange', () => { if (S.yo && location.hash.slice(1)
 // ---------------- Mejoras de la app (las sugieren todos con el botón 💡; aquí se gestionan) ----------------
 const MJ_EST = [['nueva','Nuevas'],['revision','En revisión'],['planeada','Planeadas'],['desarrollo','En desarrollo'],['lista','Listas'],['descartada','Descartadas']];
 const MJ_TIPO = { falla:'Algo no funciona', mejora:'Mejorar algo que existe', idea:'Idea nueva' }, MJ_IMP = { bloquea:'Me bloquea', tiempo:'Me quita tiempo', deseable:'Sería bueno tenerlo' };
-const MJ = { l:[], est:'abiertas', q:'', tipo:'', mod:'' };
+const MJ = { l:[], est:'abiertas', q:'', tipo:'', mod:'', abiertas:new Set(), hilos:{} };
 async function verMejoras() {
   $('#vista').innerHTML = '<p class="nota">Cargando…</p>';
   const r = await sb.rpc('mejoras_lista'); if (r.error) { $('#vista').innerHTML = `<div class="caja">${esc(traducir(r.error))}</div>`; return; }
@@ -300,13 +304,38 @@ function pintarMejoras() {
         <label>Repetida de (#)<input data-f="dup" type="number" min="1" value="${x.duplicado_de || ''}" placeholder="Número"></label></div>
       <div class="mjta"><label style="font-size:12.5px;color:var(--gris);font-weight:600">Respuesta para ${esc((x.usuario || '').split(' ')[0])} (la ve en su campana)<textarea data-f="respuesta" placeholder="Ej.: La haremos esta semana">${esc(x.respuesta || '')}</textarea></label>
         <label style="font-size:12.5px;color:var(--gris);font-weight:600">Nota interna (solo tú)<textarea data-f="nota">${esc(x.nota_interna || '')}</textarea></label></div>
-      <div class="mja"><small class="nota" style="margin:0">${x.actualizado_por && x.actualizado_en ? 'Actualizada ' + fecha(x.actualizado_en) : ''}</small><button type="button" class="pri" data-a="mj-guardar" data-id="${x.id}">Guardar</button></div></article>`).join('')
+      <div class="mja"><small class="nota" style="margin:0">${x.actualizado_por && x.actualizado_en ? 'Actualizada ' + fecha(x.actualizado_en) : ''}</small><button type="button" class="pri" data-a="mj-guardar" data-id="${x.id}">Guardar</button></div>
+      <details class="mjconv" data-conv="${x.id}" ${MJ.abiertas.has(x.id) ? 'open' : ''}><summary>💬 Conversación con ${esc((x.usuario || '').split(' ')[0] || 'quien la pidió')} (${x.n_msgs || 0})${x.ult_solicitante ? ' <span class="chip nuevo">Te respondió</span>' : ''}</summary>
+        <div class="mjhilo" id="mjh-${x.id}">${MJ.hilos[x.id] ? hiloMj(MJ.hilos[x.id]) : '<p class="nota" style="margin:0">Cargando…</p>'}</div>
+        <div class="mjenv"><textarea data-msg="${x.id}" maxlength="4000" placeholder="Escribe para ${esc((x.usuario || '').split(' ')[0] || 'quien la pidió')}: preguntas, propuestas, avances…" aria-label="Comentario"></textarea><button type="button" class="pri" data-a="mj-msg" data-id="${x.id}">Enviar</button></div></details></article>`).join('')
       : '<div class="caja"><p class="nota" style="margin:0">No hay solicitudes con ese filtro.</p></div>'}</div>`;
   $('#mjQ').oninput = e => { MJ.q = e.target.value; const p = e.target.selectionStart; pintarMejoras(); const i = $('#mjQ'); i.focus(); i.setSelectionRange(p, p); };
   $('#mjT').onchange = e => { MJ.tipo = e.target.value; pintarMejoras(); }; $('#mjM').onchange = e => { MJ.mod = e.target.value; pintarMejoras(); };
+  document.querySelectorAll('details.mjconv').forEach(d => { const id = Number(d.dataset.conv);
+    d.addEventListener('toggle', () => { if (d.open) { MJ.abiertas.add(id); cargarHilo(id); } else MJ.abiertas.delete(id); });
+    if (d.open && !MJ.hilos[id]) cargarHilo(id); });
+}
+/* Conversación de una mejora: burbujas (las mías a la derecha) */
+function hiloMj(l) {
+  const f = t => new Date(t).toLocaleString('es-CO', { timeZone:'America/Bogota', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' });
+  return l.length ? l.map(m => `<div class="mjm ${m.mio ? 'yo' : ''}"><small>${esc(m.mio ? 'Tú' : m.nombre || '')} · ${f(m.creado_en)}</small>${esc(m.texto)}</div>`).join('')
+    : '<p class="nota" style="margin:0">Aún no hay comentarios. Escribe para preguntar detalles o proponer cómo hacerlo; le llega en su campana y responde desde 💡 → Mis solicitudes.</p>';
+}
+async function cargarHilo(id) {
+  const r = await sb.rpc('mejora_mensajes', { p_id:id }); const el = document.getElementById('mjh-' + id); if (!el) return;
+  if (r.error) { el.innerHTML = `<p class="nota" style="margin:0">${esc(traducir(r.error))}</p>`; return; }
+  MJ.hilos[id] = r.data || []; el.innerHTML = hiloMj(MJ.hilos[id]); el.scrollTop = el.scrollHeight;
 }
 $('#vista').addEventListener('click', async ev => {
   const e = ev.target.closest('[data-mje]'); if (e) { MJ.est = e.dataset.mje; pintarMejoras(); return; }
+  const bm = ev.target.closest('[data-a="mj-msg"]');
+  if (bm) { const id = Number(bm.dataset.id), ta = document.querySelector(`textarea[data-msg="${id}"]`), t = ta.value.trim(); if (!t) { ta.focus(); return; }
+    bm.disabled = true; const r = await sb.rpc('mejora_comentar', { p_id:id, p_texto:t }); bm.disabled = false;
+    if (r.error) { aviso(traducir(r.error), 'mal', 6000); return; }
+    ta.value = ''; MJ.hilos[id] = r.data || []; const x = MJ.l.find(y => y.id === id); if (x) { x.n_msgs = MJ.hilos[id].length; x.ult_solicitante = false; }
+    const el = document.getElementById('mjh-' + id); if (el) { el.innerHTML = hiloMj(MJ.hilos[id]); el.scrollTop = el.scrollHeight; }
+    const sm = bm.closest('details').querySelector('summary'); if (sm) sm.innerHTML = sm.innerHTML.replace(/\(\d+\)/, '(' + MJ.hilos[id].length + ')').replace(/ <span class="chip nuevo">.*?<\/span>/, '');
+    aviso('Enviado. Le avisamos en su campana.', 'ok'); return; }
   const b = ev.target.closest('[data-a="mj-guardar"]'); if (!b) return;
   const art = b.closest('.mj'), v = f => art.querySelector(`[data-f="${f}"]`).value, id = Number(b.dataset.id), x = MJ.l.find(y => y.id === id) || {};
   const dup = v('dup').trim();
