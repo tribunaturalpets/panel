@@ -906,7 +906,7 @@ function resumen(){cargarSug();
   else ['k1','k2','k3','k4','k5','k6'].forEach(k=>$(k).innerHTML='');
   const btns=[];
   if(editable()){btns.push(`<button type="button" class="primary" id="bConf"${f.length?' disabled':''}>Confirmar pedido</button>`);}
-  else if(P.estado!=='anulado'){btns.push(P.notif_estado==='espera_empaque'?`<button type="button" class="primary" disabled title="El aviso «ya está disponible para recogida» sale solo cuando Logística lo empaque">Aviso al cliente: al empacarlo</button>`:P.notif_estado==='programado'?`<button type="button" class="primary" disabled title="De 9:00 p. m. a 7:00 a. m. no se le escribe al cliente">Notificación programada · ${new Date(P.notif_programada).toLocaleString('es-CO',{weekday:'short',hour:'numeric',minute:'2-digit'})}</button>`:`<button type="button" class="primary" id="bNotif">${P.notif_estado==='enviado'?'Notificar al cliente otra vez':'Notificar al cliente'}</button>`,`<button type="button" id="bReab">Corregir el pedido</button>`);}
+  else if(P.estado!=='anulado'){btns.push(S.registrando===P.id?`<button type="button" class="primary" disabled>Registrando en respond.io…</button>`:P.notif_estado==='enviando'?`<button type="button" class="primary" disabled>Enviando la notificación…</button>`:P.notif_estado==='espera_empaque'?`<button type="button" class="primary" disabled title="El aviso «ya está disponible para recogida» sale solo cuando Logística lo empaque">Aviso al cliente: al empacarlo</button>`:P.notif_estado==='programado'?`<button type="button" class="primary" disabled title="De 9:00 p. m. a 7:00 a. m. no se le escribe al cliente">Notificación programada · ${new Date(P.notif_programada).toLocaleString('es-CO',{weekday:'short',hour:'numeric',minute:'2-digit'})}</button>`:`<button type="button" class="primary" id="bNotif">${P.notif_estado==='enviado'?'Notificar al cliente otra vez':'Notificar al cliente'}</button>`,`<button type="button" id="bReab">Corregir el pedido</button>`);}
   if(P.id&&['edicion','confirmado'].includes(P.estado)||P.id&&S.gest&&P.estado!=='anulado')btns.push(`<button type="button" id="bAnu" style="color:var(--mal)">Anular pedido</button>`);
   $('rBtns').innerHTML=btns.join('');
   $('rResp').innerHTML=P.respond_estado?`respond.io: ${esc(P.respond_detalle||P.respond_estado)}`+(P.respond_estado==='error'?` <button type="button" class="lnk" id="bResp2" style="border:0;background:none;color:var(--azul);text-decoration:underline">Reintentar</button>`:''):'';
@@ -952,10 +952,11 @@ async function confirmar(){const b=$('bConf');b.disabled=true;b.textContent='Con
   try{if(!await guardar(false))return;const r=await sb.rpc('vt_pedido_confirmar',{p_id:S.ped.id});if(r.error){msg(errMsg(r.error),true);return;}
     msg('Pedido confirmado.');await abrir(S.ped.id);try{await subirImagen();}catch(e){}await actualizarRespond(S.ped.id);}
   finally{const x=$('bConf');if(x){x.disabled=false;x.textContent='Confirmar pedido';}}}
-async function actualizarRespond(id){$('rResp').textContent='Actualizando respond.io…';
+async function actualizarRespond(id){$('rResp').textContent='Actualizando respond.io…';S.registrando=id;resumen();
   try{const s=(await sb.auth.getSession()).data.session;
     const r=await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/respond-pedido',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({accion:'actualizar',pedido_id:id})});
     await r.json();}catch(e){}
+  S.registrando=null;
   const p=await sb.from('vt_pedidos').select('respond_estado,respond_detalle,notif_estado,notif_en,notif_detalle,notif_programada').eq('id',id).maybeSingle();if(p.data&&S.ped&&S.ped.id===id)Object.assign(S.ped,p.data);resumen();}
 /* Imagen de la orden de pedido (para avisarle al cliente) */
 async function imagenOrden(){const P=S.ped,c=P.cliente||{},W=1080,pad=64,cv=document.createElement('canvas'),x=cv.getContext('2d');
