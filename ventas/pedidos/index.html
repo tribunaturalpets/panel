@@ -129,6 +129,7 @@ dialog.cal{max-width:760px;width:96vw;padding:18px 20px}.calh{display:flex;align
 .calg .vac{min-height:74px}.calley{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12.5px;color:var(--gris)}.calley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
 .calley .ok{background:#F3FAEE}.calley .poco{background:#FFF6E0}.calley .lle{background:var(--malf)}.calley .no{background:#F4F4F2}
 @media (max-width:560px){.calg{gap:3px}.calg button{min-height:58px;padding:4px}.calg button .num{font-size:15px}.calg button .cap{font-size:10px}}
+.hrec{font-size:13.5px}.hrec td small{display:block;color:var(--gris);font-size:12px;max-width:420px}.hrec .r{text-align:right;white-space:nowrap}
 </style>
 <style>
 .cfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cfil input[type=search]{flex:1;min-width:240px;height:40px}
@@ -251,7 +252,7 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
     <div>
       <div class="rcaja blq" id="b1"><h3><span class="n">1</span>Cliente<span id="k1"></span></h3>
         <div class="fg2 fg3">
-          <label for="fTel" class="d2">Celular<span class="telw"><input id="fTel" inputmode="tel" placeholder="3001234567 · otro país: +1 305…" title="Colombiano de 10 dígitos. Si es de otro país, escríbelo con el indicativo: +1 305 555 1234" autocomplete="off"><button type="button" class="solo-ed" id="bResp" title="Traer los datos del contacto de respond.io">Traer de respond.io</button></span></label>
+          <label for="fTel" class="d2">Celular<span class="telw"><input id="fTel" inputmode="tel" placeholder="3001234567 · otro país: 13055551234" title="Sin el +. Colombiano: 10 dígitos. De otro país: con su indicativo, por ejemplo 13055551234" autocomplete="off"><button type="button" class="solo-ed" id="bResp" title="Traer los datos del contacto de respond.io">Traer de respond.io</button></span></label>
           <label for="fNom">Nombre<input id="fNom" autocomplete="off"></label>
           <label for="fDoc">Documento o NIT<input id="fDoc" inputmode="numeric" autocomplete="off"></label>
           <label for="fCor">Correo <small>(opcional)</small><input id="fCor" type="email" autocomplete="off"></label>
@@ -288,7 +289,8 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
           <label class="chk"><input type="checkbox" id="fCond"><span>Marcar manualmente que el cliente aceptó las <b>condiciones del servicio contraentrega</b>.<br><small class="msg">Al enviarlas por WhatsApp se marca solo cuando el cliente toca «Acepto».</small></span></label></div></div>
 
       <div class="rcaja blq" id="b6"><h3><span class="n">6</span>Recompra y nota<span id="k6"></span></h3>
-        <div class="fg2"><label for="fRec">Fecha de recompra<input id="fRec" type="date"></label><div id="recInfo" class="msg" style="align-self:end"></div>
+        <span class="lbl" style="margin-top:0">Últimos pedidos del cliente <small style="font-weight:400">· para elegir la fecha de recompra</small></span><div id="recHist"></div>
+        <div class="fg2" style="margin-top:10px"><label for="fRec">Fecha de recompra<input id="fRec" type="date"></label><div id="recInfo" class="msg" style="align-self:end"></div>
           <label for="fNota" class="full">Nota para Logística <small>(opcional)</small><textarea id="fNota"></textarea></label></div></div>
 
       <div class="rcaja" id="bHist" hidden><h3 style="margin:0 0 8px;font-size:16px;color:var(--azul)">Historial</h3><ul class="hist" id="lHist"></ul></div>
@@ -504,7 +506,7 @@ function pintarEd(){
   $('fRec').value=P.fecha_recompra||'';$('fNota').value=P.nota||'';
   $('bHist').hidden=!(S.log&&S.log.length&&P.id);
   if(P.id&&S.log)$('lHist').innerHTML=S.log.map(h=>`<li><b>${esc({creado:'Creado',confirmado:'Confirmado',reabierto:'Vuelto a edición',anulado:'Anulado',reclamado:'Reclamado en el punto de venta'}[h.accion]||ESTADOS[h.accion]||(h.accion.charAt(0).toUpperCase()+h.accion.slice(1)))}</b>${h.detalle?' · '+esc(h.detalle):''}<br><small>${esc(h.usuario_nombre||'')} · ${fHora(h.creado_en)}</small></li>`).join('');
-  S.firma=JSON.stringify(datos());autoEst('');
+  S.firma=JSON.stringify(datos());autoEst('');histClave='';S.hist=null;cargarHist();
   pintarChips();pintarItems();pintarPagos();resumen();
 }
 function pintarChips(){
@@ -526,7 +528,7 @@ $('cOri').addEventListener('click',e=>{const b=e.target.closest('button[data-o]'
 $('cDes').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b||!editable())return;S.ped.despacho=b.dataset.d;if(S.ped.despacho!=='domicilio')S.ped.ruta=null;else if(!S.ped.ruta)S.ped.ruta='no_aplica';pintarChips();pintarPagos();resumen();});
 $('cRut').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b||!editable())return;S.ped.ruta=b.dataset.r;pintarChips();resumen();});
 $('cFec').addEventListener('click',e=>{if(!editable())return;if(e.target.closest('#bOtra')){abrirCal();return;}const b=e.target.closest('button[data-f]');if(!b)return;elegirFecha(b.dataset.f);});
-function elegirFecha(f){S.ped.fecha_despacho=f;pintarChips();recompraAuto();resumen();}
+function elegirFecha(f){S.ped.fecha_despacho=f;pintarChips();pintarRecInfo();resumen();}
 /* ---------- Calendario grande con la capacidad de cada día ---------- */
 const CAL={};   // CAL.ok: meses cuyo cupo ya se trajo
 function abrirCal(){const f=S.ped.fecha_despacho||hoyCO();CAL.mes=f.slice(0,7);pintarCal();$('dCal').showModal();}
@@ -548,6 +550,7 @@ $('calAnt').onclick=()=>{CAL.mes=addD(CAL.mes+'-01',-1).slice(0,7);pintarCal();}
 $('calSig').onclick=()=>{CAL.mes=addD(CAL.mes+'-01',32).slice(0,7);pintarCal();};
 $('calX').onclick=()=>$('dCal').close();
 $('calG').addEventListener('click',e=>{const b=e.target.closest('button[data-cf]');if(!b||b.disabled)return;$('dCal').close();elegirFecha(b.dataset.cf);});
+$('fTel').addEventListener('input',e=>{const v=e.target.value;if(/^\s*(\+|00)/.test(v))e.target.value=v.replace(/^\s*(\+|00)/,'');});   // el celular va sin + ni 00
 ['fTel','fNom','fDoc','fCor','fCiu','fDir'].forEach(id=>$(id).addEventListener('input',()=>{leerCliente();resumen();}));
 function leerCliente(){S.ped.cliente={telefono:$('fTel').value.trim(),nombre:$('fNom').value.trim(),documento:$('fDoc').value.trim(),correo:$('fCor').value.trim(),ciudad:$('fCiu').value.trim(),direccion:$('fDir').value.trim()};}
 $('fCiu').addEventListener('change',()=>{const c=$('fCiu').value;if(!S.ped.despacho||S.ped.despacho!=='punto_venta'){if(c&&esLocal(c)&&S.ped.despacho!=='domicilio'&&S.ped.origen!=='Mercado Libre'){S.ped.despacho='domicilio';S.ped.ruta=S.ped.ruta||'no_aplica';}else if(c&&!esLocal(c)&&S.ped.despacho==='domicilio')S.ped.despacho='nacional';else if(c&&!esLocal(c)&&!S.ped.despacho)S.ped.despacho='nacional';}pintarChips();pintarPagos();resumen();});
@@ -577,7 +580,7 @@ comboV($('fV1'),$('lV1'),'vendedor1',false);comboV($('fV2'),$('lV2'),'vendedor2'
 $('fVal').addEventListener('input',e=>{const n=numDe(e.target.value);S.ped.valor=n;resumen();});
 $('fVal').addEventListener('blur',e=>{if(S.ped.valor)e.target.value=pesos(S.ped.valor);});
 $('fCond').addEventListener('change',e=>{S.ped.condiciones_ok=e.target.checked;resumen();});
-$('fRec').addEventListener('change',e=>{S.ped.fecha_recompra=e.target.value||null;S.ped.recompra_auto=false;$('recInfo').textContent='Digitada por el asesor.';resumen();});
+$('fRec').addEventListener('change',e=>{S.ped.fecha_recompra=e.target.value||null;S.ped.recompra_auto=false;pintarRecInfo();resumen();});
 $('fNota').addEventListener('input',e=>{S.ped.nota=e.target.value;});
 
 /* Cliente desde respond.io */
@@ -587,8 +590,8 @@ $('bResp').onclick=async()=>{const t=$('fTel').value;$('cliRes').innerHTML='<div
     const d=await r.json();if(d.error){$('cliRes').innerHTML=`<div class="cli mal">${esc(d.error)}</div>`;return;}
     if(!d.existe){$('cliRes').innerHTML='<div class="cli esp">Ese celular no está en respond.io. Escribe los datos del cliente.</div>';S.ped.contacto_id=null;return;}
     const c=d.contacto;S.ped.contacto_id=c.id;
-    $('fTel').value=String(c.telefono||t).replace(/^\+57/,'');if(c.nombre)$('fNom').value=c.nombre;if(c.documento)$('fDoc').value=c.documento;if(c.correo)$('fCor').value=c.correo;if(c.ciudad)$('fCiu').value=c.ciudad;if(c.direccion)$('fDir').value=c.direccion;
-    leerCliente();$('fCiu').dispatchEvent(new Event('change'));
+    $('fTel').value=String(c.telefono||t).replace(/^\+57(?=3\d{9}$)/,'').replace(/^\+/,'');if(c.nombre)$('fNom').value=c.nombre;if(c.documento)$('fDoc').value=c.documento;if(c.correo)$('fCor').value=c.correo;if(c.ciudad)$('fCiu').value=c.ciudad;if(c.direccion)$('fDir').value=c.direccion;
+    leerCliente();$('fCiu').dispatchEvent(new Event('change'));pedirHist();
     $('cliRes').innerHTML=`<div class="cli">Datos traídos de respond.io${c.pedidos?` · ${c.pedidos} ${Number(c.pedidos)===1?'compra':'compras'} anteriores`:' · cliente nuevo'}. Revisa que estén bien.</div>`;
   }catch(e){$('cliRes').innerHTML=`<div class="cli mal">${esc(errMsg(e))}</div>`;}};
 
@@ -611,7 +614,7 @@ function leerOnyx(txt){
 $('bLeer').onclick=()=>{const r=leerOnyx($('fPeg').value);
   if(!r.items.length){msg('No se reconoció ninguna fila. Copia la tabla de ítems del pedido en Onyx (con todas sus columnas) y pégala.',true);return;}
   S.ped.items=r.items;$('fPeg').value='';if(!S.ped.valor)S.ped.valor=totalItems();$('fVal').value=pesos(S.ped.valor);
-  pintarChips();msg(`${r.items.length} productos leídos.`+(r.errs.length?` No se leyeron las filas ${r.errs.join(', ')}.`:''),!!r.errs.length);pintarItems();pintarPagos();recompraAuto();resumen();};
+  pintarChips();msg(`${r.items.length} productos leídos.`+(r.errs.length?` No se leyeron las filas ${r.errs.join(', ')}.`:''),!!r.errs.length);pintarItems();pintarPagos();resumen();};
 function pintarItems(){
   const it=S.ped.items,ed=editable();$('itPegar').hidden=!ed||it.length>0;
   if(!it.length){$('itTabla').innerHTML='';return;}
@@ -651,15 +654,24 @@ $('fCupo').addEventListener('submit',async e=>{e.preventDefault();$('cuSi').disa
     if(r.error){$('cuErr').textContent=errMsg(r.error);return;}S.solCupo=(S.solCupo||[]).concat([r.data]);$('dCupo').close();msg('Solicitud enviada. Te avisamos cuando Logística responda.');pintarCupo();}
   finally{$('cuSi').disabled=false;}});
 
-/* ---------- Recompra: automática si la cotización trae la ración (gramos al día) ---------- */
-async function recompraAuto(){
-  const P=S.ped,gd=Number(P.cotizacion&&P.cotizacion.gd)||0;
-  if(!gd||!P.fecha_despacho||!P.items.length){if(!P.fecha_recompra)$('recInfo').textContent=gd?'Se calcula sola al elegir la fecha de despacho.':'Digítala: el pedido no trae la ración diaria de la cotización.';return;}
-  if(!S.netos){const r=await sb.from('productos').select('codigo,peso_neto_g');S.netos=Object.fromEntries((r.data||[]).map(x=>[String(x.codigo).toUpperCase(),Number(x.peso_neto_g)||0]));}
-  const g=P.items.reduce((a,x)=>a+(S.netos[String(x.codigo).toUpperCase()]||0)*Number(x.cantidad),0);if(!g)return;
-  const dias=Math.floor(g/gd);P.fecha_recompra=addD(P.fecha_despacho,dias);P.recompra_auto=true;$('fRec').value=P.fecha_recompra;
-  $('recInfo').textContent=`Calculada: ${(g/1000).toLocaleString('es-CO',{maximumFractionDigits:1})} kg ÷ ${gd} g al día = ${dias} días después del despacho.`;resumen();
-}
+/* ---------- Recompra: la elige el asesor viendo los últimos pedidos del cliente (fecha, valor y peso) ---------- */
+let histT=0,histClave='';
+function pedirHist(){clearTimeout(histT);histT=setTimeout(cargarHist,500);}
+async function cargarHist(){const c=S.ped.cliente||{},doc=String(c.documento||'').replace(/\D/g,''),cel=String(c.telefono||'').replace(/\D/g,''),el=$('recHist');if(!el)return;
+  const clave=doc+'|'+cel.slice(-10);if(clave===histClave&&S.hist)return pintarHist();histClave=clave;
+  if(doc.length<5&&cel.length<10){S.hist=null;el.innerHTML='<p class="msg" style="margin:4px 0 0">Escribe el documento o el celular del cliente para ver sus pedidos anteriores.</p>';return;}
+  el.innerHTML='<p class="msg" style="margin:4px 0 0">Buscando sus pedidos…</p>';
+  const r=await sb.rpc('vt_cliente_compras',{p_doc:doc||null,p_cel:cel||null,p_excluir:S.ped.id||null});
+  if(clave!==histClave)return;S.hist=r.error?[]:(r.data||[]);if(r.error){el.innerHTML=`<p class="msg err">${esc(errMsg(r.error))}</p>`;return;}pintarHist();}
+function pintarHist(){const el=$('recHist'),h=S.hist||[];if(!el)return;
+  if(!h.length){el.innerHTML='<p class="msg" style="margin:4px 0 0">No encontramos pedidos anteriores de este cliente (se buscan por documento y celular).</p>';pintarRecInfo();return;}
+  const dd=(a,b)=>Math.round((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/864e5);
+  el.innerHTML=`<div class="tw"><table class="ct hrec"><thead><tr><th>Fecha</th><th>Pedido</th><th class="r">Valor</th><th class="r">Peso</th><th class="r" title="Días desde el pedido anterior">Días</th></tr></thead><tbody>${h.map((x,i)=>{const ant=h[i+1];
+    return `<tr><td>${esc(new Date(x.fecha+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'}).replace('.',''))}</td><td>${esc(x.numero)}<small>${esc(x.fuente)}${x.productos?' · '+esc(x.productos):''}</small></td><td class="r">${x.valor!=null?pesos(x.valor):'—'}</td><td class="r">${x.peso_kg!=null?Number(x.peso_kg).toLocaleString('es-CO',{maximumFractionDigits:1})+' kg':'—'}</td><td class="r">${ant?dd(x.fecha,ant.fecha):'—'}</td></tr>`;}).join('')}</tbody></table></div>`;
+  pintarRecInfo();}
+function pintarRecInfo(){const P=S.ped,el=$('recInfo');if(!el)return;const u=(S.hist||[])[0];
+  el.textContent=P.fecha_recompra&&P.fecha_despacho?`${Math.round((new Date(P.fecha_recompra+'T12:00:00')-new Date(P.fecha_despacho+'T12:00:00'))/864e5)} días después del despacho.`:u?`Último pedido: ${u.numero} · ${Math.round((new Date(hoyCO()+'T12:00:00')-new Date(u.fecha+'T12:00:00'))/864e5)} días atrás.`:'';}
+['fTel','fDoc'].forEach(id=>$(id).addEventListener('input',pedirHist));
 
 /* ---------- Pagos ---------- */
 const cubierto=()=>S.pagos.reduce((a,x)=>a+(Number(x.valor)||0),0);
