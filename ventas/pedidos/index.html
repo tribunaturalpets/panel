@@ -654,8 +654,9 @@ function leerOnyx(txt){
       const cod=cc[1].toUpperCase().replace(/^[A-Z]{1,4}-/,''),nom=cc.slice(2,iu-2).filter(Boolean).join(' '),cant=nEs(cc[iu-2]);
       const ns=cc.slice(iu+1).filter(x=>x!=='').map(nEs);
       if(!cod||!(cant>0)||ns.length<2){errs.push(i+1);return;}
-      const precio=ns[0],iva=ns[1]||0,desc=ns.length>=4?ns[2]:0,tot=ns[ns.length-1];
-      out.push({codigo:cod,nombre:nom,cantidad:cant,bodega:null,precio,desc,iva,subtotal:tot,total:Math.round(tot*(1+iva/100))});return;}
+      // En este formato el precio y el total ya traen el IVA: se guardan sin IVA (como el formato anterior) y el total tal cual
+      const iva=ns[1]||0,f=1+iva/100,desc=ns.length>=4?ns[2]:0,tot=ns[ns.length-1];
+      out.push({codigo:cod,nombre:nom,cantidad:cant,bodega:null,precio:Math.round(ns[0]/f*100)/100,desc,iva,subtotal:Math.round(tot/f*100)/100,total:Math.round(tot)});return;}
     // formato: línea, (vacío), bodega, cantidad, ?, código, nombre, precio, (vacío), % desc, ?, total sin IVA, % IVA
     let k=c.findIndex((x,j)=>j>=2&&/^[A-Z]{2,4}$/.test(String(x).trim())&&/^\d/.test(String(c[j+1]||'').trim()));
     if(k<0){errs.push(i+1);return;}
