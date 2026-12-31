@@ -863,6 +863,7 @@ function resumen(){
   const b2=$('bResp2');if(b2)b2.onclick=()=>actualizarRespond(P.id);
   const bn=$('bNotif');if(bn)bn.onclick=notificar;
   if(P.notif_estado)$('rResp').innerHTML+=`<br>Cliente: ${P.notif_estado==='enviado'?'notificado '+fHora(P.notif_en):P.notif_estado==='programado'?'notificación programada para las 8:00 a. m.':P.notif_estado==='espera_empaque'?'se le avisa cuando Logística lo empaque':esc(P.notif_detalle||'no se pudo notificar')}`;
+  if(P.ext_ref&&String(P.ext_ref).startsWith('shopify:')&&P.estado!=='edicion'&&P.estado!=='anulado')$('rResp').innerHTML+=`<br>Shopify: ${P.shp_preparado_en?'preparado '+fHora(P.shp_preparado_en):P.shp_preparado_det?esc(P.shp_preparado_det):'se marca como preparado en unos minutos'}`;
   programarAuto();
 }
 /* Guardado automático del pedido en edición: 2 segundos después del último cambio, solo si algo cambió (una llamada por pausa, no por tecla).
