@@ -525,7 +525,9 @@ function pintarEd(){
 }
 function pintarChips(){
   const P=S.ped,ed=editable();
-  $('cOri').innerHTML=ORIGENES.map(o=>`<button type="button" class="ed ic" style="--c:${ORI_IC[o][0]}" data-o="${esc(o)}" aria-pressed="${P.origen===o}">${logoOri(o)}${esc(o)}</button>`).join('');
+  // Los pedidos que llegaron solos de la tienda (Shopify o Treli) no cambian de origen
+  const oriFijo=oriBloq(P);
+  $('cOri').innerHTML=ORIGENES.map(o=>`<button type="button" class="ed ic" style="--c:${ORI_IC[o][0]}" data-o="${esc(o)}" aria-pressed="${P.origen===o}"${oriFijo&&P.origen!==o?' disabled title="Este pedido llegó de la tienda: su origen no se cambia"':''}>${logoOri(o)}${esc(o)}</button>`).join('');
   if(P.origen==='Punto de venta')P.despacho='punto_venta';
   $('cDes').innerHTML=Object.entries(DESP).map(([k,l])=>`<button type="button" class="ed ic" style="--c:${DESP_IC[k][0]}" data-d="${k}" aria-pressed="${P.despacho===k}"${(k==='punto_venta')!==(P.origen==='Punto de venta')&&P.origen==='Punto de venta'?' disabled':''}>${ico(DESP_IC[k])}${l}</button>`).join('');
   $('rutaW').hidden=P.despacho!=='domicilio';
@@ -538,7 +540,8 @@ function pintarChips(){
   pintarCupo();if(!S.cupo)cargarCupo();
   $('condW').hidden=!S.pagos.some(x=>x.tipo==='contraentrega');
 }
-$('cOri').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||!editable())return;S.ped.origen=b.dataset.o;if(S.ped.origen!=='Punto de venta'&&S.ped.despacho==='punto_venta')S.ped.despacho=null;pintarChips();pintarPagos();resumen();});
+function oriBloq(P){return !!(P&&P.ext_ref&&String(P.ext_ref).startsWith('shopify:'));}
+$('cOri').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||!editable()||oriBloq(S.ped))return;S.ped.origen=b.dataset.o;if(S.ped.origen!=='Punto de venta'&&S.ped.despacho==='punto_venta')S.ped.despacho=null;pintarChips();pintarPagos();resumen();});
 $('cDes').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b||!editable())return;S.ped.despacho=b.dataset.d;if(S.ped.despacho!=='domicilio')S.ped.ruta=null;else if(!S.ped.ruta)S.ped.ruta='no_aplica';pintarChips();pintarPagos();resumen();});
 $('cRut').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b||!editable())return;S.ped.ruta=b.dataset.r;pintarChips();resumen();});
 $('cFec').addEventListener('click',e=>{if(!editable())return;if(e.target.closest('#bOtra')){abrirCal();return;}const b=e.target.closest('button[data-f]');if(!b)return;elegirFecha(b.dataset.f);});
