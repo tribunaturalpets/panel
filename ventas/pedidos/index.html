@@ -227,10 +227,12 @@ table.it{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}.
 .res .tot{font-size:24px;color:var(--azul);font-weight:700;text-align:right}.res .btns{display:grid;gap:8px;margin-top:12px}.res .btns button{width:100%;padding:11px}
 .falta{list-style:none;padding:0;margin:8px 0 0;font-size:13px;color:#8A4B08}.falta li::before{content:'• '}
 .est{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--neuf);color:#4A4848}
-/* Estados del pedido: los mismos nombres y colores del ERP (punto de color) */
-.est.edicion,.est.confirmado,.est.alist_local,.est.alist_nacional,.est.alist_pv,.est.sin_existencias,.est.empacado,.est.anulado{background:#fff;color:#2F2D2D;box-shadow:inset 0 0 0 1px #DCDDD6}
+/* Estados del pedido: los mismos nombres y colores del ERP. Fondo suave del color del estado y punto de color: se ve sin gritar */
+.est.edicion,tr.f-edicion{--c:#F2C200}.est.confirmado,tr.f-confirmado{--c:#5B9A3C}.est.alist_local,tr.f-alist_local{--c:#868686}.est.alist_nacional,tr.f-alist_nacional{--c:#868686}.est.alist_pv,tr.f-alist_pv{--c:#868686}.est.sin_existencias,tr.f-sin_existencias{--c:#F2680A}.est.empacado,tr.f-empacado{--c:#24468F}.est.anulado,tr.f-anulado{--c:#E53935}
+.est.edicion,.est.confirmado,.est.alist_local,.est.alist_nacional,.est.alist_pv,.est.sin_existencias,.est.empacado,.est.anulado{background:color-mix(in srgb,var(--c) 12%,#fff);color:#2B2929;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,#fff)}
 .est.edicion::before,.est.confirmado::before,.est.alist_local::before,.est.alist_nacional::before,.est.alist_pv::before,.est.sin_existencias::before,.est.empacado::before,.est.anulado::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
-.est.edicion{--c:#F2C200}.est.confirmado{--c:#5B9A3C}.est.alist_local,.est.alist_nacional,.est.alist_pv{--c:#868686}.est.sin_existencias{--c:#F2680A}.est.empacado{--c:#24468F}.est.anulado{--c:#E53935}
+.est.xl{font-size:14.5px;padding:6px 14px 6px 12px}.est.xl::before{width:11px;height:11px;margin-right:8px}
+tr[class^="f-"] td:first-child{box-shadow:inset 4px 0 0 var(--c)}
 .hist{list-style:none;padding:0;margin:0;font-size:13px}.hist li{padding:6px 0;border-bottom:1px solid #EEF0EA}.hist small{color:var(--gris)}
 .chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:10px}.chk input{width:18px;height:18px;margin-top:2px;accent-color:var(--azul)}
 .ro input,.ro select,.ro textarea,.ro button.ed{pointer-events:none}.ro .solo-ed{display:none!important}
@@ -251,7 +253,7 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
 </section>
 
 <section id="vEd" hidden>
-  <div class="ecab"><button type="button" id="bVolver" class="evol" title="Volver a los pedidos">‹ Pedidos</button><h2 id="eTit">Nuevo pedido</h2><span class="rsub" id="eSub"></span><span id="autoEst" class="auto" aria-live="polite"></span></div>
+  <div class="ecab"><button type="button" id="bVolver" class="evol" title="Volver a los pedidos">‹ Pedidos</button><h2 id="eTit">Nuevo pedido</h2><span class="est xl" id="eEst" role="status"></span><span class="rsub" id="eSub"></span><span id="autoEst" class="auto" aria-live="polite"></span></div>
   <div id="extBan"></div>
   <div class="pgr" id="eForm">
     <div>
@@ -457,7 +459,7 @@ function pintarLista(){
   const q=norm(S.q),vn=id=>(S.vend.find(v=>v.id===id)||{}).nombre||'';
   const l=S.lista.filter(p=>enSeg(p,S.seg)&&(!q||norm([p.numero,p.cliente.nombre,p.cliente.telefono,p.cliente.ciudad].join(' ')).includes(q)));
   $('tL').innerHTML=`<thead><tr><th>Pedido</th><th>Estado</th><th>Cliente</th><th>Despacho</th><th>Fecha</th><th class="n">Valor</th><th>Pago</th><th>Vendedor</th></tr></thead><tbody>`+
-    (l.length?l.map(p=>`<tr data-id="${p.id}"><td class="ccod">${p.numero||'<span class="msg">Sin número</span>'}${p.ext_datos&&p.ext_datos.pedido?`<small>${esc(p.origen)} ${esc(p.ext_datos.pedido)}</small>`:''}</td><td><span class="est ${p.estado}">${ESTADOS[p.estado]}</span></td>
+    (l.length?l.map(p=>`<tr data-id="${p.id}" class="f-${p.estado}"><td class="ccod">${p.numero||'<span class="msg">Sin número</span>'}${p.ext_datos&&p.ext_datos.pedido?`<small>${esc(p.origen)} ${esc(p.ext_datos.pedido)}</small>`:''}</td><td><span class="est ${p.estado}">${ESTADOS[p.estado]}</span></td>
       <td>${esc(p.cliente.nombre||'—')}<small>${esc(p.cliente.ciudad||'')}</small></td><td>${esc(DESP[p.despacho]||'—')}${p.despacho==='domicilio'&&p.ruta&&p.ruta!=='no_aplica'?`<small>Ruta ${p.ruta}</small>`:''}</td>
       <td>${fDia(p.fecha_despacho)}</td><td class="n">${pesos(p.valor)}</td><td>${esc(FORMA[p.forma_pago]||'—')}</td><td>${porTomar(p)?`<button type="button" class="primary" data-tomar="${p.id}">Tomar</button>`:esc(vn(p.vendedor1))}${p.vendedor2?`<small>${esc(vn(p.vendedor2))}</small>`:''}</td></tr>`).join('')
     :`<tr><td colspan="8" class="vacio">${S.q?'Ningún pedido coincide con la búsqueda.':'No hay pedidos aquí.'}</td></tr>`)+'</tbody>';
@@ -820,7 +822,7 @@ function faltantes(){const P=S.ped,c=P.cliente||{},f=[];
   if(!P.fecha_recompra)f.push('Fecha de recompra');return f;}
 function resumen(){
   const P=S.ped,v=Number(P.valor)||0,cub=cubierto(),ti=totalItems();
-  $('rEst').className='est '+P.estado;$('rEst').textContent=ESTADOS[P.estado];
+  $('rEst').className='est '+P.estado;$('rEst').textContent=ESTADOS[P.estado];$('eEst').className='est xl '+P.estado;$('eEst').textContent=ESTADOS[P.estado];
   $('rTot').textContent=pesos(v||ti);
   const pct=v?Math.min(100,cub/v*100):0;$('rBar').style.width=pct+'%';$('rBar').className=cub>v+1?'sobra':'';
   $('rCub').textContent=v?`Pagos: ${pesos(cub)} de ${pesos(v)}`+(cub<v?` · faltan ${pesos(v-cub)}`:''):'Escribe el valor del pedido.';
