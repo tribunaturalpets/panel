@@ -43,6 +43,10 @@
     + '.pxdrop{border:2px dashed #C9D3BD;border-radius:14px;padding:16px;text-align:center;color:#676565;background:#FAFBF7;cursor:pointer;display:grid;gap:6px;place-items:center;min-height:120px}.pxdrop.on{border-color:var(--azul,#106E20);background:#EEF7E8}'
     + '.pxdrop img{max-width:100%;max-height:260px;border-radius:10px}.pxdrop b{color:#26292D}.pxerr{color:#B42318;font-size:14px;min-height:0}'
     + '.pxacc{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.pxacc button{font:inherit;font-size:15px;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid #D5D9CF;background:#fff;color:#26292D;cursor:pointer}'
+    // La ventana nunca se sale de la pantalla: la tabla se ajusta al ancho y los textos largos (referencias, nombres) se parten
+    + '.pxd{max-width:calc(100vw - 16px);overflow-x:hidden;box-sizing:border-box}.pxd form,.pxd .pxb{min-width:0}.pxd form>*,.pxd .pxb>*{min-width:0;max-width:100%}'
+    + '.pxc{table-layout:fixed}.pxc th:nth-child(1){width:24%}.pxc th:nth-child(4){width:74px}.pxc td,.pxc th{overflow-wrap:anywhere;word-break:break-word}'
+    + '@media (max-width:560px){.pxd form,.pxd .pxb{padding:16px 14px}.pxc{font-size:13px}.pxc td,.pxc th{padding:7px 5px}.pxc td:first-child{white-space:normal}.pxc th:nth-child(4){width:44px;font-size:0}.pxc th:nth-child(4)::after{content:"¿=?";font-size:11px}.pxacc button{flex:1 1 auto}}'
     + '.pxav.mal{background:#FEF3F2;border-color:#F3B8B2;color:#B42318}.pxig{margin:6px 0 2px;padding-left:18px;display:grid;gap:3px}.pxig a{color:inherit;font-weight:700}'
     + '.pxchk{display:flex;gap:8px;align-items:center;font-weight:700;margin-top:8px;cursor:pointer}.pxchk input{width:18px;height:18px;margin:0;flex:none}'
     + '.pxrec input{font-size:20px !important;letter-spacing:.18em;font-variant-numeric:tabular-nums;font-weight:700}.pxrec small{font-weight:400}'

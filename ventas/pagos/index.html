@@ -433,8 +433,14 @@ async function trasSolo(c){const res=$('pRes');
   if(v&&v.estado==='validado'){const f=await ficha(c.id).catch(()=>null);await cargar(true);res.innerHTML=resOk(f||Object.assign(c,v));if(f&&f.aviso){const r2=await PagCruce.revisarCruce(sb,f);if(r2&&r2.estado==='pendiente'){await cargar(true);return tras(r2);}}await cargar(true);return;}
   if(v&&v.sugerido_id){await cargar(true);res.innerHTML=`<div class="pres esp"><b>Registrado · confirma el aviso del banco</b>Abre el comprobante y confirma si es tu pago.</div>`;abrirFicha(c.id);return;}
   await cargar(true);
-  if(v&&v.estado==='rechazado'){res.innerHTML=`<div class="pres mal"><b>Pago rechazado · no está en ${esc(c.banco)}</b>${esc(v.motivo||'')}</div>`;return;}
+  if(v&&v.estado==='rechazado'){res.innerHTML=`<div class="pres mal"><b>Pago rechazado · no está en ${esc(c.banco)}</b>${esc(v.motivo||'')}${v.sugerencia&&!v.corregido_por?`<div style="margin-top:10px"><button type="button" class="primary" data-corr="${c.id}">Corregir a ${esc(v.sugerencia.banco)}</button></div>`:''}</div>`;return;}
   res.innerHTML=`<div class="pres esp"><b>Registrado · aún no aparece en ${esc(c.banco)}</b>Se vuelve a buscar en unos minutos: si no aparece, se rechaza solo y te llega el aviso. No hace falta adjuntar la imagen.</div>`;}
+// Pago rechazado de Mercado Pago que sí está en Wompi: se registra otra vez como Wompi (el rechazado se conserva) y se cruza con ese aviso
+async function corregirBanco(id,b){const x=P.mios.find(y=>y.id===id)||{},bn=(x.sugerencia&&x.sugerencia.banco)||'el banco sugerido';
+  if(!confirm(`Se registrará otra vez este pago como ${bn}, con el mismo valor y cliente, y se cruzará con ese aviso. ¿Seguro?`))return;
+  b.disabled=true;const r=await sb.rpc('pag_corregir_banco',{p_id:id});
+  if(r.error){b.disabled=false;msg(errMsg(r.error),true);return;}
+  await cargar(true);msg('Corregido: se registró como '+r.data.banco+'.');irV('env');window.scrollTo({top:0,behavior:'smooth'});await tras(r.data);}
 // Después de registrar: si se cruzó, queda validado y el asesor revisa el cruce; si no, pide la imagen y va a Contabilidad
 async function ficha(id){const r=await sb.rpc('pag_ficha',{p_id:id});if(r.error)throw r.error;return r.data;}
 async function tras(c){const res=$('pRes');
@@ -480,7 +486,7 @@ function pintar(){
   const av=$('avPend');av.hidden=!(P.val&&!CONT&&P.pend.length);   // en Ventas, quien valida ve el aviso y va a Contabilidad
   if(!av.hidden)av.innerHTML=`<span>⏳ Hay <b>${P.pend.length}</b> ${P.pend.length===1?'pago':'pagos'} esperando validación manual.</span><a href="../../ventas/pagos/?cont=1" target="_top">Ir a Validar pagos (Contabilidad) →</a>`;
   if(P.vista==='env')pintarUlt();if(P.vista==='pag')pintarMios();if(P.vista==='pend')pintarPend();if(P.vista==='hist')pintarHist();if(P.vista==='mov')pintarMov();}
-const accMio=x=>`<button type="button" class="cbtn" data-ficha="${x.id}">Ver</button>${x.estado==='pendiente'&&!x.sugerido_id&&!x.archivo&&!PagCruce.soloAuto(x.banco)?` <button type="button" class="cbtn primary" data-adj="${x.id}">${esVou(x.banco)?'Adjuntar voucher':'Adjuntar comprobante'}</button>`:''}${x.estado==='pendiente'&&x.sugerido_id?` <button type="button" class="cbtn primary" data-ficha="${x.id}">Confirmar</button>`:''}${x.estado==='validado'&&x.forma==='auto'&&!x.confirmado_en&&!x.validado_por?` <button type="button" class="cbtn primary" data-rev="${x.id}">Revisar cruce</button>`:''}${x.estado==='validado'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}`;
+const accMio=x=>`<button type="button" class="cbtn" data-ficha="${x.id}">Ver</button>${x.estado==='pendiente'&&!x.sugerido_id&&!x.archivo&&!PagCruce.soloAuto(x.banco)?` <button type="button" class="cbtn primary" data-adj="${x.id}">${esVou(x.banco)?'Adjuntar voucher':'Adjuntar comprobante'}</button>`:''}${x.estado==='pendiente'&&x.sugerido_id?` <button type="button" class="cbtn primary" data-ficha="${x.id}">Confirmar</button>`:''}${x.estado==='validado'&&x.forma==='auto'&&!x.confirmado_en&&!x.validado_por?` <button type="button" class="cbtn primary" data-rev="${x.id}">Revisar cruce</button>`:''}${x.estado==='validado'?` <button type="button" class="cbtn" data-link="${x.id}" title="Para pegarlo en el campo Comprobante de respond.io">Copiar enlace</button>`:''}${x.estado==='rechazado'&&x.sugerencia&&!x.corregido_por?` <button type="button" class="cbtn primary" data-corr="${x.id}" title="Se registra otra vez como pago de ${esc(x.sugerencia.banco)} y se cruza con ese aviso">Corregir a ${esc(x.sugerencia.banco)}</button>`:''}`;
 function pintarUlt(){const L=P.mios.slice(0,5);
   $('lUlt').innerHTML=!L.length?'<p class="vacio">Aún no has registrado pagos.</p>':L.map(x=>`<div class="ui"><div><b>${pesos(x.valor)}</b> · ${esc(x.banco)}${tags(x)}<small>${cliTxt(x).replace(/<small>/,' · ').replace(/<\/small>/,'')} · pagó ${fPago(x)}</small></div><div style="text-align:right">${chip(x)}<div style="margin-top:6px">${accMio(x)}</div></div></div>`).join('');}
 function pintarMios(){
@@ -596,6 +602,7 @@ window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.d
 document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-img]');if(!b)return;
   if(b.dataset.ficha){abrirFicha(Number(b.dataset.ficha));return;}
   if(b.dataset.conf){abrirFicha(Number(b.dataset.conf));return;}
+  if(b.dataset.corr){corregirBanco(Number(b.dataset.corr),b);return;}
   if(b.dataset.adj){const x=P.mios.find(y=>y.id===Number(b.dataset.adj));if(!x)return;const r=await PagCruce.adjuntar(sb,USER.id,x);await cargar(true);if(r)msg(r.estado==='validado'&&r.forma==='voucher'?'Pago validado con el voucher (recibo '+r.recibo+').':r.estado==='validado'?'Con los datos corregidos se cruzó con el aviso del banco.':'Enviado a Contabilidad. Te avisamos cuando lo revisen.');if(r&&r.estado==='validado')abrirFicha(r.id);return;}
   if(b.dataset.rev){const f=await ficha(Number(b.dataset.rev)).catch(e=>{msg(errMsg(e),true);return null;});if(!f||!f.aviso)return;const r=await PagCruce.revisarCruce(sb,f);await cargar(true);if(r&&r.estado==='pendiente'){msg('El pago volvió a quedar en espera.');const r2=await PagCruce.adjuntar(sb,USER.id,r);await cargar(true);}else if(r)msg('Gracias: confirmaste el cruce.');return;}
   if(b.dataset.link){const ok=await copiar(enlaceDe(b.dataset.link));msg(ok?'Enlace copiado. Pégalo en el campo «Comprobante» de respond.io.':'No se pudo copiar: '+enlaceDe(b.dataset.link),!ok);return;}
