@@ -133,6 +133,7 @@ dialog.cal{max-width:760px;width:96vw;padding:18px 20px}.calh{display:flex;align
 .chips .logo{width:28px;height:28px;border-radius:8px;background:#fff;border:1px solid var(--line);padding:2px;object-fit:contain;flex:none}
 .calg button.desp{background:var(--azulf);box-shadow:inset 0 0 0 2px var(--azul)}.calg button.desp .cap{color:var(--azul)}.calg button.antp{background:#EEF2FF}.calg button.antp .cap{color:#3730A3}
 .calley .desp{background:var(--azulf)}.calley .antp{background:#EEF2FF}.calg button:disabled.desp,.calg button:disabled.antp{opacity:1}
+.ecab .nuevo2{margin-left:auto}
 </style>
 <style>
 .cfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cfil input[type=search]{flex:1;min-width:240px;height:40px}
@@ -253,7 +254,7 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
 </section>
 
 <section id="vEd" hidden>
-  <div class="ecab"><button type="button" id="bVolver" class="evol" title="Volver a los pedidos">‹ Pedidos</button><h2 id="eTit">Nuevo pedido</h2><span class="est xl" id="eEst" role="status"></span><span class="rsub" id="eSub"></span><span id="autoEst" class="auto" aria-live="polite"></span></div>
+  <div class="ecab"><button type="button" id="bVolver" class="evol" title="Volver a los pedidos">‹ Pedidos</button><h2 id="eTit">Nuevo pedido</h2><span class="est xl" id="eEst" role="status"></span><span class="rsub" id="eSub"></span><span id="autoEst" class="auto" aria-live="polite"></span><button type="button" id="bNuevo2" class="evol nuevo2" title="Guarda este pedido y abre uno nuevo">+ Nuevo pedido</button></div>
   <div id="extBan"></div>
   <div class="pgr" id="eForm">
     <div>
@@ -480,6 +481,9 @@ $('segE').addEventListener('click',e=>{const b=e.target.closest('button[data-s]'
 $('qL').addEventListener('input',e=>{S.q=e.target.value;pintarLista();});
 $('tL').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)abrir(+tr.dataset.id);});
 $('bNuevo').onclick=()=>nuevo(null);
+// Desde un pedido abierto: guarda lo que haya y empieza uno nuevo
+$('bNuevo2').onclick=async()=>{const ok=await autoGuardar(true);if(ok===false){msg('No se pudo guardar este pedido; revisa el aviso antes de abrir uno nuevo.',true);return;}
+  history.replaceState(null,'',location.pathname);nuevo(null);window.scrollTo({top:0,behavior:'smooth'});};
 $('bVolver').onclick=async()=>{await autoGuardar(true);history.replaceState(null,'',location.pathname);cargarLista();};
 
 /* ---------- Editor ---------- */
