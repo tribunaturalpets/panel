@@ -561,7 +561,7 @@ $('calG').addEventListener('click',e=>{const b=e.target.closest('button[data-cf]
 // Calendario de recompra: cada día muestra cuántos días van desde el despacho y marca el despacho y los pedidos anteriores del cliente
 function pintarCalRec(){const m=CAL.mes,d1=m+'-01',P=S.ped,base=P.fecha_despacho,desde=base||hoyCO();
   const tt=new Date(d1+'T12:00:00').toLocaleDateString('es-CO',{month:'long',year:'numeric'});$('calTit').textContent='Recompra · '+tt.charAt(0).toUpperCase()+tt.slice(1);
-  const ant=Object.fromEntries((S.hist||[]).map(x=>[x.fecha,x]));
+  const ant=Object.fromEntries((S.hist||[]).filter(x=>!x.resumen).map(x=>[x.fecha,x]));
   $('calSub').textContent=base?`Despacho: ${diaLargo(base).toLowerCase()} ${new Date(base+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long'})}. Cada día muestra cuántos días van desde el despacho.`:'Elige primero la fecha de despacho para ver los días desde el despacho.';
   $('calAnt').disabled=false;$('calLey').hidden=true;$('calLeyR').hidden=false;
   const off=(new Date(d1+'T12:00:00').getDay()+6)%7,cel=['L','M','M','J','V','S','D'].map(x=>`<div class="dsem">${x}</div>`);
@@ -704,7 +704,8 @@ async function cargarHist(){const c=S.ped.cliente||{},doc=String(c.documento||''
 function pintarHist(){const el=$('recHist'),h=S.hist||[];if(!el)return;
   if(!h.length){el.innerHTML='<p class="msg" style="margin:4px 0 0">No encontramos pedidos anteriores de este cliente (se buscan por documento y celular).</p>';pintarRecInfo();return;}
   const dd=(a,b)=>Math.round((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/864e5);
-  el.innerHTML=`<div class="tw"><table class="ct hrec"><thead><tr><th>Fecha</th><th>Pedido</th><th class="r">Valor</th><th class="r">Peso</th><th class="r" title="Días desde el pedido anterior">Días</th></tr></thead><tbody>${h.map((x,i)=>{const ant=h[i+1];
+  el.innerHTML=`<div class="tw"><table class="ct hrec"><thead><tr><th>Fecha</th><th>Pedido</th><th class="r">Valor</th><th class="r">Peso</th><th class="r" title="Días desde el pedido anterior">Días</th></tr></thead><tbody>${h.map((x,i)=>{const ant=h[i+1]&&!h[i+1].resumen?h[i+1]:null;
+    if(x.resumen)return `<tr style="color:var(--muted)"><td>Antes</td><td>${esc(x.numero)}<small>${esc(x.fuente)}</small></td><td class="r">—</td><td class="r">—</td><td class="r">—</td></tr>`;
     return `<tr><td>${esc(new Date(x.fecha+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'}).replace('.',''))}</td><td>${esc(x.numero)}<small>${esc(x.fuente)}${x.productos?' · '+esc(x.productos):''}</small></td><td class="r">${x.valor!=null?pesos(x.valor):'—'}</td><td class="r">${x.peso_kg!=null?Number(x.peso_kg).toLocaleString('es-CO',{maximumFractionDigits:1})+' kg':'—'}</td><td class="r">${ant?dd(x.fecha,ant.fecha):'—'}</td></tr>`;}).join('')}</tbody></table></div>`;
   pintarRecInfo();}
 function pintarRecInfo(){const P=S.ped,el=$('recInfo');if(!el)return;
