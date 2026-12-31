@@ -91,6 +91,8 @@ table.rt{border-collapse:separate;border-spacing:0;width:100%;min-width:1760px;t
   body{background:#fff!important}#app>*:not(#imp){display:none!important}#imp{display:block}
   #imp h1{text-align:center;font-size:15px;margin:0 0 8px}#imp table{border-collapse:collapse;width:100%;font-size:9.5px;margin-bottom:8px}
   #imp th,#imp td{border:1px solid #888;padding:3px 4px}#imp th{background:#e8e8e8}#imp .n{text-align:right}#imp .g1{background:#eef6e4}#imp .g2{background:#eaf1fb}#imp .lg{display:flex;justify-content:space-between;align-items:flex-start}#imp .lg img{height:34px}}
+
+.auto{font-size:12.5px;color:var(--gris);margin-left:6px}.auto.ok::before{content:"✓ ";color:#1F6B1F}.auto.mal{color:var(--mal)}
 </style>
 <style>
 .cfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cfil input[type=search]{flex:1;min-width:240px;height:40px}
@@ -207,7 +209,7 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
 </section>
 
 <section id="vEd" hidden>
-  <div class="rcab"><div><button type="button" class="lnk" id="bVolver" style="border:0;background:none;color:var(--azul);font-weight:600;padding:0">‹ Pedidos</button><h2 id="eTit">Nuevo pedido</h2><p class="rsub" id="eSub"></p></div></div>
+  <div class="rcab"><div><button type="button" class="lnk" id="bVolver" style="border:0;background:none;color:var(--azul);font-weight:600;padding:0">‹ Pedidos</button><h2 id="eTit">Nuevo pedido</h2><p class="rsub"><span id="eSub"></span> <span id="autoEst" class="auto" aria-live="polite"></span></p></div></div>
   <div id="extBan"></div>
   <div class="pgr" id="eForm">
     <div>
@@ -415,7 +417,7 @@ $('segE').addEventListener('click',e=>{const b=e.target.closest('button[data-s]'
 $('qL').addEventListener('input',e=>{S.q=e.target.value;pintarLista();});
 $('tL').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)abrir(+tr.dataset.id);});
 $('bNuevo').onclick=()=>nuevo(null);
-$('bVolver').onclick=()=>{history.replaceState(null,'',location.pathname);cargarLista();};
+$('bVolver').onclick=async()=>{await autoGuardar(true);history.replaceState(null,'',location.pathname);cargarLista();};
 
 /* ---------- Editor ---------- */
 const vacio=()=>({id:null,numero:null,estado:'edicion',origen:'Respond',contacto_id:null,cliente:{},vendedor1:USER.id,vendedor2:null,despacho:null,ruta:null,fecha_despacho:null,items:[],valor:null,condiciones_ok:false,fecha_recompra:null,recompra_auto:false,cotizacion:null,nota:null});
@@ -452,6 +454,7 @@ function pintarEd(){
   $('fRec').value=P.fecha_recompra||'';$('fNota').value=P.nota||'';
   $('bHist').hidden=!(S.log&&S.log.length&&P.id);
   if(P.id&&S.log)$('lHist').innerHTML=S.log.map(h=>`<li><b>${esc({creado:'Creado',confirmado:'Confirmado',reabierto:'Vuelto a edición',anulado:'Anulado',reclamado:'Reclamado en el punto de venta'}[h.accion]||ESTADOS[h.accion]||(h.accion.charAt(0).toUpperCase()+h.accion.slice(1)))}</b>${h.detalle?' · '+esc(h.detalle):''}<br><small>${esc(h.usuario_nombre||'')} · ${fHora(h.creado_en)}</small></li>`).join('');
+  S.firma=JSON.stringify(datos());autoEst('');
   pintarChips();pintarItems();pintarPagos();resumen();
 }
 function pintarChips(){
@@ -654,6 +657,7 @@ function faltantes(){const P=S.ped,c=P.cliente||{},f=[];
   if(!P.fecha_despacho)f.push('Fecha de despacho');if(!P.valor)f.push('Valor del pedido');
   const cub=cubierto();if(P.valor&&Math.abs(cub-P.valor)>1)f.push(cub<P.valor?`Faltan ${pesos(P.valor-cub)} por cubrir con pagos`:`Los pagos superan el pedido en ${pesos(cub-P.valor)}`);
   if(S.pagos.some(x=>x.tipo==='contraentrega')&&!P.condiciones_ok)f.push('Aceptación de las condiciones contraentrega');
+  if(S.pagos.some(x=>x.comprobante_id&&S.comps[x.comprobante_id]&&S.comps[x.comprobante_id].estado==='rechazado'))f.push('Hay un pago rechazado en Validación de pagos: quítalo y agrega el pago correcto');
   if(!P.fecha_recompra)f.push('Fecha de recompra');return f;}
 function resumen(){
   const P=S.ped,v=Number(P.valor)||0,cub=cubierto(),ti=totalItems();
@@ -680,14 +684,36 @@ function resumen(){
   const b2=$('bResp2');if(b2)b2.onclick=()=>actualizarRespond(P.id);
   const bn=$('bNotif');if(bn)bn.onclick=notificar;
   if(P.notif_estado)$('rResp').innerHTML+=`<br>Cliente: ${P.notif_estado==='enviado'?'notificado '+fHora(P.notif_en):esc(P.notif_detalle||'no se pudo notificar')}`;
+  programarAuto();
 }
+/* Guardado automático del pedido en edición: 2 segundos después del último cambio, solo si algo cambió (una llamada por pausa, no por tecla).
+   No confirma el pedido. Un pedido nuevo se guarda cuando ya tiene cliente, número o productos. */
+let autoT=0,autoEn=false,autoOtra=false;
+function autoEst(t,cl){const e=$('autoEst');if(e){e.textContent=t;e.className='auto'+(cl?' '+cl:'');}}
+function programarAuto(){if(!S.ped||!editable()||$('vEd').hidden)return;clearTimeout(autoT);autoT=setTimeout(()=>autoGuardar(),2000);}
+async function autoGuardar(ya){clearTimeout(autoT);
+  if(!S.ped||!editable()||$('vEd').hidden)return true;
+  if(autoEn){autoOtra=true;if(ya)while(autoEn)await new Promise(r=>setTimeout(r,150));if(!ya)return true;}
+  const d=datos(),sig=JSON.stringify(d);if(sig===S.firma)return true;
+  const c=d.cliente||{};if(!S.ped.id&&!(c.nombre||c.telefono||d.numero||(d.items||[]).length))return true;
+  autoEn=true;autoOtra=false;autoEst('Guardando…');
+  const r=await sb.rpc('vt_pedido_guardar',{p_id:S.ped.id,p_data:d});autoEn=false;
+  if(r.error){autoEst('Sin guardar: '+errMsg(r.error),'mal');return false;}
+  const nuevo=!S.ped.id;['id','estado','creado_en','actualizado_en'].forEach(k=>{if(r.data&&r.data[k]!==undefined)S.ped[k]=r.data[k];});S.firma=sig;
+  if(nuevo){history.replaceState(null,'',location.pathname+'?id='+S.ped.id);$('eTit').textContent='Pedido '+(S.ped.numero||'sin número');}
+  autoEst('Guardado '+new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}),'ok');
+  if(autoOtra){autoOtra=false;programarAuto();}
+  return true;}
+$('eForm').addEventListener('input',programarAuto);$('eForm').addEventListener('change',programarAuto);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')autoGuardar(true);});
+window.addEventListener('pagehide',()=>{autoGuardar(true);});
 function formaDe(){const t=[...new Set(S.pagos.map(x=>x.tipo))];return !t.length?'':t.length>1?'Mixto':FORMA[t[0]];}
 function datos(){leerCliente();const P=S.ped;
   return {numero:P.numero,origen:P.origen,contacto_id:P.contacto_id,cliente:P.cliente,vendedor1:P.vendedor1,vendedor2:P.vendedor2,despacho:P.despacho,ruta:P.ruta,fecha_despacho:P.fecha_despacho,
     items:P.items,valor:P.valor,oportunidad_id:P.oportunidad_id||null,condiciones_ok:!!P.condiciones_ok,fecha_recompra:P.fecha_recompra,recompra_auto:!!P.recompra_auto,cotizacion:P.cotizacion,nota:$('fNota').value,
     pagos:S.pagos.map(x=>({tipo:x.tipo,valor:x.valor,comprobante_id:x.comprobante_id||null,cupon_id:x.cupon_id||null,referencia:x.referencia||null}))};}
-async function guardar(aviso){const r=await sb.rpc('vt_pedido_guardar',{p_id:S.ped.id,p_data:datos()});
-  if(r.error){msg(errMsg(r.error),true);return null;}S.ped=Object.assign(S.ped,r.data);history.replaceState(null,'',location.pathname+'?id='+S.ped.id);
+async function guardar(aviso){clearTimeout(autoT);const d=datos(),r=await sb.rpc('vt_pedido_guardar',{p_id:S.ped.id,p_data:d});
+  if(r.error){msg(errMsg(r.error),true);return null;}S.ped=Object.assign(S.ped,r.data);S.firma=JSON.stringify(d);autoEst('Guardado '+new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}),'ok');history.replaceState(null,'',location.pathname+'?id='+S.ped.id);
   if(aviso)msg('Pedido guardado. Puedes seguir después desde la lista (En edición).');$('eTit').textContent='Pedido '+(S.ped.numero||'sin número');resumen();return r.data;}
 async function confirmar(){const b=$('bConf');b.disabled=true;b.textContent='Confirmando…';
   try{if(!await guardar(false))return;const r=await sb.rpc('vt_pedido_confirmar',{p_id:S.ped.id});if(r.error){msg(errMsg(r.error),true);return;}
