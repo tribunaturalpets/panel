@@ -139,6 +139,9 @@ dialog.cal{max-width:760px;width:96vw;padding:18px 20px}.calh{display:flex;align
 .sugp button>span:first-child{flex:1}.sugp button small{display:block;color:var(--muted);font-size:12px}.sugp .usar{color:#2F6B1F;font-weight:700;font-size:13px}.sugp button:hover{border-color:#5B9A3C}
 .dpag{border:0;border-radius:18px;padding:0;width:min(1000px,96vw);height:min(900px,92vh);overflow:hidden}.dpag::backdrop{background:rgba(20,24,20,.45)}.dpag[open]{display:flex;flex-direction:column}
 .dpagb{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}.dpag iframe{flex:1;border:0;width:100%}
+.soloM{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);white-space:nowrap;margin-left:10px}
+.ajeno{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#FFF4E0;color:#7A4D00;font-size:14.5px}
+#dReas{border:0;border-radius:18px;padding:0;width:min(520px,94vw)}#dReas form{padding:20px 22px;display:grid;gap:12px}#dReas h3{margin:0;color:var(--azul)}#dReas .dbtn{display:flex;gap:8px;align-items:center}#dReas label{display:grid;gap:6px;font-weight:600}#dReas select,#dReas textarea{width:100%}
 </style>
 <style>
 .cfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cfil input[type=search]{flex:1;min-width:240px;height:40px}
@@ -253,13 +256,22 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
   <div class="rcab"><div><h2>Pedidos de venta</h2><p class="rsub">Registra el pedido después de crearlo en Onyx. Al confirmarlo se actualizan los campos del cliente en respond.io.</p></div>
     <div class="racc"><button class="primary" type="button" id="bNuevo">+ Nuevo pedido</button></div></div>
   <div class="rcaja"><div class="cfil" style="margin-bottom:10px"><div class="seg" role="group" aria-label="Estado" id="segE"></div>
-    <input type="search" id="qL" placeholder="Buscar por número, cliente o celular" aria-label="Buscar"></div>
+    <input type="search" id="qL" placeholder="Buscar por número, cliente o celular" aria-label="Buscar"><label class="soloM"><input type="checkbox" id="fMios"> Solo mis pedidos</label></div>
     <div id="extEst"></div>
     <div class="tw"><table class="ct rlist" id="tL"></table></div></div>
 </section>
 
 <section id="vEd" hidden>
-  <div class="ecab"><button type="button" id="bVolver" class="evol" title="Volver a los pedidos">‹ Pedidos</button><h2 id="eTit">Nuevo pedido</h2><span class="est xl" id="eEst" role="status"></span><span class="rsub" id="eSub"></span><span id="autoEst" class="auto" aria-live="polite"></span><button type="button" id="bNuevo2" class="evol nuevo2" title="Guarda este pedido y abre uno nuevo">+ Nuevo pedido</button></div>
+  <div class="ecab"><button type="button" id="bVolver" class="evol" title="Volver a los pedidos">‹ Pedidos</button><h2 id="eTit">Nuevo pedido</h2><span class="est xl" id="eEst" role="status"></span><span class="rsub" id="eSub"></span><span id="autoEst" class="auto" aria-live="polite"></span><button type="button" id="bReas" class="evol nuevo2" hidden>Reasignar</button><button type="button" id="bNuevo2" class="evol" title="Guarda este pedido y abre uno nuevo">+ Nuevo pedido</button></div>
+  <div id="ajeno" class="ajeno" hidden></div>
+  <dialog id="dReas" aria-labelledby="dReasT"><form method="dialog" id="fReas">
+    <h3 id="dReasT">Reasignar pedido</h3><p class="msg">El pedido queda a nombre del nuevo asesor (también para comisiones). Queda en el historial con el motivo.</p>
+    <label for="rV1">Vendedor 1<select id="rV1" required></select></label>
+    <label for="rV2">Vendedor 2 <small>(opcional)</small><select id="rV2"></select></label>
+    <label for="rMot">Motivo<textarea id="rMot" rows="2" required placeholder="Ej.: el cliente escribió en el turno de la tarde"></textarea></label>
+    <p class="err" id="rErr" role="alert"></p>
+    <div class="dbtn"><button type="button" id="rMe" class="evol">Asignármelo</button><span style="flex:1"></span><button value="cancel" formnovalidate>Cancelar</button><button type="submit" class="primary" id="rSi">Reasignar</button></div>
+  </form></dialog>
   <div id="extBan"></div>
   <div class="pgr" id="eForm">
     <div>
@@ -416,6 +428,7 @@ async function entrar(ses){
   $('uNombre').textContent=USER.nombre;$('uRol').textContent=USER.rol==='coordinador'?'coordinador de procesos':USER.rol==='asesor'?'asesor comercial':(USER.rol||'');$('uRol').hidden=!USER.rol;
   show('app');const ok=!!ac.pedidos;$('home').hidden=!ok;$('sin').hidden=ok;if(!ok)return;
   S.gest=!!ac.pedidos_gestionar;
+  try{const m=localStorage.getItem('vt_mios');S.mios=m==null?!S.gest:m==='1';}catch(_){S.mios=!S.gest;}if($('fMios'))$('fMios').checked=S.mios;
   const v=await sb.rpc('vt_vendedores');S.vend=v.data||[];
   $('munList').innerHTML=Object.entries(window.MUN_CO||{}).flatMap(([d,s])=>s.split('|').map(n=>`${n}, ${d}`)).sort((a,b)=>a.localeCompare(b,'es')).map(m=>`<option value="${esc(m)}">`).join('');
   $('aBan').innerHTML='<option value="">Elige…</option>'+BANCOS.map(b=>`<option>${esc(b)}</option>`).join('');
@@ -450,13 +463,17 @@ function pintarExtPed(){const P=S.ped,d=P.ext_datos,el=$('extBan');if(!el)return
 
 /* ---------- Lista ---------- */
 const porTomar=p=>p.estado==='edicion'&&!p.vendedor1&&!!p.ext_ref;
+// Todos los asesores ven todos los pedidos; editar es de los asesores del pedido (o del coordinador)
+const esMio=p=>!!USER&&[p.vendedor1,p.vendedor2,p.creado_por].includes(USER.id);
+const mioP=p=>S.gest||!p.id||esMio(p)||porTomar(p);
+const verLista=p=>!S.mios||esMio(p)||porTomar(p);
 async function cargarLista(){
   if(S.gest){const c=await sb.from('vt_ext_config').select('*').eq('id',1).maybeSingle();S.ext=c.data||null;}
   const o=await sb.from('vt_oportunidades').select('*').in('estado',['abierta','enviada','aceptada','pregunta']).order('actualizado_en',{ascending:false}).limit(200);S.ops=o.data||[];
   const r=await sb.from('vt_pedidos').select('id,numero,estado,origen,cliente,despacho,ruta,fecha_despacho,valor,forma_pago,vendedor1,vendedor2,actualizado_en,ext_ref,ext_datos').order('actualizado_en',{ascending:false}).limit(400);
   if(r.error){msg(errMsg(r.error),true);return;}S.lista=r.data||[];pintarLista();
 }
-function enSeg(p,s){return s==='tomar'?porTomar(p):s==='abiertos'?!['empacado','anulado'].includes(p.estado):s==='alist'?p.estado.startsWith('alist'):p.estado===s;}
+function enSeg(p,s){if(!verLista(p))return false;return s==='tomar'?porTomar(p):s==='abiertos'?!['empacado','anulado'].includes(p.estado):s==='alist'?p.estado.startsWith('alist'):p.estado===s;}
 function pintarLista(){
   $('vLista').hidden=false;$('vEd').hidden=true;
   $('segE').innerHTML=SEGS.map(([k,l])=>`<button type="button" data-s="${k}" aria-pressed="${S.seg===k}">${l} <b>${(k==='op'?(S.ops||[]).length:S.lista.filter(p=>enSeg(p,k)).length)||''}</b></button>`).join('');
@@ -485,6 +502,15 @@ $('tL').addEventListener('click',async e=>{const tm=e.target.closest('[data-toma
   if(pd){e.stopPropagation();pedirMotivo('Oportunidad perdida','El cliente no compró. Sale de la lista de oportunidades.',async m=>{const r=await sb.rpc('vt_oportunidad_perdida',{p_id:+pd.dataset.perd,p_motivo:m});if(r.error){msg(errMsg(r.error),true);return;}msg('Oportunidad marcada como perdida.');cargarLista();});}},true);
 $('segE').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b){S.seg=b.dataset.s;pintarLista();}});
 $('qL').addEventListener('input',e=>{S.q=e.target.value;pintarLista();});
+// Reasignar
+const opV=(sel,val,vacio)=>{sel.innerHTML=(vacio?'<option value="">Ninguno</option>':'<option value="">Elige…</option>')+(S.vend||[]).map(v=>`<option value="${v.id}"${v.id===val?' selected':''}>${esc(v.nombre)}</option>`).join('');};
+$('bReas').onclick=()=>{const P=S.ped;opV($('rV1'),P.vendedor1);opV($('rV2'),P.vendedor2,true);$('rMot').value='';$('rErr').textContent='';$('dReas').showModal();};
+$('rMe').onclick=()=>{if(![...$('rV1').options].some(o=>o.value===USER.id))$('rV1').insertAdjacentHTML('beforeend',`<option value="${USER.id}">Yo</option>`);$('rV1').value=USER.id;if($('rV2').value===USER.id)$('rV2').value='';if(!$('rMot').value)$('rMot').value='Lo atiendo yo';};
+$('fReas').addEventListener('submit',async e=>{if(e.submitter&&e.submitter.value==='cancel')return;e.preventDefault();
+  const v1=$('rV1').value,v2=$('rV2').value||null,m=$('rMot').value.trim();if(!v1)return $('rErr').textContent='Elige el vendedor 1.';if(!m)return $('rErr').textContent='Escribe el motivo.';
+  $('rSi').disabled=true;const r=await sb.rpc('vt_pedido_reasignar',{p_id:S.ped.id,p_vendedor1:v1,p_vendedor2:v2,p_motivo:m});$('rSi').disabled=false;
+  if(r.error)return $('rErr').textContent=errMsg(r.error);$('dReas').close();msg('Pedido reasignado a '+nomV(v1)+'.');await abrir(S.ped.id);});
+$('fMios').addEventListener('change',e=>{S.mios=e.target.checked;try{localStorage.setItem('vt_mios',S.mios?'1':'0');}catch(_){}pintarLista();});
 $('tL').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)abrir(+tr.dataset.id);});
 $('bNuevo').onclick=()=>nuevo(null);
 // Desde un pedido abierto: guarda lo que haya y empieza uno nuevo
@@ -511,11 +537,15 @@ async function abrir(id){
   const sc=await sb.from('lg_cap_solicitudes').select('id,fecha,tipo,estado').eq('pedido_id',id);S.solCupo=sc.data||[];S.cupo=null;
   history.replaceState(null,'',location.pathname+'?id='+id);pintarEd();
 }
-const editable=()=>S.ped.estado==='edicion'&&!porTomar(S.ped);
+const editable=()=>S.ped.estado==='edicion'&&!porTomar(S.ped)&&mioP(S.ped);
 function totalItems(){return S.ped.items.reduce((a,x)=>a+(Number(x.total)||0),0);}
 function pintarEd(){
   const P=S.ped,ed=editable();$('vLista').hidden=true;$('vEd').hidden=false;window.scrollTo(0,0);
   $('eForm').classList.toggle('ro',!ed);pintarExtPed();
+  // Pedido de otro asesor: se ve completo, se puede reasignar; para editarlo hay que asignárselo
+  const ajeno=P.id&&!mioP(P);$('ajeno').hidden=!ajeno;
+  if(ajeno)$('ajeno').innerHTML=`Este pedido es de <b>${esc([nomV(P.vendedor1),nomV(P.vendedor2)].filter(Boolean).join(' y ')||'otro asesor')}</b>. Puedes verlo y reasignarlo; para editarlo, asígnatelo.`;
+  $('bReas').hidden=!(P.id&&P.estado!=='anulado');
   $('eTit').textContent=P.id?('Pedido '+(P.numero||'sin número')):'Nuevo pedido';
   $('eSub').textContent=P.id?`Creado ${fHora(P.creado_en)}`+(P.confirmado_en?` · confirmado ${fHora(P.confirmado_en)}`:''):'';
   const c=P.cliente||{};$('fTel').value=c.telefono||'';$('fNom').value=c.nombre||'';$('fDoc').value=c.documento||'';$('fCor').value=c.correo||'';$('fCiu').value=c.ciudad||'';$('fDir').value=c.direccion||'';
@@ -905,9 +935,10 @@ function resumen(){cargarSug();
     $('k4').innerHTML=P.despacho&&P.fecha_despacho?ok():fa;$('k5').innerHTML=v&&Math.abs(cub-v)<=1&&!(S.pagos.some(x=>x.tipo==='contraentrega')&&!P.condiciones_ok)?ok():fa;$('k6').innerHTML=P.fecha_recompra&&recHabil(P.fecha_recompra)?ok():fa;}
   else ['k1','k2','k3','k4','k5','k6'].forEach(k=>$(k).innerHTML='');
   const btns=[];
-  if(editable()){btns.push(`<button type="button" class="primary" id="bConf"${f.length?' disabled':''}>Confirmar pedido</button>`);}
+  if(!mioP(P)){}
+  else if(editable()){btns.push(`<button type="button" class="primary" id="bConf"${f.length?' disabled':''}>Confirmar pedido</button>`);}
   else if(P.estado!=='anulado'){btns.push(S.registrando===P.id?`<button type="button" class="primary" disabled>Registrando en respond.io…</button>`:P.notif_estado==='enviando'?`<button type="button" class="primary" disabled>Enviando la notificación…</button>`:P.notif_estado==='espera_empaque'?`<button type="button" class="primary" disabled title="El aviso «ya está disponible para recogida» sale solo cuando Logística lo empaque">Aviso al cliente: al empacarlo</button>`:P.notif_estado==='programado'?`<button type="button" class="primary" disabled title="De 9:00 p. m. a 7:00 a. m. no se le escribe al cliente">Notificación programada · ${new Date(P.notif_programada).toLocaleString('es-CO',{weekday:'short',hour:'numeric',minute:'2-digit'})}</button>`:`<button type="button" class="primary" id="bNotif">${P.notif_estado==='enviado'?'Notificar al cliente otra vez':'Notificar al cliente'}</button>`,`<button type="button" id="bReab">Corregir el pedido</button>`);}
-  if(P.id&&['edicion','confirmado'].includes(P.estado)||P.id&&S.gest&&P.estado!=='anulado')btns.push(`<button type="button" id="bAnu" style="color:var(--mal)">Anular pedido</button>`);
+  if(mioP(P)&&(P.id&&['edicion','confirmado'].includes(P.estado)||P.id&&S.gest&&P.estado!=='anulado'))btns.push(`<button type="button" id="bAnu" style="color:var(--mal)">Anular pedido</button>`);
   $('rBtns').innerHTML=btns.join('');
   $('rResp').innerHTML=P.respond_estado?`respond.io: ${esc(P.respond_detalle||P.respond_estado)}`+(P.respond_estado==='error'?` <button type="button" class="lnk" id="bResp2" style="border:0;background:none;color:var(--azul);text-decoration:underline">Reintentar</button>`:''):'';
   const bc=$('bConf');if(bc)bc.onclick=confirmar;
