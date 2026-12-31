@@ -38,17 +38,20 @@
     pv: { n:'PV', t:'Punto de venta', g:[], pasos:[['Empacar', [['pv-emp', 'Pedidos para punto de venta']]]] } };   // lo pide Ventas desde el recaudo de punto de venta
   const COMUNES = [['bodega', 'Bodega', [['r-docs', 'Recepción de producto'], ['i-conteos', 'Inventario'], ['i-bodega', 'Capacidad de bodega']]],
     ['informes', 'Informes', [['v-hist', 'Historial de validación'], ['historial', 'Historial de preparación'], ['e-rod', 'Rodamiento']]],
-    ['config', 'Configuración', [['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-medios', 'Medios de pago'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación'], ['pv-conf', 'Alertas de punto de venta']]],
+    ['config', 'Configuración', [['x-capacidad', 'Capacidad de entrega ↗'], ['productos', 'Productos'], ['insumos', 'Insumos de empaque'], ['e-rutas', 'Rutas'], ['e-doms', 'Domiciliarios'], ['e-medios', 'Medios de pago'], ['e-matriz', 'Matriz de transporte'], ['v-conf', 'Validación'], ['pv-conf', 'Alertas de punto de venta']]],
     ['desempeno', 'Desempeño', [['l-ind', 'Indicadores'], ['l-eval', 'Evaluación de desempeño']]]];   // solo el líder de Logística y la Coordinación de procesos
   // Páginas sueltas de General (sin grupo): Producto no conforme crea un ticket que recibe Servicio al cliente
   const SUELTOS = [['nv-reportar', 'Producto no conforme', 'pnc']];
   const EXTRA = { 'x-noent':'e-pedidos', 'x-rastreo':null };
+  // Enlaces a otras páginas (no son pantallas de este menú). Capacidad de entrega: cupo de domicilios y envíos por día
+  const esLink = t => t === 'x-rastreo' || t === 'x-capacidad';
+  const veCapacidad = () => puede('logistica.capacidad') || puede('pesos.consultar_todo') || puede('entregas.gestionar');
   const GR_ACC = ['v-grupo', 'v-emp-grupo', 'prep-grupo', 'e-grupo'];   // pestañas de grupo dentro de las pantallas
   let proc = localStorage.getItem('log2-proc') || 'dom'; if (!PROC[proc]) proc = 'dom';
   let actual = 'hoy', abiertos = new Set(), expandido = false;   // en el celular el menú muestra solo el paso actual hasta que se despliega
   const disponibles = () => new Set(modulosDe().flatMap(m => tabsDe(m)));
-  const hay = t => t.startsWith('di-') ? tabsDe('distribuidores').includes(t) : EXTRA.hasOwnProperty(t) ? (EXTRA[t] ? disponibles().has(EXTRA[t]) : true) : disponibles().has(t);
-  const tieneProc = k => PROC[k].pasos.some(p => p[1].some(([t]) => t !== 'x-rastreo' && hay(t)));
+  const hay = t => t === 'x-capacidad' ? veCapacidad() : t.startsWith('di-') ? tabsDe('distribuidores').includes(t) : EXTRA.hasOwnProperty(t) ? (EXTRA[t] ? disponibles().has(EXTRA[t]) : true) : disponibles().has(t);
+  const tieneProc = k => PROC[k].pasos.some(p => p[1].some(([t]) => !esLink(t) && hay(t)));
   const procDe = t => Object.keys(PROC).find(k => PROC[k].pasos.some(p => p[1].some(x => x[0] === t)));
   // Hoy y los contadores son para quien ve el flujo (validación, preparación o despachos); quien solo reparte o cuenta entra directo a lo suyo
   const veHoy = () => ['v-val', 'pedidos', 'e-pedidos', 'e-nac', 'e-dist'].some(t => disponibles().has(t));
@@ -134,7 +137,7 @@
     const comunes = COMUNES.map(([k, n, items]) => { const h = items.map(item).join(''); if (!h) return '';
       return `<div class="p2gen${k !== 'config' ? ' p2med' : ''}${abiertos.has(k) || ca === k ? ' abierto' : ''}${ca === k ? ' tiene' : ''}"><button type="button" data-p2g="${k}" aria-expanded="${abiertos.has(k) || ca === k}">${IC[k]} <span class="tx">${n}</span>${abiertos.has(k) || ca === k ? '' : bd(K.gen[k])}${IC.mas.replace('class="ico"', 'class="ico flecha"')}</button><div class="sub">${h}</div></div>`; }).join('');
     const sueltos = SUELTOS.filter(([t]) => d.has(t)).map(([t, l, i]) => `<div class="p2gen solo${actual === t ? ' act tiene' : ''}"><button type="button" data-p2t="${t}"${actual === t ? ' aria-current="page"' : ''}>${IC[i]} ${esc(l)}</button></div>`).join('');
-    const nav = $('#nav'), todas = [...new Set(Object.values(PROC).flatMap(p => p.pasos.flatMap(x => x[1].map(y => y[0]))).concat(SUELTOS.map(x => x[0]), COMUNES.flatMap(c => c[2].map(x => x[0]))))].filter(t => t !== 'x-rastreo' && hay(t));
+    const nav = $('#nav'), todas = [...new Set(Object.values(PROC).flatMap(p => p.pasos.flatMap(x => x[1].map(y => y[0]))).concat(SUELTOS.map(x => x[0]), COMUNES.flatMap(c => c[2].map(x => x[0]))))].filter(t => !esLink(t) && hay(t));
     if (todas.length <= 1 && !veHoy()) { nav.innerHTML = ''; nav.classList.remove('p2nav'); document.body.classList.remove('lat'); return; }
     nav.classList.add('p2nav'); nav.classList.toggle('p2corto', !expandido);
     const nProc = Object.keys(PROC).filter(tieneProc).length;
@@ -168,6 +171,7 @@
   function abrir(t) {
     if (t === 'x-noent') return verNoEnt();
     if (t === 'x-rastreo') { location.href = '../servicio/#envios'; return; }
+    if (t === 'x-capacidad') { location.href = 'capacidad/'; return; }
     contexto(t); ir(t);
   }
 
@@ -177,7 +181,7 @@
     irOrig(tab); actual = tab; pintarMenu(); filtrarGrupos();
   };
   verInicio = function () {
-    if (!veHoy()) { const t = Object.values(PROC).flatMap(p => p.pasos.flatMap(x => x[1].map(y => y[0]))).concat(SUELTOS.map(x => x[0]), COMUNES.flatMap(c => c[2].map(x => x[0]))).find(t => t !== 'x-rastreo' && hay(t));
+    if (!veHoy()) { const t = Object.values(PROC).flatMap(p => p.pasos.flatMap(x => x[1].map(y => y[0]))).concat(SUELTOS.map(x => x[0]), COMUNES.flatMap(c => c[2].map(x => x[0]))).find(t => !esLink(t) && hay(t));
       if (t) return abrir(t); }
     actual = 'hoy'; S.modulo = 'inicio'; S.tab = ''; pintarMenu(); verHoy(); };
   function verNoEnt() { proc = 'dom'; E.verAtrasados = false; E.fecha = S.hoy; E.grupo = ''; E.grupoElegido = true; E.filtro = 'no_entregado'; E.vista = ''; E.abierto = null; ir('e-pedidos'); actual = 'x-noent'; pintarMenu(); }
@@ -188,7 +192,7 @@
     if (b.dataset.p2g) { const k = b.dataset.p2g; abiertos.has(k) ? abiertos.delete(k) : abiertos.add(k); return pintarMenu(); }
     if (b.dataset.p2p) { const ant = pasoDe(actual); proc = b.dataset.p2p; localStorage.setItem('log2-proc', proc);
       if (actual === 'hoy' || comunDe(actual)) { pintarMenu(); if (actual === 'hoy') pintarHoy(); return; }
-      const ps = PROC[proc].pasos, disp = l => l.find(([t]) => t !== 'x-rastreo' && hay(t)), prim = (ant != null && disp(ps[ant][1])) || ps.map(x => disp(x[1])).find(Boolean);
+      const ps = PROC[proc].pasos, disp = l => l.find(([t]) => !esLink(t) && hay(t)), prim = (ant != null && disp(ps[ant][1])) || ps.map(x => disp(x[1])).find(Boolean);
       return prim ? abrir(prim[0]) : verInicio(); }
     const a = b.dataset.p2; if (a === 'mas') { expandido = !expandido; return pintarMenu(); }
     expandido = false; if (a === 'hoy') verInicio();
@@ -313,7 +317,7 @@
   }
   $('#vista').addEventListener('click', ev => {
     if (actual !== 'hoy') return;
-    const hp = ev.target.closest('[data-hp]'); if (hp) { ev.stopPropagation(); proc = hp.dataset.hp; localStorage.setItem('log2-proc', proc); const t = PROC[proc].pasos.flatMap(p => p[1].map(y => y[0])).find(t => t !== 'x-rastreo' && hay(t)); return t && abrir(t); }
+    const hp = ev.target.closest('[data-hp]'); if (hp) { ev.stopPropagation(); proc = hp.dataset.hp; localStorage.setItem('log2-proc', proc); const t = PROC[proc].pasos.flatMap(p => p[1].map(y => y[0])).find(t => !esLink(t) && hay(t)); return t && abrir(t); }
     const b = ev.target.closest('[data-h]'); if (!b) return; ev.stopPropagation();
     const x = DEST[b.dataset.h]; if (!x || !accede(b.dataset.h)) return;
     if (x[0]) { proc = x[0]; localStorage.setItem('log2-proc', proc); } abrir(x[1]);
