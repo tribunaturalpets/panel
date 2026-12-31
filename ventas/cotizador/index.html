@@ -463,7 +463,7 @@ h1{font:700 24px/1.15 var(--display);letter-spacing:-.015em;margin:0;text-wrap:b
     <div id="sRes"></div><div id="sOk" hidden><div class="lnk"><input id="sLink" readonly aria-label="Enlace de pago"><button type="button" id="sCopy" class="primary">Copiar enlace</button></div><p class="mini"><a id="sAdmin" target="_blank" rel="noopener">Ver en Shopify</a></p></div>
     <div class="bts"><button type="button" id="sNo">Cerrar</button><button type="submit" class="primary" id="sSi">Crear pedido preliminar</button></div></form></dialog>
   <dialog id="dEnv"><form id="fEnv" method="dialog" novalidate><h3>Enviar cotización al cliente</h3><p>Le llega la imagen de esta cotización por WhatsApp con los botones «Si, estoy de acuerdo» y «Tengo una pregunta». Cuando responda, te avisamos en la campana.</p>
-    <div class="fila"><label for="eTel">Celular del cliente<input id="eTel" inputmode="tel" placeholder="3001234567" autocomplete="off"></label><button type="button" id="eBus">Buscar en respond.io</button></div>
+    <div class="fila"><label for="eTel">Celular del cliente<input id="eTel" inputmode="tel" placeholder="3001234567 · otro país: +1 305…" title="Colombiano de 10 dígitos. Si es de otro país, escríbelo con el indicativo: +1 305 555 1234" autocomplete="off"></label><button type="button" id="eBus">Buscar en respond.io</button></div>
     <label for="eNom">Nombre<input id="eNom" autocomplete="off"></label><div id="eRes"></div>
     <div class="bts"><button type="button" id="eNo">Cancelar</button><button type="submit" class="primary" id="eSi">Enviar</button></div></form></dialog>
 
@@ -1068,7 +1068,10 @@ function bindQuote(){
   $('eBus').onclick=async()=>{eRes('Buscando…');try{const d=await llamar({accion:'contacto',telefono:$('eTel').value});
     if(d.error)return eRes(d.error,true);if(!d.existe){S.q.opCid=null;return eRes('Ese celular no está en respond.io. Igual se le puede enviar: se crea el contacto.');}
     S.q.opCid=d.contacto.id;if(d.contacto.nombre)$('eNom').value=d.contacto.nombre;eRes('Contacto encontrado en respond.io.');}catch(e){eRes('No hay conexión. Intente de nuevo.',true);}};
-  $('fEnv').addEventListener('submit',async ev=>{ev.preventDefault();const tel=$('eTel').value.replace(/\D/g,'');if(!/^3\d{9}$/.test(tel.replace(/^57/,'')))return eRes('Escribe un celular colombiano de 10 dígitos.',true);
+  // Celular del cliente: colombiano → 10 dígitos; de otro país (escrito con + o 00 y su indicativo) → "+<indicativo><número>"
+  function celCli(v){const s=String(v||'').trim();let d=s.replace(/\D/g,'');if(/^00/.test(s))d=d.slice(2);if(d.length===12&&d.startsWith('573'))d=d.slice(2);
+    if(d.length===10&&d[0]==='3')return d;if(/^(\+|00)/.test(s)&&!d.startsWith('57')&&d.length>=8&&d.length<=15)return '+'+d;return null;}
+  $('fEnv').addEventListener('submit',async ev=>{ev.preventDefault();const tel=celCli($('eTel').value);if(!tel)return eRes('Escribe el celular: colombiano de 10 dígitos o, si es de otro país, con el indicativo (por ejemplo +1 305 555 1234).',true);
     const x=cotPayload();if(!x)return eRes('La cotización no tiene productos.',true);
     $('eSi').disabled=true;eRes('Preparando la imagen…');
     try{const blob=await snapshot();const path=`cotizaciones/${window.UID}/${Date.now()}.png`;
