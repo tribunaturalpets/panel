@@ -328,13 +328,13 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
   <p class="msg" id="calSub"></p><div class="calg" id="calG"></div>
   <div class="calley" id="calLey"><span><i class="ok"></i>Con cupo</span><span><i class="poco"></i>Quedan pocos</span><span><i class="lle"></i>Lleno</span><span><i class="no"></i>Sin despacho</span></div>
   <div class="calley" id="calLeyR" hidden><span><i class="desp"></i>Despacho de este pedido</span><span><i class="antp"></i>Pedido anterior del cliente</span><span><i class="ok"></i>15, 21, 30, 45 o 60 días</span><span>Sábados, domingos y festivos no se pueden elegir</span></div></dialog>
-<dialog id="dAnt" class="dp"><form method="dialog" id="fAnt"><h3>Pago anticipado</h3><p>Elige un comprobante que ya enviaste o sube uno nuevo. Se valida solo con el aviso del banco o lo valida Contabilidad; no tienes que esperar para seguir con el pedido.</p>
-  <div class="seg" role="group" aria-label="Comprobante" id="segAnt"><button type="button" data-v="lib" aria-pressed="true">Ya enviado</button><button type="button" data-v="nue" aria-pressed="false">Subir nuevo</button></div>
+<dialog id="dAnt" class="dp"><form method="dialog" id="fAnt"><h3>Pago anticipado</h3><p>Elige un pago que ya registraste o registra uno nuevo, igual que en Validación de pagos: se busca solo en el banco y, si no aparece, te pide la imagen del comprobante.</p>
+  <div class="seg" role="group" aria-label="Comprobante" id="segAnt"><button type="button" data-v="lib" aria-pressed="true">Ya registrado</button><button type="button" data-v="nue" aria-pressed="false">Registrar nuevo</button></div>
   <div id="antLib"><div class="lc" id="lLib"></div></div>
   <div id="antNue" hidden>
-    <label for="aFile">Imagen o PDF del comprobante<input type="file" id="aFile" accept="image/*,application/pdf"></label>
     <label for="aBan">Cuenta bancaria de destino<select id="aBan"></select></label>
-    <div class="pdos"><label for="aFec">Fecha de la transacción<input type="date" id="aFec"></label><label for="aHor">Hora<input type="time" id="aHor"></label></div>
+    <label for="aFec">Fecha del pago<input type="date" id="aFec"></label>
+    <label for="aRap" id="aRapW" hidden>Enlace del pedido de Rappi<input type="url" id="aRap" inputmode="url" autocomplete="off" placeholder="https://…"></label>
     <label for="aVal">Valor<input id="aVal" inputmode="numeric" placeholder="$ 0"></label></div>
   <div class="derr msg err" id="aErr"></div>
   <div class="dbt"><button type="button" id="aNo">Cancelar</button><button type="submit" class="primary" id="aSi">Agregar pago</button></div></form></dialog>
@@ -354,6 +354,7 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
 <datalist id="munList"></datalist>
 <script src="../../comun/municipios.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../pagos/cruce.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const sb=supabase.createClient('https://qmtbjeexervjkmjflfnl.supabase.co','sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v');
@@ -810,7 +811,8 @@ $('masPag').addEventListener('click',async e=>{const b=e.target.closest('[data-a
 
 /* Pago anticipado: comprobante ya enviado o nuevo (se envía a Validación de pagos) */
 let ANT={modo:'lib',sel:null};
-async function abrirAnt(marcar){ANT={modo:'lib',sel:null,marcar:marcar||null};$('aErr').textContent='';$('aFile').value='';$('aBan').value='';$('aFec').value=hoyCO();$('aFec').max=hoyCO();$('aHor').value='';$('aVal').value=ANT.marcar?pesos(ANT.marcar.valor):restante()?pesos(restante()):'';
+async function abrirAnt(marcar){ANT={modo:'lib',sel:null,marcar:marcar||null};$('aErr').textContent='';$('aBan').value='';$('aRap').value='';$('aRapW').hidden=true;$('aFec').value=hoyCO();$('aFec').max=hoyCO();$('aVal').value=ANT.marcar?pesos(ANT.marcar.valor):restante()?pesos(restante()):'';
+  try{PagCruce.cfg(sb);}catch(_){}
   const r=await sb.rpc('vt_comprobantes_libres');S.libres=(r.data||[]).filter(c=>!S.pagos.some(x=>x.comprobante_id===c.id));
   $('lLib').innerHTML=S.libres.length?S.libres.map(c=>`<button type="button" data-c="${c.id}"><span><b>${pesos(c.valor)}</b> · ${esc(c.banco)}<br><small class="msg">${fHora(c.fecha_pago)}${c.cliente?' · '+esc(c.cliente):''}</small></span><span class="pe ${c.estado}">${{pendiente:'Por validar',validado:'Validado'}[c.estado]||c.estado}</span></button>`).join(''):'<p class="msg">No tienes comprobantes enviados sin pedido. Sube uno nuevo.</p>';
   $('fAnt').querySelector('h3').textContent=ANT.marcar?'El cliente ya pagó':'Pago anticipado';$('aSi').textContent=ANT.marcar?'Marcar como pagado':'Agregar pago';
@@ -832,16 +834,37 @@ $('fAnt').addEventListener('submit',async e=>{e.preventDefault();const err=t=>$(
   if(ANT.modo==='lib'){const c=S.libres.find(x=>x.id===ANT.sel);if(!c)return err('Elige un comprobante de la lista.');
     if(ANT.marcar){await marcarPagado(c);return;}
     S.comps[c.id]=c;S.pagos.push({tipo:'anticipado',valor:Number(c.valor),comprobante_id:c.id});$('dAnt').close();pintarPagos();resumen();return;}
-  const f=$('aFile').files[0],banco=$('aBan').value,fe=$('aFec').value,h=$('aHor').value,v=numDe($('aVal').value);
-  if(!f)return err('Sube la imagen del comprobante.');if(!banco)return err('Elige la cuenta bancaria de destino.');if(!fe||!h)return err('Escribe la fecha y la hora de la transacción.');if(!v)return err('Escribe el valor.');
-  const fecha=new Date(`${fe}T${h}:00-05:00`);if(fecha.getTime()>Date.now()+10*60e3)return err('La fecha y hora no pueden ser futuras.');
-  $('aSi').disabled=true;$('aSi').textContent='Enviando…';
-  try{const a=await comprimir(f);const path=`pagos/${USER.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${a.ext}`;
-    const up=await sb.storage.from('comprobantes').upload(path,a.blob,{contentType:a.tipo,upsert:false});if(up.error)throw up.error;
-    const r=await sb.rpc('pag_enviar',{p_banco:banco,p_fecha:fecha.toISOString(),p_valor:v,p_cliente:$('fNom').value||$('fTel').value,p_nota:S.ped.numero?'Pedido '+S.ped.numero:null,p_archivo:path});if(r.error)throw r.error;
-    const c=r.data;if(ANT.marcar){await marcarPagado(c);return;}S.comps[c.id]=c;S.pagos.push({tipo:'anticipado',valor:Number(c.valor),comprobante_id:c.id});$('dAnt').close();pintarPagos();resumen();
-    msg(c.estado==='validado'?'Pago agregado y validado con el aviso del banco.':'Pago agregado. Queda por validar; puedes seguir con el pedido.');
-  }catch(x){err(errMsg(x));}finally{$('aSi').disabled=false;$('aSi').textContent='Agregar pago';}});
+  // Registrar un pago nuevo: igual que en Validación de pagos (sin imagen; se busca el aviso del banco y solo si no aparece se pide la imagen)
+  const banco=$('aBan').value,fe=$('aFec').value,v=numDe($('aVal').value),doc=String((S.ped.cliente||{}).documento||'').replace(/\D/g,''),rap=banco==='Rappi'?$('aRap').value.trim():'';
+  if(!banco)return err('Elige la cuenta bancaria de destino.');if(!fe)return err('Escribe la fecha del pago.');if(fe>hoyCO())return err('La fecha del pago no puede ser futura.');
+  if(!v)return err('Escribe el valor.');if(doc.length<5)return err('Primero escribe la cédula o NIT del cliente en el pedido.');
+  if(banco==='Rappi'&&!/^https?:\/\/\S+$/i.test(rap))return err('Pega el enlace del pedido de Rappi (empieza por https://).');
+  $('aSi').disabled=true;$('aSi').textContent='Registrando…';
+  try{try{const sm=await sb.rpc('pag_similares',{p_banco:banco,p_fecha:`${fe}T12:00:00-05:00`,p_valor:v,p_cliente:doc});   // pagos iguales ese día
+      if(!sm.error&&sm.data&&sm.data.length&&!(await PagCruce.confirmarIgual(sm.data,{banco,valor:v,fecha:fe})))return err('No se registró: ya había un pago igual ese día.');}catch(_){}
+    const nota=[rap?'Pedido Rappi: '+rap:null,S.ped.numero?'Pedido '+S.ped.numero:null].filter(Boolean).join('\n')||null;
+    const r=await sb.rpc('pag_enviar',{p_banco:banco,p_fecha:`${fe}T12:00:00-05:00`,p_sin_hora:true,p_valor:v,p_cliente:doc,p_nota:nota,p_pronto_pago:false});if(r.error)throw r.error;
+    const c=r.data;
+    if(ANT.marcar){await marcarPagado(c);}else{S.comps[c.id]=c;S.pagos.push({tipo:'anticipado',valor:Number(c.valor),comprobante_id:c.id});$('dAnt').close();pintarPagos();resumen();}
+    trasPed(c);
+  }catch(x){err(errMsg(x));}finally{$('aSi').disabled=false;$('aSi').textContent=ANT.marcar?'Marcar como pagado':'Agregar pago';}});
+$('aBan').addEventListener('change',()=>{$('aRapW').hidden=$('aBan').value!=='Rappi';});
+// Después de registrar: igual que Validación de pagos — se busca el aviso del banco; si no aparece se pide la imagen (o el voucher)
+async function fichaPag(id){const r=await sb.rpc('pag_ficha',{p_id:id});if(r.error)throw r.error;return r.data;}
+async function trasPed(c){const bn=c.banco;
+  try{if(c.estado==='pendiente'&&!c.sugerido_id&&PagCruce.soloAuto(bn)){msg('Buscando el pago en '+bn+'…');
+      try{const s=(await sb.auth.getSession()).data.session;await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/pagos-sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({accion:'mp'})});}catch(_){}
+      try{await sb.rpc('pag_auto_verificar',{p_id:c.id});}catch(_){}c=await fichaPag(c.id).catch(()=>c);}
+    else if(c.estado==='pendiente'&&!c.sugerido_id&&PagCruce.AUTO[bn]){msg('Buscando el aviso de '+bn+'…');
+      for(let i=0;i<5&&c.estado==='pendiente'&&!c.sugerido_id;i++){await new Promise(ok=>setTimeout(ok,2500));try{c=await fichaPag(c.id);}catch(_){break;}}}
+    S.comps[c.id]=Object.assign(S.comps[c.id]||{},c);pintarPagos();resumen();
+    if(c.estado==='validado'){msg('Pago registrado y validado con el aviso del banco.');if(c.aviso){const r2=await PagCruce.revisarCruce(sb,c);if(r2)await refrescarComps();}return;}
+    if(c.estado==='rechazado'){msg(`El pago no está en ${bn}: quedó rechazado. Quítalo y agrega el correcto.`,true);return;}
+    if(c.sugerido_id){msg('Confirma si el aviso del banco es tu pago.');abrirFicha(c.id);return;}
+    if(PagCruce.soloAuto(bn)){msg(`Aún no aparece en ${bn}: se vuelve a buscar en unos minutos y, si no aparece, se rechaza solo. No hace falta la imagen.`);return;}
+    const r=await PagCruce.adjuntar(sb,USER.id,c);await refrescarComps();
+    msg(!r?'El pago quedó en espera: adjunta la imagen desde «Revisar y validar».':r.estado==='validado'?'Pago validado.':'Imagen enviada: Contabilidad lo valida. Puedes seguir con el pedido.');
+  }catch(e){msg(errMsg(e),true);}}
 
 /* Saldo a favor: con cupón */
 function abrirSaf(){S.cup=null;$('sCod').value='';$('sRes').innerHTML='';$('sVal').value='';$('sErr').textContent='';$('sSi').disabled=true;$('dSaf').showModal();}
