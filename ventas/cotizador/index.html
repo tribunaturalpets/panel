@@ -680,7 +680,7 @@ function listPct(p,l,tu,sus){
 function tierUnits(l){let n=0;if(l&&l.rules)S.q.rows.forEach(r=>{const ru=l.rules[r.c];if(ru&&isN(ru.t)&&prod(r.c))n+=num(r.q);});return n;}
 const clone=o=>JSON.parse(JSON.stringify(o));
 
-/* IVA de los productos (configuración del cotizador B2B: tarifa general y por producto). El cupón de saldo a favor viene sin IVA */
+/* IVA de los productos (configuración del cotizador B2B: tarifa general y por producto). El cupón de saldo a favor de 2026 viene sin IVA; desde 2027 ya trae el IVA (con_iva) */
 const IVA={g:5,p:{}};const ivaDe=c=>{const o=IVA.p[c];return Math.max(0,isN(o)?num(o):num(IVA.g));};
 const S={kits:clone(DEF_KITS),vol:clone(DEF_VOL),tar:clone(DEF_TAR),empaque:0,cat:clone(DEF_CAT),lis:clone(DEF_LIS),logo:null,lisSel:'general',
   qs:[],qi:0,q:null};
@@ -734,8 +734,8 @@ function calc(){
     return{pct:Math.round(pct*10)/10,auto:Math.round(auto*10)/10,man,price:base,unit,sub:s,name:p.n};});
   /* cupón de saldo a favor (SAFA): el producto del cupón entra con el valor del cupón más IVA y se paga con ese saldo (no suma al subtotal ni al envío gratis) */
   let safa=null;const sf=S.q.safa;
-  if(sf&&sf.producto){const p=prod(sf.producto),q=Math.max(1,num(sf.cantidad)||1),val=Math.round(num(sf.saldo)*(1+ivaDe(sf.producto)/100));
-    safa={c:sf.producto,name:p?p.n:sf.producto,q,val,unit:Math.round(val/q),iva:ivaDe(sf.producto),saldo:num(sf.saldo),codigo:sf.codigo,falta:!p};if(p)peso+=q*num(p.g);}
+  if(sf&&sf.producto){const p=prod(sf.producto),q=Math.max(1,num(sf.cantidad)||1),val=Math.round(num(sf.saldo)*(sf.con_iva?1:1+ivaDe(sf.producto)/100));
+    safa={c:sf.producto,name:p?p.n:sf.producto,q,val,unit:Math.round(val/q),iva:ivaDe(sf.producto),saldo:num(sf.saldo),con_iva:!!sf.con_iva,codigo:sf.codigo,falta:!p};if(p)peso+=q*num(p.g);}
   if(peso>0)peso+=num(S.empaque);
   const kg=rangoDe(peso);   /* rango de peso de Shopify */
   const cv=num(S.q.cupVal);
@@ -1365,7 +1365,7 @@ function bindDepto(){
 let CUPAC={desactiva:false};
 function pintaSafa(f){const b=$('safaBox');if(!b)return;const sf=S.q.safa;b.hidden=!sf;if(!sf){b.textContent='';return;}
   b.innerHTML='';b.append(el('code',{text:sf.codigo}),el('b',{text:(f?f.q+' × '+f.name:sf.cantidad+' × '+sf.producto)}),
-    el('span',{text:'Saldo '+money(sf.saldo)+' sin IVA'+(f?' → '+money(f.val)+' con IVA ('+f.iva+' %)':'')}));
+    el('span',{text:sf.con_iva?'Saldo '+money(sf.saldo)+' con IVA':'Saldo '+money(sf.saldo)+' sin IVA'+(f?' → '+money(f.val)+' con IVA ('+f.iva+' %)':'')}));
   if(f&&f.falta)b.appendChild(el('p',{className:'safa-msg err',text:'El producto '+sf.producto+' no está en el catálogo del cotizador.'}));
   const acc=el('div',{className:'acc'});const qu=el('button',{type:'button',text:'Quitar'});qu.onclick=()=>{S.q.safa=null;$('safaIn').value='';safaMsg('');update();saveDraft();};acc.appendChild(qu);
   if(CUPAC.desactiva&&sf.id){const dz=el('button',{type:'button',className:'mal',text:'Desactivar (ya se usó)'});dz.onclick=desactivarSafa;acc.appendChild(dz);}
@@ -1376,7 +1376,7 @@ async function aplicarSafa(){const cod=$('safaIn').value.toUpperCase().replace(/
   safaMsg('Validando…');const r=await sb.rpc('cup_consultar',{p_codigo:cod});
   if(r.error){safaMsg('No se pudo validar el cupón. Revise la conexión.',true);return;}
   const d=r.data||{};if(!d.ok){safaMsg(d.motivo||'El cupón no se puede usar.',true);return;}
-  S.q.safa={id:d.id,codigo:d.codigo,producto:d.producto,cantidad:d.cantidad||1,saldo:num(d.saldo),ticket:d.ticket};
+  S.q.safa={id:d.id,codigo:d.codigo,producto:d.producto,cantidad:d.cantidad||1,saldo:num(d.saldo),con_iva:!!d.con_iva,ticket:d.ticket};
   safaMsg('Cupón aplicado'+(d.ticket?' (ticket #'+d.ticket+')':'')+'. Cuando el cliente lo use, desactívelo.');update();saveDraft();}
 async function desactivarSafa(){const sf=S.q.safa;if(!sf)return;const mot=prompt('Motivo para desactivar el cupón '+sf.codigo+' (por ejemplo, el pedido donde se usó):','Usado en la cotización');if(mot==null)return;
   if(!mot.trim()){safaMsg('Escriba el motivo para desactivarlo.',true);return;}

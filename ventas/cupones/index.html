@@ -138,7 +138,7 @@ body.en-inicio{background-color:#F4F7EE;background-image:radial-gradient(rgba(63
     <div class="tw" style="margin-top:12px"><table class="ct" id="tabla"></table></div>
     <p class="msg" id="msg"></p>
   </div>
-  <p class="msg">El valor del cupón es sin IVA; el cotizador le suma el IVA del producto. <b>Desactive</b> el cupón cuando el cliente ya lo usó, para que no se vuelva a aplicar. <b>Anulado</b>: el ticket cambió o quitó ese cupón.</p>
+  <p class="msg">Los cupones de 2026 tienen el valor sin IVA (el cotizador y el pedido le suman el IVA del producto); los creados desde el 1 de enero de 2027 ya traen el IVA. <b>Desactive</b> el cupón cuando el cliente ya lo usó, para que no se vuelva a aplicar. <b>Anulado</b>: el ticket cambió o quitó ese cupón.</p>
 </main>
 <div class="sin" id="sin" hidden><b>Sin acceso a los cupones</b><p>Su usuario no tiene permiso para ver los cupones de saldo a favor. Pídalo al coordinador.</p><a href="../ecommerce/">Volver a Ecommerce</a></div>
 <dialog id="dlg"><form method="dialog" id="dForm"><h3 id="dTit">Desactivar cupón</h3><p id="dTxt"></p><label for="dMot" style="font-size:13px;font-weight:600;color:var(--gris)">Motivo</label><textarea id="dMot" required placeholder="Ej.: el cliente lo usó en el pedido 12345"></textarea>
@@ -159,7 +159,8 @@ let USER=null;
 // C: estado de la página. ac: permisos (ver, desactiva, reactiva); iva: tarifa general y por producto (configuración del cotizador)
 const C={lista:[],est:'activo',q:'',ac:{},iva:{g:5,p:{}},prods:{}};
 const ivaDe=c=>{const o=C.iva.p[c];return o!=null&&o!==''&&isFinite(o)?Number(o):C.iva.g;};
-const conIva=x=>x.saldo==null?null:Math.round(Number(x.saldo)*(1+ivaDe(x.producto)/100));
+// Cupones desde 2027 (con_iva): el saldo ya trae IVA. Los de 2026: se le suma el IVA del producto.
+const conIva=x=>x.saldo==null?null:x.con_iva?Math.round(Number(x.saldo)):Math.round(Number(x.saldo)*(1+ivaDe(x.producto)/100));
 
 async function entrar(ses){
   $('lErr').textContent='';
@@ -187,15 +188,15 @@ async function cargar(){msg('Cargando…');
 }
 function pintar(){
   const L=C.lista,cuenta=e=>L.filter(x=>x.estado===e).length,act=L.filter(x=>x.estado==='activo');
-  $('kpis').innerHTML=`<div><small>Cupones activos</small><b>${cuenta('activo')}</b></div><div><small>Saldo activo (sin IVA)</small><b>${pesos(act.reduce((a,x)=>a+Number(x.saldo||0),0))}</b></div>
+  $('kpis').innerHTML=`<div><small>Cupones activos</small><b>${cuenta('activo')}</b></div><div><small>Saldo activo (con IVA)</small><b>${pesos(act.reduce((a,x)=>a+Number(conIva(x)||0),0))}</b></div>
     <div><small>Desactivados</small><b>${cuenta('desactivado')}</b></div><div><small>Total creados</small><b>${L.length}</b></div>`;
   const q=norm(C.q).trim(),ws=q.split(/\s+/).filter(Boolean);
   const vis=L.filter(x=>(!C.est||x.estado===C.est)&&(!ws.length||ws.every(w=>norm([x.codigo,'ticket '+x.ticket,x.ticket,(x.notas_credito||[]).join(' '),x.producto,C.prods[x.producto],x.creado_por,x.desactivado_por,x.motivo].join(' ')).includes(w))));
   if(!vis.length){$('tabla').innerHTML=`<tr><td class="vacio">${L.length?'No hay cupones con ese filtro.':'Aún no hay cupones. Se crean solos al armar el cupón en un ticket de Servicio al cliente.'}</td></tr>`;return;}
-  $('tabla').innerHTML=`<thead><tr><th>Cupón</th><th>Ticket</th><th>Producto a redimir</th><th class="n">Saldo sin IVA</th><th class="n">Con IVA</th><th>Notas crédito</th><th>Creado</th><th>Estado</th><th>Shopify</th><th></th></tr></thead><tbody>${vis.map(x=>`
+  $('tabla').innerHTML=`<thead><tr><th>Cupón</th><th>Ticket</th><th>Producto a redimir</th><th class="n">Valor del cupón</th><th class="n">Con IVA</th><th>Notas crédito</th><th>Creado</th><th>Estado</th><th>Shopify</th><th></th></tr></thead><tbody>${vis.map(x=>`
     <tr class="${x.estado==='activo'?'':'off'}"><td><span class="ccod">${esc(x.codigo)}</span></td><td>${x.ticket!=null?'#'+esc(x.ticket):'—'}</td>
       <td>${x.producto?`<b>${esc((x.cantidad||1)+' × '+x.producto)}</b><small>${esc(C.prods[x.producto]||'')}</small>`:'<small>El cupón no indica el producto</small>'}</td>
-      <td class="n"><b>${pesos(x.saldo)}</b></td><td class="n">${x.producto?pesos(conIva(x))+`<small>IVA ${ivaDe(x.producto)} %</small>`:''}</td>
+      <td class="n"><b>${pesos(x.saldo)}</b><small>${x.con_iva?'con IVA':'sin IVA'}</small></td><td class="n">${x.producto?pesos(conIva(x))+`<small>${x.con_iva?'ya trae el IVA':'IVA '+ivaDe(x.producto)+' %'}</small>`:''}</td>
       <td>${esc((x.notas_credito||[]).join(', '))}</td><td>${fCorta(x.creado_en)}<small>${esc(x.creado_por||'')}</small></td>
       <td><span class="ce ${x.estado}">${x.estado==='activo'?'Activo':x.estado==='desactivado'?'Desactivado':'Anulado'}</span>${x.estado==='desactivado'?`<small>${esc(x.desactivado_por||'')} · ${fCorta(x.desactivado_en)}</small>${x.motivo?`<small>${esc(x.motivo)}</small>`:''}`:''}</td>
       <td>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">Abrir</a>`:'<small>Sin enlace</small>'}</td>
@@ -207,7 +208,7 @@ let qT=0;$('q').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=
 let dId=null;
 $('tabla').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.cp){const x=C.lista.find(y=>String(y.id)===b.dataset.cp);try{await navigator.clipboard.writeText(x.codigo);b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1500);}catch(_){msg('No se pudo copiar: '+x.codigo,true);}}
-  if(b.dataset.off){const x=C.lista.find(y=>String(y.id)===b.dataset.off);dId=x.id;$('dTxt').textContent=`${x.codigo} · ${pesos(x.saldo)} sin IVA. Al desactivarlo ya no se puede aplicar en el cotizador.`;$('dMot').value='';$('dlg').showModal();$('dMot').focus();}
+  if(b.dataset.off){const x=C.lista.find(y=>String(y.id)===b.dataset.off);dId=x.id;$('dTxt').textContent=`${x.codigo} · ${pesos(x.saldo)} ${x.con_iva?'con':'sin'} IVA. Al desactivarlo ya no se puede aplicar en el cotizador.`;$('dMot').value='';$('dlg').showModal();$('dMot').focus();}
   if(b.dataset.on){const x=C.lista.find(y=>String(y.id)===b.dataset.on);b.disabled=true;
     const r=await sb.rpc('cup_reactivar',{p_id:x.id});if(r.error){msg(errMsg(r.error),true);b.disabled=false;return;}await cargar();msg('Cupón reactivado.');}
 });

@@ -1357,7 +1357,11 @@ const relLista=(rel,padre)=>{const c=cond('relaciones');const a=c&&padre!=null?(
 const relDe=k=>({categoria_id:['pc','tipo_id'],area_id:['ma','motivo_id'],responsable_id:['mr','motivo_id']})[k]||(/^solucion\d_id$/.test(k)?['ms','motivo_id']:null);
 const relOk=(t,k)=>{if(k==='motivo_id'||k==='tipo_id')return mpOk(t.motivo_id,t.tipo_id);const r=relDe(k);if(!r||t[k]==null)return true;const a=relLista(r[0],t[r[1]]);return !a||a.includes(t[k]);};
 const tieneCampo=(t,k)=>k==='productos'?D.productos.some(p=>p.novedad_id===t.id):!vacioCampo(t[k]);
-// Cupón de saldo a favor: SAFA-<notas crédito separadas por NC>-<cantidad y código del producto a redimir>-<valor de las NC sin IVA>
+// Cupón de saldo a favor: SAFA-<notas crédito separadas por NC>-<cantidad y código del producto a redimir>-<valor del saldo a favor>
+// Desde el 1 de enero de 2027 el saldo a favor y el cupón van CON IVA. Un cupón generado en 2026 sigue sin IVA (sac_cupones.con_iva).
+const IVA_DESDE='2027-01-01',hoyBog=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
+const saldoIva=t=>t&&t._cupIva!=null?t._cupIva:t&&t.cupon?String(t.creado_en||'').slice(0,10)>=IVA_DESDE:hoyBog()>=IVA_DESDE;
+const txtIva=t=>saldoIva(t)?'con IVA':'sin IVA';
 const ncCupon=t=>(t.notas_credito||[]).map(n=>String(n).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^NC/,'')).filter(Boolean).join('NC');
 const redCupon=txt=>String(txt||'').toUpperCase().replace(/[\s\-]+/g,'');
 const redDeCupon=c=>{const m=/^SAFA-[^-]*-([^-]*)-[^-]*$/.exec(c||'');return m?m[1]:'';};
@@ -1440,7 +1444,7 @@ const FICHA=[
    {t:'Acciones',ayuda:'Lo que se hizo o se debe hacer para resolver el problema.',campos:[SOL(1),SOL(2),SOL(3),Object.assign(SOL(4),{soloSiValor:1}),{k:'solucion_argumento',l:'Detalle de las acciones',tipo:'area',alto:2},{k:'resultado',l:'Resultado final',tipo:'sel',opts:['','Solucionado','No se pudo solucionar']},{k:'resultado_nota',l:'Por qué no se solucionó',tipo:'area',alto:2}]},
    {t:'Retención',ayuda:'Lo que hizo servicio al cliente para que el cliente quede contento y siga comprando.',campos:[{k:'retencion_id',l:'Estrategia usada',tipo:'lista',tabla:'sac_retenciones'},{k:'retencion_nota',l:'Detalle',tipo:'area',alto:2}]}],
   [{t:'Pedidos, factura y guías',campos:[{k:'pedido',l:'Pedido afectado',tipo:'txt'},{k:'factura',l:'Factura',tipo:'txt'},{k:'pedidos_rel',l:'Pedido relacionado',tipo:'pedrel'},{k:'pedido2',l:'Segundo pedido',tipo:'txt'},{k:'guias',l:'Guías asociadas',tipo:'guias'},{k:'traslados',l:'Documento de traslado',tipo:'traslados'}]},
-   {t:'Nota crédito, cupón y reembolso',span:2,campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor (sin IVA)',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'},{k:'reembolso_valor',l:'Valor reembolsado',tipo:'money'},{k:'reembolso_fecha',l:'Fecha del reembolso',tipo:'date'},{k:'reembolso_comp',l:'Comprobante del reembolso',tipo:'reemb'}]},
+   {t:'Nota crédito, cupón y reembolso',span:2,campos:[{k:'notas_credito',l:'Notas crédito',tipo:'varios'},{k:'saldo_favor',l:'Saldo a favor',tipo:'money'},{k:'cupon',l:'Cupón',tipo:'cupon',alto:3},{k:'cupon_url',l:'Enlace en Shopify',tipo:'url'},{k:'reembolso_valor',l:'Valor reembolsado',tipo:'money'},{k:'reembolso_fecha',l:'Fecha del reembolso',tipo:'date'},{k:'reembolso_comp',l:'Comprobante del reembolso',tipo:'reemb'}]},
    {t:'Deducciones',ocultar:sinDeducciones,campos:[{k:'deduccion_concepto',l:'Concepto',tipo:'txt'},{k:'deduccion_valor',l:'Valor',tipo:'money'},{k:'deduccion_estado',l:'Estado',tipo:'sel',opts:['','Pendiente','Aplicada','No aplica']}]}]];
 /* ----- Áreas que gestionan tickets -----
    Cada ticket lo gestiona Servicio al cliente (sac) o B2B. Todos los que entran ven los de ambas áreas; cada quien crea y edita los de la suya.
@@ -1603,7 +1607,7 @@ function resumenCRM(t){
   ln('Acciones',[t.solucion1_id,t.solucion2_id,t.solucion3_id,t.solucion4_id].filter(Boolean).map(id=>nomLista('sac_soluciones',id)).join(', '));
   ln('Argumento',t.solucion_argumento);
   ln('Pedidos y factura',j(t.pedido?'Pedido '+t.pedido:'',(t.pedidos_rel||[]).length?'Otros pedidos '+t.pedidos_rel.join(', '):'',t.factura?'Factura '+t.factura:'',(t.guias||[]).length?'Guías '+t.guias.join(', '):'',t.pedido2?'Segundo pedido '+t.pedido2:''));
-  ln('Notas crédito',j((t.notas_credito||[]).join(', '),t.saldo_favor!=null?'Saldo a favor '+fPesos(t.saldo_favor)+' sin IVA':''));
+  ln('Notas crédito',j((t.notas_credito||[]).join(', '),t.saldo_favor!=null?'Saldo a favor '+fPesos(t.saldo_favor)+' '+txtIva(t):''));
   ln('Cupón',j(t.cupon,t.cupon_url));
   ln('Reembolso',j(t.reembolso_valor!=null?fPesos(t.reembolso_valor):'',t.reembolso_fecha?fFecha(t.reembolso_fecha):'',t.reembolso_url||(t.reembolso_archivo?'comprobante adjunto en el ticket':'')));
   ln('Documento de traslado',txtTraslados(t));
@@ -1888,7 +1892,7 @@ function fichaTicket(t){
       // Nota crédito, saldo a favor, cupón y su enlace solo se muestran si la solución elegida los usa (si ya tienen datos, se siguen viendo)
       if(fr&&SOL_OCULTABLES.includes(k)){const sinNc=gob.has('notas_credito')&&!hab.has('notas_credito'),v=valorDe(t,k),vacio=v==null||v===''||(Array.isArray(v)&&!v.length);
         fr.style.display=(porSol||(k==='saldo_favor'&&sinNc))&&vacio?'none':'';}
-      x.title=porSol?'Se habilita al elegir: '+(nomSol[k]||[]).join(' o '):k==='saldo_favor'?'Valor de la nota crédito sin IVA'+(porNc?'. Se habilita al registrar una nota crédito':''):k==='cupon'?'Cantidad y código del producto que el cliente va a redimir, por ejemplo 1NC300':'';});
+      x.title=porSol?'Se habilita al elegir: '+(nomSol[k]||[]).join(' o '):k==='saldo_favor'?'Valor de la nota crédito '+txtIva(t)+(porNc?'. Se habilita al registrar una nota crédito':''):k==='cupon'?'Cantidad y código del producto que el cliente va a redimir, por ejemplo 1NC300':'';});
     Object.entries(R.vis||{}).forEach(([k,x])=>{const fr=x.closest('.fr');if(fr)fr.style.display=campoVisible(t,k,hab)?'':'none';});};
   const elegible=()=>{if(!dc)return true;const r=(D.listas.sac_responsables||[]).find(k=>k.id===t.responsable_id);return !!(r&&r.cargo&&(dc.cargos||[]).includes(r.cargo));};
   const notaDed=el('div',{className:'nota'});
@@ -2173,7 +2177,7 @@ function fichaTicket(t){
         const bien=await guardar({[c.k]:ya.concat(nuevos)},x);if(bien!==false)x.value='';pinta();vacios();};
       x.addEventListener('change',agregar);x.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();agregar();}});}
     else if(c.tipo==='money'){x=el('input',{type:'text',autocomplete:'off',value:fPesos(t[c.k]),placeholder:'$'});x.setAttribute('inputmode','numeric');
-      if(c.k==='saldo_favor'){R.saldo=x;x.placeholder='$ sin IVA';}
+      if(c.k==='saldo_favor'){R.saldo=x;x.placeholder='$ '+txtIva(t);}
       x.addEventListener('change',async()=>{await guardar({[c.k]:aNumero(x.value)},x);x.value=fPesos(t[c.k]);if(c.k==='saldo_favor'&&R.recup)await R.recup();vacios();});}
     else if(c.tipo==='cupon'){
       const red=el('input',{type:'text',autocomplete:'off',value:redDeCupon(t.cupon),placeholder:'Producto a redimir: ej. 1NC300'});red.setAttribute('autocapitalize','characters');
@@ -2193,7 +2197,8 @@ function fichaTicket(t){
       pinta(t.cupon?'':(()=>{const a=armarCupon(t,redDeCupon(t.cupon));return a.falta.length?'Falta '+a.falta.join(', ').replace(/, ([^,]*)$/,' y $1'):'';})());
       // Estado del cupón en el repositorio de cupones (Ventas → Cupones de saldo a favor)
       const est=el('small',{className:'cupest'});
-      if(t.cupon)sb.from('sac_cupones').select('estado,desactivado_por,motivo').eq('novedad_id',t.id).maybeSingle().then(({data})=>{if(!data)return;
+      if(t.cupon)sb.from('sac_cupones').select('estado,desactivado_por,motivo,con_iva').eq('novedad_id',t.id).maybeSingle().then(({data})=>{if(!data)return;
+        t._cupIva=!!data.con_iva;if(R.saldo){R.saldo.placeholder='$ '+txtIva(t);R.saldo.title='Valor de la nota crédito '+txtIva(t);}
         est.textContent=data.estado==='activo'?'Activo en el repositorio de cupones':data.estado==='desactivado'?'Desactivado'+(data.desactivado_por?' por '+data.desactivado_por:'')+(data.motivo?': '+data.motivo:''):'';
         est.className='cupest '+data.estado;}).catch(()=>{});
       x=red;extra=el('div',{className:'cup'},[red,el('div',{className:'cupr'},[cod,cp,qt]),est]);}
@@ -2349,7 +2354,7 @@ const CONDS=[
   {k:'campos_por_motivo',t:'Campos que exige el motivo',d:'Cada motivo puede exigir evidencia, guías, pedido, factura, notas crédito, cupón, etc. para marcar el ticket como resuelto; esos campos quedan habilitados.',nota:'Qué exige cada motivo se define en Parámetros → Matrices → Motivo → Exige.'},
   {k:'evidencia_productos',t:'Evidencia de productos según el problema',d:'La sección «Evidencia del problema: productos» del ticket solo aparece cuando el problema o la categoría la piden, el área responsable es Producción, el motivo exige productos o el ticket ya tiene productos. Apagada, la sección aparece siempre.',nota:'Qué problemas y categorías la piden se marca en Parámetros, al editar cada valor.'},
   {k:'campos_visibles',t:'Segundo pedido, factura y guías según el ticket',d:'Los campos marcados se ocultan en el ticket y solo aparecen cuando el problema, la categoría o una de las acciones los muestran, cuando el motivo los exige, cuando una acción o estrategia de retención los habilita, o cuando ya tienen datos. Los no marcados se ven siempre:',op:'ocultar',ops:VIS_CAMPOS,nota:'Qué problemas, categorías y soluciones muestran cada campo se marca en Parámetros, al editar cada valor.'},
-  {k:'saldo_requiere_nc',t:'Saldo a favor solo con nota crédito',d:'El saldo a favor por nota crédito (valor sin IVA) solo se puede registrar cuando el ticket tiene al menos una nota crédito asociada. Si se quitan las notas crédito, el saldo se borra.'},
+  {k:'saldo_requiere_nc',t:'Saldo a favor solo con nota crédito',d:'El saldo a favor por nota crédito (con IVA desde el 1 de enero de 2027; sin IVA en los cupones de 2026) solo se puede registrar cuando el ticket tiene al menos una nota crédito asociada. Si se quitan las notas crédito, el saldo se borra.'},
   {k:'cerrada_no_editable',t:'Una novedad cerrada no se edita',d:'Cuando la novedad queda en uno de estos estados no se puede editar, a menos que se reabra regresándola al estado En revisión:',op:'estados',ops:['Resuelta','Descartada']}];
 async function guardarCond(k,cambios){
   try{const r=ok(await sb.from('sac_condiciones').update(cambios).eq('clave',k).select().single());D.cond[k]=r;toast('Condición actualizada','ok');}catch(e){toast(errMsg(e),'err');}

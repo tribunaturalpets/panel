@@ -820,8 +820,9 @@ $('sBus').onclick=async()=>{const r=await sb.rpc('cup_consultar',{p_codigo:$('sC
   if(r.error){$('sRes').innerHTML=`<div class="cli mal">${esc(errMsg(r.error))}</div>`;return;}const d=r.data;
   if(!d.ok){$('sRes').innerHTML=`<div class="cli mal">${esc(d.motivo||'El cupón no se puede usar.')}</div>`;S.cup=null;$('sSi').disabled=true;return;}
   if(S.pagos.some(x=>x.cupon_id===d.id)){$('sRes').innerHTML='<div class="cli mal">Ese cupón ya está en este pedido.</div>';return;}
-  S.cup=d;$('sRes').innerHTML=`<div class="cli">Cupón ${esc(d.codigo)} · saldo ${pesos(d.saldo)} antes de IVA · ${esc(d.producto||'')}${d.cantidad?' × '+d.cantidad:''}</div>`;
-  $('sVal').value=pesos(Math.round(Number(d.saldo)*1.05));$('sSi').disabled=false;};
+  S.cup=d;$('sRes').innerHTML=`<div class="cli">Cupón ${esc(d.codigo)} · saldo ${pesos(d.saldo)} ${d.con_iva?'con IVA':'antes de IVA'} · ${esc(d.producto||'')}${d.cantidad?' × '+d.cantidad:''}</div>`;
+  // Cupones desde 2027: el saldo ya trae IVA. Los de 2026: se le suma el 5 %.
+  $('sVal').value=pesos(Math.round(Number(d.saldo)*(d.con_iva?1:1.05)));$('sSi').disabled=false;};
 $('fSaf').addEventListener('submit',e=>{e.preventDefault();const v=numDe($('sVal').value);if(!S.cup)return;if(!v){$('sErr').textContent='Escribe el valor que cubre.';return;}
   S.cupones=S.cupones||{};S.cupones[S.cup.id]=S.cup;S.pagos.push({tipo:'saldo_favor',valor:v,cupon_id:S.cup.id,codigo:S.cup.codigo});$('dSaf').close();pintarPagos();resumen();});
 
