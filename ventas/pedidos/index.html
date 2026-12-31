@@ -835,7 +835,7 @@ function resumen(){
   else ['k1','k2','k3','k4','k5','k6'].forEach(k=>$(k).innerHTML='');
   const btns=[];
   if(editable()){btns.push(`<button type="button" class="primary" id="bConf"${f.length?' disabled':''}>Confirmar pedido</button>`);}
-  else if(P.estado!=='anulado'){btns.push(P.notif_estado==='programado'?`<button type="button" class="primary" disabled title="De 9:00 p. m. a 8:00 a. m. no se le escribe al cliente">Notificación programada · ${new Date(P.notif_programada).toLocaleString('es-CO',{weekday:'short',hour:'numeric',minute:'2-digit'})}</button>`:`<button type="button" class="primary" id="bNotif">${P.notif_estado==='enviado'?'Notificar al cliente otra vez':'Notificar al cliente'}</button>`,`<button type="button" id="bReab">Corregir el pedido</button>`);}
+  else if(P.estado!=='anulado'){btns.push(P.notif_estado==='espera_empaque'?`<button type="button" class="primary" disabled title="El aviso «ya está disponible para recogida» sale solo cuando Logística lo empaque">Aviso al cliente: al empacarlo</button>`:P.notif_estado==='programado'?`<button type="button" class="primary" disabled title="De 9:00 p. m. a 8:00 a. m. no se le escribe al cliente">Notificación programada · ${new Date(P.notif_programada).toLocaleString('es-CO',{weekday:'short',hour:'numeric',minute:'2-digit'})}</button>`:`<button type="button" class="primary" id="bNotif">${P.notif_estado==='enviado'?'Notificar al cliente otra vez':'Notificar al cliente'}</button>`,`<button type="button" id="bReab">Corregir el pedido</button>`);}
   if(P.id&&['edicion','confirmado'].includes(P.estado)||P.id&&S.gest&&P.estado!=='anulado')btns.push(`<button type="button" id="bAnu" style="color:var(--mal)">Anular pedido</button>`);
   $('rBtns').innerHTML=btns.join('');
   $('rResp').innerHTML=P.respond_estado?`respond.io: ${esc(P.respond_detalle||P.respond_estado)}`+(P.respond_estado==='error'?` <button type="button" class="lnk" id="bResp2" style="border:0;background:none;color:var(--azul);text-decoration:underline">Reintentar</button>`:''):'';
@@ -844,7 +844,7 @@ function resumen(){
   const ba=$('bAnu');if(ba)ba.onclick=()=>pedirMotivo('Anular pedido','El pedido queda anulado; si tenía cupón de saldo a favor, el cupón vuelve a quedar activo.',anular);
   const b2=$('bResp2');if(b2)b2.onclick=()=>actualizarRespond(P.id);
   const bn=$('bNotif');if(bn)bn.onclick=notificar;
-  if(P.notif_estado)$('rResp').innerHTML+=`<br>Cliente: ${P.notif_estado==='enviado'?'notificado '+fHora(P.notif_en):P.notif_estado==='programado'?'notificación programada para las 8:00 a. m.':esc(P.notif_detalle||'no se pudo notificar')}`;
+  if(P.notif_estado)$('rResp').innerHTML+=`<br>Cliente: ${P.notif_estado==='enviado'?'notificado '+fHora(P.notif_en):P.notif_estado==='programado'?'notificación programada para las 8:00 a. m.':P.notif_estado==='espera_empaque'?'se le avisa cuando Logística lo empaque':esc(P.notif_detalle||'no se pudo notificar')}`;
   programarAuto();
 }
 /* Guardado automático del pedido en edición: 2 segundos después del último cambio, solo si algo cambió (una llamada por pausa, no por tecla).
@@ -908,7 +908,7 @@ async function notificar(){const b=$('bNotif');b.disabled=true;b.textContent='Pr
     const up=await sb.storage.from('ventas').upload(path,blob,{contentType:'image/png',upsert:false});if(up.error)throw up.error;
     const r=await sb.rpc('vt_pedido_imagen',{p_id:S.ped.id,p_path:path});if(r.error)throw r.error;
     b.textContent='Enviando…';const d=await llamarFn({accion:'notificar_pedido',pedido_id:S.ped.id});
-    if(d.error)msg(d.error,true);else if(d.programada)msg('Es de noche: la notificación queda programada y sale a las 8:00 a. m.');else msg(d.prueba?'Orden enviada al número de prueba (modo prueba).':'Orden enviada al cliente por WhatsApp.');
+    if(d.error)msg(d.error,true);else if(d.espera_empaque)msg('El aviso al cliente sale solo cuando Logística empaque el pedido.');else if(d.programada)msg('Es de noche: la notificación queda programada y sale a las 8:00 a. m.');else msg(d.prueba?'Orden enviada al número de prueba (modo prueba).':'Orden enviada al cliente por WhatsApp.');
     const p=await sb.from('vt_pedidos').select('notif_estado,notif_en,notif_detalle,notif_programada').eq('id',S.ped.id).maybeSingle();if(p.data)Object.assign(S.ped,p.data);resumen();}
   catch(e){msg(errMsg(e),true);}finally{const x=$('bNotif');if(x){x.disabled=false;}}}
 let MOT=null;function pedirMotivo(t,x,fn){MOT=fn;$('mTit').textContent=t;$('mTxt').textContent=x;$('mMot').value='';$('dMot').showModal();}
