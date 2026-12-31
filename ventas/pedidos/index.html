@@ -93,6 +93,7 @@ table.rt{border-collapse:separate;border-spacing:0;width:100%;min-width:1760px;t
   #imp th,#imp td{border:1px solid #888;padding:3px 4px}#imp th{background:#e8e8e8}#imp .n{text-align:right}#imp .g1{background:#eef6e4}#imp .g2{background:#eaf1fb}#imp .lg{display:flex;justify-content:space-between;align-items:flex-start}#imp .lg img{height:34px}}
 
 .auto{font-size:12.5px;color:var(--gris);margin-left:6px}.auto.ok::before{content:"✓ ";color:#1F6B1F}.auto.mal{color:var(--mal)}
+.lnk{background:none;border:0;padding:0;font:inherit;font-weight:600;color:inherit;text-decoration:underline;cursor:pointer}
 </style>
 <style>
 .cfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cfil input[type=search]{flex:1;min-width:240px;height:40px}
@@ -574,7 +575,8 @@ const restante=()=>Math.max(0,(Number(S.ped.valor)||0)-cubierto());
 function pintarPagos(){
   const ed=editable(),P=S.ped;
   $('lPag').innerHTML=S.pagos.length?S.pagos.map((x,i)=>{const c=x.comprobante_id&&S.comps[x.comprobante_id],cu=x.cupon_id&&S.cupones&&S.cupones[x.cupon_id];
-    const det=x.tipo==='anticipado'&&x.referencia?`Pasarela · ${esc(x.medio||'')} · ${esc(String(x.referencia).replace(/^shopify:/,'Shopify '))}`:x.tipo==='anticipado'?(c?`${esc(c.banco)} · ${fHora(c.fecha_pago)} · <span class="pe ${c.estado}">${{pendiente:'Por validar',validado:'Validado',rechazado:'Rechazado'}[c.estado]||c.estado}</span>`:'Comprobante')
+    const chipC=c?` · <span class="pe ${c.estado}">${{pendiente:'Por validar',validado:'Validado',rechazado:'Rechazado'}[c.estado]||c.estado}</span>`+(c.estado==='validado'?` · <button type="button" class="lnk" data-cpenl="${c.id}">Copiar enlace</button>`:''):'';
+    const det=x.tipo==='anticipado'&&x.referencia?`Pasarela · ${esc(x.medio||'')} · ${esc(String(x.referencia).replace(/^shopify:/,'Shopify '))}`+(c?chipC:x.comprobante_id?' · <span class="pe validado">Validado</span> · toma el pedido para ver el enlace':''):x.tipo==='anticipado'?(c?`${esc(c.banco)} · ${fHora(c.fecha_pago)}`+chipC:'Comprobante')
       :x.tipo==='saldo_favor'?`Cupón ${esc(cu?cu.codigo:x.codigo||'')}`:x.tipo==='contraentrega'?'Lo cobra la transportadora al entregar':P.despacho==='punto_venta'?'Lo paga al reclamar en el punto de venta':'El domiciliario lo cobra y registra la forma de pago';
     return `<div class="pg"><div><b>${TIPO_PAGO[x.tipo]}</b><small>${det}</small></div><input inputmode="numeric" data-pi="${i}" value="${pesos(x.valor)}"${x.tipo==='anticipado'||!ed?' readonly':''} aria-label="Valor">${ed&&!x.referencia?`<button type="button" class="x" data-px="${i}" title="Quitar" aria-label="Quitar pago">✕</button>`:'<span></span>'}</div>`;}).join('')
     :'<p class="msg" style="margin:4px 0 0">Aún no hay pagos. Agrega cómo se paga el pedido: puede combinar varios (por ejemplo, un anticipo y el resto contraentrega).</p>';
@@ -586,6 +588,10 @@ function pintarPagos(){
     (P.despacho==='domicilio'||P.despacho==='punto_venta')&&!usado('pagar_recibir')?`<button type="button" data-add="pagar_recibir">+ ${P.despacho==='punto_venta'?'Paga al reclamar':'Pagar al recibir'}</button>`:''].join(''):'';
   $('condW').hidden=!usado('contraentrega');pintarCond();
 }
+// Enlace del comprobante validado (el que se pega en respond.io)
+$('lPag').addEventListener('click',async e=>{const b=e.target.closest('[data-cpenl]');if(!b)return;
+  const u='https://app.tribunaturalpets.com/ventas/pagos/comprobante/?c='+b.dataset.cpenl;
+  try{await navigator.clipboard.writeText(u);b.textContent='¡Copiado!';setTimeout(()=>{b.textContent='Copiar enlace';},1800);}catch(_){prompt('Copia el enlace del comprobante:',u);}});
 function pintarCond(){const P=S.ped,e=P.cond_estado,el=$('condEst');if(!el)return;
   el.innerHTML=P.condiciones_ok?`<div class="cli">✓ El cliente aceptó las condiciones${P.condiciones_en?' · '+fHora(P.condiciones_en):''}.</div>`
     :e==='enviadas'?`<div class="cli esp">Condiciones enviadas ${fHora(P.cond_enviadas_en)}. Esperando que el cliente toque «Acepto» (se revisa cada 2 minutos).</div>`

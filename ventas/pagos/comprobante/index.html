@@ -63,8 +63,10 @@ function pintar() {
   const x = C, a = x.aviso || x.sugerido, auto = x.forma === 'auto';
   document.title = `Tribu · Comprobante ${x.id} · ${pesos(x.valor)}`;
   const revisar = x.es_mio && x.estado === 'validado' && auto && !x.confirmado_en && !x.validado_por;
-  const vou = x.forma === 'voucher';
-  const est = x.estado === 'validado' && vou
+  const vou = x.forma === 'voucher', shp = x.forma === 'shopify', ped = String(x.ext_ref || '').replace('shopify:', '');
+  const est = x.estado === 'validado' && shp
+    ? { ic: '✓', t: 'Pago validado · pagado en la tienda Shopify', d: `Pedido ${esc(ped)} · Shopify confirmó el pago por ${esc(x.banco)}` + (x.aviso ? ' y está amarrado al aviso de la pasarela' : '') }
+    : x.estado === 'validado' && vou
     ? { ic: '✓', t: 'Pago validado con el voucher del datáfono', d: `Recibo ${esc(x.recibo || '')} · lo validó ${esc(x.asesor || 'quien lo registró')}` }
     : x.estado === 'pendiente' && x.voucher ? { ic: '⏳', t: 'En espera · falta el voucher', d: esc(x.banco) + ' no envía avisos a la app: lo valida solo quien registró el pago, adjuntando la imagen del voucher y el número de recibo.' }
     : x.estado === 'validado'
@@ -79,11 +81,13 @@ function pintar() {
   if (x.es_mio && x.estado === 'pendiente' && !x.sugerido_id) acc.push(x.voucher ? '<button class="pri" data-a="adj">Adjuntar voucher</button>' : `<button class="${x.archivo ? '' : 'pri'}" data-a="adj">${x.archivo ? 'Cambiar datos o imagen' : 'Adjuntar comprobante'}</button>`);
   if (x.puede_validar && x.estado === 'pendiente' && !x.voucher) acc.push(X.soloAuto(x.banco) ? '<button class="mal" data-a="rech">Rechazar</button>' : '<button class="pri" data-a="val">Validar</button><button class="mal" data-a="rech">Rechazar</button>');
   const fila = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
-  const tl = [linea('ok', `Registrado por <b>${esc(x.asesor || '')}</b>`, fHora(x.creado_en))];
+  const tl = [shp ? linea('ok', `Llegó con el pedido ${esc(ped)} de la tienda Shopify` + (x.asesor ? ` · asesor <b>${esc(x.asesor)}</b>` : ' · aún sin asesor'), fHora(x.creado_en))
+                  : linea('ok', `Registrado por <b>${esc(x.asesor || '')}</b>`, fHora(x.creado_en))];
   if (x.adjuntado_en && !vou) tl.push(linea('ok', 'Adjuntó la imagen del comprobante', fHora(x.adjuntado_en)));
   if (!x.voucher && (x.avisado_en && x.estado !== 'validado' || (x.avisado_en && x.forma === 'manual'))) tl.push(linea('esp', 'Enviado a Contabilidad para revisión', fHora(x.avisado_en)));
   if (x.estado !== 'pendiente' && vou) tl.push(linea('ok', `Validado con el voucher del datáfono por <b>${esc(x.asesor || '')}</b> · recibo ${esc(x.recibo || '')}`, fHora(x.adjuntado_en || x.validado_en)));
-  if (x.estado === 'validado' && !vou) tl.push(linea('ok', auto ? 'Validado automáticamente con el aviso del banco' : `Validado por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + (x.motivo && !auto ? ' · ' + esc(x.motivo) : '')));
+  if (x.estado === 'validado' && shp) tl.push(linea('ok', `Validado: Shopify confirmó el pago por ${esc(x.banco)}` + (x.aviso ? ' · amarrado al aviso de la pasarela' : ''), fHora(x.validado_en)));
+  else if (x.estado === 'validado' && !vou) tl.push(linea('ok', auto ? 'Validado automáticamente con el aviso del banco' : `Validado por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + (x.motivo && !auto ? ' · ' + esc(x.motivo) : '')));
   if (x.estado === 'validado' && x.distinto_ok) tl.push(linea('ok', 'Contabilidad revisó en el banco que es distinto de otro pago igual del mismo día', ''));
   if (x.estado === 'validado' && auto && (x.confirmado_en || x.validado_por)) tl.push(linea('ok', 'El asesor confirmó que el cruce es su pago', x.confirmado_en ? fHora(x.confirmado_en) : ''));
   if (x.estado === 'rechazado') tl.push(linea('mal', auto ? `Rechazado automáticamente: no apareció en ${esc(x.banco)}` : `${vou ? 'El voucher no coincide · rechazado' : 'Rechazado'} por <b>${esc(x.validador || 'Contabilidad')}</b>`, fHora(x.validado_en) + ' · ' + esc(x.motivo || '')));
@@ -102,11 +106,11 @@ function pintar() {
         ${fila('Valor', `<span style="font-size:22px;font-weight:700;color:var(--azul)">${pesos(x.valor)}</span>`)}${fila('Banco o plataforma', esc(x.banco))}${fila('Fecha del pago', fPago(x))}${fila('Número de recibo', esc(x.recibo || ''))}
         ${fila('Cliente', esc(x.cliente_nombre || '') + (x.cliente_doc || x.cliente ? `${x.cliente_nombre ? ' · ' : ''}${esc(x.cliente_doc || x.cliente)}` : ''))}
         ${fila('Canal', x.canal === 'b2b' ? 'B2B' : 'Ecommerce')}${x.pronto_pago ? fila('Descuento', 'Incluye descuento por pronto pago') : ''}
-        ${(x.similares || []).length ? fila('Pagos iguales ese día', x.similares.map(n => `<a href="?c=${n}${EMB ? '&emb=1' : ''}">N.° ${n}</a>`).join(', ')) : ''}${fila('Registrado por', esc(x.asesor || ''))}${fila('Registrado el', fHora(x.creado_en))}${fila('Nota', esc(x.nota || '').replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`))}</dl></div>
-      ${a ? `<div class="caja"><h2>${x.aviso ? 'Cruce con el aviso del banco' : 'Aviso del banco sugerido'}</h2>${X.tablaCruce(x, a)}</div>`
+        ${(x.similares || []).length ? fila('Pagos iguales ese día', x.similares.map(n => `<a href="?c=${n}${EMB ? '&emb=1' : ''}">N.° ${n}</a>`).join(', ')) : ''}${fila(shp ? 'Asesor' : 'Registrado por', esc(x.asesor || (shp ? 'Aún sin asesor (lo toma quien tome el pedido)' : '')))}${fila('Registrado el', fHora(x.creado_en))}${fila('Nota', esc(x.nota || '').replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`))}</dl></div>
+      ${a ? `<div class="caja"><h2>${x.aviso ? 'Cruce con el aviso del banco' : 'Aviso del banco sugerido'}</h2>${X.tablaCruce(x, a, shp ? 'Lo que dice Shopify' : '', shp ? 'Aviso de la pasarela' : '')}</div>`
           : `<div class="caja"><h2>Cruce con el banco</h2><p class="nota" style="margin:0">${vou ? esc(x.banco) + ' no envía avisos a la app: se validó con el voucher del datáfono (recibo ' + esc(x.recibo || '') + ').' : x.voucher && x.estado === 'pendiente' ? esc(x.banco) + ' no envía avisos a la app: se valida con el voucher del datáfono.' : x.estado === 'validado' ? 'Se validó sin aviso del banco (revisión manual de Contabilidad).' : x.automatico ? 'Aún no hay un aviso de ' + esc(x.banco) + ' que coincida.' : esc(x.banco) + ' no envía avisos a la app: lo revisa Contabilidad.'}</p></div>`}
     </div><div>
-      <div class="caja"><h2>${vou || x.voucher ? 'Imagen del voucher' : 'Imagen del comprobante'}</h2><div class="img" id="img">${x.archivo ? '<span class="vac">Cargando…</span>' : '<span class="vac">Sin imagen</span>'}</div></div>
+      ${shp && !x.archivo ? '' : `<div class="caja"><h2>${vou || x.voucher ? 'Imagen del voucher' : 'Imagen del comprobante'}</h2><div class="img" id="img">${x.archivo ? '<span class="vac">Cargando…</span>' : '<span class="vac">Sin imagen</span>'}</div></div>`}
       <div class="caja"><h2>Historial</h2><ul class="tl">${tl.join('')}</ul></div>
     </div></div>`;
   if (x.archivo) sb.storage.from('comprobantes').createSignedUrl(x.archivo, 3600).then(r => { const u = r.data && r.data.signedUrl, b = $('img'); if (!b) return;

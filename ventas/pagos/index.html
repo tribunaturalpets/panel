@@ -464,7 +464,8 @@ const resVou=c=>`<div class="pres ok"><b>✓ Pago validado con el voucher</b>${p
 const resOk=c=>`<div class="pres ok"><b>✓ Pago validado</b>Coincide con el aviso de ${esc(c.banco)}. Ya puedes registrar el pedido. <button type="button" class="lnk" data-link="${c.id}">Copiar enlace del comprobante</button></div>`;
 
 // ---------- Pintar ----------
-const chip=x=>x.estado==='validado'&&x.forma==='voucher'?`<span class="pe validado">Validado</span><small>Con el voucher · recibo ${esc(x.recibo||'')}</small>`
+const chip=x=>x.estado==='validado'&&x.forma==='shopify'?`<span class="pe validado">Validado</span><small>Pagado en Shopify · ${esc(String(x.ext_ref||'').replace('shopify:','pedido '))}</small>`
+  :x.estado==='validado'&&x.forma==='voucher'?`<span class="pe validado">Validado</span><small>Con el voucher · recibo ${esc(x.recibo||'')}</small>`
   :x.estado==='pendiente'&&esVou(x.banco)?`<span class="pe pendiente">Falta el voucher</span><small>Adjúntalo para validarlo</small>`
   :x.estado==='validado'?`<span class="pe validado">Validado</span><small>${x.forma==='auto'?(x.validado_por&&x.validado_por===x.asesor_id?'Con el aviso del banco · confirmó el asesor':'Automático (aviso del banco)'):'Por '+esc(P.nombres[x.validado_por]||'Contabilidad')}</small>`
   :x.estado==='pendiente'&&x.sugerido_id?`<span class="pe pendiente">Por confirmar</span><small>Llegó el aviso del banco</small>`
@@ -538,7 +539,7 @@ function pintarPend(){const todos=P.pend,L=filtrar(todos,'pend').sort((a,b)=>a.b
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rb]');if(!b)return;P.F.pend.b=b.dataset.rb;const sel=document.querySelector('.fbar[data-fb="pend"] [data-f=b]');if(sel)sel.value=b.dataset.rb;pintarPend();});
 // Historial: todos los pagos del periodo, con un filtro por columna
 const cruceDe=x=>x.forma==='voucher'?'vou':x.movimiento_id?'si':x.estado==='pendiente'&&x.sugerido_id?'sug':'no';
-const validoDe=x=>x.estado==='pendiente'?'':x.estado==='rechazado'?(P.nombres[x.validado_por]||'Contabilidad'):x.forma==='voucher'?'El asesor (voucher)':x.forma==='auto'?(x.validado_por&&x.validado_por===x.asesor_id?'El asesor (confirmó el aviso)':'Automático'):(P.nombres[x.validado_por]||'Contabilidad');
+const validoDe=x=>x.estado==='pendiente'?'':x.forma==='shopify'?'Shopify':x.estado==='rechazado'?(P.nombres[x.validado_por]||'Contabilidad'):x.forma==='voucher'?'El asesor (voucher)':x.forma==='auto'?(x.validado_por&&x.validado_por===x.asesor_id?'El asesor (confirmó el aviso)':'Automático'):(P.nombres[x.validado_por]||'Contabilidad');
 const HCOL=[['pago','Pago','t'],['asesor','Asesor','s'],['canal','Canal','s'],['banco','Banco','s'],['valor','Valor','t'],['cliente','Cliente','t'],['estado','Estado','s'],['cruce','Cruce con el banco','s'],['valido','Validó','s']];
 const hVal=(x,k)=>k==='pago'?norm(fPago(x)+' '+fHora(x.creado_en)):k==='asesor'?(P.nombres[x.asesor_id]||''):k==='canal'?(x.canal==='b2b'?'B2B':'Ecommerce'):k==='banco'?x.banco:k==='valor'?String(x.valor)+' '+pesos(x.valor):k==='cliente'?norm([x.cliente_nombre,x.cliente_doc,x.cliente].join(' ')):k==='estado'?ESTN[x.estado]:k==='cruce'?{si:'Cruzado',no:'Sin cruzar',sug:'Aviso por confirmar',vou:'Voucher del datáfono'}[cruceDe(x)]:validoDe(x);
 function pintarHist(){

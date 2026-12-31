@@ -45,7 +45,7 @@
     + '.pxacc{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.pxacc button{font:inherit;font-size:15px;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid #D5D9CF;background:#fff;color:#26292D;cursor:pointer}'
     // La ventana nunca se sale de la pantalla: la tabla se ajusta al ancho y los textos largos (referencias, nombres) se parten
     + '.pxd{max-width:calc(100vw - 16px);overflow-x:hidden;box-sizing:border-box}.pxd form,.pxd .pxb{min-width:0}.pxd form>*,.pxd .pxb>*{min-width:0;max-width:100%}'
-    + '.pxc{table-layout:fixed}.pxc th:nth-child(1){width:24%}.pxc th:nth-child(4){width:74px}.pxc td,.pxc th{overflow-wrap:anywhere;word-break:break-word}'
+    + '.pxc{table-layout:fixed}.pxc th:nth-child(1){width:24%}.pxc th:nth-child(4){width:74px}.pxc td,.pxc th{overflow-wrap:anywhere;word-break:break-word}.pxc td:first-child{white-space:normal;overflow-wrap:normal;word-break:normal}'
     + '@media (max-width:560px){.pxd form,.pxd .pxb{padding:16px 14px}.pxc{font-size:13px}.pxc td,.pxc th{padding:7px 5px}.pxc td:first-child{white-space:normal}.pxc th:nth-child(4){width:44px;font-size:0}.pxc th:nth-child(4)::after{content:"¿=?";font-size:11px}.pxacc button{flex:1 1 auto}}'
     + '.pxav.mal{background:#FEF3F2;border-color:#F3B8B2;color:#B42318}.pxig{margin:6px 0 2px;padding-left:18px;display:grid;gap:3px}.pxig a{color:inherit;font-weight:700}'
     + '.pxchk{display:flex;gap:8px;align-items:center;font-weight:700;margin-top:8px;cursor:pointer}.pxchk input{width:18px;height:18px;margin:0;flex:none}'
