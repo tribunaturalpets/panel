@@ -256,7 +256,7 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
           <label for="fDoc">Cédula o NIT<input id="fDoc" inputmode="numeric" autocomplete="off" placeholder="Trae los datos del cliente"></label>
           <label for="fTel" class="d2">Celular<span class="telw"><input id="fTel" inputmode="tel" placeholder="3001234567 · otro país: 13055551234" title="Sin el +. Colombiano: 10 dígitos. De otro país: con su indicativo, por ejemplo 13055551234" autocomplete="off"><button type="button" class="solo-ed" id="bResp" title="Trae los datos del cliente de respond.io con la cédula o con el celular">Traer de respond.io</button></span></label>
           <label for="fNom">Nombre<input id="fNom" autocomplete="off"></label>
-          <label for="fCor">Correo <small>(opcional)</small><input id="fCor" type="email" autocomplete="off"></label>
+          <label for="fCor">Correo<input id="fCor" type="email" autocomplete="off"></label>
           <label for="fCiu">Ciudad<input id="fCiu" list="munList" placeholder="Pereira, RIS" autocomplete="off"></label>
           <label for="fDir" class="d2">Dirección de entrega<input id="fDir" autocomplete="off"></label>
         </div><div id="cliRes"></div></div>
@@ -692,7 +692,7 @@ function pintarPagos(){
   $('lPag').innerHTML=S.pagos.length?S.pagos.map((x,i)=>{const c=x.comprobante_id&&S.comps[x.comprobante_id],cu=x.cupon_id&&S.cupones&&S.cupones[x.cupon_id];
     const chipC=c?` · <span class="pe ${c.estado}">${{pendiente:'Por validar',validado:'Validado',rechazado:'Rechazado'}[c.estado]||c.estado}</span>`+(c.estado==='validado'?` · <button type="button" class="lnk" data-cpenl="${c.id}">Copiar enlace</button>`:''):'';
     const det=x.tipo==='anticipado'&&x.referencia?`Pasarela · ${esc(x.medio||'')} · ${esc(String(x.referencia).replace(/^shopify:/,'Shopify '))}`+(c?chipC:x.comprobante_id?' · <span class="pe validado">Validado</span> · toma el pedido para ver el enlace':''):x.tipo==='anticipado'?(c?`${esc(c.banco)} · ${fHora(c.fecha_pago)}`+chipC:'Comprobante')
-      :x.tipo==='saldo_favor'?`Cupón ${esc(cu?cu.codigo:x.codigo||'')}`:x.tipo==='contraentrega'?'Lo cobra la transportadora al entregar':P.despacho==='punto_venta'?'Lo paga al reclamar en el punto de venta':'El domiciliario lo cobra y registra la forma de pago';
+      :x.tipo==='saldo_favor'?`Cupón ${esc(cu?cu.codigo:x.codigo||'')}`:x.tipo==='contraentrega'?'Lo cobra la transportadora al entregar':(P.despacho==='punto_venta'?'Lo paga al reclamar en el punto de venta':'El domiciliario lo cobra y registra la forma de pago')+(x.tipo==='pagar_recibir'&&!ed&&P.id&&P.estado!=='anulado'?' · <button type="button" class="lnk" data-yapago="1">Ya pagó: agregar el comprobante</button>':'');
     return `<div class="pg"><div><b>${TIPO_PAGO[x.tipo]}</b><small>${det}</small></div><input inputmode="numeric" data-pi="${i}" value="${pesos(x.valor)}"${x.tipo==='anticipado'||!ed?' readonly':''} aria-label="Valor">${ed&&!x.referencia?`<button type="button" class="x" data-px="${i}" title="Quitar" aria-label="Quitar pago">✕</button>`:'<span></span>'}</div>`;}).join('')
     :'<p class="msg" style="margin:4px 0 0">Aún no hay pagos. Agrega cómo se paga el pedido: puede combinar varios (por ejemplo, un anticipo y el resto contraentrega).</p>';
   const usado=t=>S.pagos.some(x=>x.tipo===t);
@@ -704,7 +704,8 @@ function pintarPagos(){
   $('condW').hidden=!usado('contraentrega');pintarCond();
 }
 // Enlace del comprobante validado (el que se pega en respond.io)
-$('lPag').addEventListener('click',async e=>{const b=e.target.closest('[data-cpenl]');if(!b)return;
+$('lPag').addEventListener('click',async e=>{const y=e.target.closest('[data-yapago]');if(y){const x=S.pagos.find(z=>z.tipo==='pagar_recibir');if(x)abrirAnt({valor:x.valor});return;}
+  const b=e.target.closest('[data-cpenl]');if(!b)return;
   const u='https://app.tribunaturalpets.com/ventas/pagos/comprobante/?c='+b.dataset.cpenl;
   try{await navigator.clipboard.writeText(u);b.textContent='¡Copiado!';setTimeout(()=>{b.textContent='Copiar enlace';},1800);}catch(_){prompt('Copia el enlace del comprobante:',u);}});
 function pintarCond(){const P=S.ped,e=P.cond_estado,el=$('condEst');if(!el)return;
@@ -730,10 +731,16 @@ $('masPag').addEventListener('click',async e=>{const b=e.target.closest('[data-a
 
 /* Pago anticipado: comprobante ya enviado o nuevo (se envía a Validación de pagos) */
 let ANT={modo:'lib',sel:null};
-async function abrirAnt(){ANT={modo:'lib',sel:null};$('aErr').textContent='';$('aFile').value='';$('aBan').value='';$('aFec').value=hoyCO();$('aFec').max=hoyCO();$('aHor').value='';$('aVal').value=restante()?pesos(restante()):'';
+async function abrirAnt(marcar){ANT={modo:'lib',sel:null,marcar:marcar||null};$('aErr').textContent='';$('aFile').value='';$('aBan').value='';$('aFec').value=hoyCO();$('aFec').max=hoyCO();$('aHor').value='';$('aVal').value=ANT.marcar?pesos(ANT.marcar.valor):restante()?pesos(restante()):'';
   const r=await sb.rpc('vt_comprobantes_libres');S.libres=(r.data||[]).filter(c=>!S.pagos.some(x=>x.comprobante_id===c.id));
   $('lLib').innerHTML=S.libres.length?S.libres.map(c=>`<button type="button" data-c="${c.id}"><span><b>${pesos(c.valor)}</b> · ${esc(c.banco)}<br><small class="msg">${fHora(c.fecha_pago)}${c.cliente?' · '+esc(c.cliente):''}</small></span><span class="pe ${c.estado}">${{pendiente:'Por validar',validado:'Validado'}[c.estado]||c.estado}</span></button>`).join(''):'<p class="msg">No tienes comprobantes enviados sin pedido. Sube uno nuevo.</p>';
+  $('fAnt').querySelector('h3').textContent=ANT.marcar?'El cliente ya pagó':'Pago anticipado';$('aSi').textContent=ANT.marcar?'Marcar como pagado':'Agregar pago';
   segAnt(S.libres.length?'lib':'nue');$('dAnt').showModal();}
+// «Ya pagó» en un pedido confirmado con «Pagar al recibir»: el pago pasa a anticipado y Logística deja de cobrarlo
+async function marcarPagado(c){const r=await sb.rpc('vt_pedido_marcar_pagado',{p_id:S.ped.id,p_comp:c.id});if(r.error){$('aErr').textContent=errMsg(r.error);return false;}
+  $('dAnt').close();const d=r.data||{};
+  msg('Pedido marcado como pagado.'+(d.logistica?(d.en_reparto?' Ya salió a reparto: se le avisó al domiciliario que no cobre.':' Se corrigió en la ruta del domiciliario.'):' Logística lo verá como pagado al validarlo.')+(d.por_validar?' El pago aún está por validar.':''));
+  await abrir(S.ped.id);return true;}
 function segAnt(v){ANT.modo=v;$('segAnt').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));$('antLib').hidden=v!=='lib';$('antNue').hidden=v!=='nue';}
 $('segAnt').addEventListener('click',e=>{const b=e.target.closest('button');if(b)segAnt(b.dataset.v);});
 $('lLib').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;ANT.sel=+b.dataset.c;$('lLib').querySelectorAll('button').forEach(x=>x.style.borderColor=x===b?'var(--azul)':'');});
@@ -744,6 +751,7 @@ async function comprimir(f){if(!/^image\/(jpeg|png|webp|heic|heif)/i.test(f.type
   return {blob:f,ext:(f.name.split('.').pop()||'jpg').toLowerCase().slice(0,5),tipo:f.type||'image/jpeg'};}
 $('fAnt').addEventListener('submit',async e=>{e.preventDefault();const err=t=>$('aErr').textContent=t;
   if(ANT.modo==='lib'){const c=S.libres.find(x=>x.id===ANT.sel);if(!c)return err('Elige un comprobante de la lista.');
+    if(ANT.marcar){await marcarPagado(c);return;}
     S.comps[c.id]=c;S.pagos.push({tipo:'anticipado',valor:Number(c.valor),comprobante_id:c.id});$('dAnt').close();pintarPagos();resumen();return;}
   const f=$('aFile').files[0],banco=$('aBan').value,fe=$('aFec').value,h=$('aHor').value,v=numDe($('aVal').value);
   if(!f)return err('Sube la imagen del comprobante.');if(!banco)return err('Elige la cuenta bancaria de destino.');if(!fe||!h)return err('Escribe la fecha y la hora de la transacción.');if(!v)return err('Escribe el valor.');
@@ -752,7 +760,7 @@ $('fAnt').addEventListener('submit',async e=>{e.preventDefault();const err=t=>$(
   try{const a=await comprimir(f);const path=`pagos/${USER.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${a.ext}`;
     const up=await sb.storage.from('comprobantes').upload(path,a.blob,{contentType:a.tipo,upsert:false});if(up.error)throw up.error;
     const r=await sb.rpc('pag_enviar',{p_banco:banco,p_fecha:fecha.toISOString(),p_valor:v,p_cliente:$('fNom').value||$('fTel').value,p_nota:S.ped.numero?'Pedido '+S.ped.numero:null,p_archivo:path});if(r.error)throw r.error;
-    const c=r.data;S.comps[c.id]=c;S.pagos.push({tipo:'anticipado',valor:Number(c.valor),comprobante_id:c.id});$('dAnt').close();pintarPagos();resumen();
+    const c=r.data;if(ANT.marcar){await marcarPagado(c);return;}S.comps[c.id]=c;S.pagos.push({tipo:'anticipado',valor:Number(c.valor),comprobante_id:c.id});$('dAnt').close();pintarPagos();resumen();
     msg(c.estado==='validado'?'Pago agregado y validado con el aviso del banco.':'Pago agregado. Queda por validar; puedes seguir con el pedido.');
   }catch(x){err(errMsg(x));}finally{$('aSi').disabled=false;$('aSi').textContent='Agregar pago';}});
 
@@ -770,7 +778,7 @@ $('fSaf').addEventListener('submit',e=>{e.preventDefault();const v=numDe($('sVal
 
 /* ---------- Resumen y validación ---------- */
 function faltantes(){const P=S.ped,c=P.cliente||{},f=[];
-  if(!c.telefono)f.push('Celular del cliente');if(!c.nombre)f.push('Nombre del cliente');
+  if(!c.telefono)f.push('Celular del cliente');if(!c.nombre)f.push('Nombre del cliente');if(!c.correo)f.push('Correo del cliente');
   if(P.despacho!=='punto_venta'&&(!c.ciudad||!c.direccion))f.push('Ciudad y dirección de entrega');
   if(!P.origen)f.push('Origen');if(!P.numero)f.push('Número de pedido (Onyx)');
   if(!P.items.length)f.push('Productos');if(!P.despacho)f.push('Forma de envío');
@@ -790,7 +798,7 @@ function resumen(){
   $('rDl').innerHTML=[['Cliente',esc(P.cliente.nombre||'—')],['Despacho',esc(DESP[P.despacho]||'—')+(P.despacho==='domicilio'&&P.ruta&&P.ruta!=='no_aplica'?' · Ruta '+P.ruta:'')],['Fecha',fDia(P.fecha_despacho)],['Forma de pago',esc(formaDe()||'—')],['Productos',P.items.length?P.items.reduce((a,x)=>a+Number(x.cantidad),0)+' und.':'—']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
   const f=editable()?faltantes():[];$('rFal').innerHTML=f.map(x=>`<li>${esc(x)}</li>`).join('');
   const ok=t=>`<span class="ok3">✓</span>`,fa=`<span class="fa3">Pendiente</span>`,c=P.cliente||{};
-  if(editable()){$('k1').innerHTML=c.telefono&&c.nombre&&(P.despacho==='punto_venta'||c.ciudad&&c.direccion)?ok():fa;$('k2').innerHTML=P.origen&&P.numero&&P.vendedor1?ok():fa;$('k3').innerHTML=P.items.length?ok():fa;
+  if(editable()){$('k1').innerHTML=c.telefono&&c.nombre&&c.correo&&(P.despacho==='punto_venta'||c.ciudad&&c.direccion)?ok():fa;$('k2').innerHTML=P.origen&&P.numero&&P.vendedor1?ok():fa;$('k3').innerHTML=P.items.length?ok():fa;
     $('k4').innerHTML=P.despacho&&P.fecha_despacho?ok():fa;$('k5').innerHTML=v&&Math.abs(cub-v)<=1&&!(S.pagos.some(x=>x.tipo==='contraentrega')&&!P.condiciones_ok)?ok():fa;$('k6').innerHTML=P.fecha_recompra?ok():fa;}
   else ['k1','k2','k3','k4','k5','k6'].forEach(k=>$(k).innerHTML='');
   const btns=[];
