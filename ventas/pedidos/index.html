@@ -321,7 +321,7 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
 <dialog id="dCal" class="cal" aria-labelledby="calTit"><div class="calh"><button type="button" id="calAnt" aria-label="Mes anterior">‹</button><h3 id="calTit"></h3><button type="button" id="calSig" aria-label="Mes siguiente">›</button><button type="button" id="calX" class="calx" aria-label="Cerrar">✕</button></div>
   <p class="msg" id="calSub"></p><div class="calg" id="calG"></div>
   <div class="calley" id="calLey"><span><i class="ok"></i>Con cupo</span><span><i class="poco"></i>Quedan pocos</span><span><i class="lle"></i>Lleno</span><span><i class="no"></i>Sin despacho</span></div>
-  <div class="calley" id="calLeyR" hidden><span><i class="desp"></i>Despacho de este pedido</span><span><i class="antp"></i>Pedido anterior del cliente</span><span><i class="ok"></i>15, 21, 30, 45 o 60 días</span></div></dialog>
+  <div class="calley" id="calLeyR" hidden><span><i class="desp"></i>Despacho de este pedido</span><span><i class="antp"></i>Pedido anterior del cliente</span><span><i class="ok"></i>15, 21, 30, 45 o 60 días</span><span>Sábados, domingos y festivos no se pueden elegir</span></div></dialog>
 <dialog id="dAnt" class="dp"><form method="dialog" id="fAnt"><h3>Pago anticipado</h3><p>Elige un comprobante que ya enviaste o sube uno nuevo. Se valida solo con el aviso del banco o lo valida Contabilidad; no tienes que esperar para seguir con el pedido.</p>
   <div class="seg" role="group" aria-label="Comprobante" id="segAnt"><button type="button" data-v="lib" aria-pressed="true">Ya enviado</button><button type="button" data-v="nue" aria-pressed="false">Subir nuevo</button></div>
   <div id="antLib"><div class="lc" id="lLib"></div></div>
@@ -570,9 +570,9 @@ function pintarCalRec(){const m=CAL.mes,d1=m+'-01',P=S.ped,base=P.fecha_despacho
   $('calAnt').disabled=false;$('calLey').hidden=true;$('calLeyR').hidden=false;
   const off=(new Date(d1+'T12:00:00').getDay()+6)%7,cel=['L','M','M','J','V','S','D'].map(x=>`<div class="dsem">${x}</div>`);
   for(let i=0;i<off;i++)cel.push('<div class="vac"></div>');
-  for(let f=d1;f.slice(0,7)===m;f=addD(f,1)){const dn=+f.slice(8),n=base?Math.round((new Date(f+'T12:00:00')-new Date(base+'T12:00:00'))/864e5):null,a=ant[f],antes=f<=desde;
-    const cap=f===base?'Despacho':a?'Pedido '+a.numero:antes?'':n!=null?n+' días':'',cls=f===base?'desp':a?'antp':!antes&&n!=null&&[15,21,30,45,60].includes(n)?'ok':'';
-    cel.push(`<button type="button" class="${cls}" data-cf="${f}" aria-pressed="${P.fecha_recompra===f}"${antes?' disabled':''} aria-label="${esc(diaLargo(f)+' '+dn+(cap?' · '+cap:''))}"><span class="num">${dn}</span><span class="cap">${esc(cap)}</span></button>`);}
+  for(let f=d1;f.slice(0,7)===m;f=addD(f,1)){const dn=+f.slice(8),n=base?Math.round((new Date(f+'T12:00:00')-new Date(base+'T12:00:00'))/864e5):null,a=ant[f],antes=f<=desde,noHab=!recHabil(f);
+    const cap=f===base?'Despacho':a?'Pedido '+a.numero:antes?'':noHab?(esFestivo(f)?'Festivo':''):n!=null?n+' días':'',cls=f===base?'desp':a?'antp':!antes&&!noHab&&n!=null&&[15,21,30,45,60].includes(n)?'ok':'';
+    cel.push(`<button type="button" class="${cls}" data-cf="${f}" aria-pressed="${P.fecha_recompra===f}"${antes||noHab?' disabled':''} aria-label="${esc(diaLargo(f)+' '+dn+(cap?' · '+cap:''))}"><span class="num">${dn}</span><span class="cap">${esc(cap)}</span></button>`);}
   $('calG').innerHTML=cel.join('');}
 $('fTel').addEventListener('input',e=>{const v=e.target.value;if(/^\s*(\+|00)/.test(v))e.target.value=v.replace(/^\s*(\+|00)/,'');});   // el celular va sin + ni 00
 ['fTel','fNom','fDoc','fCor','fCiu','fDir'].forEach(id=>$(id).addEventListener('input',()=>{leerCliente();resumen();}));
@@ -606,10 +606,13 @@ $('fVal').addEventListener('blur',e=>{if(S.ped.valor)e.target.value=pesos(S.ped.
 $('fCond').addEventListener('change',e=>{S.ped.condiciones_ok=e.target.checked;resumen();});
 /* ---------- Fecha de recompra: atajos en días después del despacho y calendario grande con los pedidos anteriores ---------- */
 const REC_DIAS=[15,21,30,45,60];
+// La recompra solo puede caer en día hábil: lunes a viernes y no festivo. Los atajos se corren al siguiente día hábil.
+const recHabil=f=>{const d=new Date(f+'T12:00:00').getDay();return d>=1&&d<=5&&!esFestivo(f);};
+const recSigHabil=f=>{while(!recHabil(f))f=addD(f,1);return f;};
 function elegirRec(f){S.ped.fecha_recompra=f;S.ped.recompra_auto=false;pintarRec();resumen();}
 function pintarRec(){const P=S.ped,el=$('cRec');if(!el)return;const base=P.fecha_despacho;
   const fc=d=>new Date(d+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short'}).replace('.','');
-  const atajos=base?REC_DIAS.map(n=>[n,addD(base,n)]):[];const otra=P.fecha_recompra&&!atajos.some(([,f])=>f===P.fecha_recompra)?P.fecha_recompra:null;
+  const atajos=base?REC_DIAS.map(n=>[n,recSigHabil(addD(base,n))]):[];const otra=P.fecha_recompra&&!atajos.some(([,f])=>f===P.fecha_recompra)?P.fecha_recompra:null;
   el.innerHTML=(base?'':'<p class="msg" style="margin:2px 0 6px;width:100%">Elige primero la fecha de despacho: los atajos cuentan desde ese día.</p>')
     +atajos.map(([n,f])=>`<button type="button" class="ed" data-rf="${f}" aria-pressed="${P.fecha_recompra===f}"><b>${n} días</b><small>${diaLargo(f)} ${fc(f)}</small></button>`).join('')
     +`<button type="button" class="ed otra" id="bOtraRec" aria-pressed="${!!otra}"><b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${SVG.cal}</svg>${otra?diaLargo(otra):'Otra fecha'}</b><small>${otra?fc(otra)+(base?' · '+Math.round((new Date(otra+'T12:00:00')-new Date(base+'T12:00:00'))/864e5)+' días':''):'Ver el calendario'}</small></button>`;
@@ -833,7 +836,7 @@ function faltantes(){const P=S.ped,c=P.cliente||{},f=[];
   const cub=cubierto();if(P.valor&&Math.abs(cub-P.valor)>1)f.push(cub<P.valor?`Faltan ${pesos(P.valor-cub)} por cubrir con pagos`:`Los pagos superan el pedido en ${pesos(cub-P.valor)}`);
   if(S.pagos.some(x=>x.tipo==='contraentrega')&&!P.condiciones_ok)f.push('Aceptación de las condiciones contraentrega');
   if(S.pagos.some(x=>x.comprobante_id&&S.comps[x.comprobante_id]&&S.comps[x.comprobante_id].estado==='rechazado'))f.push('Hay un pago rechazado en Validación de pagos: quítalo y agrega el pago correcto');
-  if(!P.fecha_recompra)f.push('Fecha de recompra');return f;}
+  if(!P.fecha_recompra)f.push('Fecha de recompra');else if(!recHabil(P.fecha_recompra))f.push('Fecha de recompra en día hábil (lunes a viernes, no festivo)');return f;}
 function resumen(){
   const P=S.ped,v=Number(P.valor)||0,cub=cubierto(),ti=totalItems();
   $('rEst').className='est '+P.estado;$('rEst').textContent=ESTADOS[P.estado];$('eEst').className='est xl '+P.estado;$('eEst').textContent=ESTADOS[P.estado];
@@ -845,7 +848,7 @@ function resumen(){
   const f=editable()?faltantes():[];$('rFal').innerHTML=f.map(x=>`<li>${esc(x)}</li>`).join('');
   const ok=t=>`<span class="ok3">✓</span>`,fa=`<span class="fa3">Pendiente</span>`,c=P.cliente||{};
   if(editable()){$('k1').innerHTML=c.telefono&&c.nombre&&c.correo&&(P.despacho==='punto_venta'||c.ciudad&&c.direccion)?ok():fa;$('k2').innerHTML=P.origen&&P.numero&&P.vendedor1?ok():fa;$('k3').innerHTML=P.items.length?ok():fa;
-    $('k4').innerHTML=P.despacho&&P.fecha_despacho?ok():fa;$('k5').innerHTML=v&&Math.abs(cub-v)<=1&&!(S.pagos.some(x=>x.tipo==='contraentrega')&&!P.condiciones_ok)?ok():fa;$('k6').innerHTML=P.fecha_recompra?ok():fa;}
+    $('k4').innerHTML=P.despacho&&P.fecha_despacho?ok():fa;$('k5').innerHTML=v&&Math.abs(cub-v)<=1&&!(S.pagos.some(x=>x.tipo==='contraentrega')&&!P.condiciones_ok)?ok():fa;$('k6').innerHTML=P.fecha_recompra&&recHabil(P.fecha_recompra)?ok():fa;}
   else ['k1','k2','k3','k4','k5','k6'].forEach(k=>$(k).innerHTML='');
   const btns=[];
   if(editable()){btns.push(`<button type="button" class="primary" id="bConf"${f.length?' disabled':''}>Confirmar pedido</button>`);}
