@@ -86,7 +86,7 @@ table.base input{width:110px;height:36px;text-align:right}.base td{vertical-alig
 .fg3{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fg3 label{display:block;font-size:12.5px;font-weight:600;color:var(--gris)}.fg3 input,.fg3 textarea{display:block;width:100%;margin-top:4px;height:40px}.fg3 textarea{height:64px;border:1px solid var(--borde);border-radius:8px;padding:8px;font:inherit}.fg3 .full{grid-column:1/-1}
 @media (max-width:700px){.sol{grid-template-columns:1fr}}
 
-.edc{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.edc label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--gris);font-weight:600}.edc input{width:110px;height:36px;text-align:right}
+.edc{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:flex-end}.edc label.sc{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--texto);height:36px;cursor:pointer}.edc label.sc input{width:18px;height:18px;margin:0;accent-color:var(--mal)}.edc label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--gris);font-weight:600}.edc input{width:110px;height:36px;text-align:right}
 </style>
 </head>
 <body>
@@ -108,7 +108,7 @@ table.base input{width:110px;height:36px;text-align:right}.base td{vertical-alig
   <div class="cab"><div><h2>Capacidad de entrega</h2><p class="sub">Cuántos domicilios y envíos nacionales se pueden despachar cada día, en pedidos y kg. Los asesores ven el cupo al elegir la fecha del pedido y no pueden confirmar en un día lleno sin un aumento aprobado. Cuentan los pedidos de venta confirmados en la app.</p></div></div>
   <div class="grid2">
     <section class="caja" id="cSol"><h3>Solicitudes de aumento de cupo</h3><div id="lSol"></div></section>
-    <section class="caja"><h3>Próximos días de despacho</h3><p class="sub msg">Cambia el cupo de cada día aquí mismo: se guarda al salir del campo o con Enter. Vacío = sin límite. «Ajustado» es un día con capacidad distinta a la base (por un aumento aprobado o un cambio manual).</p><div class="tw"><table id="tDias"></table></div></section>
+    <section class="caja"><h3>Próximos días de despacho</h3><p class="sub msg">Cambia el cupo de cada día aquí mismo: se guarda al salir del campo o con Enter. Vacío = sin límite. «Sin cupo» cierra ese día para domicilios o envíos (solo se confirma con un aumento aprobado). «Ajustado» es un día con capacidad distinta a la base (por un aumento aprobado o un cambio manual).</p><div class="tw"><table id="tDias"></table></div></section>
     <section class="caja"><h3>Capacidad base por día de la semana</h3><p class="sub msg">Se usa para todos los días, salvo los ajustados. Deja vacío lo que no tenga límite. No hay despachos los domingos ni festivos.</p>
       <div class="tw"><table class="base" id="tBase"></table></div><div class="dbt" style="justify-content:flex-start" id="bBaseW"><button class="pri" type="button" id="bBase">Guardar capacidad base</button></div></section>
   </div>
@@ -161,13 +161,14 @@ async function cargar(){
   pintar();return true;
 }
 function cupo(us,cap,ukg,kcap,tipo){
+  if(cap===0)return `<div class="cupo"><b style="color:var(--mal)">Sin cupo este día</b><small>${us?us+' '+(us===1?tipo.replace(/s$/,''):tipo)+' ya confirmados · ':''}Solo con un aumento aprobado</small></div>`;
   if(cap==null&&kcap==null)return `<div class="cupo"><b>${us} ${us===1?tipo.replace(/s$/,''):tipo}</b><small>Sin límite${ukg?' · '+kg(ukg):''}</small></div>`;
   const pc=Math.max(cap!=null&&cap>0?us/cap:cap===0?1:0,kcap!=null&&kcap>0?ukg/kcap:kcap===0?1:0),cl=pc>=1?'lleno':pc>=.85?'casi':'';
   return `<div class="cupo"><b>${us}${cap!=null?' de '+cap:''} ${tipo}</b><div class="bar"><i class="${cl}" style="width:${Math.min(100,Math.round(pc*100))}%"></i></div><small>${kg(ukg)}${kcap!=null?' de '+kg(kcap):''}${pc>=1?' · <b style="color:var(--mal)">Lleno</b>':''}</small></div>`;
 }
 /* Capacidad de un día editable en la misma tabla (se guarda al salir del campo o con Enter). Vacío = sin límite */
-const edDia=(d,t)=>S.gest?`<div class="edc"><label>Pedidos<input type="number" min="0" step="1" inputmode="numeric" data-f="${d.fecha}" data-k="${t}_cant" value="${d[t+'_cap']??''}" placeholder="Sin límite" aria-label="${esc(fDia(d.fecha))}: ${t==='dom'?'domicilios':'envíos'}, pedidos"></label>
-  <label>Kg<input type="number" min="0" step="any" inputmode="decimal" data-f="${d.fecha}" data-k="${t}_kg" value="${d[t+'_kg_cap']??''}" placeholder="Sin límite" aria-label="${esc(fDia(d.fecha))}: ${t==='dom'?'domicilios':'envíos'}, kg"></label></div>`:'';
+const edDia=(d,t)=>S.gest?`<div class="edc"><label class="sc"><input type="checkbox" data-f="${d.fecha}" data-sin="${t}"${d[t+'_cap']===0?' checked':''}> Sin cupo</label><label>Pedidos<input type="number" min="0" step="1" inputmode="numeric" data-f="${d.fecha}" data-k="${t}_cant" value="${d[t+'_cap']??''}"${d[t+'_cap']===0?' disabled':''} placeholder="Sin límite" aria-label="${esc(fDia(d.fecha))}: ${t==='dom'?'domicilios':'envíos'}, pedidos"></label>
+  <label>Kg<input type="number" min="0" step="any" inputmode="decimal" data-f="${d.fecha}" data-k="${t}_kg" value="${d[t+'_kg_cap']??''}"${d[t+'_cap']===0?' disabled':''} placeholder="Sin límite" aria-label="${esc(fDia(d.fecha))}: ${t==='dom'?'domicilios':'envíos'}, kg"></label></div>`:'';
 function pintar(){
   const pend=S.sols.filter(x=>x.estado==='pendiente'),resu=S.sols.filter(x=>x.estado!=='pendiente').slice(0,6);
   const lin=x=>`${x.cantidad?'+'+x.cantidad+(x.cantidad===1?' pedido':' pedidos'):''}${x.cantidad&&Number(x.kg)?' y ':''}${Number(x.kg)?'+'+kg(x.kg):''}`;
@@ -189,7 +190,9 @@ $('bBase').onclick=async()=>{const rows=S.base.map(b=>{const o={dow:b.dow};['dom
   if(rows.some(o=>['dom_cant','dom_kg','nac_cant','nac_kg'].some(k=>o[k]!==''&&!(Number(o[k])>=0)))){msg('Revisa los valores: deben ser números de 0 en adelante.',true);return;}
   const r=await sb.rpc('lg_cap_guardar',{p_base:rows,p_dia:null});if(r.error){msg(errMsg(r.error),true);return;}msg('Capacidad base guardada.');cargar();};
 // Guardar el día al cambiar un valor; se vuelve a pintar sin perder el campo en que estaba el cursor
-$('tDias').addEventListener('change',async e=>{const i=e.target.closest('input[data-f]');if(!i)return;const f=i.dataset.f,val=k=>document.querySelector(`#tDias input[data-f="${f}"][data-k="${k}"]`).value;
+$('tDias').addEventListener('change',async e=>{const i=e.target.closest('input[data-f]');if(!i)return;const f=i.dataset.f,inp=k=>document.querySelector(`#tDias input[data-f="${f}"][data-k="${k}"]`),val=k=>inp(k).value;
+  if(i.dataset.sin){const t=i.dataset.sin,b=S.base.find(x=>x.dow===new Date(f+'T12:00:00').getDay())||{};
+    inp(t+'_cant').value=i.checked?'0':(b[t+'_cant']??'');inp(t+'_kg').value=i.checked?'':(b[t+'_kg']??'');}
   const d={fecha:f,dom_cant:val('dom_cant'),dom_kg:val('dom_kg'),nac_cant:val('nac_cant'),nac_kg:val('nac_kg')};
   if(['dom_cant','dom_kg','nac_cant','nac_kg'].some(k=>d[k]!==''&&!(Number(d[k])>=0))){msg('Revisa los valores: deben ser números de 0 en adelante.',true);return;}
   const r=await sb.rpc('lg_cap_guardar',{p_base:null,p_dia:d});if(r.error){msg(errMsg(r.error),true);return;}
