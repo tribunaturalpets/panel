@@ -131,6 +131,8 @@ dialog.cal{max-width:760px;width:96vw;padding:18px 20px}.calh{display:flex;align
 @media (max-width:560px){.calg{gap:3px}.calg button{min-height:58px;padding:4px}.calg button .num{font-size:15px}.calg button .cap{font-size:10px}}
 .hrec{font-size:13.5px}.hrec td small{display:block;color:var(--gris);font-size:12px;max-width:420px}.hrec .r{text-align:right;white-space:nowrap}
 .chips .logo{width:28px;height:28px;border-radius:8px;background:#fff;border:1px solid var(--line);padding:2px;object-fit:contain;flex:none}
+.calg button.desp{background:var(--azulf);box-shadow:inset 0 0 0 2px var(--azul)}.calg button.desp .cap{color:var(--azul)}.calg button.antp{background:#EEF2FF}.calg button.antp .cap{color:#3730A3}
+.calley .desp{background:var(--azulf)}.calley .antp{background:#EEF2FF}.calg button:disabled.desp,.calg button:disabled.antp{opacity:1}
 </style>
 <style>
 .cfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cfil input[type=search]{flex:1;min-width:240px;height:40px}
@@ -291,7 +293,8 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
 
       <div class="rcaja blq" id="b6"><h3><span class="n">6</span>Recompra y nota<span id="k6"></span></h3>
         <span class="lbl" style="margin-top:0">Últimos pedidos del cliente <small style="font-weight:400">· para elegir la fecha de recompra</small></span><div id="recHist"></div>
-        <div class="fg2" style="margin-top:10px"><label for="fRec">Fecha de recompra<input id="fRec" type="date"></label><div id="recInfo" class="msg" style="align-self:end"></div>
+        <span class="lbl">Fecha de recompra <small style="font-weight:400" id="recInfo"></small></span><div class="chips dias" id="cRec"></div>
+        <div class="fg2" style="margin-top:10px">
           <label for="fNota" class="full">Nota para Logística <small>(opcional)</small><textarea id="fNota"></textarea></label></div></div>
 
       <div class="rcaja" id="bHist" hidden><h3 style="margin:0 0 8px;font-size:16px;color:var(--azul)">Historial</h3><ul class="hist" id="lHist"></ul></div>
@@ -313,7 +316,8 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
 
 <dialog id="dCal" class="cal" aria-labelledby="calTit"><div class="calh"><button type="button" id="calAnt" aria-label="Mes anterior">‹</button><h3 id="calTit"></h3><button type="button" id="calSig" aria-label="Mes siguiente">›</button><button type="button" id="calX" class="calx" aria-label="Cerrar">✕</button></div>
   <p class="msg" id="calSub"></p><div class="calg" id="calG"></div>
-  <div class="calley"><span><i class="ok"></i>Con cupo</span><span><i class="poco"></i>Quedan pocos</span><span><i class="lle"></i>Lleno</span><span><i class="no"></i>Sin despacho</span></div></dialog>
+  <div class="calley" id="calLey"><span><i class="ok"></i>Con cupo</span><span><i class="poco"></i>Quedan pocos</span><span><i class="lle"></i>Lleno</span><span><i class="no"></i>Sin despacho</span></div>
+  <div class="calley" id="calLeyR" hidden><span><i class="desp"></i>Despacho de este pedido</span><span><i class="antp"></i>Pedido anterior del cliente</span><span><i class="ok"></i>15, 21, 30, 45 o 60 días</span></div></dialog>
 <dialog id="dAnt" class="dp"><form method="dialog" id="fAnt"><h3>Pago anticipado</h3><p>Elige un comprobante que ya enviaste o sube uno nuevo. Se valida solo con el aviso del banco o lo valida Contabilidad; no tienes que esperar para seguir con el pedido.</p>
   <div class="seg" role="group" aria-label="Comprobante" id="segAnt"><button type="button" data-v="lib" aria-pressed="true">Ya enviado</button><button type="button" data-v="nue" aria-pressed="false">Subir nuevo</button></div>
   <div id="antLib"><div class="lc" id="lLib"></div></div>
@@ -506,11 +510,11 @@ function pintarEd(){
   $('fNum').value=P.numero||'';
   $('fV1').value=nomV(P.vendedor1);$('fV2').value=nomV(P.vendedor2);
   $('fVal').value=P.valor?pesos(P.valor):'';$('fCond').checked=!!P.condiciones_ok;
-  $('fRec').value=P.fecha_recompra||'';$('fNota').value=P.nota||'';
+  $('fNota').value=P.nota||'';
   $('bHist').hidden=!(S.log&&S.log.length&&P.id);
   if(P.id&&S.log)$('lHist').innerHTML=S.log.map(h=>`<li><b>${esc({creado:'Creado',confirmado:'Confirmado',reabierto:'Vuelto a edición',anulado:'Anulado',reclamado:'Reclamado en el punto de venta'}[h.accion]||ESTADOS[h.accion]||(h.accion.charAt(0).toUpperCase()+h.accion.slice(1)))}</b>${h.detalle?' · '+esc(h.detalle):''}<br><small>${esc(h.usuario_nombre||'')} · ${fHora(h.creado_en)}</small></li>`).join('');
   S.firma=JSON.stringify(datos());autoEst('');histClave='';S.hist=null;cargarHist();
-  pintarChips();pintarItems();pintarPagos();resumen();
+  pintarChips();pintarItems();pintarPagos();pintarRec();resumen();
 }
 function pintarChips(){
   const P=S.ped,ed=editable();
@@ -531,13 +535,14 @@ $('cOri').addEventListener('click',e=>{const b=e.target.closest('button[data-o]'
 $('cDes').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b||!editable())return;S.ped.despacho=b.dataset.d;if(S.ped.despacho!=='domicilio')S.ped.ruta=null;else if(!S.ped.ruta)S.ped.ruta='no_aplica';pintarChips();pintarPagos();resumen();});
 $('cRut').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b||!editable())return;S.ped.ruta=b.dataset.r;pintarChips();resumen();});
 $('cFec').addEventListener('click',e=>{if(!editable())return;if(e.target.closest('#bOtra')){abrirCal();return;}const b=e.target.closest('button[data-f]');if(!b)return;elegirFecha(b.dataset.f);});
-function elegirFecha(f){S.ped.fecha_despacho=f;pintarChips();pintarRecInfo();resumen();}
+function elegirFecha(f){S.ped.fecha_despacho=f;pintarChips();pintarRec();resumen();}
 /* ---------- Calendario grande con la capacidad de cada día ---------- */
 const CAL={};   // CAL.ok: meses cuyo cupo ya se trajo
-function abrirCal(){const f=S.ped.fecha_despacho||hoyCO();CAL.mes=f.slice(0,7);pintarCal();$('dCal').showModal();}
+function abrirCal(modo){CAL.modo=modo||'desp';const f=(CAL.modo==='rec'?S.ped.fecha_recompra||(S.ped.fecha_despacho&&addD(S.ped.fecha_despacho,30)):S.ped.fecha_despacho)||hoyCO();CAL.mes=f.slice(0,7);pintarCal();$('dCal').showModal();}
 async function cupoMes(mes){const d=mes+'-01',h=addD(addD(d,31).slice(0,7)+'-01',-1);CAL.ok=CAL.ok||{};if(CAL.ok[mes]||h<hoyCO())return;CAL.ok[mes]=true;
   const r=await sb.rpc('lg_cupo',{p_desde:d<hoyCO()?hoyCO():d,p_hasta:h});if(!r.error){S.cupo=Object.assign(S.cupo||{},Object.fromEntries((r.data||[]).map(x=>[x.fecha,x])));pintarCal();}}
-function pintarCal(){const m=CAL.mes,d1=m+'-01',P=S.ped,hoy=hoyCO(),tipo=P.despacho;
+function pintarCal(){if(CAL.modo==='rec')return pintarCalRec();const m=CAL.mes,d1=m+'-01',P=S.ped,hoy=hoyCO(),tipo=P.despacho;
+  $('calLey').hidden=false;$('calLeyR').hidden=true;
   const tt=new Date(d1+'T12:00:00').toLocaleDateString('es-CO',{month:'long',year:'numeric'});$('calTit').textContent=tt.charAt(0).toUpperCase()+tt.slice(1);
   $('calSub').textContent=['domicilio','nacional'].includes(tipo)?`Cupo de ${tipo==='domicilio'?'domicilios':'envíos nacionales'} de cada día, contando este pedido.`:'Elige primero la forma de envío para ver el cupo de cada día.';
   $('calAnt').disabled=m<=hoy.slice(0,7);
@@ -552,7 +557,19 @@ function pintarCal(){const m=CAL.mes,d1=m+'-01',P=S.ped,hoy=hoyCO(),tipo=P.despa
 $('calAnt').onclick=()=>{CAL.mes=addD(CAL.mes+'-01',-1).slice(0,7);pintarCal();};
 $('calSig').onclick=()=>{CAL.mes=addD(CAL.mes+'-01',32).slice(0,7);pintarCal();};
 $('calX').onclick=()=>$('dCal').close();
-$('calG').addEventListener('click',e=>{const b=e.target.closest('button[data-cf]');if(!b||b.disabled)return;$('dCal').close();elegirFecha(b.dataset.cf);});
+$('calG').addEventListener('click',e=>{const b=e.target.closest('button[data-cf]');if(!b||b.disabled)return;$('dCal').close();if(CAL.modo==='rec')elegirRec(b.dataset.cf);else elegirFecha(b.dataset.cf);});
+// Calendario de recompra: cada día muestra cuántos días van desde el despacho y marca el despacho y los pedidos anteriores del cliente
+function pintarCalRec(){const m=CAL.mes,d1=m+'-01',P=S.ped,base=P.fecha_despacho,desde=base||hoyCO();
+  const tt=new Date(d1+'T12:00:00').toLocaleDateString('es-CO',{month:'long',year:'numeric'});$('calTit').textContent='Recompra · '+tt.charAt(0).toUpperCase()+tt.slice(1);
+  const ant=Object.fromEntries((S.hist||[]).map(x=>[x.fecha,x]));
+  $('calSub').textContent=base?`Despacho: ${diaLargo(base).toLowerCase()} ${new Date(base+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long'})}. Cada día muestra cuántos días van desde el despacho.`:'Elige primero la fecha de despacho para ver los días desde el despacho.';
+  $('calAnt').disabled=false;$('calLey').hidden=true;$('calLeyR').hidden=false;
+  const off=(new Date(d1+'T12:00:00').getDay()+6)%7,cel=['L','M','M','J','V','S','D'].map(x=>`<div class="dsem">${x}</div>`);
+  for(let i=0;i<off;i++)cel.push('<div class="vac"></div>');
+  for(let f=d1;f.slice(0,7)===m;f=addD(f,1)){const dn=+f.slice(8),n=base?Math.round((new Date(f+'T12:00:00')-new Date(base+'T12:00:00'))/864e5):null,a=ant[f],antes=f<=desde;
+    const cap=f===base?'Despacho':a?'Pedido '+a.numero:antes?'':n!=null?n+' días':'',cls=f===base?'desp':a?'antp':!antes&&n!=null&&[15,21,30,45,60].includes(n)?'ok':'';
+    cel.push(`<button type="button" class="${cls}" data-cf="${f}" aria-pressed="${P.fecha_recompra===f}"${antes?' disabled':''} aria-label="${esc(diaLargo(f)+' '+dn+(cap?' · '+cap:''))}"><span class="num">${dn}</span><span class="cap">${esc(cap)}</span></button>`);}
+  $('calG').innerHTML=cel.join('');}
 $('fTel').addEventListener('input',e=>{const v=e.target.value;if(/^\s*(\+|00)/.test(v))e.target.value=v.replace(/^\s*(\+|00)/,'');});   // el celular va sin + ni 00
 ['fTel','fNom','fDoc','fCor','fCiu','fDir'].forEach(id=>$(id).addEventListener('input',()=>{leerCliente();resumen();}));
 function leerCliente(){S.ped.cliente={telefono:$('fTel').value.trim(),nombre:$('fNom').value.trim(),documento:$('fDoc').value.trim(),correo:$('fCor').value.trim(),ciudad:$('fCiu').value.trim(),direccion:$('fDir').value.trim()};}
@@ -583,7 +600,17 @@ comboV($('fV1'),$('lV1'),'vendedor1',false);comboV($('fV2'),$('lV2'),'vendedor2'
 $('fVal').addEventListener('input',e=>{const n=numDe(e.target.value);S.ped.valor=n;resumen();});
 $('fVal').addEventListener('blur',e=>{if(S.ped.valor)e.target.value=pesos(S.ped.valor);});
 $('fCond').addEventListener('change',e=>{S.ped.condiciones_ok=e.target.checked;resumen();});
-$('fRec').addEventListener('change',e=>{S.ped.fecha_recompra=e.target.value||null;S.ped.recompra_auto=false;pintarRecInfo();resumen();});
+/* ---------- Fecha de recompra: atajos en días después del despacho y calendario grande con los pedidos anteriores ---------- */
+const REC_DIAS=[15,21,30,45,60];
+function elegirRec(f){S.ped.fecha_recompra=f;S.ped.recompra_auto=false;pintarRec();resumen();}
+function pintarRec(){const P=S.ped,el=$('cRec');if(!el)return;const base=P.fecha_despacho;
+  const fc=d=>new Date(d+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short'}).replace('.','');
+  const atajos=base?REC_DIAS.map(n=>[n,addD(base,n)]):[];const otra=P.fecha_recompra&&!atajos.some(([,f])=>f===P.fecha_recompra)?P.fecha_recompra:null;
+  el.innerHTML=(base?'':'<p class="msg" style="margin:2px 0 6px;width:100%">Elige primero la fecha de despacho: los atajos cuentan desde ese día.</p>')
+    +atajos.map(([n,f])=>`<button type="button" class="ed" data-rf="${f}" aria-pressed="${P.fecha_recompra===f}"><b>${n} días</b><small>${diaLargo(f)} ${fc(f)}</small></button>`).join('')
+    +`<button type="button" class="ed otra" id="bOtraRec" aria-pressed="${!!otra}"><b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${SVG.cal}</svg>${otra?diaLargo(otra):'Otra fecha'}</b><small>${otra?fc(otra)+(base?' · '+Math.round((new Date(otra+'T12:00:00')-new Date(base+'T12:00:00'))/864e5)+' días':''):'Ver el calendario'}</small></button>`;
+  pintarRecInfo();}
+$('cRec').addEventListener('click',e=>{if(!editable())return;if(e.target.closest('#bOtraRec')){abrirCal('rec');return;}const b=e.target.closest('button[data-rf]');if(b)elegirRec(b.dataset.rf);});
 $('fNota').addEventListener('input',e=>{S.ped.nota=e.target.value;});
 
 /* Cliente desde respond.io */
@@ -680,8 +707,8 @@ function pintarHist(){const el=$('recHist'),h=S.hist||[];if(!el)return;
   el.innerHTML=`<div class="tw"><table class="ct hrec"><thead><tr><th>Fecha</th><th>Pedido</th><th class="r">Valor</th><th class="r">Peso</th><th class="r" title="Días desde el pedido anterior">Días</th></tr></thead><tbody>${h.map((x,i)=>{const ant=h[i+1];
     return `<tr><td>${esc(new Date(x.fecha+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'}).replace('.',''))}</td><td>${esc(x.numero)}<small>${esc(x.fuente)}${x.productos?' · '+esc(x.productos):''}</small></td><td class="r">${x.valor!=null?pesos(x.valor):'—'}</td><td class="r">${x.peso_kg!=null?Number(x.peso_kg).toLocaleString('es-CO',{maximumFractionDigits:1})+' kg':'—'}</td><td class="r">${ant?dd(x.fecha,ant.fecha):'—'}</td></tr>`;}).join('')}</tbody></table></div>`;
   pintarRecInfo();}
-function pintarRecInfo(){const P=S.ped,el=$('recInfo');if(!el)return;const u=(S.hist||[])[0];
-  el.textContent=P.fecha_recompra&&P.fecha_despacho?`${Math.round((new Date(P.fecha_recompra+'T12:00:00')-new Date(P.fecha_despacho+'T12:00:00'))/864e5)} días después del despacho.`:u?`Último pedido: ${u.numero} · ${Math.round((new Date(hoyCO()+'T12:00:00')-new Date(u.fecha+'T12:00:00'))/864e5)} días atrás.`:'';}
+function pintarRecInfo(){const P=S.ped,el=$('recInfo');if(!el)return;
+  el.textContent=P.fecha_recompra&&P.fecha_despacho?`· ${diaLargo(P.fecha_recompra).toLowerCase()} ${new Date(P.fecha_recompra+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long'})}, ${Math.round((new Date(P.fecha_recompra+'T12:00:00')-new Date(P.fecha_despacho+'T12:00:00'))/864e5)} días después del despacho`:'· mira arriba cada cuánto compra el cliente';}
 ['fTel','fDoc'].forEach(id=>$(id).addEventListener('input',pedirHist));
 
 /* ---------- Pagos ---------- */
