@@ -277,7 +277,7 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
 
       <div class="rcaja blq" id="b3"><h3><span class="n">3</span>Productos<span id="k3"></span></h3>
         <div id="itPegar"><p class="msg" style="margin:0 0 6px">Copia en Onyx la tabla de ítems del pedido y pégala aquí. O crea el pedido desde el cotizador con «Pasar a pedido».</p>
-          <textarea class="pegar" id="fPeg" placeholder="10	DP	1.00	0.00	NC600	NATURAL DEL CAMPO X 600 g	16,095.24	15.00	…"></textarea>
+          <textarea class="pegar" id="fPeg" placeholder="1	PT-NGS300		Natural Salmón y Carnes x 300 g	3	3	UND	8.000,00	5	0	0	0	24.000,00"></textarea>
           <div class="mas"><button type="button" id="bLeer" class="primary">Leer productos</button></div></div>
         <div id="itTabla"></div></div>
 
@@ -638,11 +638,24 @@ $('bResp').onclick=()=>traerCliente(false);
 $('fDoc').addEventListener('change',()=>{if(!$('fTel').value.trim()&&$('fDoc').value.replace(/\D/g,'').length>=5)traerCliente(true);});
 
 /* ---------- Productos: tabla de ítems copiada de Onyx ---------- */
+// número en formato del ERP: 8.000,00 o 16,095.24
+const nEs=t=>{t=String(t??'').trim().replace(/\s|\$/g,'');if(!t)return 0;const c=t.lastIndexOf(','),d=t.lastIndexOf('.');
+  if(c>=0&&d>=0)t=c>d?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');else if(c>=0)t=/,\d{1,2}$/.test(t)?t.replace(',','.'):t.replace(/,/g,'');
+  else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');const n=parseFloat(t);return isNaN(n)?0:n;};
 const nUS=t=>{const s=String(t??'').trim().replace(/,/g,'');const n=parseFloat(s);return isNaN(n)?0:n;};
 function leerOnyx(txt){
   const out=[],errs=[];
   String(txt||'').split(/\r?\n/).forEach((ln,i)=>{if(!ln.trim())return;
     let c=ln.split('\t');if(c.length<10)c=ln.trim().split(/\s{2,}/);
+    if(c.filter(x=>String(x).trim()).length<=1)return; // fila vacía (solo el número de línea)
+    // Formato nuevo de Onyx (dic 2026): línea, código «PT-…», (vacío), nombre, cantidad, cantidad, unidad, precio, % IVA, desc., desc., desc., total sin IVA (números 8.000,00)
+    const cc=c.map(x=>String(x).trim()),iu=cc.findIndex((x,j)=>j>=4&&/^(UND|UNI|UN|KG|GR|BOL|PAQ|CAJ)$/i.test(x));
+    if(iu>=0&&/^[A-Z]{1,4}-/i.test(cc[1]||'')){
+      const cod=cc[1].toUpperCase().replace(/^[A-Z]{1,4}-/,''),nom=cc.slice(2,iu-2).filter(Boolean).join(' '),cant=nEs(cc[iu-2]);
+      const ns=cc.slice(iu+1).filter(x=>x!=='').map(nEs);
+      if(!cod||!(cant>0)||ns.length<2){errs.push(i+1);return;}
+      const precio=ns[0],iva=ns[1]||0,desc=ns.length>=4?ns[2]:0,tot=ns[ns.length-1];
+      out.push({codigo:cod,nombre:nom,cantidad:cant,bodega:null,precio,desc,iva,subtotal:tot,total:Math.round(tot*(1+iva/100))});return;}
     // formato: línea, (vacío), bodega, cantidad, ?, código, nombre, precio, (vacío), % desc, ?, total sin IVA, % IVA
     let k=c.findIndex((x,j)=>j>=2&&/^[A-Z]{2,4}$/.test(String(x).trim())&&/^\d/.test(String(c[j+1]||'').trim()));
     if(k<0){errs.push(i+1);return;}

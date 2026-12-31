@@ -1190,6 +1190,14 @@ function leerErp(txt){
   const L=[],raras=[];
   String(txt||'').split(/\r?\n/).forEach(lin=>{if(!lin.trim())return;
     let cel=lin.split('\t');if(cel.length<4)cel=lin.trim().split(/\s{2,}/);cel=cel.map(x=>x.trim());
+    if(cel.filter(x=>String(x).trim()).length<=1)return; // fila vacía (solo el número de línea)
+    // Formato nuevo del ERP (dic 2026): línea, código «PT-…», (vacío), nombre, cantidad, cantidad, unidad, precio, % IVA, desc., desc., desc., total sin IVA
+    const iu=cel.findIndex((x,j)=>j>=4&&/^(UND|UNI|UN|KG|GR|BOL|PAQ|CAJ)$/i.test(x));
+    if(iu>=0&&/^[A-Z]{1,4}-/i.test(cel[1]||'')){
+      const c=cel[1].toUpperCase().replace(/^[A-Z]{1,4}-/,''),desc=cel.slice(2,iu-2).filter(Boolean).join(' '),q=numErp(cel[iu-2]);
+      const ns=cel.slice(iu+1).map(numErp).filter(x=>x!=null);
+      if(!(q>0)||ns.length<2){raras.push(lin.trim());return;}
+      L.push({c,desc,q,precio:ns[0],iva:ns[1]||0,dto:ns.length>=4?ns[2]:0,total:ns[ns.length-1]});return;}
     let ic=cel.findIndex(x=>{const u=x.toUpperCase();return /^[A-Z]{1,6}\d{1,4}[A-Z]{0,3}$/.test(u)&&(prod(u)||esDomicilio(u,''));});
     if(ic<0){const k=cel.findIndex((x,i)=>i>0&&/^[A-Z]{1,6}\d{1,4}[A-Z]{0,3}$/.test(x.toUpperCase())&&numErp(cel[i-1])!=null);if(k>=0)ic=k;}
     if(ic<0){raras.push(lin.trim());return;}
