@@ -130,6 +130,7 @@ dialog.cal{max-width:760px;width:96vw;padding:18px 20px}.calh{display:flex;align
 .calley .ok{background:#F3FAEE}.calley .poco{background:#FFF6E0}.calley .lle{background:var(--malf)}.calley .no{background:#F4F4F2}
 @media (max-width:560px){.calg{gap:3px}.calg button{min-height:58px;padding:4px}.calg button .num{font-size:15px}.calg button .cap{font-size:10px}}
 .hrec{font-size:13.5px}.hrec td small{display:block;color:var(--gris);font-size:12px;max-width:420px}.hrec .r{text-align:right;white-space:nowrap}
+.chips .logo{width:28px;height:28px;border-radius:8px;background:#fff;border:1px solid var(--line);padding:2px;object-fit:contain;flex:none}
 </style>
 <style>
 .cfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cfil input[type=search]{flex:1;min-width:240px;height:40px}
@@ -252,9 +253,9 @@ dialog.dp{max-width:480px}dialog.dp label{display:block;font-size:12.5px;font-we
     <div>
       <div class="rcaja blq" id="b1"><h3><span class="n">1</span>Cliente<span id="k1"></span></h3>
         <div class="fg2 fg3">
-          <label for="fTel" class="d2">Celular<span class="telw"><input id="fTel" inputmode="tel" placeholder="3001234567 · otro país: 13055551234" title="Sin el +. Colombiano: 10 dígitos. De otro país: con su indicativo, por ejemplo 13055551234" autocomplete="off"><button type="button" class="solo-ed" id="bResp" title="Traer los datos del contacto de respond.io">Traer de respond.io</button></span></label>
+          <label for="fDoc">Cédula o NIT<input id="fDoc" inputmode="numeric" autocomplete="off" placeholder="Trae los datos del cliente"></label>
+          <label for="fTel" class="d2">Celular<span class="telw"><input id="fTel" inputmode="tel" placeholder="3001234567 · otro país: 13055551234" title="Sin el +. Colombiano: 10 dígitos. De otro país: con su indicativo, por ejemplo 13055551234" autocomplete="off"><button type="button" class="solo-ed" id="bResp" title="Trae los datos del cliente de respond.io con la cédula o con el celular">Traer de respond.io</button></span></label>
           <label for="fNom">Nombre<input id="fNom" autocomplete="off"></label>
-          <label for="fDoc">Documento o NIT<input id="fDoc" inputmode="numeric" autocomplete="off"></label>
           <label for="fCor">Correo <small>(opcional)</small><input id="fCor" type="email" autocomplete="off"></label>
           <label for="fCiu">Ciudad<input id="fCiu" list="munList" placeholder="Pereira, RIS" autocomplete="off"></label>
           <label for="fDir" class="d2">Dirección de entrega<input id="fDir" autocomplete="off"></label>
@@ -376,7 +377,9 @@ const SVG={chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"
   escudo:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>',
   camion:'<path d="M2 6h12v10H2z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
   cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
-const ORI_IC={'Respond':['#2563EB','chat'],'Shopify':['#5E8E3E','bolsa'],'Treli':['#7C3AED','ciclo'],'Punto de venta':['#C2410C','tienda'],'Mercado Libre':['#FFE600','caja','#2D3277'],'Rappi':['#FF441F','moto'],'Garantía':['#0F766E','escudo']};
+const ORI_IC={'Respond':['#2563EB','chat'],'Shopify':['#5E8E3E','bolsa'],'Treli':['#7C3AED','ciclo'],'Punto de venta':['#C2410C','tienda'],'Mercado Libre':['#E6C200','caja','#2D3277'],'Rappi':['#FF441F','moto'],'Garantía':['#0F766E','escudo']};
+const ORI_LOGO={'Respond':'respond','Shopify':'shopify','Treli':'treli','Punto de venta':'puntoventa','Mercado Libre':'mercadolibre','Rappi':'rappi','Garantía':'garantia'};
+const logoOri=o=>ORI_LOGO[o]?`<img class="logo" src="logos/${ORI_LOGO[o]}.webp" alt="" width="28" height="28">`:ico(ORI_IC[o]);
 const DESP_IC={nacional:['#1D4ED8','camion'],domicilio:['#16A34A','moto'],punto_venta:['#C2410C','tienda']};
 const ico=([c,k,t])=>`<span class="ico" style="--c:${c}${t?';--t:'+t:''}" aria-hidden="true"><svg viewBox="0 0 24 24">${SVG[k]}</svg></span>`;
 const DIAS_L=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
@@ -511,7 +514,7 @@ function pintarEd(){
 }
 function pintarChips(){
   const P=S.ped,ed=editable();
-  $('cOri').innerHTML=ORIGENES.map(o=>`<button type="button" class="ed ic" style="--c:${ORI_IC[o][0]}" data-o="${esc(o)}" aria-pressed="${P.origen===o}">${ico(ORI_IC[o])}${esc(o)}</button>`).join('');
+  $('cOri').innerHTML=ORIGENES.map(o=>`<button type="button" class="ed ic" style="--c:${ORI_IC[o][0]}" data-o="${esc(o)}" aria-pressed="${P.origen===o}">${logoOri(o)}${esc(o)}</button>`).join('');
   if(P.origen==='Punto de venta')P.despacho='punto_venta';
   $('cDes').innerHTML=Object.entries(DESP).map(([k,l])=>`<button type="button" class="ed ic" style="--c:${DESP_IC[k][0]}" data-d="${k}" aria-pressed="${P.despacho===k}"${(k==='punto_venta')!==(P.origen==='Punto de venta')&&P.origen==='Punto de venta'?' disabled':''}>${ico(DESP_IC[k])}${l}</button>`).join('');
   $('rutaW').hidden=P.despacho!=='domicilio';
@@ -584,16 +587,24 @@ $('fRec').addEventListener('change',e=>{S.ped.fecha_recompra=e.target.value||nul
 $('fNota').addEventListener('input',e=>{S.ped.nota=e.target.value;});
 
 /* Cliente desde respond.io */
-$('bResp').onclick=async()=>{const t=$('fTel').value;$('cliRes').innerHTML='<div class="cli esp">Buscando en respond.io…</div>';
+// Trae los datos del cliente: con el celular (respond-pedido) o, si no hay celular, con la cédula (vt-cliente-doc: respond.io y luego la base de clientes)
+async function traerCliente(auto){if(!editable())return;const t=$('fTel').value.trim(),doc=$('fDoc').value.replace(/\D/g,''),porDoc=!t.replace(/\D/g,'')&&doc.length>=5;
+  if(!porDoc&&!t){if(!auto)$('cliRes').innerHTML='<div class="cli esp">Escribe la cédula o el celular del cliente.</div>';return;}
+  $('cliRes').innerHTML=`<div class="cli esp">Buscando ${porDoc?'la cédula':'el celular'} en respond.io…</div>`;
   try{const s=(await sb.auth.getSession()).data.session;
-    const r=await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/respond-pedido',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({accion:'contacto',telefono:t})});
+    const r=await fetch('https://qmtbjeexervjkmjflfnl.supabase.co/functions/v1/'+(porDoc?'vt-cliente-doc':'respond-pedido'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify(porDoc?{documento:doc}:{accion:'contacto',telefono:t})});
     const d=await r.json();if(d.error){$('cliRes').innerHTML=`<div class="cli mal">${esc(d.error)}</div>`;return;}
-    if(!d.existe){$('cliRes').innerHTML='<div class="cli esp">Ese celular no está en respond.io. Escribe los datos del cliente.</div>';S.ped.contacto_id=null;return;}
-    const c=d.contacto;S.ped.contacto_id=c.id;
-    $('fTel').value=String(c.telefono||t).replace(/^\+57(?=3\d{9}$)/,'').replace(/^\+/,'');if(c.nombre)$('fNom').value=c.nombre;if(c.documento)$('fDoc').value=c.documento;if(c.correo)$('fCor').value=c.correo;if(c.ciudad)$('fCiu').value=c.ciudad;if(c.direccion)$('fDir').value=c.direccion;
+    if(!d.existe){$('cliRes').innerHTML=`<div class="cli esp">${porDoc?'No encontramos esa cédula en respond.io ni en la base de clientes. Escribe el celular y los datos del cliente.':'Ese celular no está en respond.io. Escribe los datos del cliente.'}</div>`;S.ped.contacto_id=null;return;}
+    const c=d.contacto;S.ped.contacto_id=c.id||null;
+    if(c.telefono)$('fTel').value=String(c.telefono).replace(/^\+57(?=3\d{9}$)/,'').replace(/^\+/,'');else if(!porDoc)$('fTel').value=t;
+    if(c.nombre)$('fNom').value=c.nombre;if(c.documento)$('fDoc').value=String(c.documento);if(c.correo)$('fCor').value=c.correo;if(c.ciudad)$('fCiu').value=c.ciudad;if(c.direccion)$('fDir').value=c.direccion;
     leerCliente();$('fCiu').dispatchEvent(new Event('change'));pedirHist();
-    $('cliRes').innerHTML=`<div class="cli">Datos traídos de respond.io${c.pedidos?` · ${c.pedidos} ${Number(c.pedidos)===1?'compra':'compras'} anteriores`:' · cliente nuevo'}. Revisa que estén bien.</div>`;
-  }catch(e){$('cliRes').innerHTML=`<div class="cli mal">${esc(errMsg(e))}</div>`;}};
+    const de=d.fuente==='clientes'?'de la base de clientes (no está en respond.io)':'de respond.io'+(d.duplicados>1?` · hay ${d.duplicados} contactos con esa cédula: se tomó ${d.por==='asignado a ti'?'el que tienes asignado':'el de la conversación más reciente'}`:'');
+    $('cliRes').innerHTML=`<div class="cli${d.fuente==='clientes'?' esp':''}">Datos traídos ${de}${c.pedidos?` · ${c.pedidos} ${Number(c.pedidos)===1?'compra':'compras'} anteriores`:''}. Revisa que estén bien${c.telefono?'':'; falta el celular'}.</div>`;
+  }catch(e){$('cliRes').innerHTML=`<div class="cli mal">${esc(errMsg(e))}</div>`;}}
+$('bResp').onclick=()=>traerCliente(false);
+// Al escribir la cédula, si aún no hay celular, se buscan los datos solos
+$('fDoc').addEventListener('change',()=>{if(!$('fTel').value.trim()&&$('fDoc').value.replace(/\D/g,'').length>=5)traerCliente(true);});
 
 /* ---------- Productos: tabla de ítems copiada de Onyx ---------- */
 const nUS=t=>{const s=String(t??'').trim().replace(/,/g,'');const n=parseFloat(s);return isNaN(n)?0:n;};
