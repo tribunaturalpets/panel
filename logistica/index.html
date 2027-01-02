@@ -559,6 +559,9 @@
   .palert { background:#FFF6F6; border:2px solid var(--mal); border-radius:14px; padding:14px 16px; margin-bottom:14px; display:grid; gap:10px; }
   .patit { color:var(--mal); font-size:17px; display:flex; align-items:center; gap:8px; } .patot { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; font-weight:500; }
   .pacard { background:#fff; border-radius:10px; padding:10px 12px; border-left:5px solid var(--mal); } .pacard.restaurado { border-left-color:var(--amarillo); } .pacard.modificado { border-left-color:var(--azul); }
+  .dapp .scroll { max-height:58vh; overflow:auto; } .dapp table.lst td, .dapp table.lst th { padding:7px 9px; font-size:14px; vertical-align:top; } .dapp table.lst small { display:block; font-size:12px; }
+  .dapp tr.apf th { background:var(--azulf); text-align:left; } .dapp tr.apf label { margin:0; font-weight:700; } .dapp tr.apya td { color:var(--gris); } .dapp input[type=checkbox] { width:18px; height:18px; }
+  .vapp { display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:center; padding:12px; margin:0 0 12px; border:2px solid var(--azul); border-radius:14px; background:var(--azulf); } .vapp span { font-size:14px; }
   dialog.ancho { width:min(880px, 94vw); } dialog .edped { width:100%; } .edped table input { width:100%; min-width:0; padding:6px 8px; } .edped td { vertical-align:top; } .edped .ecod { width:150px; } .edped .ecan { width:80px; } .edped .epre { width:120px; }
   .edped .enom { display:block; color:var(--gris); font-size:12px; margin-top:3px; } #edAdd { margin-top:8px; }
   .pamod { display:grid; gap:8px; margin-top:6px; } .pamod > div { display:grid; grid-template-columns:130px 1fr; gap:8px; align-items:start; } .palab { display:flex; align-items:center; gap:5px; font-weight:700; font-size:13px; padding-top:4px; }
@@ -777,7 +780,7 @@ const SUPABASE_URL = 'https://qmtbjeexervjkmjflfnl.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_RZ7Kwq0zENkh5Sx2USeSaA_s_L5Bn1v';
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: Respond contra Onyx', ico:'ok' },
+const MODS = { validacion:{ titulo:'Validación', desc:'Pedidos del día: app contra Onyx', ico:'ok' },
                distribuidores:{ titulo:'Distribuidores', desc:'Pedidos de distribuidores: registro y validación con Onyx', ico:'lista' },
                pesos:{ titulo:'Preparación de pedidos', desc:'Rótulos, empaque y peso de cada pedido', ico:'balanza' },
                recepcion:{ titulo:'Recepción de producto', desc:'Canastas que llegan de planta', ico:'caja' },
@@ -4637,8 +4640,9 @@ async function borrarProducto(id) {
 // ====================== MÓDULO: VALIDACIÓN (Respond contra Onyx) ======================
 // Se suben tres archivos del día. La base cruza los pedidos y marca las inconsistencias.
 const V = { parte:'dom', fecha:null, filas:[], filtro:'', buscar:'', vend:'', abierto:null, arch:{}, chkDir:true, dirFiltro:'pend', dirSel:null, dirEdit:null, dirIni:false, sel:new Set(), subir:false, empVista:'', empFalt:new Set(), falt:null, nFalt:0, faltOrden:{ k:'numero', d:1 }, faltAb:null, emp:null, ignorados:0, soloOnyx:[] };
-const CHK = [['cruce', 'Respond y Onyx'], ['cliente', 'Cliente'], ['valor', 'Valor'], ['bodega', 'Bodega DP'], ['vendedor', 'Vendedor'], ['items', 'Ítems'], ['catalogo', 'Catálogo']];
-const ARCH = { respond:'Pedidos de Respond', onyx:'Pedidos de Onyx', items:'Ítems de Onyx' };
+const CHK = [['cruce', 'Pedido y Onyx'], ['cliente', 'Cliente'], ['valor', 'Valor'], ['bodega', 'Bodega DP'], ['vendedor', 'Vendedor'], ['items', 'Ítems'], ['catalogo', 'Catálogo']];
+const ARCH = { respond:'Pedidos (app o Respond)', onyx:'Pedidos de Onyx', items:'Ítems de Onyx' };
+const fteR = r => r && r.desde_app ? 'App' : 'Respond';
 // Envío, Domicilio, Combo y Caja no son producto físico: la base los marca con fisico = false y no se despachan
 const fisicos = v => (v.items || []).filter(i => i.fisico !== false);
 const activoVal = v => v.estado === 'ok' || v.aprobado;
@@ -4807,7 +4811,7 @@ async function leerArchivosVal(input) {
 // ---------- Inconsistencias: elegir el dato correcto (Respond, Onyx o manual) ----------
 // Corregir aquí no corrige el CRM ni el ERP: el asesor debe hacerlo también allá (se le pide confirmarlo)
 const CORRIGE = ['cliente', 'valor', 'vendedor', 'bodega'];
-const AYUDA_INC = { cruce:'Falta en uno de los archivos: créalo o corrígelo en Respond u Onyx y vuelve a subir los archivos. Si es correcto así, apruébalo con novedad.',
+const AYUDA_INC = { cruce:'Falta en uno de los dos: regístralo en la app (Pedidos de venta) o en Onyx, y vuelve a elegirlo o a subir los archivos. Si es correcto así, apruébalo con novedad.',
   items:'Onyx no trae productos para despachar: revisa los ítems del pedido en Onyx y vuelve a subirlos.',
   catalogo:'Hay códigos que no están en el catálogo: corrige el código en Onyx o crea el producto en Preparación → Productos.' };
 async function verInconsistencias() {
@@ -4817,10 +4821,10 @@ async function verInconsistencias() {
 }
 const opcionesInc = (v, k) => {
   const r = v.respond || {}, o = v.onyx || {};
-  if (k === 'cliente') return [['respond', r.documento, 'Respond'], ['onyx', String(o.cod_cliente || '').split('-')[0], 'Onyx']];
-  if (k === 'valor') return [['respond', r.valor != null && r.valor !== '' ? String(Math.round(Number(r.valor))) : '', 'Respond'],
+  if (k === 'cliente') return [['respond', r.documento, fteR(r)], ['onyx', String(o.cod_cliente || '').split('-')[0], 'Onyx']];
+  if (k === 'valor') return [['respond', r.valor != null && r.valor !== '' ? String(Math.round(Number(r.valor))) : '', fteR(r)],
     ['onyx', o.importe != null && o.importe !== '' ? String(Math.round(Number(o.importe) * (1 + (V.iva ?? 5) / 100))) : '', `Onyx + IVA ${V.iva ?? 5} %`]];
-  if (k === 'vendedor') return [['respond', r.vendedor, 'Respond'], ['onyx', o.representante, 'Onyx'], ...(o.rep2 ? [['onyx', o.rep2, 'Onyx · Rep 2']] : [])];
+  if (k === 'vendedor') return [['respond', r.vendedor, fteR(r)], ['onyx', o.representante, 'Onyx'], ...(o.rep2 ? [['onyx', o.rep2, 'Onyx · Rep 2']] : [])];
   if (k === 'bodega') return (V.bodegas || ['DP']).map(b => ['manual', b, 'Bodega permitida']);
   return [];
 };
@@ -4839,7 +4843,7 @@ function pintarInconsistencias() {
       ${!v.enviado && v.estado !== 'ok' && hoy && (puede('validacion.aprobar') || (v.grupo === 'distribuidores' && puede('distribuidores.validar'))) ? (v.aprobado ? `<button class="mini" data-a="vi-desaprobar" data-id="${v.id}">Quitar aprobación</button>` : `<button class="mini" data-a="vi-aprobar" data-id="${v.id}">${ico('check')} Aprobar con novedad</button>`) : ''}</div>`;
     cs.filter(([, c]) => c.ok === false || c.corregido).forEach(([k, c]) => {
       if (c.corregido) { const z = c.corregido;
-        h += `<div class="incfila ok"><span class="inclab">${ico('check')} ${esc(nomChk(v, k))}</span><div><b>${verDato(k, z.valor)}</b> <small>(${z.fuente === 'manual' ? 'dato manual' : 'dato de ' + (z.fuente === 'respond' ? 'Respond' : 'Onyx')} · ${esc(z.por || '')} · ${esc(hora(z.en))})</small>
+        h += `<div class="incfila ok"><span class="inclab">${ico('check')} ${esc(nomChk(v, k))}</span><div><b>${verDato(k, z.valor)}</b> <small>(${z.fuente === 'manual' ? 'dato manual' : 'dato de ' + (z.fuente === 'respond' ? fteR(v.respond) : 'Onyx')} · ${esc(z.por || '')} · ${esc(hora(z.en))})</small>
           <div class="increc">${ico('alerta')}<span>Debe quedar corregido también en <b>${esc(z.corregir_en)}</b>.</span></div><small class="sub">Antes: ${esc(z.d0 || '')}${z.nota ? ' · ' + esc(z.nota) : ''}</small></div>
           ${puedeCorr(v) ? `<button class="mini" data-a="vi-deshacer" data-id="${v.id}" data-k="${k}">Deshacer</button>` : ''}</div>`;
         return; }
@@ -4857,7 +4861,7 @@ function pintarInconsistencias() {
     return h + `</article>`;
   };
   let h = `<div class="cabv"><h2>${ico('alerta')} Inconsistencias · ${esc(fechaLarga(V.fecha))}</h2><div class="acc2"><input type="date" id="vFecha" value="${esc(V.fecha)}" max="${esc(S.hoy)}" aria-label="Fecha"><button data-a="v-recargar" title="Actualizar" aria-label="Actualizar">${ico('refrescar')}</button></div></div>
-    <div class="alerta incav">${ico('alerta')}<div><b>Lo que corrijas aquí también se debe corregir en el CRM (Respond) o en el ERP (Onyx).</b> Elige el dato correcto de cada inconsistencia; la app te dirá dónde debe quedar corregido.</div></div>`;
+    <div class="alerta incav">${ico('alerta')}<div><b>Lo que corrijas aquí también se debe corregir en el pedido de venta (app o Respond) o en el ERP (Onyx).</b> Elige el dato correcto de cada inconsistencia; la app te dirá dónde debe quedar corregido.</div></div>`;
   if (!por.length && !apr.length && !corr.length) h += `<div class="caja"><div class="vacio">${ico('check')}<span>No hay inconsistencias en la validación de este día</span></div></div>`;
   if (por.length) h += `<h3 class="incsec">Por corregir <span class="chip fuera">${por.length}</span></h3>` + por.map(tarj).join('');
   if (apr.length) h += `<h3 class="incsec">Aprobados con novedad <span class="chip sin_pesar">${apr.length}</span></h3>` + apr.map(tarj).join('');
@@ -4866,7 +4870,8 @@ function pintarInconsistencias() {
   $('#vista').innerHTML = h;
 }
 async function confirmarCorreccion(v, k, f, val) {
-  const donde = k === 'bodega' ? 'Onyx (ERP)' : f === 'respond' ? 'Onyx (ERP)' : f === 'onyx' ? 'Respond (CRM)' : 'Respond (CRM) y Onyx (ERP)';
+  const pv = v.respond && v.respond.desde_app ? 'el pedido de venta (pídelo al asesor o al coordinador)' : 'Respond (CRM)';
+  const donde = k === 'bodega' ? 'Onyx (ERP)' : f === 'respond' ? 'Onyx (ERP)' : f === 'onyx' ? pv : pv + ' y Onyx (ERP)';
   return new Promise(res => {
     const d = $('#dlg');
     d.innerHTML = `<form method="dialog"><h3>${ico('alerta')} Corrige también en ${donde}</h3>
@@ -4942,13 +4947,14 @@ function pintarValidacion() {
   const cargados = Object.keys(V.arch), verSubir = gest && (V.subir || cargados.length > 0 || !f.length);
   if (verSubir) {
     subir += `<div class="caja"><input type="file" id="vArch" accept=".xlsx,.xls,.csv" multiple class="oculto">
-      ${V.agregar ? `<p class="nota centro" style="margin:0 0 8px"><b>Agregar pedidos a ${esc(GRUPOS[V.grupo].toLowerCase())}:</b> sube solo los archivos con el pedido nuevo (Respond, Onyx e ítems). Los pedidos que ya están en la validación no se tocan; si el pedido ya estaba, se actualiza.</p>` : ''}
-      <label class="drop" for="vArch">${ico('subir')}<b>${V.agregar ? 'Seleccionar los archivos del pedido adicional' : `Seleccionar los archivos de ${esc(GRUPOS[V.grupo].toLowerCase())}`}</b>
-        <span class="cols3" style="flex-wrap:wrap;justify-content:center">${Object.entries(ARCH).map(([k, l]) => `<i class="${V.arch[k] ? 'listo' : ''}">${V.arch[k] ? '✓ ' : ''}${l}${V.arch[k] ? ` · ${V.arch[k].partes ? Object.entries(V.arch[k].partes).map(([t, x]) => `${x.filas.length} ${t === 'local' ? 'locales' : 'nacionales'}`).join(' y ') : V.arch[k].filas.length + ' filas'}` : ''}</i>`).join('')}</span></label>
-      <div class="fila centro"><span class="nota" style="margin:0">Descargar formatos:</span>${[['respond', 'Respond nacionales'], ['respondLocal', 'Respond locales'], ['onyx', ARCH.onyx], ['items', ARCH.items]].map(([k, l]) => `<button class="mini" data-a="v-formato" data-t="${k}">${ico('descargar')} ${l}</button>`).join('')}</div>
-      ${V.grupo !== 'distribuidores' ? `<div class="fila centro"><button class="mini" data-a="v-app" title="Trae los pedidos de venta confirmados en la app para esta fecha, en lugar del Excel de Respond. Sube igual Onyx e ítems.">${ico('descargar')} Traer de la app (en vez del Excel de Respond)</button></div>` : ''}
-      <p class="nota centro" style="margin:4px 0 0">${V.grupo === 'nacional' ? 'Sube aquí los Respond nacionales con su Onyx: todo pedido de Onyx debe estar en Respond.' : `Sube aquí los Respond locales de ${esc(GRUPOS[V.grupo].toLowerCase())} con su Onyx: solo se valida lo que está en Respond.`} Cada grupo se valida, se envía a preparación y tiene su lista de empaque por separado.</p>
-      ${cargados.length ? `<div class="fila centro"><button class="pri" data-a="v-cargar">${ico('check')} ${V.agregar ? 'Agregar y validar' : 'Validar'} ${cargados.length === 3 ? 'los 3 archivos' : cargados.length + ' archivo' + (cargados.length === 1 ? '' : 's')}</button>
+      ${V.agregar ? `<p class="nota centro" style="margin:0 0 8px"><b>Agregar pedidos a ${esc(GRUPOS[V.grupo].toLowerCase())}:</b> elige el pedido nuevo de la app y sube sus Pedidos e Ítems de Onyx. Los pedidos que ya están en la validación no se tocan; si el pedido ya estaba, se actualiza.</p>` : ''}
+      ${V.grupo !== 'distribuidores' ? (() => { const ap = (((V.arch.respond || {}).partes || {}).app || {}).filas || []; return `<div class="vapp"><button class="pri" data-a="v-app">${ico('lista')} ${ap.length ? 'Cambiar los pedidos elegidos' : 'Elegir los pedidos de la app'}</button>
+        <span>${ap.length ? `<b>${ap.length} pedido${ap.length === 1 ? '' : 's'} de la app</b> para ${esc(GRUPOS[V.grupo].toLowerCase())}: ${ap.slice(0, 12).map(x => esc(x.pedido)).join(', ')}${ap.length > 12 ? '…' : ''}` : `Elige uno, varios o todos los pedidos de venta confirmados para ${esc(GRUPOS[V.grupo].toLowerCase())}. Después sube Pedidos e Ítems de Onyx.`}</span></div>`; })() : ''}
+      <label class="drop" for="vArch">${ico('subir')}<b>${V.agregar ? 'Seleccionar los archivos de Onyx del pedido adicional' : `Subir Pedidos e Ítems de Onyx de ${esc(GRUPOS[V.grupo].toLowerCase())}`}</b>
+        <span class="cols3" style="flex-wrap:wrap;justify-content:center">${Object.entries(ARCH).map(([k, l]) => `<i class="${V.arch[k] ? 'listo' : ''}">${V.arch[k] ? '✓ ' : ''}${l}${V.arch[k] ? ` · ${V.arch[k].partes ? Object.entries(V.arch[k].partes).map(([t, x]) => `${x.filas.length} ${t === 'app' ? 'de la app' : t === 'local' ? 'locales de Respond' : 'nacionales de Respond'}`).join(' y ') : V.arch[k].filas.length + ' filas'}` : ''}</i>`).join('')}</span></label>
+      <div class="fila centro"><span class="nota" style="margin:0">Descargar formatos:</span>${[['onyx', ARCH.onyx], ['items', ARCH.items], ['respond', 'Respond nacionales (transición)'], ['respondLocal', 'Respond locales (transición)']].map(([k, l]) => `<button class="mini" data-a="v-formato" data-t="${k}">${ico('descargar')} ${l}</button>`).join('')}</div>
+      <p class="nota centro" style="margin:4px 0 0">${V.grupo === 'nacional' ? 'En envíos nacionales todo pedido de Onyx debe estar en la app (o en Respond).' : `En ${esc(GRUPOS[V.grupo].toLowerCase())} solo se valida lo que elegiste de la app (o subiste de Respond).`} Mientras dura la transición, un pedido que aún no esté en la app se puede subir con el Excel de Respond. Cada grupo se valida, se envía a preparación y tiene su lista de empaque por separado.</p>
+      ${cargados.length ? `<div class="fila centro"><button class="pri" data-a="v-cargar">${ico('check')} ${V.agregar ? 'Agregar y validar' : 'Validar'}</button>
         <button data-a="v-descartar">Descartar</button>${cargados.length < 3 ? `<span class="nota" style="margin:0">Faltan: ${Object.keys(ARCH).filter(k => !V.arch[k]).map(k => ARCH[k]).join(', ')}. ${V.agregar ? 'Sin los 3 archivos el pedido nuevo queda con inconsistencias.' : 'Lo que no subas se conserva como está.'}</span>` : ''}</div>` : ''}</div>`;
   }
   const fil = (num, label, est, cls = '') => `<button class="nfil ${cls} ${V.filtro === est ? 'act' : ''}" data-a="v-filtro" data-e="${est}" aria-pressed="${V.filtro === est}"><span>${label}</span><b>${num}</b></button>`;
@@ -4967,8 +4973,8 @@ function pintarValidacion() {
       ${f.length && veEmp() ? `<button data-a="v-ir" data-t="v-emp" ${empOk ? '' : 'disabled'}>${ico('caja')} Lista de empaque</button>` : ''}${V.nFalt && veEmp() ? `<button class="pel" data-a="v-ir-falt">${ico('alerta')} Productos que no alcanzan (${V.nFalt})</button>` : ''}
       ${gest && f.length ? `<button data-a="v-subir" aria-expanded="${verSubir && !V.agregar}">${ico('subir')} Subir archivos</button><button data-a="v-agregar" aria-expanded="${verSubir && !!V.agregar}" title="Sube solo el pedido nuevo, sin volver a subir toda la validación">${ico('mas')} Agregar pedido</button><button data-a="v-revalidar">${ico('refrescar')} Revalidar</button>` : ''}</div></div>` : ''}
     ${V.ignorados ? `<p class="nota">${V.ignorados === 1 ? '1 pedido no se tuvo en cuenta porque solo está' : V.ignorados + ' pedidos no se tuvieron en cuenta porque solo están'} en los ítems de Onyx.</p>` : ''}
-    ${(V.soloOnyx || []).length ? `<details class="nota"><summary>${V.soloOnyx.length === 1 ? '1 pedido de Onyx no está' : V.soloOnyx.length + ' pedidos de Onyx no están'} en Respond y no se validan (locales)</summary>
-      <p style="margin:6px 0">En los locales la validación parte de Respond: estos pedidos no pasan a Preparación. Si alguno sí debía ir, regístralo en Respond y vuelve a subir el archivo. En los nacionales, un pedido de Onyx sin Respond sí aparece como inconsistente.</p>
+    ${(V.soloOnyx || []).length ? `<details class="nota"><summary>${V.soloOnyx.length === 1 ? '1 pedido de Onyx no está' : V.soloOnyx.length + ' pedidos de Onyx no están'} en la app ni en Respond y no se validan (locales)</summary>
+      <p style="margin:6px 0">En los locales la validación parte de los pedidos de venta: estos pedidos no pasan a Preparación. Si alguno sí debía ir, pide que lo registren y confirmen en la app, elígelo y vuelve a subir Onyx. En los nacionales, un pedido de Onyx sin pedido de venta sí aparece como inconsistente.</p>
       <div class="scroll" style="max-height:220px"><table class="lst"><tr><th>Pedido</th><th>Cliente</th><th>Representante</th></tr>${V.soloOnyx.map(v => `<tr><td>${esc(v.numero)}</td><td>${esc(nomProd(v.onyx.cliente || ''))}</td><td>${esc(v.onyx.representante || '')}</td></tr>`).join('')}</table></div></details>` : ''}</aside>`;
   h += `<div class="rlay nlay vlay"><div class="rmain">`;
   if (masivo && f.length) h += `<div class="selbar" id="vBar" ${V.sel.size ? '' : 'hidden'}><b id="vCnt">${V.sel.size} seleccionados</b><button class="pel" data-a="v-borrar-sel">${ico('basura')} Eliminar seleccionados</button><button data-a="v-limpiar-sel">Quitar selección</button></div>`;
@@ -4998,13 +5004,13 @@ function detalleValidacion(v) {
   if (fallas.length) h += `<div class="vfallas">${fallas.map(([k, l]) => `<div>${ico('alerta')} <b>${l}:</b> ${esc(v.checks[k].d || 'no coincide')}</div>`).join('')}</div>`;
   if (v.aprobado) h += `<p class="obs">${ico('check')} Aprobado con novedad: ${esc(v.motivo_aprobacion || '')} · ${esc(fh(v.aprobado_en))}</p>`;
   // Respond y Onyx lado a lado, con los mismos datos en el mismo orden
-  h += `<div class="panel"><div class="scroll"><table class="vcmp"><tr><th></th><th>Respond${r ? '' : ' <span class="chip fuera">No está</span>'}</th><th>Onyx${o ? '' : ' <span class="chip fuera">No está</span>'}</th></tr>
+  h += `<div class="panel"><div class="scroll"><table class="vcmp"><tr><th></th><th>${r && r.desde_app ? 'Pedido de venta (app)' : r ? 'Respond' : 'Pedido'}${r ? '' : ' <span class="chip fuera">No está</span>'}</th><th>Onyx${o ? '' : ' <span class="chip fuera">No está</span>'}</th></tr>
     ${fila('Cliente', t(r && r.nombre), t(o && o.cliente), 'cliente')}${fila('Documento', t(r && r.documento), t(o && o.cod_cliente), 'cliente')}
     ${fila('Valor', r && r.valor != null ? cop(r.valor) + ' <small>con IVA</small>' : t(''), o && o.importe != null ? cop(o.importe) + ' <small>sin IVA</small>' : t(''), 'valor')}
     ${fila('Vendedor', t(r && r.vendedor), t(o && [o.representante, o.rep2].filter(Boolean).join(' / ')), 'vendedor')}
     ${fila('Bodega', t(''), t(o && o.almacen), 'bodega')}${fila('Pago / tipo de pedido', t(r && [r.tipo_pago, r.cuenta].filter(Boolean).join(' · ')), t(o && o.tipo_pedido))}
     ${fila('Dirección', t(r && (v.dir_corregida || r.direccion)), t(''))}${fila('Ciudad', t(r && (v.dir_ciudad_corr || r.ciudad)), t(''))}
-    ${fila('WhatsApp', t(r && r.whatsapp), t(''))}${fila('Origen en Respond', t(r && (r.formato === 'local' ? 'Local' : r.formato === 'nacional' ? 'Nacional' : '')), t(''))}${r && r.forma_entrega ? fila('Forma de entrega', t(r.forma_entrega), t('')) : ''}${fila('Transportadora', t(r && r.transportadora), t(''))}${fila('Observación', t(r && r.observacion), t(o && o.observacion))}</table></div>
+    ${fila('WhatsApp', t(r && r.whatsapp), t(''))}${fila('Origen', t(r && ((r.desde_app ? 'App · ' : 'Respond · ') + (r.formato === 'local' ? 'Local' : r.formato === 'nacional' ? 'Nacional' : ''))), t(''))}${r && r.forma_entrega ? fila('Forma de entrega', t(r.forma_entrega), t('')) : ''}${fila('Transportadora', t(r && r.transportadora), t(''))}${fila('Observación', t(r && r.observacion), t(o && o.observacion))}</table></div>
     ${r && /^https?:\/\//i.test(r.url || '') ? `<p style="margin:8px 0 0"><a href="${esc(r.url)}" target="_blank" rel="noopener">Ver comprobante de pago</a></p>` : ''}</div>
     <div class="panel"><div class="ptit">${ico('caja')} Productos del pedido (ítems de Onyx)</div>`;
   const its = [...(v.items || [])].sort((a, b) => (a.fisico === false) - (b.fisico === false) || ordenProd({ nombre:a.articulo, codigo:a.codigo }, { nombre:b.articulo, codigo:b.codigo }));
@@ -5123,8 +5129,8 @@ function pintarDirecciones() {
   if (sel) { const r = sel.respond || {}, dir = sel.dir_corregida || r.direccion, ciu = sel.dir_ciudad_corr || r.ciudad, ab = sel.dir_ticket === 'abierto';
     h += `<div class="dfoco ${sel.dir_ok ? 'ok' : ab ? 'err' : ''}"><div class="dlab">Pedido</div><div class="dnumG">${esc(sel.numero)}</div><div class="dcli">${esc(r.nombre || (sel.onyx || {}).cliente || '')}${r.whatsapp ? ` · ${esc(r.whatsapp)}` : ''}</div>
       ${r.vendedor || (sel.onyx || {}).representante ? `<div class="dven">${ico('usuarios')} Vendedor: <b>${esc(r.vendedor || sel.onyx.representante)}</b></div>` : ''}
-      <div class="dlab" style="margin-top:16px">${sel.dir_corregida ? 'Dirección corregida' : 'Dirección en Respond'}</div>
-      ${dir ? `<div class="ddirG">${esc(dir)}</div>` : `<div class="ddirG sin">Sin dirección en Respond</div>`}
+      <div class="dlab" style="margin-top:16px">${sel.dir_corregida ? 'Dirección corregida' : 'Dirección del pedido (' + fteR(r) + ')'}</div>
+      ${dir ? `<div class="ddirG">${esc(dir)}</div>` : `<div class="ddirG sin">Sin dirección en el pedido</div>`}
       <div class="dciu">${esc(ciu || '')}${r.transportadora ? ` · ${esc(r.transportadora)}` : ''}</div>
       ${sel.dir_corregida ? `<p class="obs" style="margin:10px 0 0">${ico('lapiz')} Dirección corregida${sel.dir_corr_donde ? ` · también en ${esc(sel.dir_corr_donde)}` : ''}<br><small>Antes: ${esc(r.direccion || 'sin dirección')}${r.ciudad ? ', ' + esc(r.ciudad) : ''}</small></p>` : ''}
       ${sel.dir_error_nota && sel.dir_ticket ? `<div class="dtick ${ab ? '' : 'cer'}">${ico('alerta')}<span><b>${ab ? 'Dirección errónea: falta corregirla' : 'Se marcó como errónea'}</b><br>${esc(sel.dir_error_nota)}</span></div>` : ''}`;
@@ -5132,7 +5138,7 @@ function pintarDirecciones() {
     if (form) h += `<div class="dcorr"><label>Dirección correcta<input id="dcDir" type="text" value="${esc(sel.dir_corregida || r.direccion || '')}"></label>
         <label>Ciudad<input id="dcCiu" type="text" list="dcMun" autocomplete="off" placeholder="Escribe y elige, por ejemplo: Pereira, RIS" value="${esc(ciudadCanon(sel.dir_ciudad_corr || r.ciudad) || '')}"></label>
         <datalist id="dcMun">${municipios().map(m => `<option value="${esc(m)}">`).join('')}</datalist>
-        <div class="dconf"><b>También la corregí en:</b><label class="chk"><input type="checkbox" id="dcRes"> Respond</label><label class="chk"><input type="checkbox" id="dcOnx"> Onyx</label></div>
+        <div class="dconf"><b>También la corregí en:</b>${r.desde_app ? `<label class="chk" title="El pedido de venta de la app se corrige solo al guardar"><input type="checkbox" id="dcRes" checked disabled> Pedido de venta (se corrige solo)</label>` : `<label class="chk"><input type="checkbox" id="dcRes"> Respond</label>`}<label class="chk"><input type="checkbox" id="dcOnx"> Onyx</label></div>
         <div class="fila"><button class="pri" data-a="v-dir-corregir" data-id="${sel.id}">${ico('check')} Guardar dirección</button>${ab ? '' : `<button data-a="v-dir-editar" data-id="">Cancelar</button>`}</div></div>`;
     h += `<div class="fila" style="margin-top:18px">`;
     if (ed) h += sel.dir_ok ? `<span class="chip dentro">${ico('check')} Confirmada</span><button data-a="v-dir-ok" data-id="${sel.id}">Quitar confirmación</button>`
@@ -5299,16 +5305,64 @@ function descargarFormatoVal(t) {
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, f.hoja); XLSX.writeFile(wb, f.archivo);
   aviso('Formato descargado. La fila 2 es un ejemplo: bórrala antes de usarlo.', 'ok', 6000);
 }
+// Pedidos de venta de la app para la validación del grupo: se eligen uno, varios o todos.
+// Ruta 1 va a domicilios mañana y Ruta 2 a tarde; sin ruta, el pedido se valida en el grupo donde se elija.
+const META_APP = ['fecha_despacho', 'ruta', 'grupo_ruta', 'estado_venta', 'vendedor_nombre', 'forma_pago', 'val_fecha', 'val_estado', 'val_grupo', 'val_enviado'];
+async function elegirApp() {
+  const g = V.grupo; if (!['manana', 'tarde', 'nacional'].includes(g)) return;
+  const l = await rpc('val_app_pedidos', { p_grupo:g }) || [];
+  const ya = x => x.val_fecha === S.hoy && x.val_estado && x.val_estado !== 'eliminado';
+  const prev = new Set(((((V.arch.respond || {}).partes || {}).app || {}).filas || []).map(f => f.pedido));
+  const sel = new Set(l.filter(x => !ya(x) && prev.has(x.pedido)).map(x => x.pedido));
+  const libres = l.filter(x => !ya(x)), d = $('#dlg'); let q = '';
+  const vis = () => l.filter(x => !q || norm([x.pedido, x.nombre, x.ciudad, x.vendedor_nombre].join(' ')).includes(q));
+  const chipDe = x => ya(x) ? `<span class="chip sin_pesar">Ya está en la validación${x.val_grupo && x.val_grupo !== g ? ' de ' + esc(GRUPOS[x.val_grupo] || x.val_grupo).toLowerCase() : ''}</span>`
+    : x.val_estado === 'eliminado' && x.val_fecha === S.hoy ? '<span class="chip fuera">Se eliminó hoy de la validación</span>'
+    : x.val_fecha && x.val_estado !== 'eliminado' ? `<span class="chip sin_pesar">Estuvo en la validación del ${esc(fechaCorta(x.val_fecha))}</span>` : '';
+  const pago = { anticipado:'Anticipado', pagar_recibir:'Pagar al recibir', saldo_favor:'Saldo a favor', contraentrega:'Contraentrega', mixto:'Mixto' };
+  const pintar = () => {
+    const v = vis(), fechas = [...new Set(v.map(x => x.fecha_despacho))];
+    d.querySelector('#apFilas').innerHTML = !v.length ? `<tr><td colspan="8" class="nota">${l.length ? 'Ningún pedido coincide con la búsqueda.' : `No hay pedidos de venta confirmados para ${esc(GRUPOS[g].toLowerCase())}.`}</td></tr>`
+      : fechas.map(f => { const lf = v.filter(x => x.fecha_despacho === f), lib = lf.filter(x => !ya(x)), todos = lib.length && lib.every(x => sel.has(x.pedido));
+        return `<tr class="apf"><th colspan="8"><label class="chk"><input type="checkbox" data-fe="${esc(f)}" ${todos ? 'checked' : ''} ${lib.length ? '' : 'disabled'}> Despacho ${esc(fechaCorta(f))}${f < S.hoy ? ' · atrasado' : ''} <small>(${lf.length})</small></label></th></tr>`
+          + lf.map(x => `<tr class="${ya(x) ? 'apya' : ''}"><td><input type="checkbox" data-p="${esc(x.pedido)}" ${sel.has(x.pedido) || ya(x) ? 'checked' : ''} ${ya(x) ? 'disabled' : ''} aria-label="Pedido ${esc(x.pedido)}"></td>
+            <td><b>${esc(x.pedido)}</b></td><td>${esc(x.nombre || '—')}<small>${esc(x.ciudad || '')}</small></td>
+            <td>${g === 'nacional' ? 'Envío nacional' : x.grupo_ruta ? `Ruta ${esc(x.ruta)} · ${x.grupo_ruta === 'manana' ? 'mañana' : 'tarde'}` : 'Sin ruta'}</td>
+            <td class="n">${cop(x.valor)}</td><td>${esc(pago[x.forma_pago] || x.tipo_pago || '—')}</td><td>${esc(x.vendedor_nombre || x.vendedor || '')}</td><td>${chipDe(x)}</td></tr>`).join(''); }).join('');
+    const n = sel.size, tl = libres.length && libres.every(x => sel.has(x.pedido));
+    d.querySelector('#apTodos').checked = !!tl; d.querySelector('#apTodos').disabled = !libres.length;
+    d.querySelector('#apOk').textContent = n ? `Usar ${n} pedido${n === 1 ? '' : 's'}` : prev.size ? 'Quitar los pedidos elegidos' : 'Elige al menos un pedido';
+    d.querySelector('#apOk').disabled = !n && !prev.size; d.querySelector('#apN').textContent = `${n} de ${libres.length} elegido${libres.length === 1 ? '' : 's'}`;
+  };
+  d.innerHTML = `<form method="dialog" class="edped dapp"><h3>${ico('lista')} Pedidos de la app · ${esc(GRUPOS[g])}</h3>
+    <p class="nota" style="margin:0 0 10px">Pedidos de venta confirmados, con despacho de los últimos 7 días a los próximos 14.${g === 'nacional' ? '' : ' Los de Ruta 1 van a mañana y los de Ruta 2 a tarde; los que no tienen ruta se validan en el grupo donde los elijas.'}</p>
+    <div class="fila" style="margin:0 0 8px;gap:12px"><label class="chk"><input type="checkbox" id="apTodos"> Seleccionar todos</label>
+      <span class="busca nbus" style="flex:1;min-width:180px">${ico('buscar')}<input id="apQ" type="search" placeholder="Pedido, cliente, ciudad o vendedor" aria-label="Buscar"></span><span class="nota" id="apN" style="margin:0"></span></div>
+    <div class="scroll"><table class="lst"><thead><tr><th></th><th>Pedido</th><th>Cliente</th><th>${g === 'nacional' ? 'Despacho' : 'Ruta'}</th><th class="n">Valor</th><th>Pago</th><th>Vendedor</th><th></th></tr></thead><tbody id="apFilas"></tbody></table></div>
+    <div class="acc"><button type="button" id="dlgNo">Cancelar</button><button class="pri" id="apOk" value="ok">Usar</button></div></form>`;
+  d.classList.add('ancho'); d.returnValue = '';
+  d.querySelector('#dlgNo').onclick = () => d.close('');
+  d.querySelector('#apQ').oninput = e => { q = norm(e.target.value); pintar(); };
+  d.querySelector('#apTodos').onchange = e => { (e.target.checked ? libres.forEach(x => sel.add(x.pedido)) : sel.clear()); pintar(); };
+  d.querySelector('#apFilas').addEventListener('change', e => { const c = e.target;
+    if (c.dataset.p) c.checked ? sel.add(c.dataset.p) : sel.delete(c.dataset.p);
+    else if (c.dataset.fe) libres.filter(x => x.fecha_despacho === c.dataset.fe).forEach(x => c.checked ? sel.add(x.pedido) : sel.delete(x.pedido));
+    pintar(); });
+  pintar();
+  d.onclose = () => { d.classList.remove('ancho'); if (d.returnValue !== 'ok') return;
+    const filas = libres.filter(x => sel.has(x.pedido)).map(x => Object.fromEntries(Object.entries(x).filter(([k]) => !META_APP.includes(k))));
+    const partes = { ...((V.arch.respond || {}).partes || {}) };
+    if (filas.length) partes.app = { nombre:`${filas.length} de la app`, filas }; else delete partes.app;
+    if (Object.keys(partes).length) V.arch.respond = { partes, nombre:Object.values(partes).map(x => x.nombre).join(' + '), filas:Object.values(partes).flatMap(x => x.filas) }; else delete V.arch.respond;
+    if (filas.length) aviso(`${filas.length} pedido${filas.length === 1 ? '' : 's'} de la app elegido${filas.length === 1 ? '' : 's'}. Sube Pedidos e Ítems de Onyx y toca «Validar» (también puedes validar ya: quedarán «No está en Onyx» hasta subirlos).`, 'ok', 9000);
+    pintarValidacion(); };
+  d.showModal();
+}
 async function accionValidacion(a, b) {
   if (a.startsWith('vi-')) return accionInconsistencias(a, b);
   const id = b.dataset.id, v = V.filas.find(x => x.id === id);
   if (a === 'v-formato') return descargarFormatoVal(b.dataset.t);
-  if (a === 'v-app') return intentar(async () => {
-    const fmt = V.grupo === 'nacional' ? 'nacional' : 'local', filas = await rpc('vt_para_validacion', { p_fecha:V.fecha, p_formato:fmt }) || [];
-    if (!filas.length) return aviso(`No hay pedidos de venta confirmados en la app para ${fmt === 'local' ? 'domicilios' : 'envíos nacionales'} de esta fecha.`, 'mal', 6000);
-    const partes = { ...((V.arch.respond || {}).partes || {}), [fmt]:{ nombre:'Pedidos de la app', filas } };
-    V.arch.respond = { partes, nombre:Object.values(partes).map(x => x.nombre).join(' + '), filas:Object.values(partes).flatMap(x => x.filas) };
-    aviso(`${filas.length} pedido${filas.length === 1 ? '' : 's'} traído${filas.length === 1 ? '' : 's'} de la app en lugar del Excel de Respond. Sube Onyx e ítems y valida.`, 'ok', 6000); pintarValidacion(); });
+  if (a === 'v-app') return intentar(elegirApp);
   if (a === 'v-abrir') { V.abierto = V.abierto === id ? null : id; pintarValidacion(); }
   else if (a === 'v-filtro') { V.filtro = b.dataset.e; pintarValidacion(); }
   else if (a === 'v-limpiar-sel') { V.sel.clear(); pintarValidacion(); }
@@ -5370,13 +5424,15 @@ async function accionValidacion(a, b) {
     // Onyx e ítems toman el grupo del archivo de Respond que se sube con ellos.
     // En nacionales todo pedido de Onyx debe estar en Respond; en locales solo se valida lo que está en Respond.
     const fr = Object.keys((V.arch.respond || {}).partes || {}), g = V.grupo, esperado = g === 'nacional' ? 'nacional' : 'local';
-    const otro = fr.find(x => x !== esperado);
+    const otro = fr.find(x => x !== esperado && x !== 'app');
     if (otro) return aviso(`Estás en ${GRUPOS[g]} y el archivo de Respond es de pedidos ${otro === 'local' ? 'locales' : 'nacionales'}. Súbelo en la parte ${otro === 'local' ? 'Domicilios (mañana o tarde)' : 'Envíos'} del menú de Validación.`, 'mal', 9000);
     const q = k => !V.arch[k] ? null : V.arch[k].filas.map(x => ({ ...x, grupo:g, formato:esperado }));
-    const agregar = !!V.agregar;   // agregar: solo suma o actualiza los pedidos del archivo, sin quitar los demás del grupo
+    // agregar: solo suma o actualiza los pedidos elegidos o del archivo, sin quitar los demás del grupo. Los pedidos de la app siempre se suman.
+    const agregar = !!V.agregar || (fr.length > 0 && fr.every(x => x === 'app'));
+    if (V.arch.respond && V.arch.respond.partes) V.arch.respond.filas = Object.entries(V.arch.respond.partes).sort(([a], [b]) => (a === 'app') - (b === 'app')).flatMap(([, x]) => x.filas);   // la app gana sobre Respond
     const r = await rpc('val_cargar', { p_respond:q('respond'), p_onyx:q('onyx'), p_items:q('items'), p_agregar:agregar });
     V.arch = {}; V.subir = false; V.agregar = false; V.abierto = null;
-    aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido en Respond, no se validan)` : ''}.${r.restaurados ? ` ${r.restaurados === 1 ? '1 pedido que estaba eliminado volvió' : r.restaurados + ' pedidos que estaban eliminados volvieron'} con la información nueva.` : ''}${r.protegidos ? ` ${r.protegidos === 1 ? '1 pedido ya enviado a Preparación no se modificó' : r.protegidos + ' pedidos ya enviados a Preparación no se modificaron'}: para cambiarlos use «Actualizar pedido».` : ''}`, r.inconsistentes ? '' : 'ok', r.protegidos ? 14000 : 9000);
+    aviso(`Validación lista: ${r.pedidos} pedidos, ${r.correctos} correctos y ${r.inconsistentes} con inconsistencias${r.ignorados ? ` (${r.ignorados} locales de Onyx sin pedido de venta, no se validan)` : ''}.${r.restaurados ? ` ${r.restaurados === 1 ? '1 pedido que estaba eliminado volvió' : r.restaurados + ' pedidos que estaban eliminados volvieron'} con la información nueva.` : ''}${r.protegidos ? ` ${r.protegidos === 1 ? '1 pedido ya enviado a Preparación no se modificó' : r.protegidos + ' pedidos ya enviados a Preparación no se modificaron'}: para cambiarlos use «Actualizar pedido».` : ''}`, r.inconsistentes ? '' : 'ok', r.protegidos ? 14000 : 9000);
     await cargarValidacion();
   });
   else if (a === 'v-revalidar') intentar(async () => { await rpc('val_revalidar'); aviso('Validación actualizada.', 'ok'); await cargarValidacion(); });
