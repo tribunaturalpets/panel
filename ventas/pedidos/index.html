@@ -465,7 +465,8 @@ function pintarExtPed(){const P=S.ped,d=P.ext_datos,el=$('extBan');if(!el)return
 const porTomar=p=>p.estado==='edicion'&&!p.vendedor1&&!!p.ext_ref;
 // Todos los asesores ven todos los pedidos; editar es de los asesores del pedido (o del coordinador)
 const esMio=p=>!!USER&&[p.vendedor1,p.vendedor2,p.creado_por].includes(USER.id);
-const mioP=p=>S.gest||!p.id||esMio(p)||porTomar(p);
+// El pedido abierto sigue siendo del asesor que lo registra aunque elija a otro vendedor (se mide al abrirlo, no con el vendedor que está eligiendo)
+const mioP=p=>S.gest||!p.id||porTomar(p)||(p===S.ped&&S.propio)||esMio(p);
 const verLista=p=>!S.mios||esMio(p)||porTomar(p);
 async function cargarLista(){
   if(S.gest){const c=await sb.from('vt_ext_config').select('*').eq('id',1).maybeSingle();S.ext=c.data||null;}
@@ -521,7 +522,7 @@ $('bVolver').onclick=async()=>{await autoGuardar(true);history.replaceState(null
 /* ---------- Editor ---------- */
 const vacio=()=>({id:null,numero:null,estado:'edicion',origen:'Respond',contacto_id:null,cliente:{},vendedor1:USER.id,vendedor2:null,despacho:null,ruta:null,fecha_despacho:null,items:[],valor:null,condiciones_ok:false,fecha_recompra:null,recompra_auto:false,cotizacion:null,nota:null});
 function nuevo(cot){
-  S.ped=vacio();S.pagos=[];S.comps={};S.solCupo=[];S.cupo=null;
+  S.ped=vacio();S.pagos=[];S.comps={};S.solCupo=[];S.cupo=null;S.propio=true;
   if(cot&&Array.isArray(cot.items)){S.ped.items=cot.items;S.ped.valor=cot.valor||null;S.ped.cotizacion=cot.cotizacion||null;if(cot.cliente)S.ped.cliente=cot.cliente;
     S.ped.oportunidad_id=cot.oportunidad_id||(cot.cotizacion&&cot.cotizacion.oportunidad_id)||null;if(cot.contacto_id)S.ped.contacto_id=cot.contacto_id;}
   history.replaceState(null,'',location.pathname);pintarEd();
@@ -529,7 +530,7 @@ function nuevo(cot){
 async function abrir(id){
   const [p,g,l]=await Promise.all([sb.from('vt_pedidos').select('*').eq('id',id).maybeSingle(),sb.from('vt_pedido_pagos').select('*').eq('pedido_id',id).order('id'),sb.from('vt_pedido_log').select('*').eq('pedido_id',id).order('id',{ascending:false})]);
   if(p.error||!p.data){msg(p.error?errMsg(p.error):'El pedido no existe o es de otro asesor.',true);cargarLista();return;}
-  S.ped=p.data;S.pagos=(g.data||[]).map(x=>({tipo:x.tipo,valor:Number(x.valor),comprobante_id:x.comprobante_id,cupon_id:x.cupon_id,referencia:x.referencia,medio:x.medio}));S.log=l.data||[];
+  S.ped=p.data;S.propio=esMio(S.ped);S.pagos=(g.data||[]).map(x=>({tipo:x.tipo,valor:Number(x.valor),comprobante_id:x.comprobante_id,cupon_id:x.cupon_id,referencia:x.referencia,medio:x.medio}));S.log=l.data||[];
   const ids=S.pagos.filter(x=>x.comprobante_id).map(x=>x.comprobante_id);S.comps={};
   if(ids.length){const c=await sb.from('pag_comprobantes').select('*').in('id',ids);(c.data||[]).forEach(x=>S.comps[x.id]=x);}
   const cupIds=S.pagos.filter(x=>x.cupon_id).map(x=>x.cupon_id);S.cupones={};
@@ -977,7 +978,7 @@ function datos(){leerCliente();const P=S.ped;
     items:P.items,valor:P.valor,oportunidad_id:P.oportunidad_id||null,condiciones_ok:!!P.condiciones_ok,fecha_recompra:P.fecha_recompra,recompra_auto:!!P.recompra_auto,cotizacion:P.cotizacion,nota:$('fNota').value,
     pagos:S.pagos.map(x=>({tipo:x.tipo,valor:x.valor,comprobante_id:x.comprobante_id||null,cupon_id:x.cupon_id||null,referencia:x.referencia||null}))};}
 async function guardar(aviso){clearTimeout(autoT);const d=datos(),r=await sb.rpc('vt_pedido_guardar',{p_id:S.ped.id,p_data:d});
-  if(r.error){msg(errMsg(r.error),true);return null;}S.ped=Object.assign(S.ped,r.data);S.firma=JSON.stringify(d);autoEst('Guardado '+new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}),'ok');history.replaceState(null,'',location.pathname+'?id='+S.ped.id);
+  if(r.error){msg(errMsg(r.error),true);return null;}S.ped=Object.assign(S.ped,r.data);S.propio=S.propio||esMio(S.ped);S.firma=JSON.stringify(d);autoEst('Guardado '+new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}),'ok');history.replaceState(null,'',location.pathname+'?id='+S.ped.id);
   if(aviso)msg('Pedido guardado. Puedes seguir después desde la lista (En edición).');$('eTit').textContent='Pedido '+(S.ped.numero||'sin número');resumen();return r.data;}
 async function confirmar(){const b=$('bConf');b.disabled=true;b.textContent='Confirmando…';
   try{if(!await guardar(false))return;const r=await sb.rpc('vt_pedido_confirmar',{p_id:S.ped.id});if(r.error){msg(errMsg(r.error),true);return;}
